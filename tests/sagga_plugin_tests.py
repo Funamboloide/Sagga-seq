@@ -459,10 +459,50 @@ def echo_tests():
           "the echoes on channel 12 CC 33-39, free there (the LIVE page's CCs: 1-32, 40-55) (%s)" % fw)
 
 
+def wide_tests():
+    """0.33: SAGGA Mutes Wide - the Mutes page for a tablet held sideways: the same cells and numbers in four rows of
+    sixteen; and every button of every page has a light the hub's page can draw"""
+    stub_hub()
+    m, tall = load_plugin("sagga_mutes")
+    mw, wide = load_plugin("sagga_mutes_wide")
+    gt = [p for p in tall.params if p.__class__.__name__ == "LayoutGrid"][0]
+    gw = [p for p in wide.params if p.__class__.__name__ == "LayoutGrid"][0]
+    ct = {c.param.name: c for c in gt.cells}
+    cw = {c.param.name: c for c in gw.cells}
+    check(set(ct) == set(cw) and all((ct[k].channel, ct[k].cc, ct[k].param.trigger) == (cw[k].channel, cw[k].cc, cw[k].param.trigger) for k in ct),
+          "SAGGA Mutes Wide: the cells of SAGGA Mutes, each with its channel, its CC, a tap or held as there (%s)"
+          % sorted(k for k in set(ct) | set(cw) if k not in ct or k not in cw or (ct[k].channel, ct[k].cc) != (cw[k].channel, cw[k].cc))[:6])
+    pos = [(c.col, c.row) for c in gw.cells]
+    check((gw.cols, gw.rows) == (16, 4) and len(pos) == 64 == len(set(pos)) and all(1 <= x <= 16 and 1 <= y <= 4 for x, y in pos),
+          "... four rows of sixteen, every cell its place (%d x %d, %d cells)" % (gw.cols, gw.rows, len(pos)))
+    rows = {"m": 1, "s": 2, "k": 3, "r": 4}
+    check(all(cw["%s%d" % (p, i)].row == r and cw["%s%d" % (p, i)].col == i + 1 for p, r in rows.items() for i in range(12))
+          and all(cw["%sg%d" % (p, g)].row == r and cw["%sg%d" % (p, g)].col == 13 + g for p, r in rows.items() for g in range(4)),
+          "... a row of MUTES, of SOLOS, of KILLS, of RETRIGS: the twelve tracks, then the four groups")
+    check(wide.NAME == "SAGGA Mutes Wide" and wide.VERSION == "0.33" and len(wide.HELP) > 100 and max(len(c.param.label) for c in gw.cells) <= 10,
+          "... its name, its help, labels short enough for sixteen in a row (%s)" % sorted((c.param.label for c in gw.cells), key=len)[-2:])
+    p = wide()
+    p.on_param_change("s3", True)
+    p.on_param_change("k1", True)
+    p.on_param_change("rg3", True)
+    p.panic()
+    check(p.ccs == [(11, 67, 127), (11, 67, 0), (13, 65, 127), (13, 105, 127), (13, 105, 0), (13, 65, 0)],
+          "... SOLO 4 a tap on channel 12, KILL 2 held until PANIC, RTRG ALL a tap (%s)" % p.ccs)
+    drawn = ("green", "yellow", "red", "blue")              # (RaspiMIDIHub's style.css: .rubber-btn.active .btn-led.<colour>)
+    bad = []
+    for name in PLUGINS + ("sagga_mutes_wide",):
+        mm, cls = load_plugin(name)
+        for g in [x for x in cls.params if x.__class__.__name__ == "LayoutGrid"]:
+            bad += [(name, c.param.name, c.param.color) for c in g.cells if c.param.__class__.__name__ == "Button" and c.param.color not in drawn]
+    check(not bad, "every button's light is one of the four the hub's page draws - green, yellow, red, blue (the first 0.33 had the "
+                   "solos orange: a button whose light never came on) (%s)" % bad[:4])
+
+
 def main():
     structural()
     bsp_tests()
     echo_tests()
+    wide_tests()
     if not RMH or not os.path.isdir(os.path.join(RMH, "src", "raspimidihub")):
         print("sagga plugins: %d checks, %d failures (the hub's own host: skipped, RMH= a RaspiMIDIHub checkout)" % (N[0], len(FAILS)))
         return 1 if FAILS else 0
@@ -474,12 +514,13 @@ def main():
     import helpers
 
     d = tempfile.mkdtemp()
-    for name in PLUGINS + ("sagga_bsp",):
+    for name in PLUGINS + ("sagga_bsp", "sagga_mutes_wide"):       # (0.33: the wide Mutes page with them)
         shutil.copytree(os.path.join(ROOT, "tools", "raspimidihub", name), os.path.join(d, name))
     host = PluginHost(plugins_dir=d)
     types = host.discover_plugins()
-    check(set(types) == set(PLUGINS) | {"sagga_bsp"} and all(types[n]["kind"] == "controller" for n in PLUGINS) and types["sagga_bsp"]["kind"] != "controller",
-          "the hub's plugin host finds the six controllers and SAGGA BeatStep (%s)" % types)
+    check(set(types) == set(PLUGINS) | {"sagga_bsp", "sagga_mutes_wide"} and all(types[n]["kind"] == "controller" for n in PLUGINS + ("sagga_mutes_wide",))
+          and types["sagga_bsp"]["kind"] != "controller",
+          "the hub's plugin host finds the seven controllers and SAGGA BeatStep (%s)" % types)
     p, h = helpers.make_plugin(host._plugin_types["sagga_bsp"])     # 0.20: LEARN and the pads in the hub's own host
     p.on_start()
     bsp_learn(p)

@@ -166,6 +166,20 @@ Sotto i mute ci sono **SOLO 1-12**, **SOLO DRUMS / BASS / MELODIC** e **NO SOLO*
 c'erano più numeri liberi): sull'FM-1 serve **REMOTE 13 + 14** (SAVE + K2), come per SAGGA Live. Dopo
 l'aggiornamento del Pi controlla che la cella SAGGA Mutes → FM-1 lasci passare il canale 12.
 
+## Una pagina larga di prova: SAGGA Mutes Wide (21) - il Pi
+
+Le pagine SAGGA sono strette e lunghe: quattro bottoni per riga, tante righe. In orizzontale si scorrono. Rifarle
+larghe è il primo lavoro dopo questa versione. Intanto ce n'è **una di prova**: **SAGGA Mutes Wide**. Ha gli stessi
+bottoni e gli stessi numeri di SAGGA Mutes, in **quattro righe da sedici**: i MUTE, i SOLO, i KILL, i RETRIG (RTRG);
+in ogni riga le dodici tracce e poi i quattro gruppi. Aggiungila in RaspiMIDIHub come le altre pagine e collega la sua
+uscita all'FM-1; usa lei o SAGGA Mutes, non tutte e due collegate.
+
+Non l'ho vista su un tablet: so dal codice di RaspiMIDIHub che una pagina è larga quanto lo schermo, con le colonne
+tutte uguali. **Guardala e dimmi** se è così che vuoi anche le altre (Live, Remote, Motori, Mod, Break).
+
+Una correzione sulla stessa pagina: i bottoni SOLO avevano la luce arancione, che RaspiMIDIHub non disegna (ha verde,
+giallo, rosso, blu): la luce non si sarebbe mai accesa. Ora sono gialli.
+
 ## Le risposte alle tue domande (2, 3, 6, 8, 16, 20)
 
 **Perché le scene, se ci sono le snapshot? (2)** Una scena tiene: il pattern di ogni traccia, i mute, il Program
@@ -203,7 +217,8 @@ passo spento ora parte lo stesso (prima no, se la lane non era TRIGLESS).
 
 Queste cose le hai chieste e non sono fatte. Le faccio in quest'ordine (cambialo se vuoi):
 
-1. **Le pagine SAGGA del tablet larghe in orizzontale** (21). Solo il Pi: non tocca l'FM-1.
+1. **Le pagine SAGGA del tablet larghe in orizzontale** (21). Solo il Pi: non tocca l'FM-1. C'è già la prima, di
+   prova (SAGGA Mutes Wide, qui sopra).
 2. **Scrivere un pattern nuovo mentre la traccia suona il suo** (23). Tocca duecento punti del firmware: va fatto
    con calma e provato bene.
 3. **BREAK e TAPE** (34, 35, 36): li tolgo dal pannello, come hai proposto (i progetti che li usano suonano ancora).

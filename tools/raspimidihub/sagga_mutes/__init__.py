@@ -23,9 +23,9 @@ CELLS = [
                  col=(i % 4) + 1, row=1 + i // 4, channel=CH, cc=48 + i) for i in range(TRACKS)],
     *[LayoutCell(Button("mg%d" % g, "ALL ON" if g == 3 else "MUTE " + GROUPS[g], color="yellow", trigger=True),
                  col=g + 1, row=4, channel=CH, cc=48 + TRACKS + g) for g in range(4)],
-    *[LayoutCell(Button("s%d" % i, "SOLO %d" % (i + 1), color="orange", trigger=True),             # 0.33: the solos, with the mutes
+    *[LayoutCell(Button("s%d" % i, "SOLO %d" % (i + 1), color="yellow", trigger=True),             # 0.33: the solos, with the mutes (yellow: the page draws green, yellow, red, blue)
                  col=(i % 4) + 1, row=5 + i // 4, channel=CH_TAB, cc=64 + i) for i in range(TRACKS)],
-    *[LayoutCell(Button("sg%d" % g, "NO SOLO" if g == 3 else "SOLO " + GROUPS[g], color="orange", trigger=True),
+    *[LayoutCell(Button("sg%d" % g, "NO SOLO" if g == 3 else "SOLO " + GROUPS[g], color="yellow", trigger=True),
                  col=g + 1, row=8, channel=CH_TAB, cc=64 + TRACKS + g) for g in range(4)],
     *[LayoutCell(Button("k%d" % i, "KILL %d" % (i + 1), color="red"),
                  col=(i % 4) + 1, row=9 + i // 4, channel=CH, cc=64 + i) for i in range(TRACKS)],
