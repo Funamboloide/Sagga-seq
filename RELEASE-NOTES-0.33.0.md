@@ -257,4 +257,5 @@ simulatore, che fa girare il codice dell'FM-1 stesso, e con Launchpad finti per 
 
 ## La dimensione
 
-La scrivo qui quando GitHub ha costruito il pacchetto.
+Il firmware cresce di 5.028 byte: 506.544 su 581.564 (la 0.32.6: 501.516). La RAM fissa cresce di 16 byte: 85.296 su
+98.304 (la 0.32.6: 85.280). Lo spazio grande, dove sta il progetto, non cambia: 341.980 su 344.064 byte.
