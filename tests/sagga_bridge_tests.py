@@ -13,6 +13,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import sagga_grid_bridge as B   # noqa: E402
 
+import tempfile                 # noqa: E402
+# 0.33: nothing of the machine the tests run on - the bridge's state file is /run's on a Pi, the USB sockets are sysfs's
+os.environ["SAGGA_GRID_STATE"] = os.path.join(tempfile.mkdtemp(), "sagga-grid.json")
+REAL_SOCKET = B.usb_socket
+B.usb_socket = lambda client, sysfs=None: None
+
 N = [0]
 FAILS = []
 
@@ -358,6 +364,8 @@ def t_main():
           "Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 DAW In 24:0", "Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 MIDI In 24:1"]
     fm = "Felucca 2:Felucca 2 MIDI 1 36:0"                     # what Felucca-based firmware calls itself
     names = lp + [fm]
+    import tempfile
+    dump = tempfile.mkdtemp()                                  # (0.33: the bridge keeps the grid's sides with the projects)
 
     class Msg:
         def __init__(self, b): self.b = list(b)
@@ -365,7 +373,8 @@ def t_main():
         @classmethod
         def from_bytes(cls, b): return cls(b)
 
-    def run(fail_fm1_at, args=(), clients=None):
+    def run(fail_fm1_at, args=(), clients=None, stop_at=None, state=None):
+        """stop_at: Ctrl-C when the fake clock gets there (0.33: a bridge with no grid sends the FM-1 no keep-alive to count)"""
         log, closed = [], []
 
         class Port:
@@ -390,18 +399,25 @@ def t_main():
 
         def monotonic():
             clock[0] += 0.3
+            if stop_at is not None and clock[0] >= stop_at and not stopped:
+                stopped.append(1)
+                raise KeyboardInterrupt()
             return clock[0]
+        stopped = []
         sys.modules["mido"] = fake
-        real, real_clients = real_time.monotonic, B.alsa_clients
+        real, real_clients, real_state = real_time.monotonic, B.alsa_clients, B.write_state
         real_time.monotonic = monotonic
         B.alsa_clients = (lambda *a, **k: clients(clock[0])) if clients else (lambda *a, **k: None)   # not the /proc of the machine the test runs on (clients: by the fake time)
+        if state is not None:
+            B.write_state = lambda st, path=None: state.append(dict(st))
         out, err = io.StringIO(), io.StringIO()
         try:
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                rc = B.main(list(args))
+                rc = B.main(list(args) + ["--dump-dir", dump])
         finally:
             real_time.monotonic = real
             B.alsa_clients = real_clients
+            B.write_state = real_state
             del sys.modules["mido"]
         return rc, log, closed, out.getvalue(), err.getvalue()
 
@@ -446,8 +462,10 @@ def t_main():
     finally:
         B.plan_ports = real_plan
     check(rc == 1 and "no grid" in err and "two Launchpads are here now" in err and calls[0] == 3, "no grid: it runs; the Launchpads come: it ends for a restart (%s %r)" % (rc, err))
-    check(not [p for p, _ in log if p in lp] and [m for p, m in log if p == fm][:1] == [[0xBF, 118, 127]] and closed == [fm, fm],
-          "meanwhile only the FM-1's port is used (%s)" % sorted({p for p, _ in log}))
+    check(not [p for p, _ in log if p in lp] and closed == [fm, fm], "meanwhile only the FM-1's port is used (%s)" % sorted({p for p, _ in log}))
+    check([m for p, m in log if p == fm] == [[0xBF, 118, 0]],
+          "0.33: with no Launchpads the FM-1 is never told a grid is there - one detach, no attach, no keep-alive (0.15-0.32: "
+          "GRID ATTACHED on its screen and not a pad lit) (%s)" % [m for p, m in log if p == fm])
 
     try:
         run(0, args=("--fm1", "NoSuchDevice"))
@@ -466,8 +484,9 @@ def t_main():
 
     try:                                         # (0.15: one Launchpad is no grid: the bridge runs without it, Ctrl-C at the 3rd FM-1 message)
         names.remove(lp[3]); names.remove(lp[2])
-        rc, log, closed, out, err = run(3)
+        rc, log, closed, out, err = run(99, stop_at=6.0)
         check(rc == 0 and "no grid (found 1" in err and not [p for p, _ in log if p in lp], "one Launchpad is not a grid: it runs without (%s %r)" % (rc, err))
+        check([m for p, m in log if p == fm] == [[0xBF, 118, 0]], "... and tells the FM-1 there is none (%s)" % [m for p, m in log if p == fm])
     finally:
         names[:] = lp + [fm]
 
@@ -562,9 +581,12 @@ def t_quiet_wait():
         @classmethod
         def from_bytes(cls, b): return cls(b)
 
-    def run_main(world, stop_at):
-        """world(reads of /proc so far, fake time) -> (ALSA clients, port names); Ctrl-C at the FM-1's stop_at-th message"""
-        log, looks, reads, clock = [], [0], [0], [0.0]
+    dump = tempfile.mkdtemp()
+
+    def run_main(world, stop_at, stop_time=None):
+        """world(reads of /proc so far, fake time) -> (ALSA clients, port names); Ctrl-C at the FM-1's stop_at-th message
+        (stop_time: or when the fake clock gets there - 0.33: a bridge with no grid sends the FM-1 no keep-alive to count)"""
+        log, looks, reads, clock, stopped = [], [0], [0], [0.0], []
 
         class Port:
             def __init__(self, name): self.name = name
@@ -584,6 +606,9 @@ def t_quiet_wait():
 
         def monotonic():
             clock[0] += 0.3
+            if stop_time is not None and clock[0] >= stop_time and not stopped:
+                stopped.append(1)
+                raise KeyboardInterrupt()
             return clock[0]
         fake = types.SimpleNamespace(get_input_names=names, get_output_names=lambda: list(world(reads[0], clock[0])[1]),
                                      open_input=lambda name, callback=None, virtual=False: Port(name),
@@ -594,7 +619,7 @@ def t_quiet_wait():
         out, err = io.StringIO(), io.StringIO()
         try:
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                rc = B.main([])
+                rc = B.main(["--dump-dir", dump])
         finally:
             real_time.monotonic, B.alsa_clients, B.WAIT_EVERY_S, B.WAIT_SETTLE_S = keep
             del sys.modules["mido"]
@@ -631,9 +656,10 @@ def t_quiet_wait():
 
     def no_grid(n, t):
         return {14: "Midi Through", 36: "Felucca 2"}, [fm]
-    rc, log, looks, reads, err = run_main(no_grid, 12)          # (attach + eleven keep-alives: more than eleven fake seconds)
+    rc, log, looks, reads, err = run_main(no_grid, 99, stop_time=12.0)   # (twelve fake seconds)
     check(rc == 0 and "no grid" in err and looks == 1 and reads > 4,
           "no Launchpads, nothing changing: the ports are looked at once, at the start - not every 3 s (%d looks in %d reads of /proc)" % (looks, reads))
+    check([m for q, m in log if q == fm] == [[0xBF, 118, 0]], "... and the FM-1 is told there is no grid, once (0.33) (%s)" % [m for q, m in log if q == fm])
 
     def grid_later(n, t):
         if t < 8.0:
@@ -815,9 +841,10 @@ def t_synth_ports():
         def from_bytes(cls, b): return cls(b)
 
     def run_main(world, stop_at, plays):
-        """world(fake time) -> (ALSA devices, port names); a PLAY of snapshot 1 from the FM-1 after each of its
-        `plays`-th messages; Ctrl-C at the FM-1's stop_at-th message"""
-        log, looks, opened, clock, cbs = [], [0], [], [0.0], {}
+        """world(fake time) -> (ALSA devices, port names); a PLAY of snapshot 1 from the FM-1 at each of the fake
+        seconds `plays`; Ctrl-C at fake second stop_at (0.33: by the clock - a bridge with no Launchpads sends the FM-1
+        no keep-alive any more, and these were counted)"""
+        log, looks, opened, clock, cbs, todo, stopped = [], [0], [], [0.0], {}, sorted(plays), []
 
         class Port:
             def __init__(self, name, callback=None):
@@ -827,12 +854,6 @@ def t_synth_ports():
                     cbs[name] = callback
             def send(self, m):
                 log.append((self.name, m.bytes(), looks[0]))
-                if self.name == fm:
-                    n = sum(1 for q, _, _ in log if q == fm)
-                    if n in plays:
-                        cbs[fm](Msg(B.SX_HEAD + [0x40, 0] + B.put7(pid, 5) + [1, 0xF7]))
-                    if n == stop_at:
-                        raise KeyboardInterrupt()
             def close(self): pass
 
         def names():
@@ -841,6 +862,12 @@ def t_synth_ports():
 
         def monotonic():
             clock[0] += 0.3
+            while todo and clock[0] >= todo[0] and fm in cbs:
+                todo.pop(0)
+                cbs[fm](Msg(B.SX_HEAD + [0x40, 0] + B.put7(pid, 5) + [1, 0xF7]))
+            if clock[0] >= stop_at and not stopped:
+                stopped.append(1)
+                raise KeyboardInterrupt()
             return clock[0]
         fake = types.SimpleNamespace(get_input_names=names, get_output_names=lambda: list(world(clock[0])[1]),
                                      open_input=lambda name, callback=None, virtual=False: Port(name, callback),
@@ -1808,11 +1835,232 @@ def t0322_elsewhere():
     check(rc == 1 and seen and seen[0] == (True, B.export_request(None)), "--export: the word is said before the FM-1 is asked (%s %s)" % (rc, seen[:1]))
 
 
+def t033_grid():
+    """0.33: what left the grid dark on the Pi after a Launchpad was plugged in again. A bridge with no Launchpads never
+    tells the FM-1 a grid is there; a look that did not find a device /proc shows is done again; the start is said
+    again a moment later, and whenever the FM-1 falls silent; left and right are the USB sockets', not the order the
+    Launchpads came in."""
+    import contextlib
+    import io
+    import types
+    import time as real_time
+    # -- the Bridge with no grid, and the start said again
+    lp_log, fm_log = [], []
+    b = B.Bridge(lambda i, m: lp_log.append((i, list(m))), lambda m: fm_log.append(list(m)), model="mini", grid=False)
+    b.start(0.0)
+    for k in range(1, 40):
+        b.tick(k * 0.25)
+    b.again()
+    b.stop()
+    check(fm_log == [[0xBF, 118, 0]] and not lp_log, "a bridge with no Launchpads: the FM-1 hears one detach - no attach, no keep-alive in ten "
+          "seconds, nothing at the end - and no Launchpad is written to (%s, %d)" % (fm_log, len(lp_log)))
+    lp_log, fm_log = [], []
+    b = B.Bridge(lambda i, m: lp_log.append((i, list(m))), lambda m: fm_log.append(list(m)), model="mini", heal_s=0)
+    b.start(0.0)
+    b.fm1_in([0x9F, 0, 3]); b.fm1_in([0x9F, 8, 5])              # a pad of each half lit
+    b.tick(0.1)
+    n0 = len(lp_log)
+    b.again()
+    b.tick(0.2)
+    after = lp_log[n0:]
+    check(fm_log == [[0xBF, 118, 127], [0xBF, 118, 127]], "again(): the FM-1 is asked for the whole grid once more, an attach of 127 (%s)" % fm_log)
+    check([m for i, m in after if i == 0][:2] == [[0xB0, 0, 0], [0xB0, 0, 1]] and [m for i, m in after if i == 1][:2] == [[0xB0, 0, 0], [0xB0, 0, 1]],
+          "... each Launchpad is set up again (the first Mini: its reset, its layout) (%s)" % after[:4])
+    lit = [m for i, m in after if m[0] == 0x90 and m[2] != 12]
+    check(len(lit) == 2, "... and the lights that were on are sent again (%s)" % lit)
+    n1, f1 = len(lp_log), len(fm_log)
+    b.again(init=False)
+    b.tick(0.3)
+    check(not [m for i, m in lp_log[n1:] if m[0] == 0xB0] and fm_log[f1:] == [[0xBF, 118, 127]] and len([m for i, m in lp_log[n1:] if m[0] == 0x90 and m[2] != 12]) == 2,
+          "again(init=False), the FM-1 silent: asked again, the lights sent again, the Launchpads not reset (no flash)")
+
+    # -- GridWait: when a bridge with no grid looks at the ports
+    one = {14: "Midi Through", 36: "Felucca 2", 20: "Launchpad Mini"}
+    two = dict(one); two[24] = "Launchpad Mini"
+    w = B.GridWait(dict(one), "Launchpad")
+    looks = [t for t in range(0, 40) if w.due(float(t), dict(one))]
+    check(looks == [], "one Launchpad, nothing changing: no look, ever (%s)" % looks)
+    looks = [t for t in range(40, 100) if w.due(float(t), dict(two))]
+    check(looks[:6] == [40, 41, 42, 43, 44, 45] and looks[6:] == [55, 65, 75, 85, 95],
+          "the second one comes, and the looks do not find it: a look at once, %d more a second apart, then one every %d s - until 0.32 "
+          "it was that one look, for good (%s)" % (B.LOOK_AGAIN, B.LOOK_SLOW, looks))
+    w = B.GridWait(dict(one), "Launchpad")
+    synth = dict(one); synth[40] = "MicroFreak"
+    looks = [t for t in range(0, 30) if w.due(float(t), dict(synth))]
+    check(looks == [0], "a synth comes (one Launchpad still): the one look of a change, as since 0.23.2 (%s)" % looks)
+    w = B.GridWait(None, "Launchpad")
+    looks = [t for t in range(0, 10) if w.due(float(t), None)]
+    check(looks == [0, 3, 6, 9], "no /proc (not a Pi): a look every three seconds, as 0.15 did (%s)" % looks)
+    check(B.clients_like(two, "Launchpad") == 2 and B.clients_like({36: "Felucca Update"}, B.FM1_PATTERN, B.FM1_UPDATE) == 0
+          and B.clients_like({36: "Felucca 2"}, B.FM1_PATTERN, B.FM1_UPDATE) == 1 and B.clients_like(None, "x") == 0,
+          "clients_like: the devices of a name (the FM-1's update loader is not the FM-1)")
+
+    # -- wait_ports: the FM-1 is in /proc and the look did not name its ports yet
+    seen = {14: "Midi Through"}
+    world = {14: "Midi Through", 36: "Felucca 2"}
+    looks, n = [], [0]
+
+    def look():
+        looks.append(n[0])
+        return (["Felucca 2:Felucca 2 MIDI 1 36:0"], ["Felucca 2:Felucca 2 MIDI 1 36:0"]) if len(looks) >= 3 else ([], [])
+
+    def read():
+        n[0] += 1
+        return dict(world)
+    have = lambda i, o: bool(B.fm1_ports(i, B.FM1_PATTERN) and B.fm1_ports(o, B.FM1_PATTERN))
+    got = B.wait_ports(have, look, dict(seen), read=read, sleep=lambda x: None, every=1.0, settle=0.5,
+                       there=lambda c: B.clients_like(c, B.FM1_PATTERN, B.FM1_UPDATE) > 0)
+    check(len(looks) == 3 and have(got[0], got[1]), "the FM-1 came and two looks did not name its ports: looked at again, found at the third "
+          "(until 0.32: one look, and the bridge waited for ever) (%s)" % looks)
+    looks[:] = []; n[0] = 0
+    world2 = {14: "Midi Through", 36: "Felucca Update"}
+    turns = [0]
+
+    def read2():
+        turns[0] += 1
+        if turns[0] > 60:
+            raise KeyboardInterrupt()
+        return dict(world2)
+    try:
+        B.wait_ports(have, lambda: (looks.append(1), ([], []))[1], dict(seen), read=read2, sleep=lambda x: None, every=1.0, settle=0.5,
+                     there=lambda c: B.clients_like(c, B.FM1_PATTERN, B.FM1_UPDATE) > 0)
+    except KeyboardInterrupt:
+        pass
+    check(len(looks) == 1, "the FM-1's update loader comes (a firmware being installed): the one look of a change and no more - no ALSA "
+          "client is made again and again next to an install (%d looks)" % len(looks))
+
+    # -- the sides: the USB sockets
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "devices", "usb1", "1-1", "1-1.3", "1-1.3:1.0"))
+    os.makedirs(os.path.join(d, "devices", "usb1", "1-1", "1-1.2", "1-1.2:1.0"))
+    os.makedirs(os.path.join(d, "devices", "platform", "soc", "bcm2835-audio"))
+    os.makedirs(os.path.join(d, "sound", "card0")); os.makedirs(os.path.join(d, "sound", "card1")); os.makedirs(os.path.join(d, "sound", "card2"))
+    os.symlink(os.path.join(d, "devices", "platform", "soc", "bcm2835-audio"), os.path.join(d, "sound", "card0", "device"))
+    os.symlink(os.path.join(d, "devices", "usb1", "1-1", "1-1.3", "1-1.3:1.0"), os.path.join(d, "sound", "card1", "device"))
+    os.symlink(os.path.join(d, "devices", "usb1", "1-1", "1-1.2", "1-1.2:1.0"), os.path.join(d, "sound", "card2", "device"))
+    sys_snd = os.path.join(d, "sound")
+    check(REAL_SOCKET(20, sys_snd) == "1-1.3" and REAL_SOCKET(24, sys_snd) == "1-1.2" and REAL_SOCKET(25, sys_snd) == "1-1.2",
+          "usb_socket: ALSA client 20 is card 1, 24 (and 25) card 2 - the socket is the USB path of the card's device (%s %s)"
+          % (REAL_SOCKET(20, sys_snd), REAL_SOCKET(24, sys_snd)))
+    check(REAL_SOCKET(16, sys_snd) is None and REAL_SOCKET(28, sys_snd) is None and REAL_SOCKET(14, sys_snd) is None and REAL_SOCKET(None, sys_snd) is None
+          and REAL_SOCKET(129, sys_snd) is None, "... a card that is not on USB, a card that is not there, a client that is no card's: None")
+    P = B.plan_sides
+    kept = {"left": "1-1.2", "right": "1-1.3"}
+    check(P(["1-1.2", "1-1.3"], None) == (False, kept), "no file yet: as they come (ALSA's order, as until 0.32), and that is kept")
+    check(P(["1-1.2", "1-1.3"], kept) == (False, None), "as kept: nothing to do")
+    check(P(["1-1.3", "1-1.2"], kept) == (True, None), "they came in the other order: exchanged - the left one is the one in the left one's socket")
+    check(P(["1-1.2", "1-1.4"], kept) == (False, {"left": "1-1.2", "right": "1-1.4"}) and P(["1-1.4", "1-1.2"], kept) == (True, {"left": "1-1.2", "right": "1-1.4"}),
+          "the right one moved to another socket: the left one keeps its side, the new socket is kept")
+    check(P(["1-1.3", "1-1.5"], kept) == (True, {"left": "1-1.5", "right": "1-1.3"}) and P(["1-1.5", "1-1.3"], kept) == (False, {"left": "1-1.5", "right": "1-1.3"}),
+          "the left one moved: the right one keeps its side")
+    check(P(["1-1.5", "1-1.6"], kept) == (False, {"left": "1-1.5", "right": "1-1.6"}), "both elsewhere: as they come, kept")
+    check(P([None, "1-1.3"], kept) == (False, None) and P(["1-1.3", None], kept) == (False, None) and P(["1-1.3", "1-1.3"], kept) == (False, None),
+          "a socket that is not known: ALSA's order, nothing kept")
+    sf = os.path.join(d, "grid_sides.json")
+    open(sf, "w").write('{"left": "1-1.2", "right": "1-1.3"}\n')
+    check(B.load_sides(sf) == kept and B.load_sides(os.path.join(d, "nothing.json")) is None, "load_sides: the file, or None")
+    for bad in ('{"left": "1-1.2"}', '{"left": "a", "right": "a"}', 'not json', '[1, 2]', '{"left": 1, "right": 2}'):
+        open(sf, "w").write(bad)
+        check(B.load_sides(sf) is None, "load_sides: a file that is not right is no file (%s)" % bad)
+
+    # -- main(): the whole of it
+    lp = ["Launchpad Mini:Launchpad Mini MIDI 1 20:0", "Launchpad Mini:Launchpad Mini MIDI 1 24:0"]
+    fm = "Felucca 2:Felucca 2 MIDI 1 36:0"
+
+    class Msg:
+        def __init__(self, b): self.b = list(b)
+        def bytes(self): return self.b
+        @classmethod
+        def from_bytes(cls, b): return cls(b)
+
+    def run_main(world, stop_time, dump, sockets=None, fm1_says=None):
+        """world(fake time) -> (ALSA devices, port names); Ctrl-C at fake second stop_time; sockets: {client: USB socket};
+        fm1_says(fake time): the FM-1 sends a light then (its tenth-of-a-second refresh)"""
+        log, looks, clock, stopped, cbs, states, said = [], [0], [0.0], [], {}, [], [-1]
+
+        class Port:
+            def __init__(self, name, callback=None):
+                self.name = name
+                if callback is not None:
+                    cbs[name] = callback
+            def send(self, m): log.append((self.name, m.bytes(), clock[0]))
+            def close(self): pass
+
+        def names():
+            looks[0] += 1
+            return list(world(clock[0])[1])
+
+        def monotonic():
+            clock[0] += 0.25
+            if fm1_says and fm in cbs and int(clock[0]) != said[0] and fm1_says(clock[0]):   # (once a fake second)
+                said[0] = int(clock[0])
+                cbs[fm](Msg([0x9F, 0, 3]))
+            if clock[0] >= stop_time and not stopped:
+                stopped.append(1)
+                raise KeyboardInterrupt()
+            return clock[0]
+        fake = types.SimpleNamespace(get_input_names=names, get_output_names=lambda: list(world(clock[0])[1]),
+                                     open_input=lambda name, callback=None, virtual=False: Port(name, callback),
+                                     open_output=lambda name, virtual=False: Port(name), Message=Msg)
+        sys.modules["mido"] = fake
+        keep = (real_time.monotonic, B.alsa_clients, B.alsa_links, B.usb_socket, B.write_state, B.WAIT_EVERY_S, B.WAIT_SETTLE_S)
+        real_time.monotonic, B.alsa_clients, B.alsa_links = monotonic, (lambda *a, **k: dict(world(clock[0])[0])), (lambda *a, **k: None)
+        B.usb_socket = (lambda client, sysfs=None: (sockets or {}).get(client))
+        B.write_state = lambda st, path=None: states.append(dict(st))
+        B.WAIT_EVERY_S, B.WAIT_SETTLE_S = 0.0, 0.0
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = B.main(["--model", "mini", "--frame", "--dump-dir", dump])
+        finally:
+            real_time.monotonic, B.alsa_clients, B.alsa_links, B.usb_socket, B.write_state, B.WAIT_EVERY_S, B.WAIT_SETTLE_S = keep
+            del sys.modules["mido"]
+        return rc, log, looks[0], out.getvalue(), err.getvalue(), states
+
+    full = ({14: "Midi Through", 20: "Launchpad Mini", 24: "Launchpad Mini", 36: "Felucca 2"}, lp + [fm])
+    # the Launchpads are in /proc, mido names their ports only later: a restart with the grid all the same
+    def late_names(t):
+        return (full[0], [fm]) if t < 6.0 else full
+    rc, log, looks, out, err, states = run_main(late_names, 60.0, tempfile.mkdtemp())
+    check(rc == 1 and "two Launchpads are here now" in err and 2 < looks <= 2 + B.LOOK_AGAIN + 1,
+          "two Launchpads in /proc whose ports mido cannot name yet: the bridge runs without a grid, looks again, and ends for a restart with "
+          "them when it can - until 0.32 it looked once and stayed without a grid until the FM-1 was switched off (rc %s, %d looks, %r)" % (rc, looks, err[-70:]))
+    check([m for q, m, _ in log if q == fm] == [[0xBF, 118, 0]] and states and states[0]["mode"] == "headless",
+          "... and meanwhile the FM-1 was told there is no grid (GRID LOST, not GRID ATTACHED) (%s)" % [m for q, m, _ in log if q == fm])
+    # the sides: kept the first time, kept to at the next start whatever the order
+    dump = tempfile.mkdtemp()
+    rc, log, looks, out, err, states = run_main(lambda t: full, 1.5, dump, sockets={20: "1-1.2", 24: "1-1.3"})
+    check(rc == 0 and B.load_sides(os.path.join(dump, B.SIDES_FILE)) == {"left": "1-1.2", "right": "1-1.3"} and "left Launchpad: in %r" % lp[0] in out
+          and "kept now" in out, "the first start: the Launchpad ALSA numbers first is the left one, and its socket is kept (%r)" % out[:140])
+    check(states and states[0]["mode"] == "grid" and states[0]["left"] == lp[0] and states[0]["right"] == lp[1], "the state for the hub's page: grid, the two ports")
+    rc, log, looks, out, err, states = run_main(lambda t: full, 1.5, dump, sockets={20: "1-1.3", 24: "1-1.2"})
+    check(rc == 0 and "left Launchpad: in %r" % lp[1] in out and "right Launchpad: in %r" % lp[0] in out and "as kept" in out,
+          "the next start the Pi finds them in the other order: the left one is still the one in the left socket (until 0.32: exchanged, and "
+          "with --frame the grid looked turned) (%r)" % out[:200])
+    first = [(q, m) for q, m, _ in log if q in lp][:2]
+    check(states[0]["left"] == lp[1], "... the state says so")
+    rc, log, looks, out, err, states = run_main(lambda t: full, 1.5, dump)
+    check(rc == 0 and "left Launchpad: in %r" % lp[0] in out and "not known" in out and B.load_sides(os.path.join(dump, B.SIDES_FILE)) == {"left": "1-1.2", "right": "1-1.3"},
+          "sockets that cannot be read: ALSA's order as until 0.32, and the file is not touched")
+    # the start said again; the FM-1 silent
+    rc, log, looks, out, err, states = run_main(lambda t: full, 14.0, tempfile.mkdtemp(), fm1_says=lambda t: t < 6.0)
+    attaches = [round(t, 2) for q, m, t in log if q == fm and m == [0xBF, 118, 127]]
+    check(len(attaches) >= 2 and attaches[1] - attaches[0] <= B.AGAIN_S + 1.0, "the grid's start is said again %g s after it: a second attach of 127 (%s)" % (B.AGAIN_S, attaches))
+    quiet = [t for t in attaches if t > 6.0]
+    check(len(quiet) >= 1 and quiet[0] - 6.0 <= B.SILENT_S + 1.5 and "the FM-1 sends no light" in err and rc == 0,
+          "the FM-1 sends no light for %g s: it is asked for the grid again - the bridge goes on (%s; rc %s)" % (B.SILENT_S, quiet, rc))
+    resets = [t for q, m, t in log if q == lp[0] and m == [0xB0, 0, 0]]
+    check(len(resets) == 3, "... the Launchpads are reset at the start, at the start said again, at the end - not when the FM-1 is silent (%s)" % resets)
+    rc, log, looks, out, err, states = run_main(lambda t: full, 14.0, tempfile.mkdtemp(), fm1_says=lambda t: True)
+    check(len([1 for q, m, t in log if q == fm and m == [0xBF, 118, 127]]) == 2 and "sends no light" not in err,
+          "an FM-1 that goes on sending its lights is asked twice in all: the start, the start again")
+
+
 TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_out, t_batching, t_pump, t_blink,
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
-         t032_library_112, t0322_elsewhere]
+         t032_library_112, t0322_elsewhere, t033_grid]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)

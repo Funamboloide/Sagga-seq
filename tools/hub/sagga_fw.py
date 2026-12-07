@@ -55,6 +55,7 @@ UPDATE_DIR = os.environ.get('SAGGA_UPDATE_DIR', '/run/sagga-update')            
 SYSTEMD_RUN = shutil.which('systemd-run')                                        # 0.20.1: the installer outside this service
 HUB_TOP_RE = re.compile(r'^sagga-hub-([0-9][0-9A-Za-z.\-]*)$')
 HUB_NEEDS = ('install_hub.sh', 'hub/sagga_fw.py', 'hub/sagga-fw.service', 'fm1_install.py', 'sagga_grid_bridge.py')
+GRID_STATE, GRID_SIDES, GRID_SERVICE = '/run/sagga-grid.json', 'grid_sides.json', 'sagga-grid-bridge'   # 0.33 (sagga_grid_bridge.py)
 GUARD = 'X-Sagga-Hub'          # 0.20.1: the page's own requests carry it (a form of another site cannot: no CSRF)
 BANCO = os.path.join(HERE, 'sagga_banco.py')                                    # 0.20.3: the banco's explorer
 BANCO_DIR = os.environ.get('SAGGA_BANCO_DIR', '/run/sagga-banco')               # ... its log and files (tmpfs)
@@ -620,10 +621,63 @@ class State:
             return None
         return dict(events=[list(e) for e in k.events[-6:]], cells=len(k.mem), waiting=self.banco_running())
 
+    # 0.33: THE GRID. The bridge writes what it is doing in /run (sagga_grid_bridge.py, write_state) and keeps which USB
+    # socket is the left Launchpad's with the projects (grid_sides.json). The page shows both, exchanges the sides,
+    # starts the bridge again: what took an SSH session, or the Launchpads' cables exchanged by hand
+    def grid_status(self):
+        st, sides = None, None
+        try:
+            with open(os.environ.get('SAGGA_GRID_STATE') or GRID_STATE) as f:
+                st = json.load(f)
+        except (OSError, ValueError):
+            st = None
+        try:
+            with open(os.path.join(self.proj_dir, GRID_SIDES)) as f:
+                sides = json.load(f)
+            if not (isinstance(sides, dict) and isinstance(sides.get('left'), str) and isinstance(sides.get('right'), str)):
+                sides = None
+        except (OSError, ValueError):
+            sides = None
+        alive = False
+        if isinstance(st, dict) and isinstance(st.get('pid'), int):
+            try:
+                os.kill(st['pid'], 0)
+                alive = True
+            except OSError:
+                alive = False
+        return dict(mode=(st or {}).get('mode') if alive else None, alive=alive, since=(st or {}).get('since') if alive else None,
+                    sides=sides)
+
+    grid_run = None                                         # (a test's: what runs systemctl)
+
+    def grid_restart(self, run=None):
+        """-> None, or (what went wrong, the HTTP code)"""
+        if self.banco_running():
+            return ("l'esploratore del banco sta usando il grid: aspetta che finisca", 409)
+        try:
+            (run or self.grid_run or (lambda cmd: subprocess.run(cmd, check=True, capture_output=True, timeout=30)))(['systemctl', 'restart', GRID_SERVICE])
+        except Exception as e:
+            return ('il bridge del grid non riparte (%s: %s)' % (type(e).__name__, e), 500)
+        return None
+
+    def grid_swap(self, run=None):
+        """left and right exchanged in the file the bridge reads, and the bridge started again with it"""
+        st = self.grid_status()
+        if not st['sides']:
+            return ('il Pi non sa ancora in quali prese USB sono i Launchpad: attaccali tutti e due e aspetta che il grid si accenda', 409)
+        if self.banco_running():
+            return ("l'esploratore del banco sta usando il grid: aspetta che finisca", 409)
+        new = dict(left=st['sides']['right'], right=st['sides']['left'])
+        try:
+            BootWriter(self.proj_dir).write(os.path.join(self.proj_dir, GRID_SIDES), (json.dumps(new) + '\n').encode())
+        except Exception as e:
+            return ('non riesco a scrivere i lati del grid (%s: %s)' % (type(e).__name__, e), 500)
+        return self.grid_restart(run)
+
     def snapshot(self):
         return dict(packages=self.packages(), projects=self.projects(), busy=self.busy(), job=self.job,
                     result=self.result, log=self.log[-60:], device=self.device if self.watched else self.probe(), version=hub_version(),
-                    update=self.update_status(), banco=self.banco_status(), celle=self.keeper_status())
+                    update=self.update_status(), banco=self.banco_status(), celle=self.keeper_status(), grid=self.grid_status())
 
 
 def watch_fm1(state, period=2.0, sleep=time.sleep):
@@ -650,6 +704,9 @@ pre{background:#000;color:#9f9;padding:10px;border-radius:8px;max-height:260px;o
 input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small{color:#9cf;font-weight:400;margin-left:6px}</style></head><body>
 <header>SAGGA HUB<small id="ver"></small></header><main>
 <h2>FM-1</h2><div class="dev" id="dev">...</div>
+<h2>IL GRID</h2><div class="dev" id="gst">...</div>
+<div class="row"><button class="sec" onclick="grid('scambia')">Scambia sinistro e destro</button><button class="sec" onclick="grid('riavvia')">Riavvia il grid</button><small id="gm"></small></div>
+<small>Il Launchpad di sinistra &egrave; quello attaccato alla <b>presa USB</b> che il Pi ricorda come sinistra: non conta pi&ugrave; l'ordine in cui li attacchi o li trova all'accensione. Se sono al contrario, <b>Scambia</b> (una volta: resta cos&igrave;). Se sposti un cavo in un'altra presa, il Launchpad che non hai mosso tiene il suo lato.</small>
 <h2>FIRMWARE</h2><div id="pk"></div>
 <form id="up" method="post" action="/api/upload" enctype="multipart/form-data" class="row"><input type="file" name="f" accept=".fwsc" required><button>Carica</button></form>
 <h2>INSTALLAZIONE</h2><pre id="log"></pre>
@@ -694,6 +751,7 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 const h=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function tick(){let s;try{s=await (await fetch('/api/state')).json();}catch(e){document.getElementById('dev').innerHTML='<small>il Pi non risponde (le sue pagine si stanno riavviando?)</small>';return;}
 document.getElementById('ver').textContent=s.version||'';
+const g=s.grid||{};document.getElementById('gst').innerHTML=!g.alive?'<b>il bridge del grid non gira</b> <small>(Riavvia il grid; se non basta: Controlla la matrice, pi&ugrave; sotto)</small>':g.mode=='grid'?'<b>il grid funziona</b>'+(g.sides?` <small>sinistro: presa USB ${h(g.sides.left)} &middot; destro: presa USB ${h(g.sides.right)}</small>`:' <small>(prese USB non riconosciute: vale l\'ordine in cui il Pi li trova)</small>'):g.mode=='headless'?'<b>senza grid</b> <small>il Pi non vede due Launchpad: controlla i cavi (appena li vede tutti e due il grid si accende da solo)</small>':`<small>${h(g.mode||'?')}</small>`;
 const u=s.update,upd_on=!!(u&&u.running);document.getElementById('ub').disabled=upd_on||s.busy;
 document.getElementById('ust').innerHTML=!u?'<small>nessun aggiornamento da quando il Pi &egrave; acceso</small>':u.running?`<b>aggiornamento ${h(u.version)} in corso</b> <small>(la pagina sparisce qualche secondo e torna)</small>`:u.rc===0?`<b>aggiornato a ${h(u.version)}</b>`:u.rc===null?`<b>aggiornamento ${h(u.version)} interrotto</b> <small>(il Pi si &egrave; spento? rifallo)</small>`:`<b>aggiornamento ${h(u.version)} non riuscito</b> <small>(exit ${u.rc}: il log qui sotto)</small>`;
 const ul=document.getElementById('ulog');ul.style.display=u?'':'none';ul.textContent=u?u.log.join('\n'):'';
@@ -717,6 +775,8 @@ async function upd(){const f=document.getElementById('hz').files[0],m=document.g
 if(!confirm('Aggiornare il Pi con '+f.name+'? Le sue pagine si riavviano: qualche secondo.'))return;
 m.textContent='carico...';const fd=new FormData();fd.append('f',f,f.name);
 try{const r=await fetch('/api/update',{method:'POST',body:fd,headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?'':await r.text();if(r.ok)document.getElementById('hz').value='';}catch(e){m.textContent='non arriva al Pi: '+e;}tick();}
+async function grid(w){if(w=='scambia'&&!confirm('Scambio il Launchpad sinistro con il destro? Il grid si spegne un paio di secondi e riparte.'))return;
+const m=document.getElementById('gm');m.textContent='...';try{const r=await fetch('/api/grid?fai='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?(w=='scambia'?'scambiati':'riavviato'):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
 async function banco(m){const st=document.getElementById('bs').checked,n=document.getElementById('bn').value,k=document.getElementById('bk').value;
 const q=m=='prova'?'Avviare '+(k=='fm1'?'l\'FM-1 completo':'la prova del banco')+'? Dura '+(n=='4'?'5':k=='fm1'?'30':'20')+' minuti circa: l\'FM-1 si riavvia a ogni sessione, non toccarlo. Il tuo progetto torna in memoria alla fine.'+(st?' I synth tacciono (le loro celle tornano alla fine).':' I synth restano collegati: suoneranno.'):m=='rimetti'?'Rimettere nella matrice le celle staccate?':null;
 if(q&&!confirm(q))return;
@@ -961,8 +1021,14 @@ def make_handler(state):
             origin = self.headers.get('Origin')
             if origin is not None and urllib.parse.urlparse(origin).netloc != self.headers.get('Host', ''):
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
-            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali') and self.headers.get(GUARD) != '1':
+            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid') and self.headers.get(GUARD) != '1':
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
+            if u.path == '/api/grid':                             # 0.33: the grid's sides exchanged, its bridge started again
+                what = urllib.parse.parse_qs(u.query).get('fai', [''])[0]
+                err = state.grid_swap() if what == 'scambia' else state.grid_restart() if what == 'riavvia' else ('non so cosa fare', 400)
+                if err:
+                    return self.send(err[1], err[0], 'text/plain; charset=utf-8')
+                return self.send(200, json.dumps(dict(ok=True)), 'application/json')
             if u.path == '/api/banco':                            # 0.20.3: the banco's explorer starts
                 q = urllib.parse.parse_qs(u.query)
                 try:

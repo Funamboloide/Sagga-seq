@@ -278,10 +278,13 @@ class Bridge:
     """The translation, with no I/O: it is given send functions and is fed messages (lists of ints) and time.
     send_lp(idx, msg): idx 0 = left Launchpad, 1 = right.  send_fm1(msg)."""
 
-    def __init__(self, send_lp, send_fm1, model="mk3", swap=False, heal_s=HEAL_S, turned=(False, False)):
+    def __init__(self, send_lp, send_fm1, model="mk3", swap=False, heal_s=HEAL_S, turned=(False, False), grid=True):
         self.lp = DRIVERS[model]()
         self.send_lp, self.send_fm1 = send_lp, send_fm1
         self.swap = swap
+        self.grid = grid               # 0.33: False - there are no Launchpads (the bridge runs for the library): the FM-1 is
+                                       # never told a grid is there. Until 0.32 it was told so all the same: GRID ATTACHED on
+                                       # its screen, and not a pad lit
         self.turned = tuple(bool(t) for t in turned)    # (left, right): turned a quarter anticlockwise (--frame)
         self.heal_s = heal_s
         self.role = {}                 # (idx, led index) -> role wanted
@@ -332,16 +335,34 @@ class Bridge:
             self.shown[(idx, led)] = (0, 0, 0)
 
     def start(self, now=0.0):
+        self.next_beat = now + HEARTBEAT_S
+        self.next_blink = now + BLINK_S
+        self.next_heal = now + self.heal_s
+        if not self.grid:
+            self.send_fm1([0xB0 | CH_PAD, CC_ATTACH, 0])     # (a grid the FM-1 still believes in: GRID LOST, at once)
+            return
         for idx in (0, 1):
             for m in self.lp.init():
                 self.send_lp(idx, m)
             self._blank(idx)
         self.send_fm1([0xB0 | CH_PAD, CC_ATTACH, 127])
-        self.next_beat = now + HEARTBEAT_S
-        self.next_blink = now + BLINK_S
-        self.next_heal = now + self.heal_s
+
+    def again(self, init=True):
+        """0.33: the start once more, a moment after it - a Launchpad just plugged in may have lost its first messages,
+        and so may the FM-1 its own: the Launchpads are set up again (init), every light is sent again, and the FM-1 is
+        asked for all of them (an attach of 127: it paints the whole grid)"""
+        if not self.grid:
+            return
+        for idx in (0, 1):
+            for m in (self.lp.init() if init else []):
+                self.send_lp(idx, m)
+        self.shown.clear()
+        self.dirty.update(self.role)
+        self.send_fm1([0xB0 | CH_PAD, CC_ATTACH, 127])
 
     def stop(self):
+        if not self.grid:
+            return
         self.send_fm1([0xB0 | CH_PAD, CC_ATTACH, 0])
         for idx in (0, 1):
             self._blank(idx)
@@ -399,7 +420,8 @@ class Bridge:
         """flush LED changes, blink, heal, keep-alive; call every few ms"""
         if now >= self.next_beat:
             self.next_beat = now + HEARTBEAT_S
-            self.send_fm1([0xB0 | CH_PAD, CC_ATTACH, 64])
+            if self.grid:
+                self.send_fm1([0xB0 | CH_PAD, CC_ATTACH, 64])
         if now >= self.next_blink:
             self.next_blink = now + BLINK_S
             self.phase = not self.phase
@@ -1567,23 +1589,148 @@ def alsa_links(path="/proc/asound/seq/clients"):
 
 
 WAIT_EVERY_S, WAIT_SETTLE_S = 1.0, 0.5
+LOOK_AGAIN, LOOK_SLOW = 4, 10     # 0.33: a look that did not find a device /proc shows: this many more, a second apart, then
+                                  # one every LOOK_SLOW seconds (wait_ports, GridWait)
+NOPROC_S = 3.0                    # where there is no /proc to read (not a Pi): a look this often, as 0.15 did
 
 
-def wait_ports(have, look, seen, read=None, sleep=None, every=None, settle=None):
+def clients_like(clients, pattern, exclude=None):
+    """how many of ALSA's devices ({number: name}) are named like pattern (and not like exclude)"""
+    rx, ex = re.compile(pattern, re.I), re.compile(exclude, re.I) if exclude else None
+    return sum(1 for v in (clients or {}).values() if rx.search(v) and not (ex and ex.search(v)))
+
+
+class GridWait:
+    """0.33: the bridge runs without the Launchpads (headless): when to look whether the two are there. A look makes
+    two ALSA clients that come and go (RaspiMIDIHub rescans at each), so, as 0.23.2 had it: a look when ALSA's list of
+    devices changed. And now: while /proc itself shows `need` devices named like the Launchpads and the bridge is
+    still without them, the look is done again - LOOK_AGAIN times a second apart, then every LOOK_SLOW seconds. Until
+    0.32 it was one look a change: a Launchpad whose ports mido could not name yet at that look was never looked for
+    again - on the Pi, GRID ATTACHED on the FM-1 and not a pad lit until the FM-1 was switched off and on."""
+
+    def __init__(self, seen, pattern, need=2, step=1.0, slow=float(LOOK_SLOW)):
+        self.seen, self.pattern, self.need = seen, pattern, need
+        self.step, self.slow = step, slow
+        self.tries = 0
+        self.at = 0.0
+
+    def due(self, now, clients):
+        """clients: device_clients() now (None: no /proc). True: look at the ports now"""
+        if clients is None:
+            if now < self.at:
+                return False
+            self.at = now + NOPROC_S
+            return True
+        if clients != self.seen:
+            self.seen, self.tries, self.at = clients, 0, now + self.step
+            return True
+        if clients_like(clients, self.pattern) >= self.need and now >= self.at:
+            self.tries += 1
+            self.at = now + (self.step if self.tries <= LOOK_AGAIN else self.slow)
+            return True
+        return False
+
+
+# 0.33: WHICH LAUNCHPAD IS THE LEFT ONE. Until 0.32: the one ALSA numbered first - the one the Pi saw first. Plug them in
+# the other order, or let the Pi find them in another order at a power-on, and left and right were exchanged (and with
+# --frame the grid looked turned: the Launchpad that is turned on the table was read as the one that is not). Two first
+# Launchpad Minis have no serial number: what tells them apart is the USB socket each is plugged in. So the bridge
+# remembers the sockets (grid_sides.json, with the projects): the Launchpad in the socket it knows as the left one is the
+# left one, whatever the order they came in. A Launchpad moved to another socket: the one still in its socket keeps its
+# side. The first time (no file): as until 0.32, and that is remembered.
+SIDES_FILE = "grid_sides.json"
+
+
+def usb_socket(client, sysfs="/sys/class/sound"):
+    """the USB socket ('1-1.3': bus and ports, the same until the cable moves) of the device behind an ALSA sequencer
+    client of the kernel's, or None. A card's client number is 16 + 4 * its card number (+ the MIDI device's): the
+    kernel's own rule, what `aconnect -l` shows as card=N."""
+    if client is None or client < 16:
+        return None
+    link = os.path.join(sysfs, "card%d" % ((client - 16) // 4), "device")
+    try:
+        real = os.path.realpath(link)
+        if not os.path.exists(real) or real == link:
+            return None
+    except OSError:
+        return None
+    name = os.path.basename(real).split(":")[0]           # ".../1-1.3/1-1.3:1.0" -> "1-1.3"
+    return name if re.match(r"^\d+-\d+(\.\d+)*$", name) else None
+
+
+def load_sides(path):
+    """{"left": socket, "right": socket} as kept, or None"""
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get("left"), str) and isinstance(d.get("right"), str) and d["left"] != d["right"]:
+            return {"left": d["left"], "right": d["right"]}
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def plan_sides(sockets, saved):
+    """sockets: of the two Launchpads in ALSA's order (None: not known). saved: load_sides(). -> (exchange them?, what
+    to keep now or None when nothing changed / nothing is known)"""
+    a, b = sockets
+    if not a or not b or a == b:
+        return False, None
+    if not saved:
+        return False, {"left": a, "right": b}
+    if saved["left"] == a and saved["right"] == b:
+        return False, None
+    if saved["left"] == b and saved["right"] == a:
+        return True, None
+    if saved["left"] == a or saved["right"] == b:           # one is where it was: the other moved
+        return False, {"left": a, "right": b}
+    if saved["left"] == b or saved["right"] == a:
+        return True, {"left": b, "right": a}
+    return False, {"left": a, "right": b}                   # both elsewhere: as they come, and that is kept
+
+
+STATE_FILE = "/run/sagga-grid.json"
+
+
+def write_state(state, path=None):
+    """what the bridge is doing, for the hub's page (a file in /run: memory, nothing is worn); never an error"""
+    try:
+        path = path or os.environ.get("SAGGA_GRID_STATE") or STATE_FILE
+        tmp = path + ".part"
+        with open(tmp, "w") as f:
+            json.dump(state, f)
+        os.replace(tmp, path)
+    except (OSError, TypeError, ValueError):
+        pass
+
+
+def wait_ports(have, look, seen, read=None, sleep=None, every=None, settle=None, there=None):
     """0.23.2: (ins, outs) once have(ins, outs) says the ports that are needed are there. Looking at the ports (look():
     mido) makes two ALSA clients that come and go, and RaspiMIDIHub takes its whole matrix down and up again at every
     client that comes or goes (its hotplug scan: the notes that sound are cut, the roads are away for a moment). So the
     ports are looked at again only when ALSA's own list of devices (read(): /proc, no client made) is not `seen` any
     more - a device came, or went. Returns (ins, outs, the list as it was just before that look). Until 0.23.1 the
     bridge ended when the FM-1 was not there and the service started it again every two seconds, each time with a
-    look: the matrix rebuilt every few seconds for as long as the FM-1 was off."""
+    look: the matrix rebuilt every few seconds for as long as the FM-1 was off.
+    0.33 `there(list)`: True when /proc itself shows the device that is waited for. Then one look that did not find it
+    is not the last: another a second later, LOOK_AGAIN of them, then one every LOOK_SLOW seconds. Until 0.32 it was
+    one look a change, for good: a device whose ports mido could not name yet at that very look was never looked for
+    again, and the bridge waited for ever for something that was there."""
     read, sleep = read or device_clients, sleep or time.sleep
     every, settle = WAIT_EVERY_S if every is None else every, WAIT_SETTLE_S if settle is None else settle
+    tries, idle = 0, 0
     while True:
         sleep(every)
         cur = read()
         if cur is not None and cur == seen:
-            continue
+            if there is None or not there(cur):
+                continue
+            idle += 1
+            if tries >= LOOK_AGAIN and idle < LOOK_SLOW:
+                continue
+            tries, idle = tries + 1, 0
+        else:
+            tries, idle = 0, 0
         sleep(settle)                               # (a device that is coming makes its ports one after the other)
         seen = read()                               # before the look: what comes during it is seen at the next turn
         ins, outs = look()
@@ -1942,6 +2089,8 @@ def one_shot(a, mido, ins, outs, leave=None):
             out.close()
 
 
+AGAIN_S = 2.0                     # 0.33: the start is said once more this long after it (Bridge.again)
+SILENT_S = 4.0                    # ... and whenever the FM-1 has sent nothing for this long
 IDLE_S = 0.02                     # the loop's turn when nothing comes (0.22: it was 5 ms: 200 wakeups a second for nothing)
 LINGER_S = 0.001                  # ... and how long it waits for the rest of a frame of lights
 
@@ -2037,7 +2186,8 @@ def main(argv=None, leave=None):
             sys.exit("no port matches --fm1 %r; try --list" % a.fm1)
         print("no FM-1 (no port matches --fm1 %r; --list shows the ports): the bridge waits for it" % a.fm1, file=sys.stderr, flush=True)
         try:                                     # 0.23.2: it waits here, quietly (it ended, and the service started it again every 2 s)
-            ins, outs, clients_seen = wait_ports(fm1_there, look, clients_seen)
+            ins, outs, clients_seen = wait_ports(fm1_there, look, clients_seen,
+                                                 there=lambda c: clients_like(c, a.fm1, FM1_UPDATE) > 0)
         except KeyboardInterrupt:
             return 0
     try:
@@ -2048,6 +2198,22 @@ def main(argv=None, leave=None):
         print("no grid (%s): the bridge runs for the library and the editor; it restarts when two Launchpads are there" % e, file=sys.stderr)
         pairs = []
     headless, grid_check_at, synth_again = not pairs, 0.0, False
+    dump_dir = a.dump_dir or default_dump_dir()
+    sides_note = ""
+    if pairs and not (a.left or a.right):        # 0.33: left and right by the USB socket, not by who came first
+        sockets = [usb_socket(client_number(pin)) for pin, _ in pairs]
+        sides_path = os.path.join(dump_dir, SIDES_FILE)
+        exchange, keep = plan_sides(sockets, load_sides(sides_path))
+        if exchange:
+            pairs.reverse()
+            sockets.reverse()
+        if keep:
+            try:
+                BootWriter(dump_dir).write(sides_path, (json.dumps(keep) + "\n").encode())
+            except Exception as e:               # (not kept: the sides are ALSA's order again at the next start)
+                print("grid sides: could not keep them (%s: %s)" % (type(e).__name__, e), file=sys.stderr)
+        sides_note = " (USB sockets: left %s, right %s%s)" % (sockets[0] or "?", sockets[1] or "?",
+                                                              "; kept now" if keep else "; as kept" if all(sockets) else "; not known: ALSA's order")
     q = queue.Queue()
     opened = []
     lp_out = []
@@ -2062,6 +2228,8 @@ def main(argv=None, leave=None):
             mine.update(set(after) - set(before))
         return port
 
+    if sides_note:
+        print("grid sides" + sides_note)
     for idx, (pin, pout) in enumerate(pairs):
         print("%s Launchpad: in %r, out %r" % (("left", "right")[idx], pin, pout))
         opened.append(opening(mido.open_input, pin, callback=(lambda m, i=idx, nm=pin: q.put(("lp", i, nm, m.bytes())))))
@@ -2092,8 +2260,7 @@ def main(argv=None, leave=None):
         if a.verbose:
             print("-> FM-1", msg)
 
-    br = Bridge(send_lp, send_fm1, model=a.model, swap=a.swap, turned=(a.frame, False))
-    dump_dir = a.dump_dir or default_dump_dir()
+    br = Bridge(send_lp, send_fm1, model=a.model, swap=a.swap, turned=(a.frame, False), grid=bool(pairs) or a.identify)
     lib = Library(dump_dir, send_fm1, log=lambda text: print(text, file=sys.stderr if "could not" in text or "cannot" in text else sys.stdout))
     print("library: %s (%d files)" % (dump_dir, len(library_files(dump_dir))))
     control = Control(lib, log=lambda text: print(text, file=sys.stderr if "cannot" in text else sys.stdout))   # 0.14: the hub's editor
@@ -2132,8 +2299,16 @@ def main(argv=None, leave=None):
         print("progressions: sagga_progs.py not found (the Pi's progressions off)", file=sys.stderr)
 
     rc = 0
+    grid_wait = GridWait(clients_seen, DEFAULT_PATTERN[a.model])      # 0.33 (headless: when to look for the Launchpads)
+    state = {"mode": "identify" if a.identify else "headless" if headless else "grid", "since": time.time(), "model": a.model,
+             "left": pairs[0][1] if pairs else None, "right": pairs[1][1] if pairs else None, "sides": sides_note.strip(" ()"),
+             "pid": os.getpid()}
+    write_state(state)
     try:
-        br.start(time.monotonic())
+        t_start = time.monotonic()
+        br.start(t_start)
+        again_at = [t_start + AGAIN_S] if (pairs and not a.identify) else []     # 0.33: the start once more (Bridge.again)
+        fm1_heard, fm1_asked = t_start, t_start                                # ... and when the FM-1 last said something
         if a.identify:
             br.identify()
         print("bridge running (Ctrl-C to stop)")
@@ -2151,12 +2326,22 @@ def main(argv=None, leave=None):
             elif kind == "syn":
                 keeper.synth_in(port, raw)
             elif kind == "fm1" and not a.identify:
+                heard[0] = now
                 br.fm1_in(raw)
 
+        heard = [fm1_heard]
         while True:
             pump(q, handle, lambda: bool(br.dirty))      # 0.22: a frame of lights at a time, then the ticks once
             now = time.monotonic()
             br.tick(now)
+            if again_at and now >= again_at[0]:
+                again_at.pop(0)
+                br.again()
+                fm1_asked = now
+            if pairs and not a.identify and now - heard[0] > SILENT_S and now - fm1_asked > SILENT_S:
+                fm1_asked = now                           # 0.33: the FM-1 lights a pad again every tenth of a second while it
+                br.again(init=False)                      # believes in the grid - silence: it does not. Asked again (not ended:
+                print("the FM-1 sends no light: asked for the grid again", file=sys.stderr)   # nothing here needs a restart)
             lib.tick(now)
             control.tick(now)
             keeper.tick(now)
@@ -2164,16 +2349,16 @@ def main(argv=None, leave=None):
             if gone:
                 raise RuntimeError(gone)
             if (headless or synths) and now >= grid_check_at:   # 0.15: the Launchpads came: start again, with them
-                grid_check_at = now + 3.0
+                grid_check_at = now + 1.0                  # (0.33: every second - it is /proc that is read, no ALSA client made)
                 cur = device_clients()                     # 0.23.2: the ports are looked at only when ALSA's devices have
-                if cur is None or cur != clients_seen:     # changed (a look every 3 s rebuilt RaspiMIDIHub's matrix every 3 s)
+                if headless and grid_wait.due(now, cur):   # changed (a look every 3 s rebuilt RaspiMIDIHub's matrix every 3 s);
+                    try:                                   # 0.33: and again after that, GridWait - one look was not enough
+                        plan_ports(*look(), a.left, a.right, a.exclude, DEFAULT_PATTERN[a.model])
+                        raise RuntimeError("two Launchpads are here now: again with the grid")
+                    except SystemExit:
+                        pass
+                if cur is None or cur != clients_seen:
                     clients_seen = cur
-                    if headless:
-                        try:
-                            plan_ports(*look(), a.left, a.right, a.exclude, DEFAULT_PATTERN[a.model])
-                            raise RuntimeError("two Launchpads are here now: again with the grid")
-                        except SystemExit:
-                            pass
                     synth_again = bool(synths) and cur is not None
             if synth_again and not keeper.job:             # a device came or went: a synth just plugged in is opened now,
                 synth_again = False                        # not at the next snapshot in the music; one that went is let

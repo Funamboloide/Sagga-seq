@@ -393,6 +393,49 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     bw.write(os.path.join(d, 'boot', 'sagga', 'firmware', 'a.fwsc'), b'abc')
     check(calls[0] == ['mount', '-o', 'remount,rw', os.path.join(d, 'boot')] and calls[-1] == ['mount', '-o', 'remount,ro', os.path.join(d, 'boot')]
           and open(os.path.join(d, 'boot', 'sagga', 'firmware', 'a.fwsc'), 'rb').read() == b'abc', 'a read-only boot partition is opened for the write and closed again (%s)' % calls)
+    # 0.33: the grid on the page - what the bridge says it is doing, the sides (USB sockets), exchanged and started again
+    gstate = os.path.join(d, 'sagga-grid.json')
+    os.environ['SAGGA_GRID_STATE'] = gstate
+    ran = []
+    state.grid_run = lambda cmd: ran.append(cmd)
+    g = json.loads(get('/api/state').read())['grid']
+    check(g == dict(mode=None, alive=False, since=None, sides=None), 'no bridge, no file: the page says the bridge does not run (%s)' % g)
+
+    def post_grid(what, guard=True):
+        req = urllib.request.Request(base + '/api/grid?fai=' + what, data=b'', method='POST', headers={'X-Sagga-Hub': '1'} if guard else {})
+        try:
+            return urllib.request.urlopen(req, timeout=5).status, b''
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+    code, body = post_grid('scambia')
+    check(code == 409 and b'prese USB' in body and not ran, 'exchange with no sides known: refused, said why (%s %r)' % (code, body[:40]))
+    json.dump(dict(mode='grid', since=1.0, pid=os.getpid(), left='a', right='b'), open(gstate, 'w'))
+    open(os.path.join(pr, 'grid_sides.json'), 'w').write('{"left": "1-1.2", "right": "1-1.3"}\n')
+    g = json.loads(get('/api/state').read())['grid']
+    check(g['alive'] and g['mode'] == 'grid' and g['sides'] == dict(left='1-1.2', right='1-1.3'), 'the bridge runs with the grid: its sides by USB socket (%s)' % g)
+    code, body = post_grid('scambia', guard=False)
+    check(code == 403 and not ran, 'only the page itself may ask (%s)' % code)
+    code, body = post_grid('scambia')
+    check(code == 200 and json.load(open(os.path.join(pr, 'grid_sides.json'))) == dict(left='1-1.3', right='1-1.2')
+          and ran == [['systemctl', 'restart', 'sagga-grid-bridge']], 'Scambia: the file with the sides exchanged, the bridge started again (%s %s)' % (code, ran))
+    code, body = post_grid('riavvia')
+    check(code == 200 and len(ran) == 2 and json.load(open(os.path.join(pr, 'grid_sides.json'))) == dict(left='1-1.3', right='1-1.2'),
+          'Riavvia: the bridge started again, the sides as they are')
+    json.dump(dict(mode='headless', since=1.0, pid=os.getpid()), open(gstate, 'w'))
+    check(json.loads(get('/api/state').read())['grid']['mode'] == 'headless', 'a bridge with no Launchpads: said')
+    json.dump(dict(mode='grid', since=1.0, pid=2 ** 22 + 12345), open(gstate, 'w'))
+    check(not json.loads(get('/api/state').read())['grid']['alive'], 'a state file left by a bridge that is gone: the bridge does not run')
+
+    def boom(cmd):
+        raise OSError('no systemctl')
+    state.grid_run = boom
+    code, body = post_grid('riavvia')
+    check(code == 500 and b'non riparte' in body, 'a restart that fails is said (%s)' % code)
+    code, body = post_grid('altro')
+    check(code == 400, 'anything else: refused')
+    page = get('/').read().decode()
+    check('IL GRID' in page and "grid('scambia')" in page and "grid('riavvia')" in page and 'id="gst"' in page, 'the page has the grid: its state, the two buttons')
+    del os.environ['SAGGA_GRID_STATE']
     srv.shutdown()
 
 
