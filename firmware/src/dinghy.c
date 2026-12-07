@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.32.6"
+#define SQ_VERSION "0.33.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -2833,10 +2833,30 @@ static void step_activate(uint32_t t, sq_step_t *s)
         s->flags |= SQ_STEP_SET;
     }
 }
+/* 0.33: a step written without being lit (a lock on it): it is the player's from now, with the pen's note - lit later, it
+ * plays that one (a lock on a step never programmed left it the default's C4 whatever the pen was) */
+static void step_mark_set(uint32_t t, sq_step_t *s)
+{
+    if (!(s->flags & SQ_STEP_SET)) {
+        s->note[0] = PEN(t);
+        s->flags |= SQ_STEP_SET;
+    }
+}
+/* 0.33: a lock written on a step that is off does not light it - its lane goes TRIGLESS instead, so the lock is heard all the
+ * same, and no note with it (what a lock on a step with no trig is on the machines that have them) */
+static void lock_silent(uint32_t t, uint32_t lane)
+{
+    sq_track_cfg_t *c = &project.track[t];
+    if (lane >= SQ_LANES || (c->lane_flags[lane] & SQ_LF_TRIGLESS)) return;
+    c->lane_flags[lane] |= SQ_LF_TRIGLESS;
+    status_msg("LOCK ON AN OFF STEP: THE LANE IS TRIGLESS NOW");
+}
 
+static void beat_follow_track(void);                   /* sagga_gen.c: 0.33 */
 static void select_track(uint8_t t)
 {
     if (t >= SQ_TRACKS) return;                        /* (0.28: twelve tracks; a key or a pad of 13-16 does nothing) */
+    if (t != selected_track) { selected_track = t; beat_follow_track(); }   /* 0.33: the BEAT part is this track's instrument */
     selected_track = t;
     page = (uint8_t)(tr[t].step / 16u);
     cursor_step = (uint8_t)(page * 16u);
@@ -3534,6 +3554,40 @@ static void mfx_go(uint32_t t)
     mfx_pend[t] = 0u;
     mfx_mirror(t);
     ui_dirty = grid_dirty = 1u;
+}
+static void mfx_order(uint32_t t, int32_t d);
+static void mfx_amount(sq_track_cfg_t *v, int32_t d);
+static void mfx_knob34(sq_track_cfg_t *v, uint8_t which, int32_t d, int32_t f);
+static void mfx_keep(uint32_t t, const sq_track_cfg_t *v);
+static sq_track_cfg_t *mfx_view(uint32_t t);
+/* the four knobs of the MIDI FX page (HOME 6; 0.33: FX 2 too): K1 the effect shown (READY; SEL + K1 its place in the chain),
+ * K2-K4 its three values */
+static void mfx_knobs(uint32_t held, int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t f3, int32_t f4)
+{
+    sq_track_cfg_t *v;
+    if (d1 && (held & (1u << BTN_SEL))) { mfx_order(selected_track, d1); d1 = 0; }   /* 0.20: SEL + K1 the ORDER */
+    if (d1) mfx_choose(selected_track, change_u8(mfx_shown(selected_track), d1, 0u, SQ_MFXS - 1u));   /* 0.16: READY; 0.19: the one shown */
+    v = mfx_view(selected_track);                                       /* (the shown effect's values, READY or playing) */
+    if (d2) mfx_amount(v, d2);
+    if (d2 && v->mfx == SQ_MFX_CHANCE) {                                /* 0.27: CHANCE says who it works on */
+        char *p = msg_buf;
+        p = put_s(p, "T"); p = put_u(p, (uint32_t)selected_track + 1u); p = put_s(p, " CHANCE "); p = put_u(p, (uint32_t)(uint8_t)v->mfx_amt); p = put_s(p, "%: THIS TRACK ONLY"); finish(p);
+        status_msg(msg_buf);
+    }
+    if (d3) mfx_knob34(v, 1u, d3, f3);
+    if (d4) mfx_knob34(v, 2u, d4, f4);
+    if (d2 || d3 || d4) {
+        mfx_keep(selected_track, v);
+        if (mfx_on(selected_track, v->mfx)) mfx_pend[selected_track] = 0u;   /* 0.19: changed live, not taken out */
+    }
+}
+/* 0.33 FX 2 + a white key: MIDI FX 1-11 of the selected track on / off, at once (HARM, OCTAVE, ECHO, VEL CURVE, CHANCE, RANDOM,
+ * NOTE FILTER, GATE, GLITCH, ROLL, ACCENT) - K1 shows it, K2-K4 are its values. Until 0.32: HOME 6 K1, then SEQ + white 6 */
+static void mfx_key(uint32_t t, uint8_t n)
+{
+    if (t >= SQ_TRACKS || n + 1u >= SQ_MFXS) return;
+    mfx_sel[t] = (uint8_t)(n + 1u);
+    mfx_go(t);
 }
 /* 0.20: SEL + K1 in HOME 6: the effect shown plays earlier (left) or later (right) in the chain */
 static void mfx_order(uint32_t t, int32_t d)
@@ -4298,6 +4352,7 @@ static uint32_t rec_down_ms;
  * arpeggio on / off, SEL + FX the next two steps are a LOOP. */
 #define WIN_BTNS ((1u << BTN_HOME) | (1u << BTN_SEQ) | (1u << BTN_EDIT) | (1u << BTN_ENV) | (1u << BTN_LFO) | (1u << BTN_ARP) | (1u << BTN_FX))
 #define GROUP_BTNS (WIN_BTNS | (1u << BTN_GLO) | (1u << BTN_SAVE))
+static uint8_t fx_page;                    /* 0.33: the FX window's page - 0 the macros and the momentary effects, 1 the MIDI FX */
 static uint8_t win_cur = 255u;             /* the window open: a BTN_, or 255 */
 static uint8_t win_pend = 255u;            /* the window button pressed alone, waiting for its release */
 static uint8_t win_used, win_sel;          /* ... something else happened meanwhile; SEL was held when it went down */
@@ -4370,6 +4425,7 @@ static void snap_capture_toggle(void);
 static void snap_send(void);
 static void snap_patches(void);
 static int pick_group(uint32_t held);              /* sagga_pick.c: 0.12 */
+static void pick_count_say(int g);                 /* ... 0.33 */
 static void pick_key(uint32_t held, int g, uint32_t k);
 static uint8_t seqhold_is(int wi, int bi);
 static void seqhold_down(uint32_t k);
@@ -4400,7 +4456,7 @@ static void handle_keys(uint32_t keys)
     for (k = 0; k < 8u; k++)                               /* a LOOP / REPEAT key let go (FX may be up already) */
         if ((up & (1u << black_key[k])) && (lp_held & (1u << (LP_PANEL + k)))) loop_release((uint8_t)(LP_PANEL + k));
 
-    if (held & (1u << BTN_FX)) {                           /* FX held: the white keys are momentary effects */
+    if ((held & (1u << BTN_FX)) && fx_page == 0u) {        /* FX held: the white keys are momentary effects (0.33: on its page 1) */
         uint16_t m = 0u;
         for (k = 0; k < 16u; k++) if (keys & (1u << white_key[k])) m |= (uint16_t)(1u << k);
         if (m != fx_panel) { fx_panel = m; ui_dirty = grid_dirty = 1u; }
@@ -4482,6 +4538,7 @@ static void handle_keys(uint32_t keys)
             continue;
         }
         if (held & (1u << BTN_FX)) {                           /* FX + a black key: LOOP / REPEAT, RESTART, STOP, EXIT */
+            if (wi >= 0 && fx_page == 1u && !sel_held) mfx_key(selected_track, (uint8_t)wi);   /* 0.33 FX 2: a white key - that MIDI FX on / off */
             if (bi >= 0 && bi < 8) loop_press(loop_ticks((uint32_t)bi), (uint8_t)(LP_PANEL + bi), sel_held ? (uint16_t)(1u << selected_track) : 0xFFFFu);
             else if (bi == 8) restart_all();
             else if (bi == 9) stop_bar_toggle();
@@ -4501,6 +4558,16 @@ static void handle_keys(uint32_t keys)
         if (held & (1u << BTN_HOME)) {                         /* HOME + a white key: that track, 1-12 (0.31: 13-16 the page of steps) */
             if (wi >= 0 && wi < (int)SQ_TRACKS) { select_track((uint8_t)wi); status_num("TRACK ", (uint32_t)wi + 1u); }
             else if (wi >= 0) step_page_go((uint8_t)(wi - (int)SQ_TRACKS));
+            else if (bi >= 0 && bi < (int)SQ_PATTERNS && !perf_mode) {   /* 0.33 HOME + black 1-8: the track's PATTERN 1-8, as PRESETS queues
+                                                                          * it (until 0.32: the tracks again, which the whites are). With a
+                                                                          * window open too: HOME held is the track and the pattern, everywhere */
+                char *p = msg_buf;
+                queue_pattern(selected_track, (uint8_t)bi);
+                p = put_s(p, "T"); p = put_u(p, (uint32_t)selected_track + 1u); p = put_s(p, " PATTERN "); p = put_u(p, (uint32_t)bi + 1u);
+                if (tr[selected_track].pending_pattern == (uint8_t)bi) p = put_s(p, " AT THE QUANTISE");
+                finish(p);
+                status_msg(msg_buf);
+            }
             else if (bi >= 0) { if (perf_mode) perf_black(bi, sel_held, 1u); else track_black(bi); }
             continue;
         }
@@ -4851,7 +4918,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
     }
 
     if (dp) {
-        if (held & (1u << BTN_SEQ)) gen_genre_set((uint8_t)clamp_i32((int32_t)beat_genre + dp, 0, SQ_GENRES - 1));   /* SEQ + PRESETS: genre */
+        if (held & (1u << BTN_SEQ)) gen_genre_set(genre_step(beat_genre, dp));   /* SEQ + PRESETS: genre (0.33: never EXPERIMENT) */
         else if (!vg_prop_queue(selected_track))                             /* 0.17: a proposal waiting: PRESETS queues it first */
             queue_pattern(selected_track, change_u8(tr[selected_track].pending_pattern < SQ_PATTERNS ? tr[selected_track].pending_pattern : tr[selected_track].pattern, dp, 0u, 7u));
     }
@@ -4862,7 +4929,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             ui_dirty = grid_dirty = 1u;
         }
         else if (held & (1u << BTN_SEQ)) {                                     /* SEQ + ALG: the variation (0.11: on into the Pi's) */
-            uint8_t nv = sq_beat_variants(beat_genre, beat_func), npi = pipat_count(beat_genre, beat_func);
+            uint8_t nv = bf_variants(), npi = pipat_count(beat_genre, beat_func);
             beat_var = nv ? (uint8_t)clamp_i32((int32_t)beat_var + dalg, 0, (int32_t)nv + npi - 1) : 0u;
             if (nv && beat_var == nv - 1u && dalg > 0 && !npi && pipat_loadable(beat_func)) status_msg("THE LAST IN THE FM-1 (THE PI'S: ASKED)");
             ui_dirty = grid_dirty = 1u;
@@ -4914,22 +4981,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
                 scene_pc_set(scene_cursor, ch, kstep(v, d4, f4, -1, 127));
             }
         } else if (home_page == 5u) {                                           /* the MIDI effect */
-            sq_track_cfg_t *v;
-            if (d1 && (held & (1u << BTN_SEL))) { mfx_order(selected_track, d1); d1 = 0; }   /* 0.20: SEL + K1 the ORDER */
-            if (d1) mfx_choose(selected_track, change_u8(mfx_shown(selected_track), d1, 0u, SQ_MFXS - 1u));   /* 0.16: READY; 0.19: the one shown */
-            v = mfx_view(selected_track);                                       /* (the shown effect's values, READY or playing) */
-            if (d2) mfx_amount(v, d2);
-            if (d2 && v->mfx == SQ_MFX_CHANCE) {                                /* 0.27: CHANCE says who it works on */
-                char *p = msg_buf;
-                p = put_s(p, "T"); p = put_u(p, (uint32_t)selected_track + 1u); p = put_s(p, " CHANCE "); p = put_u(p, (uint32_t)(uint8_t)v->mfx_amt); p = put_s(p, "%: THIS TRACK ONLY"); finish(p);
-                status_msg(msg_buf);
-            }
-            if (d3) mfx_knob34(v, 1u, d3, f3);
-            if (d4) mfx_knob34(v, 2u, d4, f4);
-            if (d2 || d3 || d4) {
-                mfx_keep(selected_track, v);
-                if (mfx_on(selected_track, v->mfx)) mfx_pend[selected_track] = 0u;   /* 0.19: changed live, not taken out */
-            }
+            mfx_knobs(held, d1, d2, d3, d4, f3, f4);
         } else if (home_page == 7u) {                                           /* 0.13 CHAIN LIST */
             chain_knobs(d1, d2, d3, d4);
         } else if (home_page == 6u) {                                           /* 0.10 TIMING: the synth's latency; CHAIN; the tape */
@@ -4955,7 +5007,9 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
         if (d3) s->nudge = (int8_t)kstep(s->nudge, d3, f3, -(int32_t)SQ_NUDGE_MAX, (int32_t)SQ_NUDGE_MAX);
         if (d4) s->ramp = (int8_t)kstep(s->ramp, d4, 5 * f4, -100, 100);
         if (d1 || d2 || d3 || d4) {
-            if (d2 || d3 || d4 || !cfg->plen[SQ_PL_GATE]) step_activate(selected_track, s);   /* (a gate of a gate loop: not a hit) */
+            /* 0.33: a knob never switches a step on (until 0.32.6 the gate, the condition, the nudge and the ramp turned on
+             * a step that was off lit it: a note nobody asked for). The value is kept: the step has it when it is lit */
+            if (s->flags & SQ_STEP_ON) regia_touched(selected_track);
             ui_dirty = grid_dirty = 1u;
         }
     } else if (held & (1u << BTN_ENV)) {                                      /* 0.10: one lane a page: value on the step, CC, base, mode */
@@ -4966,8 +5020,11 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             if (x < 0 && d1 > 0) x = kstep(cfg->lane_base[n] != SQ_LANE_NONE ? (int32_t)cfg->lane_base[n] : 64, d1 - 1, f1, 0, 127);
             else if (x >= 0) x = kstep(x, d1, f1, -1, 127);                   /* (a detent under 0 takes the lock away) */
             s->lane[n] = x < 0 ? SQ_LANE_NONE : (uint8_t)x;
-            if (s->lane[n] != was) s->flags |= SQ_STEP_SET;                   /* (a lock does not light the step: TRIGLESS sends it; 0.27: a turn
-                                                                                 that writes nothing leaves the step as it was - a copy stays one) */
+            if (s->lane[n] != was) {                                          /* (a lock does not light the step; 0.27: a turn that writes
+                                                                                 nothing leaves the step as it was - a copy stays one) */
+                step_mark_set(selected_track, s);
+                if (!(s->flags & SQ_STEP_ON) && s->lane[n] != SQ_LANE_NONE) lock_silent(selected_track, n);   /* 0.33: heard all the same */
+            }
             if (record_arm && playing) lane_rec[selected_track] |= (uint8_t)(1u << n);   /* REC: the knob writes the steps as they play */
             if (record_arm && playing && x >= 0) lane_rec_val[selected_track][n] = (uint8_t)x;
             lane_rec_ms = fm1_ms;
@@ -5099,6 +5156,8 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             if (d4) cfg->strum = (int8_t)kstep(cfg->strum, d4, 5 * f4, -50, 50);
         }
         if (d1 || d2 || d3 || d4) ui_dirty = grid_dirty = 1u;
+    } else if ((held & (1u << BTN_FX)) && fx_page == 1u) {                /* 0.33 FX 2: the MIDI FX of the track, as HOME 6 has them */
+        mfx_knobs(held, d1, d2, d3, d4, f3, f4);
     } else if (held & (1u << BTN_FX)) {                                   /* the macros; 0.12: with SEL the THROWS (they spring back) */
         uint8_t th = (held & (1u << BTN_SEL)) ? 1u : 0u;
         if (d1) { macro_set(0u, kstep(mac_vel, d1, f1, -63, 63)); throw_mark(0u, th); }
@@ -5109,6 +5168,12 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
         sq_gen_t *g = &project.gen;
         uint8_t t = selected_track;
         if (seq_page == 0u) {                                             /* EUCLID (live, this track): pulses, rotation, family; HEAT */
+            if (d1 && (held & (1u << BTN_SEL))) {                         /* 0.33: SEL + K1 the STEPS the hits are spread on - the "16" of
+                                                                           * "5/16" is the track's length, and it is set from here too
+                                                                           * (until 0.32: in HOME only). Playing: at the bar, as there */
+                set_length(t, (uint8_t)kstep(len_shown(t), d1, f1, 1, 64));
+                d1 = 0;
+            }
             if (d1) { cfg->euc_pulses = (uint8_t)clamp_i32((int32_t)cfg->euc_pulses + d1, 1, cfg->length - cfg->start); euclid_touch(t); }
             if (d2) { cfg->euc_rot = (uint8_t)clamp_i32((int32_t)cfg->euc_rot + d2, 0, cfg->length - cfg->start - 1); euclid_touch(t); }
             if (d3) {                                             /* 0.23.1: the family says what its knobs do */
@@ -5173,8 +5238,9 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
         if (d3) s->chance = (uint8_t)kstep(s->chance, d3, f3, 0, 100);
         if (d4) s->ratchet = change_u8(s->ratchet, d4, 1u, SQ_RATCHET_MAX);
         if (d1 || d2 || d3 || d4) {
-            /* a velocity of a loop of its own is not a hit: the step stays as it is (a note never lights a step: 0.10) */
-            if (d3 || d4 || (d2 && !cfg->plen[SQ_PL_VEL])) step_activate(selected_track, s);
+            /* 0.33: no knob lights a step (0.10: the note; until 0.32.6 the velocity, the chance and the ratchet did) -
+             * the value is the step's from now, and it plays with it when a key lights it */
+            if ((d2 || d3 || d4) && (s->flags & SQ_STEP_ON)) regia_touched(selected_track);
             ui_dirty = grid_dirty = 1u;
         }
     }
@@ -5299,6 +5365,7 @@ static void handle_buttons(void)
     rel = prev_held & ~held;                                   /* (released: from the held bits, the same on the host) */
     prev_held = held;
     win_buttons(b, rel, held);                                 /* 0.12: a tap on a group button opens / closes its window */
+    if ((b & (1u << BTN_SEL)) && pick_group(eff_held()) >= 0) pick_count_say(pick_group(eff_held()));   /* 0.33: what the keys choose now, how many */
     if ((b & (1u << BTN_EDIT)) && (held & (1u << BTN_HOME))) lights_next();   /* HOME + EDIT: the button lights */
     if (b & (1u << BTN_SAVE)) save_pressed();                  /* (0.15: before REC: SAVE + REC pressed in one pass is a CLEAR) */
     if (b & (1u << BTN_PLAY)) {
@@ -5336,7 +5403,12 @@ static void handle_buttons(void)
         if (selglo_pend) { selglo_pend = 0u; vg_panel_toggle(); }
         else if (!glo_used && (uint32_t)(fm1_ms - glo_down_ms) < 600u) {
             perf_mode ^= 1u;
-            if (perf_mode) win_close();                         /* 0.12: PERF is GLO's window: the one open goes */
+            if (perf_mode) {
+                win_close();                                    /* 0.12: PERF is GLO's window: the one open goes */
+                if (perf_page == 2u) perf_page = 0u;            /* 0.33: GLO alone is PERF with the SCENES on the black keys, always
+                                                                 * (after the MOSSE it came back on their page: the blacks were
+                                                                 * still the moves, the scenes an OCT- away). SEL + GLO: the MOSSE */
+            }
         }
         glo_used = 1u;
         ui_dirty = grid_dirty = 1u;
@@ -5370,6 +5442,7 @@ static void handle_buttons(void)
             else if (eh & (1u << BTN_SEL)) key_octave = (int8_t)clamp_i32((int32_t)key_octave - 1, -3, 3);
             else if (eh & (1u << BTN_ARP)) arp_page = arp_page ? (uint8_t)(arp_page - 1u) : 0u;
             else if (eh & (1u << BTN_SAVE)) { save_page = save_page ? (uint8_t)(save_page - 1u) : 0u; save_knob = 1u; }
+            else if ((eh & (1u << BTN_FX)) && fx_page) fx_page = 0u;         /* 0.33: FX 2 (the MIDI FX) + OCT-: back to FX 1 */
             else if (eh & (1u << BTN_FX)) macros_zero();                     /* FX + OCT-: the macros back to 0 */
             else if (eh & (1u << BTN_SEQ)) { uint8_t q = seq_page; do { q = q ? (uint8_t)(q - 1u) : 0u; } while (q && !vg_seq_shown(q)); seq_page = q; }   /* (0.27: SEMPLICE skips SEQ 2, 3) */
             else if (eh & (1u << BTN_ENV)) env_lane = env_lane ? (uint8_t)(env_lane - 1u) : 0u;
@@ -5386,7 +5459,8 @@ static void handle_buttons(void)
             else if (eh & (1u << BTN_SEL)) key_octave = (int8_t)clamp_i32((int32_t)key_octave + 1, -3, 3);
             else if (eh & (1u << BTN_ARP)) arp_page = arp_page < ARP_PAGES - 1u ? (uint8_t)(arp_page + 1u) : (uint8_t)(ARP_PAGES - 1u);
             else if (eh & (1u << BTN_SAVE)) { save_page = save_page < SAVE_PAGES - 1u ? (uint8_t)(save_page + 1u) : (uint8_t)(SAVE_PAGES - 1u); save_knob = 1u; }
-            else if (eh & (1u << BTN_FX)) echo_global_set(echo_global ? 0u : 1u);   /* FX + OCT+: the global ECHO on / off */
+            else if ((eh & (1u << BTN_FX)) && !fx_page) { fx_page = 1u; status_msg("FX 2: MIDI FX - WHITE KEYS ON/OFF, OCT+ ECHO ALL"); }   /* 0.33 */
+            else if (eh & (1u << BTN_FX)) echo_global_set(echo_global ? 0u : 1u);   /* FX 2 + OCT+: the global ECHO on / off (0.33: on FX 1 until 0.32) */
             else if (eh & (1u << BTN_SEQ)) { uint8_t q = seq_page; do { q = q < SEQ_PAGES - 1u ? (uint8_t)(q + 1u) : (uint8_t)(SEQ_PAGES - 1u); } while (q < SEQ_PAGES - 1u && !vg_seq_shown(q)); seq_page = q; }
             else if (eh & (1u << BTN_ENV)) env_lane = env_lane < SQ_LANES - 1u ? (uint8_t)(env_lane + 1u) : (uint8_t)(SQ_LANES - 1u);
             else if (eh & (1u << BTN_HOME)) { uint8_t h = home_page; do { h = h < HOME_PAGES - 1u ? (uint8_t)(h + 1u) : (uint8_t)(HOME_PAGES - 1u); } while (h < HOME_PAGES - 1u && !vg_allows_home(h)); if (vg_allows_home(h)) home_page = h; }
@@ -5448,6 +5522,11 @@ static void update_leds(void)
             else if (lib_n) fm1_led_key_dim(KEY_LED(white_key[i]), 1);
         }
     } else if (held & (1u << BTN_FX)) {
+        if (fx_page == 1u) {                                   /* 0.33 FX 2: the MIDI FX that play lit, the one K1 shows blinking */
+            for (i = 0; i + 1u < SQ_MFXS && i < 16u; i++)
+                fm1_led_key(KEY_LED(white_key[i]), mfx_shown(selected_track) == i + 1u ? (mfx_on(selected_track, (uint8_t)(i + 1u)) ? 1u : blink)
+                                                                                         : mfx_on(selected_track, (uint8_t)(i + 1u)));
+        } else
         for (i = 0; i < 16u; i++) fm1_led_key(KEY_LED(white_key[i]), (fx_now() >> i) & 1u);
         for (i = 0; i < 8u; i++) fm1_led_key(KEY_LED(black_key[i]), loop_on && loop_len == loop_ticks(i));
         fm1_led_key(KEY_LED(black_key[8]), restart_pend ? blink : 0u);
@@ -5460,6 +5539,9 @@ static void update_leds(void)
             for (i = 0; i < project.song.len; i++)                 /* (0.9: the scenes of the cursor's bank) */
                 if ((project.song.e[i].scene & ~7u) == SCENE_BANK) fm1_led_key(KEY_LED(black_key[project.song.e[i].scene & 7u]), 1);
             fm1_led_key(KEY_LED(black_key[8]), project.song.loop);
+        } else {                                               /* 0.33: the pattern on the blacks - the one that plays lit, the one that waits blinks */
+            for (i = 0; i < SQ_PATTERNS; i++)
+                fm1_led_key(KEY_LED(black_key[i]), tr[selected_track].pattern == i ? 1u : tr[selected_track].pending_pattern == i ? blink : 0u);
         }
     } else if (held & ((1u << BTN_EDIT) | (1u << BTN_ENV))) {  /* the steps, the cursor blinks; EDIT: black 2-4 COPY, PASTE, CLEAR */
         uint8_t base = (uint8_t)(page * 16u);
@@ -5691,6 +5773,7 @@ static void app_host_dump(int t)
            (unsigned)project.track[t].start, (unsigned)project.track[t].length, (unsigned)h, "FKDTB"[track_mode((uint32_t)t)],
            (unsigned)PEN(t));
     for (i = 0; i < project.track[t].length; i++) putchar((row[i].flags & SQ_STEP_ON) ? 'x' : '.');
+    printf(" role %s flags %02X ch %u", sq_role_name(project.track[t].role), (unsigned)project.track[t].flags, (unsigned)track_ch((uint32_t)t) + 1u);   /* 0.33 */
     putchar('\n');
     /* 0.24: the copies: the pattern's own length in the loop, and the whole row (x a step that plays, g a copy that
      * plays, r a copy at rest - after the loop: the mark of the pattern's end) */

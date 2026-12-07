@@ -110,10 +110,14 @@ if [ -n "$SANITIZE" ]; then export SAGGA_SIM_CFLAGS="-fsanitize=address,undefine
 step "sim" tail 1 python3 tests/sagga_sim_tests.py
 # 0.21: the fuzz with ASan + UBSan whenever this compiler has them (200 runs of it found a line of the screen written
 # past its buffer: nothing a run without them can see)
+# 0.33: and the same random hands on the project a new one is on the FM-1 - the set (every track its role, 32 steps):
+# HOST_STD, tests/host.c. The first row starts from the blank project of 0.32, as the tests written before 0.33 do
 if [ -z "$SAGGA_SIM_CFLAGS" ] && echo 'int main(void){return 0;}' | cc -fsanitize=address,undefined -x c - -o build/san_probe 2>/dev/null && build/san_probe; then
     step "fuzz" tail 3 env SAGGA_SIM_CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -g" python3 tests/sagga_fuzz.py "${FUZZ:-24}"
+    step "fuzz set" tail 3 env HOST_STD=1 SAGGA_SIM_CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -g" python3 tests/sagga_fuzz.py "${FUZZ:-24}"
 else
     step "fuzz" tail 3 python3 tests/sagga_fuzz.py "${FUZZ:-24}"
+    step "fuzz set" tail 3 env HOST_STD=1 python3 tests/sagga_fuzz.py "${FUZZ:-24}"
 fi
 step "explore" head 12 python3 tests/sagga_explore.py --veloce          # 0.11 the explorer: every gesture, the rules (tutto: senza --veloce)
 step "explore hw" head 8 python3 tests/sagga_explore.py --hw-prova      # 0.11 the explorer on the FM-1, with the simulator in its place

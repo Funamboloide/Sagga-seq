@@ -31,6 +31,7 @@ CH13_CCS = set(range(1, 33)) | set(range(33, 49)) | set(range(49, 65)) | set(ran
            set(range(101, 107)) | set(range(107, 119))
 CH12_CCS = set(range(1, 33)) | set(range(40, 62))                      # 0.18: the LIVE page (sagga_tablet.c); 0.23: 56-59, the THEORY engines; 0.25: 60, 61 SHORTER / LONGER
 MOD_CH12 = {62, 63}                                                     # 0.28.1: SAGGA Mod's lanes 7 and 8 (sagga_tablet.c), on the tablet's channel
+MUTES_CH12 = set(range(64, 80))                                         # 0.33: SAGGA Mutes' solos - the tracks', the groups', none (sagga_tablet.c)
 REMOTE_CH12 = {37, 39}                                                  # 0.32.1: SAGGA Remote's banks of scenes and snapshots (sagga_tablet.c)
 PLUGINS = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_break", "sagga_mod", "sagga_live")
 
@@ -184,9 +185,10 @@ def structural():
                                                                         or (c.channel == 11 and c.cc in CH12_CCS and name == "sagga_live")
                                                                         or (c.channel == 11 and c.cc in MOD_CH12 and name == "sagga_mod")
                                                                         or (c.channel == 11 and c.cc in REMOTE_CH12 and name == "sagga_remote")
+                                                                        or (c.channel == 11 and c.cc in MUTES_CH12 and name == "sagga_mutes")
                                                                         or (c.channel == 12 and c.cc == 0 and c.param.name.startswith("lfo_sw")))]   # (the LFO switches send notes)
         check(not bad, "%s: every cell a CC the FM-1 answers on channel 13 or 14 (%s)" % (name, bad[:4]))
-        check(cls.VERSION in ("0.8", "0.12", "0.13", "0.18", "0.20", "0.23", "0.25", "0.28", "0.28.1", "0.29", "0.30", "0.31", "0.32.1") and cls.NAME.startswith("SAGGA ") and len(cls.HELP) > 100, "%s: name, version, help" % name)
+        check(cls.VERSION in ("0.8", "0.12", "0.13", "0.18", "0.20", "0.23", "0.25", "0.28", "0.28.1", "0.29", "0.30", "0.31", "0.32.1", "0.33") and cls.NAME.startswith("SAGGA ") and len(cls.HELP) > 100, "%s: name, version, help" % name)
         p = cls()
         trig = [c for c in cells if c.param.__class__.__name__ == "Button" and c.param.trigger]
         if trig:
@@ -308,9 +310,18 @@ def structural():
     got = {k: (cg[k].channel, cg[k].cc, cg[k].param.trigger) for k in want if k in cg}
     labels = [cg[k].param.label for k in ("mg0", "mg1", "mg2", "mg3", "kg0", "kg3", "rg1")] if all(k in cg for k in want) else None
     check(got == want and labels == ["MUTE DRUMS", "MUTE BASS", "MUTE MELODIC", "ALL ON", "KILL DRUMS", "KILL ALL BUT T", "RETRIG BASS"]
-          and [cg["mg%d" % g].row for g in range(4)] == [4] * 4 and [cg["kg%d" % g].row for g in range(4)] == [8] * 4 and [cg["rg%d" % g].row for g in range(4)] == [12] * 4,
+          and [cg["mg%d" % g].row for g in range(4)] == [4] * 4 and [cg["kg%d" % g].row for g in range(4)] == [12] * 4 and [cg["rg%d" % g].row for g in range(4)] == [16] * 4,
           "0.31 SAGGA Mutes: under each twelve, a row of the four GROUPS - MUTE (CC 60-63, the fourth ALL ON), KILL held (76-79, the fourth "
           "all but the tablet's track), RETRIG (102-105) (%s %s)" % (sorted(set(want.items()) ^ set(got.items()))[:4], labels))
+    # 0.33: the SOLOS, under the mutes - taps on the tablet's channel (12: channel 14 has no number left): the twelve tracks'
+    # CC 64-75, the groups' 76-78, NO SOLO 79
+    wants = {"s%d" % i: (11, 64 + i, True) for i in range(12)}
+    wants.update({"sg%d" % g: (11, 76 + g, True) for g in range(4)})
+    gots = {k: (cg[k].channel, cg[k].cc, cg[k].param.trigger) for k in wants if k in cg}
+    check(gots == wants and [cg["s%d" % i].row for i in (0, 4, 8)] == [5, 6, 7] and [cg["sg%d" % g].row for g in range(4)] == [8] * 4
+          and [cg["sg%d" % g].param.label for g in range(4)] == ["SOLO DRUMS", "SOLO BASS", "SOLO MELODIC", "NO SOLO"] and cg["s11"].param.label == "SOLO 12",
+          "0.33 SAGGA Mutes: SOLO 1-12 under the mutes (rows 5-7) and a row of the groups' solos with NO SOLO - on channel 12, CC 64-79 (%s)"
+          % sorted(set(wants.items()) ^ set(gots.items()))[:4])
     p = cls2()
     p.on_param_change("mg0", True)
     p.on_param_change("kg1", True)

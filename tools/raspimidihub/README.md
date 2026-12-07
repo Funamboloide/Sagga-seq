@@ -19,7 +19,9 @@ changes them.
 * **SAGGA Mutes** (channel 14): MUTE 1-12, KILL 1-12 (silent while on), RETRIG 1-12 (the track from its first step);
   0.31: under each, the four GROUPS - MUTE DRUMS / BASS / MELODIC and ALL ON, KILL DRUMS / BASS / MELODIC and ALL BUT T
   (every track but the tablet's), RETRIG DRUMS / BASS / MELODIC / ALL (the CCs of tracks 13-16: 60-63, 76-79, 102-105).
-  0.28: twelve tracks (until 0.27: sixteen).
+  0.28: twelve tracks (until 0.27: sixteen). **0.33: the SOLOS, under the mutes** - SOLO 1-12, SOLO DRUMS / BASS /
+  MELODIC, NO SOLO: taps on MIDI channel 12 (CC 64-75, 76-78, 79 - channel 14 has no number left), heard by the FM-1
+  with REMOTE 13 + 14 (SAVE + K2). The page is sixteen rows now: the mutes, the solos, the kills, the RETRIGs.
 * **SAGGA Motori** (0.12): a row a track (0.28: twelve rows): MUTE, PATTERN 1-8 (at the QUANTISE moment), LENGTH 1-64 (at the bar), RETRIG,
   KILL; under them the tablet's TRACK and its MODE (FREE, IN KEY, DRUM, TAPE, BREAK), DICE, UNDO, KEEP DICE.
 * **SAGGA Break** (0.12): sixteen slice pads (slice 1 bottom left), ROLL and ROLL/2 (held), HALF, DOUBLE, BACKWARDS,

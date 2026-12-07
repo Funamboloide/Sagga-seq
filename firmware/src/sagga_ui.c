@@ -194,6 +194,57 @@ static uint8_t ui_perf_pp(void)
 }
 
 /* the text of the screen for the moment: four lines and four cells */
+/* the MIDI FX of track t: the effect K1 shows and its three knobs, the chain. 0.33: drawn for HOME 6 and for FX 2 (the FX
+ * window's second page, where the white keys switch them: until 0.32 they were chosen in HOME and started from SEQ) */
+static void ui_mfx(uint32_t t, const char *head, uint8_t fx2)
+{
+    char *const b = ui_b, *p;
+    static const char *const ET[SQ_ECHO_TIMES] = {"1/32", "1/16", "1/8T", "1/16.", "1/8", "1/4T", "1/8.", "1/4"};
+    static const char *const OP[SQ_OCT_PATTERNS] = {"ALT", "RANDOM", "3RD", "4TH"};
+    static const char *const GF[SQ_GATE_FACTORS] = {"X1/4", "X1/2", "X3/4", "X1", "X3/2", "X2", "X4"};
+    static const char *const GX[SQ_GATE_FIXED] = {"OFF", "1/32", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS"};
+    static const char *const GL[SQ_GLITCHES] = {"MIX", "STUTTER", "RISE", "JUMP", "CUT"};
+    const sq_track_cfg_t *mv = mfx_view(t);                       /* 0.19: the effect K1 shows, playing or READY */
+    uint8_t fx = mv->mfx < SQ_MFXS ? mv->mfx : 0u, plays = mfx_on(t, fx);
+    uint16_t on = fx ? C_WHITE : SQ_C_DIM;
+    const char *l2 = "-", *l3 = "-", *l4 = "-", *v2 = "-", *v3 = "-", *v4 = "-";
+    ui_cell(0, !fx ? "MIDI FX" : plays ? "MIDI FX ON" : "MIDI FX READY", MFX_NAME[fx], !fx ? SQ_C_DIM : plays ? C_ACCENT : C_WHITE);
+    switch (fx) {                                                  /* 0.20: each effect its three knobs */
+    case SQ_MFX_HARM:     l2 = track_in_key(t) ? "INTERVAL STEPS" : "INTERVAL SEMI"; v2 = f_i(mv->mfx_amt); l4 = "VOICE VEL"; v4 = f_pct(mv->mfx_fb); break;
+    case SQ_MFX_OCTAVE:   l2 = "OCTAVES"; v2 = f_i(mv->mfx_amt); l3 = "WHICH STEPS"; v3 = OP[mv->mfx_time & 3u]; break;
+    case SQ_MFX_ECHO:     l2 = "REPEATS"; v2 = f_i(mv->mfx_amt); l3 = "ECHO TIME"; v3 = ET[mv->mfx_time < SQ_ECHO_TIMES ? mv->mfx_time : 6u];
+                          l4 = "ECHO KEEPS"; v4 = f_pct(mv->mfx_fb); break;
+    case SQ_MFX_VELOCITY: l2 = "AMOUNT"; v2 = f_i(mv->mfx_amt); break;
+    case SQ_MFX_CHANCE:   l2 = "CHANCE"; v2 = f_pct((uint32_t)mv->mfx_amt); l3 = "EACH"; v3 = mv->mfx_time ? "STEP" : "NOTE"; break;
+    case SQ_MFX_RANDOM:   l2 = track_in_key(t) ? "NOTE STEPS" : "NOTE SEMI"; v2 = f_pre("+-", (uint32_t)mv->mfx_amt);
+                          l3 = "VELOCITY"; v3 = f_pre("+-", mv->mfx_time); l4 = "HOW OFTEN"; v4 = f_pct(mv->mfx_fb); break;
+    case SQ_MFX_FILTER:   l2 = "LOWEST"; v2 = f_note((uint8_t)mv->mfx_amt); l3 = "HIGHEST"; v3 = f_note(mv->mfx_time);
+                          l4 = "ONE IN"; v4 = mv->mfx_fb > 1u ? f_u(mv->mfx_fb) : "ALL"; break;
+    case SQ_MFX_GATE:     l2 = "LENGTH"; v2 = GF[clamp_i32(mv->mfx_amt, -3, 3) + 3]; l3 = "FIXED"; v3 = GX[mv->mfx_time < SQ_GATE_FIXED ? mv->mfx_time : 0u];
+                          l4 = "HUMAN"; v4 = f_pre("+-", mv->mfx_fb); break;
+    case SQ_MFX_GLITCH:   l2 = "HOW OFTEN"; v2 = f_pct((uint32_t)mv->mfx_amt); l3 = "KIND"; v3 = GL[mv->mfx_time < SQ_GLITCHES ? mv->mfx_time : 0u];
+                          l4 = "PIECES"; v4 = f_u(mv->mfx_fb); break;
+    case SQ_MFX_ROLL: {   /* 0.29 */
+        static const char *const RL[SQ_ROLLS] = {"LEVEL", "RISING", "FALLING"};
+        l2 = "HITS"; v2 = f_u((uint32_t)mv->mfx_amt); l3 = "VELOCITY"; v3 = RL[mv->mfx_time < SQ_ROLLS ? mv->mfx_time : 0u];
+        l4 = "HOW OFTEN"; v4 = f_pct(mv->mfx_fb); break;
+    }
+    case SQ_MFX_ACCENT:   l2 = "ACCENT"; v2 = f_i(mv->mfx_amt); l3 = "EVERY"; v3 = f_u(mv->mfx_time); l4 = "FROM STEP"; v4 = f_u((uint32_t)mv->mfx_fb + 1u); break;   /* 0.29 */
+    default: break;
+    }
+    ui_cell(1, l2, v2, l2[0] != '-' ? on : SQ_C_DIM);
+    ui_cell(2, l3, v3, l3[0] != '-' ? on : SQ_C_DIM);
+    ui_cell(3, l4, v4, l4[0] != '-' ? on : SQ_C_DIM);
+    p = b; p = put_s(p, head);                                     /* (the page it is drawn for) */
+    if (!mfx_count(t)) p = put_s(p, echo_global ? " MIDI FX  ECHO ALL ON" : fx2 ? " MIDI FX: WHITE 1-11" : " MIDI FX");
+    else {                                                         /* 0.19: the chain, in the order it plays */
+        p = put_s(p, " FX "); p = mfx_chain_put(p, t);
+        if (echo_global && !mfx_on(t, SQ_MFX_ECHO)) p = put_s(p, " +ECHO ALL");
+    }
+    finish(p);
+    ui_line(2, b, C_WARN);
+}
+
 static void ui_build(void)
 {
     char *const b = ui_b, *p;                  /* (0.21: 64 bytes that put_c ends, not the stack) */
@@ -381,51 +432,7 @@ static void ui_build(void)
             ui_cell(3, f_pre("PROGRAM SC", (uint32_t)scene_cursor + 1u), pc > 127u ? "--" : f_u((uint32_t)pc + 1u), pc > 127u ? SQ_C_DIM : C_WHITE);
             p = b; p = put_s(p, "HOME 5/8 LOOPS  PC CH"); p = put_u(p, (uint32_t)ch + 1u); finish(p);
             ui_line(2, b, C_WARN);
-        } else {
-            static const char *const ET[SQ_ECHO_TIMES] = {"1/32", "1/16", "1/8T", "1/16.", "1/8", "1/4T", "1/8.", "1/4"};
-            static const char *const OP[SQ_OCT_PATTERNS] = {"ALT", "RANDOM", "3RD", "4TH"};
-            static const char *const GF[SQ_GATE_FACTORS] = {"X1/4", "X1/2", "X3/4", "X1", "X3/2", "X2", "X4"};
-            static const char *const GX[SQ_GATE_FIXED] = {"OFF", "1/32", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS"};
-            static const char *const GL[SQ_GLITCHES] = {"MIX", "STUTTER", "RISE", "JUMP", "CUT"};
-            const sq_track_cfg_t *mv = mfx_view(t);                       /* 0.19: the effect K1 shows, playing or READY */
-            uint8_t fx = mv->mfx < SQ_MFXS ? mv->mfx : 0u, plays = mfx_on(t, fx);
-            uint16_t on = fx ? C_WHITE : SQ_C_DIM;
-            const char *l2 = "-", *l3 = "-", *l4 = "-", *v2 = "-", *v3 = "-", *v4 = "-";
-            ui_cell(0, !fx ? "MIDI FX" : plays ? "MIDI FX ON" : "MIDI FX READY", MFX_NAME[fx], !fx ? SQ_C_DIM : plays ? C_ACCENT : C_WHITE);
-            switch (fx) {                                                  /* 0.20: each effect its three knobs */
-            case SQ_MFX_HARM:     l2 = track_in_key(t) ? "INTERVAL STEPS" : "INTERVAL SEMI"; v2 = f_i(mv->mfx_amt); l4 = "VOICE VEL"; v4 = f_pct(mv->mfx_fb); break;
-            case SQ_MFX_OCTAVE:   l2 = "OCTAVES"; v2 = f_i(mv->mfx_amt); l3 = "WHICH STEPS"; v3 = OP[mv->mfx_time & 3u]; break;
-            case SQ_MFX_ECHO:     l2 = "REPEATS"; v2 = f_i(mv->mfx_amt); l3 = "ECHO TIME"; v3 = ET[mv->mfx_time < SQ_ECHO_TIMES ? mv->mfx_time : 6u];
-                                  l4 = "ECHO KEEPS"; v4 = f_pct(mv->mfx_fb); break;
-            case SQ_MFX_VELOCITY: l2 = "AMOUNT"; v2 = f_i(mv->mfx_amt); break;
-            case SQ_MFX_CHANCE:   l2 = "CHANCE"; v2 = f_pct((uint32_t)mv->mfx_amt); l3 = "EACH"; v3 = mv->mfx_time ? "STEP" : "NOTE"; break;
-            case SQ_MFX_RANDOM:   l2 = track_in_key(t) ? "NOTE STEPS" : "NOTE SEMI"; v2 = f_pre("+-", (uint32_t)mv->mfx_amt);
-                                  l3 = "VELOCITY"; v3 = f_pre("+-", mv->mfx_time); l4 = "HOW OFTEN"; v4 = f_pct(mv->mfx_fb); break;
-            case SQ_MFX_FILTER:   l2 = "LOWEST"; v2 = f_note((uint8_t)mv->mfx_amt); l3 = "HIGHEST"; v3 = f_note(mv->mfx_time);
-                                  l4 = "ONE IN"; v4 = mv->mfx_fb > 1u ? f_u(mv->mfx_fb) : "ALL"; break;
-            case SQ_MFX_GATE:     l2 = "LENGTH"; v2 = GF[clamp_i32(mv->mfx_amt, -3, 3) + 3]; l3 = "FIXED"; v3 = GX[mv->mfx_time < SQ_GATE_FIXED ? mv->mfx_time : 0u];
-                                  l4 = "HUMAN"; v4 = f_pre("+-", mv->mfx_fb); break;
-            case SQ_MFX_GLITCH:   l2 = "HOW OFTEN"; v2 = f_pct((uint32_t)mv->mfx_amt); l3 = "KIND"; v3 = GL[mv->mfx_time < SQ_GLITCHES ? mv->mfx_time : 0u];
-                                  l4 = "PIECES"; v4 = f_u(mv->mfx_fb); break;
-            case SQ_MFX_ROLL: {   /* 0.29 */
-                static const char *const RL[SQ_ROLLS] = {"LEVEL", "RISING", "FALLING"};
-                l2 = "HITS"; v2 = f_u((uint32_t)mv->mfx_amt); l3 = "VELOCITY"; v3 = RL[mv->mfx_time < SQ_ROLLS ? mv->mfx_time : 0u];
-                l4 = "HOW OFTEN"; v4 = f_pct(mv->mfx_fb); break;
-            }
-            case SQ_MFX_ACCENT:   l2 = "ACCENT"; v2 = f_i(mv->mfx_amt); l3 = "EVERY"; v3 = f_u(mv->mfx_time); l4 = "FROM STEP"; v4 = f_u((uint32_t)mv->mfx_fb + 1u); break;   /* 0.29 */
-            default: break;
-            }
-            ui_cell(1, l2, v2, l2[0] != '-' ? on : SQ_C_DIM);
-            ui_cell(2, l3, v3, l3[0] != '-' ? on : SQ_C_DIM);
-            ui_cell(3, l4, v4, l4[0] != '-' ? on : SQ_C_DIM);
-            if (!mfx_count(t)) ui_line(2, echo_global ? "HOME 6/8 MIDI FX  ECHO ALL ON" : "HOME 6/8 MIDI FX", C_WARN);
-            else {                                                         /* 0.19: the chain, in the order it plays */
-                p = b; p = put_s(p, "HOME 6/8 FX "); p = mfx_chain_put(p, t);
-                if (echo_global && !mfx_on(t, SQ_MFX_ECHO)) p = put_s(p, " +ECHO ALL");
-                finish(p);
-                ui_line(2, b, C_WARN);
-            }
-        }
+        } else ui_mfx(t, "HOME 6/8", 0u);
         break;
     case UM_EDIT:
         if (in_held() & (1u << BTN_SEL)) {                                   /* 0.12 EDIT + SEL: the notes 1-4 of the step, a knob each */
@@ -538,7 +545,7 @@ static void ui_build(void)
         static const char *const TGT[GEN_TARGET_SETS] = {"RHYTHM", "+NOTES", "+CC", "+N+CC", "+CC+LFO", "ALL"};
         static const char *const SCP[SQ_SCOPES] = {"THIS", "BANK", "ALL", "DRUMS", "MELODIC", "CUSTOM"};
         const sq_gen_t *g = &project.gen;
-        uint8_t nv = sq_beat_variants(beat_genre, beat_func), euc = (cfg->flags & SQ_TF_EUC) ? 1u : 0u;
+        uint8_t nv = bf_variants(), euc = (cfg->flags & SQ_TF_EUC) ? 1u : 0u;
         if (seq_page == 0u) {
             if (cfg->euc_fam == SQ_RF_NUMERIC) {                     /* 0.23.1: K1 picks one of the sixteen base rhythms */
                 p = b; p = put_u(p, (uint32_t)sq_numeric_index(cfg->euc_pulses) + 1u); p = put_s(p, " OF 16"); finish(p);
@@ -638,10 +645,10 @@ static void ui_build(void)
         } else if (seq_page == 6u) {
             p = put_s(p, track_break(t) ? "BREAK  ARP+KEYS: SLICES, BLACK: ROLL.." : "BREAK: HOME 4 K1 MAKES THE TRACK ONE");
         } else if (beat_func != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the part and the seed it will be made from */
-            p = put_s(p, th_style_now(beat_genre) == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, sq_func_name(beat_func));
+            p = put_s(p, th_style_now(beat_genre) == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, bf_name(beat_func));
             p = put_s(p, " SEED "); p = put_u(p, (uint32_t)project.th.seed + 1u);
         } else {
-            p = put_s(p, sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, sq_func_name(beat_func));
+            p = put_s(p, sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, bf_name(beat_func));
             if (nv && beat_var >= nv) { p = put_s(p, " #"); p = put_u(p, (uint32_t)beat_var + 1u); p = put_s(p, "/"); p = put_u(p, nv); p = put_s(p, "+PI"); }   /* 0.11 */
             else if (nv) { p = put_s(p, " #"); p = put_u(p, (uint32_t)(beat_var % nv) + 1u); p = put_s(p, "/"); p = put_u(p, nv); }
         }
@@ -658,6 +665,7 @@ static void ui_build(void)
         break;
     case UM_FX: {                                     /* FX: K1..K4 the macros; the keys: effects, LOOP / REPEAT */
         uint32_t k;
+        if (fx_page == 1u) { ui_mfx(t, "FX 2/2", 1u); break; }   /* 0.33: its second page - the MIDI FX of the track */
         uint16_t fx = fx_now();
         uint8_t th = (in_held() & (1u << BTN_SEL)) ? 1u : 0u;              /* 0.12: with SEL the knobs are THROWS */
         ui_cell(0, th ? "THROW INTENS" : "INTENSITY", f_i(mac_vel), mac_vel ? C_ACCENT : SQ_C_DIM);
@@ -672,7 +680,7 @@ static void ui_build(void)
         p = b;
         for (k = 0; k < FX_COUNT; k++) if (fx & (1u << k)) { p = put_s(p, FX_NAME[k]); p = put_s(p, " "); }
         if (p == b && project.ext.motion_bars && !th && !throw_on) p = put_s(p, record_arm ? "MOTION REC: TURN K1-K4" : mot_any() ? "MOTION PLAYS  OCT-: WIPE" : "MOTION: REC + K1-K4");   /* 0.13 */
-        if (p == b) p = put_s(p, th ? "THROWS: BACK TO 0 IN A BAR" : throw_on ? "THROWS GLIDE BACK  OCT-: 0" : echo_global ? "OCT-:MACROS 0  OCT+:ECHO OFF" : "OCT-:MACROS 0  OCT+:ECHO ALL");
+        if (p == b) p = put_s(p, th ? "THROWS: BACK TO 0 IN A BAR" : throw_on ? "THROWS GLIDE BACK  OCT-: 0" : "OCT-:MACROS 0  OCT+:MIDI FX");   /* (0.33: OCT+ is FX 2, the MIDI FX - ECHO ALL is its OCT+) */
         finish(p);
         ui_line(2, b, C_WARN);
         break;

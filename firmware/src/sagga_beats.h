@@ -36,6 +36,12 @@ enum { SQ_FUNC_KICK = 0, SQ_FUNC_SNARE, SQ_FUNC_HAT, SQ_FUNC_PERC, SQ_FUNC_BASS,
        SQ_FUNC_BALAFON };        /* 0.29: the balafon of BALANI - struck notes, a tune (0.28: none; its images: a LEAD) */
 enum { SQ_KIND_DRUM = 0, SQ_KIND_MONO, SQ_KIND_CHORD };   /* 0.11: what a part's notes are */
 uint8_t sq_func_kind(uint8_t func);        /* a drum (one note), a line (a note above the root), chords */
+/* 0.33: three more entries of the BEAT list, as KIT is one - no patterns of their own: what BAND loads, a part of it (KIT + BASS:
+ * the drums and the bass; IN KEY: all that is not a drum; BAND: all). After the parts: SQ_FUNCS still counts those */
+#define SQ_FUNC_KITBASS 27u
+#define SQ_FUNC_KEYS    28u
+#define SQ_FUNC_BAND    29u
+#define SQ_FUNC_IS_SET(f) ((f) == SQ_FUNC_KIT || ((f) >= SQ_FUNC_KITBASS && (f) <= SQ_FUNC_BAND))
 uint8_t sq_func_family(uint8_t func);      /* the 0.10 function it belongs to: SQ_FUNC_KICK .. SQ_FUNC_ARP */
 uint8_t sq_func_role(uint8_t func);        /* the track's role for it (SQ_ROLE_*); PROG: CHORD, KIT: KICK */
 uint8_t sq_func_tune(uint8_t func);        /* 0.29: a tune - LEAD, VOX, BALAFON (it follows the chords as a MELODY) */

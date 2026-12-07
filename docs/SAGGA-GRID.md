@@ -90,8 +90,25 @@ matrice** on the Pi's page starts it again.
   default pattern is `FM-1|Felucca`. If `--list` shows another name, give it with `--fm1 REGEX`.
 * **USB PORTS 2** (0.8, the FM-1's USB page): the FM-1 has two ports, "Felucca MIDI 1" (the synths) and "Felucca MIDI
   2" (the grid). The bridge takes port 2 by itself (`--port auto`; `--port 1` / `--port 2` to choose).
-* Two identical Launchpads are told apart by their ALSA client number (the lower one is left, the order in which
-  Linux found them). `--swap` exchanges them, or name them with `--left REGEX --right REGEX`.
+* **Left and right (0.33): the USB sockets.** Two first Launchpad Minis have no serial number: what tells them apart
+  is the socket each is plugged in. The first time the bridge takes them as Linux numbered them (the lower ALSA
+  client is the left one, as until 0.32) and keeps the two sockets in `grid_sides.json`, with the projects. From then
+  on the left one is the one in the left one's socket, whatever order they are switched on or found in (until 0.32
+  that order decided: plugged in again in the other order, the halves were exchanged, and with `--frame` the grid
+  looked turned). A Launchpad moved to another socket: the one that did not move keeps its side. On the Pi's page,
+  **IL GRID → Scambia sinistro e destro** exchanges the two for good. `--swap` still exchanges them on top of that;
+  `--left REGEX --right REGEX` names them by hand (no file then). A socket that cannot be read (not a Pi, a kernel
+  without sysfs for the card): ALSA's order, as before.
+* **Without two Launchpads (0.33)** the bridge runs for the FM-1's side (the library, the editor) and tells the FM-1
+  there is NO grid: GRID LOST on its screen. (0.15-0.32 said the grid was there: GRID ATTACHED, and not a pad lit.)
+  While `/proc` shows two devices named like the Launchpads, it looks at the ports again - four times a second
+  apart, then every ten seconds - and starts again with the grid as soon as it can name their ports. Until 0.32 it
+  looked once at each change of ALSA's devices: a Launchpad whose ports had no name yet at that one look was never
+  looked for again, and the grid stayed dark until the FM-1 was switched off and on. Two seconds after it starts
+  with the grid it says its start again (the Launchpads set up, every light sent, the FM-1 asked for the whole
+  grid), and it asks the FM-1 again whenever no light comes for four seconds.
+* The bridge writes what it is doing in `/run/sagga-grid.json` (grid, headless, its two ports): the Pi's page shows it
+  under **IL GRID**, with **Riavvia il grid** (`systemctl restart sagga-grid-bridge`).
 * A Mini MK3 has two MIDI ports per unit. The bridge ignores the ones whose name has `DAW` or `DIN` (`--exclude`)
   and, if two remain, takes the one with the higher port number: the second USB interface, as midigrid does.
 
@@ -313,7 +330,7 @@ changes apply at once.
 | rows | pads |
 |---|---|
 | 1-4 | the 64 steps, 16 a row (0.8: what you hear; cyan a hit the live layer adds; **0.24: blue-green, a COPY - the pattern going round again in a track longer than it: it follows the pattern until you write on one, then they are all steps of yours**). Tap: on / off (the step becomes the cursor). **Hold one and press another: the note between them** (0.11: the first step plays that long, both counted; the FM-1's SEL + FX tapped first (0.12; FX alone in 0.11): the track loops between them instead, the first one stays as it was). Hold alone half a second: select without changing it. SHIFT + pad: the pattern ends here. Outside the loop: dark (blue if the step is on). 0.12: the steps a long note covers are dark green (TAIL), a tied step light green (TIE): a long note is one block. On a BREAK track the steps are slices: the note row (row 8) is the 16 slices. |
-| 5 | velocity of the cursor step, 16 levels |
+| 5 | velocity of the cursor step, 16 levels. **0.33: rows 5-7 (and their SHIFT) never switch a step on** - the value is the step's, and it plays with it when a note (row 8) or its pad lights it. Until 0.32 each of them lit a step that was off |
 | 6 | chance, 6 % .. 100 %. **SHIFT: the condition** ALL, 1:2, 2:2, 1:4, 2:4, 3:4, 4:4, FILL, !FILL, 1:3, 2:3, 3:3, 1:8, FIRST, PRE, !PRE (0.10) |
 | 7 | left: ratchet 1..8; right: gate 12 % .. 100 %. **SHIFT** (0.10): pad 15 **PLAIN** (no EXPO from this step), pad 16 **TIE** (the note holds into the next step, legato) |
 | 8 | notes. Chromatic from C3 (SEL + OCT on the FM-1 moves it), or, on a track that follows the key, **the notes of the scale from its root**: two octaves and more, nothing out of key; the roots are white. Tap: that note (you hear it). SHIFT + tap: add / remove a note, a chord of up to 4 |
@@ -368,7 +385,7 @@ length, dim red a muted track's hits.
 
 | row | pads |
 |---|---|
-| 1-4 | a bar per step of the page: the value the selected lane locks on that step (top row 127, then 80, 48, 16). Tap a level: lock it (the step is switched on). Tap the top of a bar again: no lock |
+| 1-4 | a bar per step of the page: the value the selected lane locks on that step (top row 127, then 80, 48, 16). Tap a level: lock it. **0.33: the step is NOT switched on** (until 0.32 it was: a note with every lock) - on a step that is off the bar is dim, and the lane goes TRIGLESS by itself, so the lock is sent all the same, with no note. Tap the top of a bar again: no lock |
 | 5 | lane 1-8 (pads 1-8; 0.28: eight lanes, six until 0.27 - 0.31: lanes 7 and 8 lit like the others, 0.28-0.30 drew them dark); page of steps 1-4 (pads 9-12); **0.32: COPY the lane (13: its locks in the pattern), PASTE it onto the lane shown (14; cyan: one is copied), the lane in every pattern of the track (15)**; clear the lane in the whole pattern (16) |
 | 6 | the lane's CC number: 1, 5, 7, 10, 11, 12, 13, 64, 71, 72, 73, 74, 75, 91, 93, 94. **SHIFT + any: LEARN** (move a knob of the synth; the row blinks while it waits) |
 | 7 | the lane's base value 0 .. 127 (where it goes back after a lock) |
@@ -429,8 +446,8 @@ more: CC again (and FOLLOW stops).
 
 | row | pads |
 |---|---|
-| 1 | genre 1-12. **0.29**: page 1: techno, hard techno, dub techno, house, UK garage, UK funky, dubstep, jungle, reggaeton, batida, gqom, experimental; page 2: electro, drum+bass, balani, footwork, trance, UK drill, hardcore, phonk, baile funk, merengue, **0.31: pad 11 a genre at random** (another one; yellow), **pad 12 the SOURCE** LIBRARY, THEORY (cyan), FREE (violet) - SEQ 8 K1 (22 genres: grime, bassline, afro house and amapiano went into others; until 0.28 25, on three pages); **PAGE** (13: blue page 1, cyan page 2); **LOAD** (14: BEAT on the scope; again: the next variation); **KIT** (15; SHIFT: **BAND**); **DICE ALL** (16) |
-| 2 | the genre's **parts** (0.11: its band, violet, then PROG and KIT; more than nine: pads 1-8 a page, pad 9 the next page); **scope**: this track, bank, all, drums, melodic, CUSTOM (10-15); **WRITE LIVE** (16, orange while the track has a live layer) |
+| 1 | genre 1-12 (**0.33: EXPERIMENT's pad, 12 of page 1, is dark - no genre to choose**). **0.29**: page 1: techno, hard techno, dub techno, house, UK garage, UK funky, dubstep, jungle, reggaeton, batida, gqom, experimental; page 2: electro, drum+bass, balani, footwork, trance, UK drill, hardcore, phonk, baile funk, merengue, **0.31: pad 11 a genre at random** (another one; yellow), **pad 12 the SOURCE** LIBRARY, THEORY (cyan), FREE (violet) - SEQ 8 K1 (22 genres: grime, bassline, afro house and amapiano went into others; until 0.28 25, on three pages); **PAGE** (13: blue page 1, cyan page 2); **LOAD** (14: BEAT on the scope; again: the next variation); **KIT** (15; SHIFT: **BAND**); **DICE ALL** (16) |
+| 2 | the genre's **parts** (0.11: its band, violet, then PROG and KIT; **0.33: then KIT+BASS, IN KEY, BAND** - what BEAT loads of the band: its drums, its drums and basses, all but its drums, all of it, each part on its track of the set; **the part lit is the selected track's instrument**, until a pad says another; more than nine: pads 1-8 a page, pad 9 the next page); **scope**: this track, bank, all, drums, melodic, CUSTOM (10-15); **WRITE LIVE** (16, orange while the track has a live layer) |
 | 3 | the genre's **progressions** 1-6 (cyan: playing; 0.29: 7 and 8 are on the MOSSE view and SEQ 4 K2); **HARMONY** on / off (7); bars a chord (8: the progression's own, 1, 2, 4, 8) - **0.31: fixed, 0.29-0.30 took eight progressions here and pads 7-8 were PROG 7-8**; **FOLLOW** this track (9); **variations 1-6 / 7-12** (10: the page; 11-16). **0.23, SOURCE THEORY or FREE** (SEQ 8 K1): the **seeds** in their place - 11-16 six seeds (white: the next one), 10 the six after them; SHIFT shows on rows 5-6 what the engines would make of the seed |
 | 4 | **DICE** SEQ, CC, LFO, GROOVE, ALL (1-5); **KEEP** (6); **BACK** (7); targets RHYTHM, +NOTES, +CC, +NOTES+CC, +CC+LFO, ALL (9-14); **the roll before / after** (15 / 16, yellow when there is one) |
 | 5 | **EUCLID pulses** 1 .. 16 of this track, heard at once if EUCLID LIVE is on (cyan: live; 0.16: off, set up for EUCLID LIVE to start it); with scope CUSTOM, track membership 1-12 (**0.31: 13-16 a group in or out**, `SCOPE + DRUMS`). **SHIFT: rows 5-6 show the pattern LOAD would bring** |
@@ -505,7 +522,7 @@ and the MOSSE" in SAGGA-SEQ.md for what the moves do; on the FM-1 they are PERF'
 | 1 | root C .. B (1-12); **0.32: the key a fifth down (13), a fifth up (14), its RELATIVE (15: A minor <-> C major), its PARALLEL (16: A minor <-> A major)** - the last two of a major or a minor key |
 | 2 | scale: chromatic (key off), major, minor, dorian, phrygian, lydian, mixolydian, locrian, harmonic minor, melodic minor, major pentatonic, minor pentatonic, blues, whole tone, phrygian dominant, hirajoshi; **0.29, SHIFT + pads 1-5**: hungarian minor, double harmonic, lydian dominant, major blues, in sen |
 | 3 | shift -24, -12, -7, -5, -3, -2, -1, 0, +1, +2, +3, +5, +7, +12, +24 semitones; **0.32, pad 16: THE KEY BEFORE** - the key as it was before the last change made on this view (root, scale or shift); again: back (yellow when there is one) |
-| 4 | the mode of track 1-12: FREE, IN KEY (cyan), DRUM (amber), a tap moves to the next; **0.31, the MIDI channels**: 13 every track on its own (T1 on 1 ... T12 on 12; white while they are), 14 the DRUM tracks on channel 10 (General MIDI; orange while they are) - 0.32.1: these two ask first (`EVERY TRACK ON ITS OWN CHANNEL? AGAIN: YES`), the pad again within three seconds does it -, 15 / 16 the selected track's channel - / + (as TRACK 3 row 8); a track that changes channel lets its notes go first |
+| 4 | the mode of track 1-12: FREE, IN KEY (cyan), DRUM (amber), a tap moves to the next; **0.31, the MIDI channels**: 13 every track on its own (T1 on 1 ... T12 on 12; white while they are), 14 the DRUM tracks on channel 10 (General MIDI; **0.33: each drum track still on C4 takes the General MIDI note of its instrument, its steps with it** - since 0.33 a KIT leaves a drum on its track's note, C4, and on one channel they must differ; orange while they are) - 0.32.1: these two ask first (`EVERY TRACK ON ITS OWN CHANNEL? AGAIN: YES`), the pad again within three seconds does it -, 15 / 16 the selected track's channel - / + (as TRACK 3 row 8); a track that changes channel lets its notes go first |
 | 5 | **the MASTER knob: TEMPO, MORPH, FILTER (1-3), 0.32: ENERGY (4)**; **the remote: OFF, CH 14, 13 + 14 (5; accent: 13 + 14)**; **0.32, the project's switches (lit: on): SONG TEMPO (6), MIDI IN PLAYS without REC (7), LONG PATTERNS - a phrase / the pattern repeats (8), the CLICK off, with REC, always (9), the COUNT IN 0, 1, 2 bars (10), MUTE QUEUE (11), SCENE METRE (12), the PROFILE FULL, SEMPLICE, PALCO (13)**; BAKE the key into the patterns, press twice (14); all tracks but the drum tracks follow the key (15); none (16) |
 | 6 | slot 1-8 (1-8); SAVE, press twice (9); LOAD, press twice (10); **0.32: CLEAR the slot, twice (11)**; **EXPORT** the project to the Pi (12); **0.32: the Pi's setlist - the file before / after the one loaded (13 / 14, as LIB's 1 / 2); SAVE OVER the file loaded from the Pi, twice (15); a NEW PROJECT, twice (16: every setting at its default, as LOAD on an empty slot; the slots stay)** |
 | 7 | tempo -10, -1, +1, +10 (1-4); **TAP** tempo (5); REC quantised / free (6); master / slave clock (7); **0.32: the tempo halved (8) / doubled (10), from 30 to 300**; unmute all (9); **0.32: the tempo 90, 100, 120, 128, 140, 174 (11-16; white: the one it is)** |
@@ -557,7 +574,10 @@ keeps it there too; RELOAD works from it while nothing else has used the FM-1's 
 * *The FM-1 shows `G:STEP` (or another view) on its last line, but the pads are dark, or the colours are wrong.* The bridge reaches
   the FM-1 but not the right Launchpad port: read the `left Launchpad: in ... out ...` lines it prints. It should
   name the `MIDI` port, not the `DAW` one. Pick the port with `--left` / `--right`, and run `--identify`.
-* *The two halves are exchanged.* `--swap`.
+* *The two halves are exchanged.* 0.33: **IL GRID → Scambia sinistro e destro** on the Pi's page, once - the sockets are
+  remembered. (By hand: `--swap`, or delete `grid_sides.json` and start the bridge with the left one found first.)
+* *GRID LOST on the FM-1 with one Launchpad unplugged.* Right: a grid is two Launchpads. Plug it in again: the grid
+  is back in a few seconds, by itself (0.33; until 0.32 it could stay dark until the FM-1 was restarted).
 * *Pads act twice.* The bridge opens one port per Launchpad, so this should not happen. If it does, the Launchpad is
   reachable under two names (for example a hub connection, section 1.2): remove the extra one.
 * *"GRID LOST" after a few seconds.* The FM-1 stopped hearing the keep-alive: the bridge is stuck, or something
@@ -570,7 +590,8 @@ keeps it there too; RELOAD works from it while nothing else has used the FM-1's 
   no error when the port it writes to disappears, so the bridge looks once a second whether the clients of the
   Launchpads and the FM-1 are still there (it reads `/proc/asound/seq/clients`: asking for the port list would
   create an ALSA client each time, and RaspiMIDIHub takes its whole matrix down and up again whenever a client comes
-  or goes). If one is gone it ends with an error, and as a service it comes back by itself after two seconds and
+  or goes). If one is gone it ends with an error, and as a service it comes back by itself after a second (0.33; two
+  until 0.32 - and it is started again for ever: systemd's own limit of five starts in ten seconds is off) and
   finds the new ports; by hand, start it again. Without that file (not Linux) there is no such check.
   **0.23.2**: it also looks whether its own connections are still there ("the bridge's connection ... is gone: the
   device was made again"): an FM-1 that restarts is back in half a second under the same number and name, and the

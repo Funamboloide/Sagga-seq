@@ -19,6 +19,8 @@
  *   CC 56 SOURCE 0-2 (0.23: LIBRARY, THEORY - BEAT / KIT / BAND / the dice MAKE their patterns by the genre's rules -,
  *   FREE - by the rules of no genre; a higher value, a switch's "on": THEORY from LIBRARY)   57 NEXT SEED 0-127
  *   (seeds 1-128)   58 the SEED of the pattern its track plays 0-127 (made again at once)   59 its VARIATION 0-99
+ *   CC 64-75 SOLO of track 1-12 (0.33: taps - again: off)   76 / 77 / 78 the SOLO of a group (the drums, the bass, the
+ *   melodic ones)   79 NO SOLO
  *   CC 60 SHORTER   61 LONGER (0.25: every track, at the bar)   62 / 63 LANE 7 / 8 the base value, sent at once (0.28.1:
  *   SAGGA Mod's; lanes 1-6 are channel 13 CC 101-106)
  *   CC 37 the tablet's bank of SCENES 0-3 (0.32.1: the eight scenes SAGGA Remote's SCENE 1-8 are - 1-8, 9-16, 17-24,
@@ -142,6 +144,16 @@ static void live12_cc(uint8_t cc, uint8_t v)
     sq_track_cfg_t *c = &project.track[t];
     char *p = msg_buf;
     if (cc >= 40u && cc < 56u) { tab_mute((uint8_t)(cc - 40u), on); return; }
+    if (cc >= 64u && cc < 80u) {                        /* 0.33: the SOLOS (SAGGA Mutes has them under its mutes) - a tap each */
+        uint8_t n = (uint8_t)(cc - 64u);
+        if (!on) return;
+        if (n < SQ_TRACKS) {
+            toggle_solo(n);
+            p = put_s(p, "T"); p = put_u(p, (uint32_t)n + 1u); p = put_s(p, ((solo_mask >> n) & 1u) ? " SOLO" : " SOLO OFF"); finish(p);
+            status_msg(msg_buf);
+        } else solo_group((uint8_t)(n - SQ_TRACKS));    /* 76 the drums, 77 the bass, 78 the melodic ones, 79 no solo */
+        return;
+    }
     switch (cc) {
     case 1u: tab_mute(t, on); return;
     case 2u:

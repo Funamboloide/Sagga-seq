@@ -25,6 +25,9 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+# 0.33: the bridge writes what it is doing for the hub's page (/run/sagga-grid.json): here in a folder of its own, never
+# on the computer the tests run on (the programs started below get this environment too)
+os.environ["SAGGA_GRID_STATE"] = os.path.join(tempfile.mkdtemp(), "sagga-grid.json")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "hub"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "hwtest"))
@@ -290,7 +293,11 @@ def run_program(cmd, mode="", sig=signal.SIGTERM, patience=4.0, wait_for="bridge
         env.pop("FAKE_MIDO_DUMP", None)
         if before:
             before(d, env)
-        p = subprocess.Popen(cmd + ["--dump-dir", os.path.join(d, "lib")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        # 0.33: Ctrl-C as a terminal gives it. A shell that runs the suite in the background (`sh tests/run_sagga_tests.sh &`)
+        # hands its children SIGINT already ignored, and Python then leaves it so: the bridge was deaf to the test's Ctrl-C
+        # and the check failed for how the suite was started, not for the bridge
+        own = {"preexec_fn": lambda: signal.signal(signal.SIGINT, signal.SIG_DFL)} if os.name == "posix" else {}
+        p = subprocess.Popen(cmd + ["--dump-dir", os.path.join(d, "lib")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, **own)
         lines, errs = [], []
         running = threading.Event()
 

@@ -130,6 +130,28 @@ Il banco, dalla 0.20.9, fa lo stesso a ogni riavvio dell'FM-1; se l'FM-1 non ris
 all'USB; scrive nel log le righe del kernel e i contatori dell'FM-1; e se l'FM-1 non torna mette il progetto di prima
 della prova nella libreria (`prima-del-banco-<data>.sgq`: PROGETTI, editor, Manda all'FM-1).
 
+## IL GRID (0.33)
+
+Sulla pagina, sotto l'FM-1, il riquadro **IL GRID** dice cosa sta facendo il bridge dei Launchpad:
+
+* **il grid funziona**, con le due prese USB: quale è il Launchpad sinistro e quale il destro;
+* **senza grid**: il Pi non vede due Launchpad. Controlla i cavi. Appena li vede tutti e due il grid si accende da
+  solo, in pochi secondi (sull'FM-1 intanto leggi GRID LOST, non GRID ATTACHED);
+* **il bridge del grid non gira**: premi **Riavvia il grid**.
+
+**Sinistra e destra sono le prese USB.** I due Launchpad Mini sono uguali e non hanno un numero di serie: il Pi li
+distingue dalla presa in cui sono attaccati. La prima volta prende come sinistro quello che trova per primo, e
+ricorda le due prese (`/boot/firmware/sagga/grid_sides.json`). Da lì in poi non conta più l'ordine in cui li attacchi
+o li accendi. Quindi: **ogni Launchpad sempre nella stessa presa**. Se sono al contrario premi **Scambia sinistro e
+destro**: il grid si spegne due secondi e riparte giusto, e resta così. Se sposti un solo cavo in un'altra presa, il
+Launchpad che non hai mosso tiene il suo lato.
+
+Fino alla 0.32 decideva l'ordine in cui il Pi trovava i Launchpad: bastava riattaccarli nell'altro ordine per
+scambiarli (e il Launchpad girato veniva letto come quello dritto). E dopo aver staccato e riattaccato un Launchpad il
+grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le porte una volta sola, e se in quel
+momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
+Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
+
 ## IL PI NON DISTURBA LA MUSICA (0.23.2)
 
 RaspiMIDIHub rifà tutta la sua matrice ogni volta che sul Pi un programma apre o chiude una porta MIDI (per ALSA: un
