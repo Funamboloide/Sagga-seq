@@ -100,9 +100,16 @@ tipo** che il genere lascia libera (una percussione sulla 7 se il genere non ha 
 batteria non va mai su una traccia melodica. Se non c'è posto, la parte resta fuori e lo schermo dice quale
 (`BATIDA BAND #1: 9 TRACKS, NO ROOM: RIM TOM`). Per questo BAND in THEORY ora carica tutte le tracce che hanno posto.
 
-**La traccia 12 e lo Zynthian.** In techno il ride finisce sulla 12 (la 7 è dell'open hat). Sul tuo set il canale 12
-è lo Zynthian: se la 12 è vuota, la band ci suona il ride. Una traccia **senza ruolo con qualcosa di scritto** non
-viene toccata: scrivi i tuoi campioni sulla 12 prima di caricare una band, e il ride resta fuori (`NO ROOM: RIDE`).
+**La traccia 12 e lo Zynthian.** Le tracce di batteria sono cinque (1, 4, 5, 6, 7). In 16 generi su 21 il KIT ha
+una sesta batteria, e va sulla 12: il ride in techno, hard techno e trance; una percussione in house, UK garage, UK
+funky, batida e drum+bass; il crash in jungle e hardcore; la conga in reggaeton, gqom e balani; il tom in footwork e
+baile funk; il clap in electro. Sul tuo set il canale 12 è lo Zynthian: se la 12 è vuota, la band la suona lì.
+Due modi per decidere tu:
+
+* la vuoi **dalla riserva**: metti la traccia 12 su un canale 13-16 (HOME 1 K1), cioè su una traccia libera dell'M8 2;
+* **non la vuoi**: una traccia senza ruolo con qualcosa di scritto non viene toccata. Scrivi i tuoi campioni sulla 12
+  prima di caricare una band, e la parte resta fuori (`NO ROOM: RIDE`).
+
 Dimmi se preferisci che KIT e BAND non tocchino mai la 12.
 
 **Fra KIT e BAND** (19). La lista di BEAT (SEQ + SELECT, o la riga 2 della vista BEAT del grid) finisce con:
@@ -159,19 +166,62 @@ Sotto i mute ci sono **SOLO 1-12**, **SOLO DRUMS / BASS / MELODIC** e **NO SOLO*
 c'erano più numeri liberi): sull'FM-1 serve **REMOTE 13 + 14** (SAVE + K2), come per SAGGA Live. Dopo
 l'aggiornamento del Pi controlla che la cella SAGGA Mutes → FM-1 lasci passare il canale 12.
 
+## Le risposte alle tue domande (2, 3, 6, 8, 16, 20)
+
+**Perché le scene, se ci sono le snapshot? (2)** Una scena tiene: il pattern di ogni traccia, i mute, il Program
+Change di ogni canale, i valori base delle lane, la tonalità. Una snapshot tiene tutto questo e in più le macro, le
+impostazioni delle tracce, gli LFO, l'armonia, il tempo, i CC catturati e le patch. Per richiamare uno stato le
+snapshot fanno di più. Le scene servono a tre cose che le snapshot non fanno: la **song** (è una fila di scene),
+**MORPH** e il Program Change per scena. Se non usi la song, posso mettere le snapshot sui neri di PERF al posto
+delle scene: dimmelo.
+
+**MORPH (3).** Porta i valori base delle lane CC dalla scena che suona a un'altra (MORPH TO): è un passaggio lento
+dei CC fra due scene, con la manopola MASTER o con PERF K1. Serve solo se due scene hanno le lane diverse. Nel
+tutorial non c'è. Se non lo usi lo tolgo, e la manopola MASTER resta su TEMPO, FILTER, ENERGY: dimmelo.
+
+**Preparare la sezione dopo sul tablet mentre l'FM-1 suona (6).** Oggi no: un progetto mandato dal Pi entra solo
+allo STOP. Oggi puoi scrivere la sezione nei pattern 2-8 delle stesse tracce e lanciarla a tempo con una scena. Per
+farlo dal tablet l'editor deve mandare i pattern nei pattern liberi del progetto che suona: lo faccio insieme al
+punto 23.
+
+**Annulla (8).** UNDO è SEQ + bianco 8 (tenuto: REDO); sul grid ha il suo bottone; dal remote è il CC 36. Torna
+indietro di 32 righe di pattern: quello che riscrive gli step (gli strumenti di SEQ, i dadi, BEAT, KIT, BAND, COOK,
+i chop, le lane cancellate). **Non** riporta indietro le manopole delle impostazioni, i mute, le scene, SAVE, LOAD,
+CLEAR. Per quelle c'è RELOAD (SEL + SAVE): ricarica il progetto com'era all'ultimo SAVE. Quello che fai dall'editor
+del Pi arriva come progetto intero: finché non fai SAVE sull'FM-1, lo slot è quello di prima.
+
+**Allungare tutti i pattern insieme (16).** LONGER: nelle MOSSE (SEL + GLO) è SEL + nero 6, e SHORTER è SEL + nero 5.
+Tutte le tracce diventano lunghe il doppio, alla fine della frase; ogni pattern ricomincia nella parte nuova. Dal
+grid: SHIFT + DOUBLE. Dal tablet: LONGER su SAGGA Live, alla battuta.
+
+**Lane CC e LFO su un canale solo (20).** Controllato nel codice e nel simulatore: una lane manda solo sul canale
+della sua traccia; un LFO su CC manda solo sul canale scelto (LFO pagina 2, K2). Sull'M8 un CC arriva solo dopo il
+MIDI learn della mappatura, sul canale dello strumento (manuale, «I due M8»). Una cosa nuova aiuta: un lock su un
+passo spento ora parte lo stesso (prima no, se la lane non era TRIGLESS).
+
 ## Cosa NON c'è in questa versione
 
-Non ho fatto tutto. Queste cose restano da fare, in quest'ordine:
+Queste cose le hai chieste e non sono fatte. Le faccio in quest'ordine (cambialo se vuoi):
 
-1. **Scrivere un pattern nuovo mentre un altro suona** (23). Tocca duecento punti del firmware: va fatto con calma.
-2. **THEORY rifatta** (24, 28, 29, 31, 26 per i seed): parametri tecnici da girare dal vivo al posto dei seed, sul
-   modello di JIANT, e una manopola che muove tutte le tracce insieme. Il seed per ora resta com'era.
-3. **RISER, DROP, ENERGY, ROLL** (32, 37).
-4. **BEAT e COOK dentro i pattern del Pi** (9).
-5. **TAPE**: vedere i passi registrati, i MIDI FX (34, 35). Hai scritto che adesso non ti serve: va per ultimo.
-6. **BREAK** (36): nel simulatore una traccia BREAK di 16 passi li suona tutti. Mi serve sapere cosa dice lo schermo
-   (SLICES, il chop) quando si ferma.
-7. **La pagina del Pi in orizzontale** (21): non ho capito se è una richiesta. Non ho cambiato niente.
+1. **Le pagine SAGGA del tablet larghe in orizzontale** (21). Solo il Pi: non tocca l'FM-1.
+2. **Scrivere un pattern nuovo mentre la traccia suona il suo** (23). Tocca duecento punti del firmware: va fatto
+   con calma e provato bene.
+3. **BREAK e TAPE** (34, 35, 36): li tolgo dal pannello, come hai proposto (i progetti che li usano suonano ancora).
+   Si possono rifare dopo il live.
+4. **THEORY rifatta** (24, 28, 29, 31, i seed del 26, la seconda metà del 5): parametri tecnici da girare dal vivo al
+   posto dei seed, e tracce che rispondono a quello che fa un'altra traccia. Se non viene bene, la tolgo dal pannello.
+5. **RISER, DROP, ENERGY, ROLL** (32, 37).
+6. **COOK ed EVOLVE con i pattern del Pi**, partendo da quelli dell'FM-1 (9).
+
+Il firmware si ferma il 13 dicembre. Non so se ci sta tutto: quello che quel giorno non è pronto e provato resta fuori
+dal firmware del live.
+
+Due cose restano come sono:
+
+* **I pattern della libreria** stanno nell'FM-1 come pattern di una battuta: è PHRASE che ne fa una frase di due, con
+  la sua variazione. Pattern scritti da 32 passi sul Pi sono il punto 6.
+* **Il taglio dell'audio sulla pagina del Pi** (18): d'accordo, il taglio lo fa il campionatore. La sezione resta
+  sulla pagina, non la tocco; se vuoi la tolgo.
 
 ## Cosa non è provato
 
