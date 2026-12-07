@@ -435,9 +435,11 @@ static void gr_pad_step(uint8_t x, uint8_t y, uint8_t down)
         break;
     }
     }
-    /* 0.5: a note / velocity / gate of a parameter with a loop of its own is not a hit: the step stays as it is */
-    if (!((y == 4u && cfg->plen[SQ_PL_VEL]) || (y == 6u && x >= 8u && cfg->plen[SQ_PL_GATE]) || (y == 7u && cfg->plen[SQ_PL_NOTE])))
-        step_activate(t, s);
+    /* 0.33: only a note lights the step (the note row: a note written is a step that plays, as SEL + a key on the panel) -
+     * the velocity, the chance, the condition, the ratchet, the gate, PLAIN and TIE are the step's and leave it as it is
+     * (until 0.32.6 each of them lit a step that was off). 0.5: a note of a note loop of its own is not a hit either */
+    if (y == 7u && !cfg->plen[SQ_PL_NOTE]) step_activate(t, s);
+    else if (s->flags & SQ_STEP_ON) regia_touched(t);
     ui_dirty = grid_dirty = 1u;
 }
 
@@ -557,7 +559,7 @@ static void gr_pad_track(uint8_t x, uint8_t y)
     default:
         if (x < 15u) {
             cs->nudge = GR_NUDGE[x];
-            step_activate(t, cs);
+            if (cs->flags & SQ_STEP_ON) regia_touched(t);     /* (0.33: a nudge does not light a step) */
             { char *p = msg_buf; p = put_s(p, "NUDGE "); p = put_i(p, cs->nudge); finish(p); status_msg(msg_buf); }
         } else {                                        /* 0.32: pad 16, every step of the pattern back on the grid */
             sq_step_t *row = gr_row();
@@ -617,7 +619,13 @@ static void gr_pad_cc(uint8_t x, uint8_t y)
         uint8_t stn = (uint8_t)(page * 16u + x), v = row[stn].lane[g_lane], top = 4u, k;
         if (v != SQ_LANE_NONE) for (k = 0; k < 4u; k++) if ((int32_t)v + 16 >= (int32_t)GR_CCLV[k]) { top = k; break; }
         if (v != SQ_LANE_NONE && top == y) row[stn].lane[g_lane] = SQ_LANE_NONE;      /* the same level again: the lock goes */
-        else { row[stn].lane[g_lane] = GR_CCLV[y]; step_activate(t, &row[stn]); }
+        else {                                          /* 0.33: a lock does not light the step (until 0.32.6 it did: a note
+                                                         * nobody asked for). On a step that is off TRIGLESS sends it */
+            row[stn].lane[g_lane] = GR_CCLV[y];
+            step_mark_set(t, &row[stn]);
+            if (row[stn].flags & SQ_STEP_ON) regia_touched(t);
+            else lock_silent(t, g_lane);
+        }
         cursor_to(stn);
         break;
     }
@@ -727,10 +735,11 @@ static void gr_pad_beat(uint8_t x, uint8_t y)
     case 0:
         if (x < 12u) {
             uint8_t g = (uint8_t)(g_genre_page * 12u + x);
-            if (g < SQ_GENRES) gen_genre_set(g);
+            if (g < SQ_GENRES && genre_hidden(g)) status_msg("NO GENRE HERE (EXPERIMENT IS GONE)");   /* 0.33 */
+            else if (g < SQ_GENRES) gen_genre_set(g);
             else if (g == SQ_GENRES) {                    /* 0.31: page 2's pad 11 - a genre at random (another one) */
-                uint8_t r = (uint8_t)grand(SQ_GENRES - 1u);
-                if (r >= beat_genre) r++;
+                uint8_t r = beat_genre, tries = 0u;
+                while ((r == beat_genre || genre_hidden(r)) && tries++ < 64u) r = (uint8_t)grand(SQ_GENRES);   /* (0.33: never EXPERIMENT) */
                 gen_genre_set(r);
             } else if (g == SQ_GENRES + 1u) {             /* ... pad 12 - the SOURCE, as SEQ 8 K1: LIBRARY, THEORY, FREE */
                 project.th.src = (uint8_t)((project.th.src + 1u) % SQ_SRCS);
@@ -745,7 +754,7 @@ static void gr_pad_beat(uint8_t x, uint8_t y)
         break;
     case 1:
         if (x < 9u) {                                     /* 0.11: the genre's parts, PROG, KIT; more than 9: pages of 8, pad 9 the next page */
-            uint8_t l[SQ_PARTS_MAX + 2u], n = beat_list(l), paged = n > 9u ? 1u : 0u, i;
+            uint8_t l[BEAT_LIST_MAX], n = beat_list(l), paged = n > 9u ? 1u : 0u, i;
             if (paged && x == 8u) { g_part_page = (uint8_t)((g_part_page + 1u) % ((n + 7u) / 8u)); status_num("PARTS PAGE ", (uint32_t)g_part_page + 1u); }
             else { i = (uint8_t)(paged ? g_part_page * 8u + x : x); if (i < n) gen_func_set(l[i]); }
         }
@@ -757,14 +766,14 @@ static void gr_pad_beat(uint8_t x, uint8_t y)
         else if (x == 6u) harm_toggle();
         else if (x == 7u) harm_bars_turn(1);
         else if (x == 8u) follow_set(selected_track, (cfg->flags & SQ_TF_FOLLOW) ? 0u : 1u);
-        else if (x >= 9u && beat_func != SQ_FUNC_PROG && beat_func != SQ_FUNC_KIT && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the seeds */
+        else if (x >= 9u && beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func) && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the seeds */
             uint32_t base = project.th.seed - project.th.seed % 6u, sd = x == 9u ? base + 6u + project.th.seed % 6u : base + x - 10u;
             project.th.seed = (uint16_t)(sd % SQ_TH_SEEDS);
             status_num("NEXT SEED ", (uint32_t)project.th.seed + 1u);
         }
         else if (x == 9u) { g_var_page ^= 1u; status_msg(g_var_page ? "VARIATIONS 7-12" : "VARIATIONS 1-6"); }   /* 0.11 */
         else if (x >= 10u) {
-            uint8_t v = (uint8_t)(g_var_page * 6u + x - 10u), nv = sq_beat_variants(beat_genre, beat_func);
+            uint8_t v = (uint8_t)(g_var_page * 6u + x - 10u), nv = bf_variants();
             if (v < nv) { beat_var = v; status_num("VARIATION ", (uint32_t)v + 1u); }
         }
         break;
@@ -921,7 +930,7 @@ static void gr_pad_track3(uint8_t x, uint8_t y)
     case 6: {
         sq_step_t *cs = &gr_row()[cursor_step];
         cs->length = gr_shift() ? (uint8_t)(117u + x) : GR_LONG[x];
-        step_activate(t, cs);
+        if (cs->flags & SQ_STEP_ON) regia_touched(t);        /* (0.33: a gate does not light a step) */
         status_msg(f_gate(cs->length));
         break;
     }
@@ -1238,6 +1247,21 @@ static void gr_jump(uint8_t bar)                        /* a bar of the song: th
 /* 0.31: PROJ row 4, pads 13-16 (the tracks' row: 1-12 their mode) - the MIDI channels: 13 every track on the channel of
  * its number (T1 on 1 ... T12 on 12), 14 the DRUM tracks on channel 10 (a General MIDI kit), 15 / 16 the selected track's
  * channel - / + (as TRACK 3 row 8). A track that changes channel lets its notes go first. */
+/* 0.33: a drum track still on the C4 of a new track takes the General MIDI note of its instrument, and its steps with it,
+ * in every pattern - what a KIT did by itself until 0.32. Now a drum's note is the track's (a sampler has its sample on
+ * C4, each drum on its own channel); the drums put on ONE channel need their notes */
+static void drum_gm_note(uint32_t t)
+{
+    sq_track_cfg_t *c = &project.track[t];
+    uint8_t fn = c->role ? sq_role_func(c->role) : 255u, was = PEN(t), note;
+    uint32_t pat, i;
+    if (fn >= SQ_FUNCS || was != 60u) return;
+    note = sq_part_note(beat_genre, fn);
+    if (note > 127u || note == was) return;
+    for (pat = 0; pat < SQ_PATTERNS; pat++)
+        for (i = 0; i < SQ_STEPS; i++) if (project.step[t][pat][i].note[0] == was) project.step[t][pat][i].note[0] = note;
+    PEN(t) = note;
+}
 static void gr_proj_channels(uint8_t x)
 {
     uint32_t t, n = 0u;
@@ -1250,7 +1274,11 @@ static void gr_proj_channels(uint8_t x)
         for (t = 0; t < SQ_TRACKS; t++) if (track_drum(t)) n++;
         if (!n) { status_msg("NO DRUM TRACK"); ui_dirty = grid_dirty = 1u; return; }
         if (!gr_twice(GA_CH_DRUM, "THE DRUM TRACKS ON CHANNEL 10")) return;
-        for (t = 0; t < SQ_TRACKS; t++) if (track_drum(t)) { if (project.track[t].channel != 9u) track_all_off(t); project.track[t].channel = 9u; }
+        for (t = 0; t < SQ_TRACKS; t++) if (track_drum(t)) {
+            if (project.track[t].channel != 9u) track_all_off(t);
+            project.track[t].channel = 9u;
+            drum_gm_note(t);                            /* 0.33: on one channel the drums are told apart by their notes */
+        }
         status_msg("THE DRUM TRACKS ON CHANNEL 10 (GENERAL MIDI)");
     } else {
         sq_track_cfg_t *c = &project.track[selected_track];
@@ -2150,24 +2178,24 @@ static void gr_render_lfo(void)
 
 static void gr_render_beat(void)
 {
-    uint32_t x, nv = sq_beat_variants(beat_genre, beat_func), ti = gen_target_index();
+    uint32_t x, nv = bf_variants(), ti = gen_target_index();
     const sq_gen_t *g = &project.gen;
     const sq_track_cfg_t *cfg = &project.track[selected_track];
     uint8_t harm = g->harm_on, mine = 1u, st = th_style_now(beat_genre);
-    uint8_t th = (uint8_t)(st != 255u && beat_func != SQ_FUNC_PROG && beat_func != SQ_FUNC_KIT);   /* 0.23 THEORY: pads 11-16 are six seeds, pad 10 the next six */
+    uint8_t th = (uint8_t)(st != 255u && beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func));   /* 0.23 THEORY: pads 11-16 are six seeds, pad 10 the next six */
     for (x = 0; x < 16u; x++) {
         if (x < 12u) {
             uint32_t gn = g_genre_page * 12u + x;
             gr_put(x, 0, gn == SQ_GENRES ? GL_YELLOW                                       /* 0.31: a genre at random, the SOURCE */
                        : gn == SQ_GENRES + 1u ? (project.th.src == SQ_SRC_THEORY ? GL_CYAN : project.th.src == SQ_SRC_FREE ? GL_VIOLET : GL_DIM)
-                       : gn >= SQ_GENRES ? GL_OFF : gn == beat_genre ? GL_WHITE : GL_DIM);
+                       : gn >= SQ_GENRES ? GL_OFF : gn == beat_genre ? GL_WHITE : genre_hidden((uint8_t)gn) ? GL_OFF : GL_DIM);   /* (0.33: EXPERIMENT's pad dark) */
         }
         else gr_put(x, 0, x == 12u ? (g_genre_page == 2u ? GL_VIOLET : g_genre_page ? GL_CYAN : GL_BLUE) :   /* (0.16: page 3, the merengue) */
                       x == 13u ? GL_ACCENT : x == 14u ? GL_ORANGE : GL_PLAY);
         if (x < 9u) {
-            uint8_t l[SQ_PARTS_MAX + 2u], n = beat_list(l), paged = n > 9u ? 1u : 0u, i = (uint8_t)(paged ? g_part_page * 8u + x : x);
+            uint8_t l[BEAT_LIST_MAX], n = beat_list(l), paged = n > 9u ? 1u : 0u, i = (uint8_t)(paged ? g_part_page * 8u + x : x);
             if (paged && x == 8u) gr_put(x, 1, g_part_page ? GL_CYAN : GL_BLUE);
-            else gr_put(x, 1, i >= n ? GL_OFF : l[i] == beat_func ? GL_WHITE : l[i] == SQ_FUNC_PROG || l[i] == SQ_FUNC_KIT ? GL_ORANGE :
+            else gr_put(x, 1, i >= n ? GL_OFF : l[i] == beat_func ? GL_WHITE : l[i] == SQ_FUNC_PROG || SQ_FUNC_IS_SET(l[i]) ? GL_ORANGE :
                               i < sq_genre_band(beat_genre) ? GL_VIOLET : GL_DIM);   /* (the band violet, the parts kept dim) */
         }
         else if (x < 9u + SQ_SCOPES) gr_put(x, 1, g->scope == x - 9u ? GL_WHITE : GL_BLUE);

@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.32
+# SAGGA SEQ 0.33
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -11,11 +11,85 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.32.1` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.33.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
+
+## What is new in 0.33
+
+0.33 is what a day of playing 0.32.6 asked for (the list is in [RELEASE-NOTES-0.33.0.md](../RELEASE-NOTES-0.33.0.md),
+Italian, with what is NOT done yet). Projects are as they were: the image has not changed, 0.32 opens what 0.33 saves.
+
+**THE SET: every instrument has its track.** A new project (power-on with nothing saved, NEW PROJECT, an empty slot
+loaded) is no longer blank. Track 1 the KICK, 2 the BASS, 3 the second bass (SUB, RUMBLE, LOG DRUM), 4 the SNARE (CLAP,
+RIM), 5 the HAT, 6 the percussion (PERC, SHAKER, CONGA, TOM, COWBELL), 7 the top (OPEN HAT, RIDE, CRASH), 8 the LEAD
+(VOX, BALAFON), 9 the chords (CHORD, STAB, PIANO), 10 the PAD, 11 the ARP, 12 spare. Each has its role (HOME 4 K2), the
+drums are DRUM tracks, the others IN KEY + FOLLOW; every track is **32 steps** on the channel of its number, its note
+C4; LONG PATTERNS (SAVE 2 K4) is PHRASE. A track's place is its *class* (the list above):
+
+* **A change of genre names the empty tracks**: a home track with nothing written takes the role of the genre's first
+  part of its class (track 3 is the RUMBLE in techno, the SUB in dubstep). A track that has a pattern keeps its role.
+* **BEAT is the selected track's instrument.** Selecting a track that has a role sets the BEAT part to the genre's part
+  for it (its own, else the genre's first of the same class, else its family's). SEQ + SELECT still chooses another,
+  until another track is selected. (Until 0.32 the part was the knob's alone: BEAT on the hat's track loaded a kick.)
+* **KIT and BAND place each part** (a) on the track that has its very role - the player's choice at HOME 4 K2, or where
+  it went the time before; (b) on the home of its class; (c) a part with no place of its own (a genre with three
+  percussions has one home for them) on a home *of its kind* the genre leaves free - a drum on a drum's (7, 6, 4, 5),
+  a tune on a tune's (11, 10, 9, 8, 3, 2) - then on track 12; never over a track with no role and something written,
+  never a TAPE or a BREAK; (d) else it is left out, and the screen names it (`BATIDA BAND #1: 9 TRACKS, NO ROOM: RIM
+  TOM`). The track takes the part's role. Until 0.32 a band filled the tracks from the first in the genre's order.
+* **The BEAT list** (SEQ + SELECT; the grid's BEAT row 2) ends with **KIT, KIT+BASS, IN KEY, BAND**: the band's drums;
+  its drums and its basses; all but its drums; all of it. BEAT loads the one chosen, and BEAT again its next
+  variation on the same tracks (the set stays chosen until another track is selected). SEQ + black 7 is still KIT,
+  held BAND.
+* **A drum's note is its track's.** KIT, BAND, BEAT and a proposal of the journey no longer move a DRUM track's note
+  to the part's General MIDI drum: it stays C4 (where a sampler has its sample) or what the player set. A melodic part
+  on a new track still takes its register. The grid's PROJ row 4 pad 14 (THE DRUM TRACKS ON CHANNEL 10) now also gives
+  each drum track still on C4 its General MIDI note, its written steps with it.
+* THEORY: a part answers the first part of the family it answers **in the band's order** that a track plays (the
+  tracks' order said that until 0.32, when a band lay on them in its order), and never a track with nothing on it.
+
+**A knob never lights a step.** Velocity, chance, ratchet (K2-K4), gate, condition, nudge, ramp (EDIT + K1-K4) and the
+grid's rows for them, PLAIN, TIE, the NUDGE row, the long gate: on a step that is off they write the value and leave
+it off. Only a note lights a step. A lane's **lock** on a step that is off (ENV K1, the grid's CC view) lights nothing
+either: the lane goes **TRIGLESS** by itself, and the lock is sent with no note (`LOCK ON AN OFF STEP: THE LANE IS
+TRIGLESS NOW`).
+
+**EUCLID's steps from its page.** On SEQ 1 (EUCLID) **SEL + K1** is the number the hits are spread on - the track's
+LENGTH, 1-64 (the 16 of `5/16`): stopped at once, in play at the bar, as HOME's LENGTH. K1 alone is still the hits. (A
+new project is 32 steps long: `5/32` until the track is made 16.) There is no cycle shorter than the track yet.
+
+**SAVE, LOAD, CLEAR: the second press within one second** (three until 0.32), and the question leaves the screen then.
+
+**GLO alone is PERF on its scenes**: after the MOSSE (SEL + GLO) a tap on GLO opens PERF's page 1, the black keys the
+scenes (it came back on the MOSSE's page until 0.32).
+
+**HOME held is the track and the pattern, in every window**: whites 1-12 the track (as since 0.28), **blacks 1-8 the
+selected track's pattern** (as PRESETS queues it; until 0.32 the tracks again). Blacks 9-11: the other bank, mute,
+solo. A window that is open stays open. Held, HOME also gives SELECT and PRESETS their plain jobs (track, pattern)
+in the SEQ and LFO windows, where they are the part / the genre and the LFO.
+
+**FX has two pages.** OCT+ on FX turns to **FX 2/2, the MIDI FX** of the selected track: K1 the effect shown, K2-K4 its
+values (SEL + K1 its place in the chain), as HOME 6; **white 1-11 switch HARM, OCTAVE, ECHO, VEL CURVE, CHANCE,
+RANDOM, NOTE FILTER, GATE, GLITCH, ROLL, ACCENT on / off at once** (lit: it plays). OCT- goes back to FX 1 (the macros,
+the momentary effects). ECHO ALL is OCT+ *on FX 2* (it was FX + OCT+); MACROS 0 is OCT- on FX 1, as ever. HOME 6 and
+SEQ + white 6 work as before.
+
+**PICK says how many.** SEL going down with a group held or its window open: `PICK CHANNEL: 14 KEYS LIT (BLACK 11:
+NEXT)` - what the keys choose and how many of them are lit: for 0.6 s, a glance (the map of the keys, with what each is
+worth, comes after it as ever), and gone when SEL is let go.
+
+**EXPERIMENT is no genre to choose**: SEQ + PRESETS, the grid's genre pads (its pad is dark) and the MOSSE's genre pass
+over it. Its patterns stay: a project made in it opens and plays.
+
+**The tablet's channel (12): CC 64-75 the SOLO of track 1-12** (a tap; again: off), **76 / 77 / 78 the solo of the
+drums, the bass, the melodic ones, 79 NO SOLO** - SAGGA Mutes has them under its mutes (REMOTE 13 + 14).
+
+**The Pi's side** ([SAGGA-GRID.md](SAGGA-GRID.md), section 1.1): a bridge without two Launchpads never says a grid is
+there; looks repeated while the system shows the Launchpads; the start said again; left and right by USB socket;
+IL GRID on the hub's page.
 
 ## What is new in 0.32.1
 
@@ -126,12 +200,12 @@ a button really held wins meanwhile. The rows below read the same way for a wind
 | nothing | the steps (**0.11: hold one, press another: the note between them**; **SEL + FX** tapped first (0.12; FX alone in 0.11): a step loop between them, EXIT puts the length back) | 1-8 track of the bank, 9 other bank (**0.28: the banks are 1-8 and 9-12**; **0.31: in 9-12, black 5-8 the mutes of tracks 9-12**), 10 mute, 11 solo | note (an off step: its note and the pen, a preview, not lit), velocity, chance, ratchet of the cursor step |
 | SEL | the keys are notes for the cursor step (within 0.45 s: a chord of up to 6 - 0.28; 4 until 0.27) | (notes) | velocity offset, humanise timing, humanise velocity, **pen note** |
 | **a group + SEL** (0.12) | **PICK**: the key is the value of the knob in focus (lists, lengths, roots, semitones, percentages: see PICK) | 1-10 items 17-26; **11: the focus to the next knob** | |
-| HOME | **track 1-12** (0.28); **whites 13-16 (0.31): the page of steps** 1-16, 17-32, 33-48, 49-64 | as with nothing held; in PERF: the song (1-8 add a scene of the cursor's bank, 9 loop, 10 take the last away, 11 clear) | see HOME pages (8) |
+| HOME | **track 1-12** (0.28); **whites 13-16 (0.31): the page of steps** 1-16, 17-32, 33-48, 49-64 | **0.33: 1-8 the selected track's PATTERN** (lit: the one playing; blinking: the one that waits), 9-11 as with nothing held (until 0.32: 1-8 too); in PERF: the song (1-8 add a scene of the cursor's bank, 9 loop, 10 take the last away, 11 clear) | see HOME pages (8) |
 | EDIT | the cursor to that step (not switched) | **1 STEP LOCK**, 2 COPY, 3 PASTE, 4 CLEAR the step, **5 PLAIN** (no EXPO from this step), **6 TIE** (legato into the next step), **7 SLIDE** (0.13: TIE, and the next note glides: CC 65); **0.32: 8 FORCE** (NORMAL 100, ACCENT 124, GHOST 45; an off step comes on, ACCENT), **9 / 10 the step a place earlier / later** in the loop (it changes place with its neighbour; UNDO), **11 PLAIN EXTRAS** (chance 100, condition ALL, no nudge, one ratchet, no ramp) | gate (1 % .. 100 %, 1.5 .. 64 STEP), condition (16), nudge, ramp; **SEL + K1-K4 (0.12): the step's notes 1-4** (a knob below the first: the note taken away; 0.28: the line shows notes 5 and 6, written by playing - SEL + keys, MIDI REC, the grid, the Pi's editor) |
 | ENV | the cursor to that step | **0.32: 1-8 the lane** (the page); **9 RAMP UP, 10 RAMP DOWN** over the loop, **11 CLEAR the lane** in the loop (UNDO) | **one lane a page (OCT- / OCT+: lanes 1-8; 0.28, six until 0.27)**: K1 the lock on the step, K2 the CC number (SEL + K2: the NRPN MSB), K3 the base, K4 the mode NORMAL / SLIDE / TRIGLESS / NRPN |
 | LFO | that LFO on / off | **0.32: 1-6 the page**; **7 COPY** the LFO, **8 PASTE** it on the selected one; **9 ALL OFF** (again: back on); **10 the next free LFO**; **11 RESET** it (twice) | page 1 shape (**0.20: + ENV**), rate (**0.13: then 1/4T 1/8T 1/16T 1/32T**), depth, centre; page 2 destination (**0.20: + MOD ONLY**), target (**0.31: after T12 the groups DRUMS, BASS, MELODIC, ALL**), CC, phase; page 3 on, retrigger, invert, **TRIG** (0.13: CLOCK or T1-T12, the sidechain); **page 4 RATE SEQ** (0.13): steps, every, position, its rate; **0.20: page 5 ENV** attack, decay, sustain, release; **page 6 MOD** slot, source (SEL: which), destination (SEL: which), amount |
 | SEQ | the 16 tools (WHEN / EVERY: when they happen; **0.12: UNDO held 0.6 s = REDO, COOK held = the random COOK**; **0.17: BEAT held = a PROPOSAL** in a free pattern; the tap acts when the key is let go) | dice SEQ CC LFO GROOVE ALL (**0.12: black 1 held = DICE PROG**), SCOPE, KIT (**held: BAND**), DRIFT, EVOLVE, FREEZE, REVERT | see SEQ pages (7) |
-| FX | the 16 effects while held | 1-8 LOOP (tap) / REPEAT (hold) 1/32 .. 4 bars, 9 RESTART, 10 STOP at the bar, 11 EXIT (a DJ loop, or the step loop of the selected track; SEL also held: the selected track only) | INTENSITY, GATE, SWING, FILTER (the macros, saved); **SEL + K1-K4 (0.12): the THROWS** (the same four, gliding back to 0 over a bar); FX + OCT-: to 0; FX + OCT+: ECHO ALL; **FX + ARP twice: BAKE**; **FX + HOME: PANIC** |
+| FX | the 16 effects while held (**0.33, FX 2 - OCT+: MIDI FX 1-11 of the track on / off**) | 1-8 LOOP (tap) / REPEAT (hold) 1/32 .. 4 bars, 9 RESTART, 10 STOP at the bar, 11 EXIT (a DJ loop, or the step loop of the selected track; SEL also held: the selected track only) | INTENSITY, GATE, SWING, FILTER (the macros, saved); **SEL + K1-K4 (0.12): the THROWS** (the same four, gliding back to 0 over a bar); FX + OCT-: to 0; **FX + OCT+ (0.33): FX 2, the MIDI FX** (K1 the effect, K2-K4 its values; there OCT+ again: ECHO ALL, OCT-: back - until 0.32 FX + OCT+ was ECHO ALL); **FX + ARP twice: BAKE**; **FX + HOME: PANIC** |
 | ARP | **0.12: the keys play the selected track** (its notes, a drum's hits), REC on: written; **on a BREAK track: the chops 1-16** (tapped: stays; held: while held, then back) | on a BREAK track: 1 ROLL, 2 ROLL 1/32 (held), 3 HALF, 4 DOUBLE, 5 BACKWARDS, 6 DICE, 7 RESET, 8 / 9 the chop after / before; **on a DRUM track, playing (0.13): 1-4 NOTE REPEAT 1/16, 1/32, 1/32T, 1/8 of the white held**; else the keys play | see ARP pages (6) |
 | SAVE | slot 1-8; **white 9 / 10 (0.30): the snapshots 1-8 / 9-16**; **0.32: white 11 EXPORT, 12 the track's pattern and 13 the progression to the Pi, 14 / 15 the Pi's setlist - the file before / after (the first press names it, the second loads it)**; **white 16: the set played becomes scenes and the song** (SAVE THE SET; SALVA VIAGGIO until 0.29) | **1-8 SNAPSHOT of the bank** (SEL also held: store), **9 CC CAPTURE, 10 SEND, 11 PATCHES** | see SAVE pages (5); PRESETS: the slot |
 | GLO (PERF) | **0.12: mute 1-12 in any mode** (0.28: twelve tracks) (PERF: SEL + OCT+ first: solo, SEL + OCT-: mute); **13-16 (0.31): the groups** DRUMS, BASS, MELODIC (quiet / back; solo: their solo), ALL (ALL ON; solo: no solo) | pages 1-2: scenes 1-8 of the cursor's bank (SEL: store), 9 all on, 10 only the selected, 11 invert; **page 3 (0.17): the MOSSE** (below) | see GLO pages (4); PRESETS: the scene cursor 1-32 (0.30; the black keys are its bank: 1-8, 9-16, 17-24, 25-32); **GLO + OCT- / OCT+ (PERF: OCT- / OCT+ alone): the pages; GLO + SEL + OCT- / OCT+: the track's octave** |
@@ -185,7 +259,7 @@ softest are dropped. **0.20**: nine effects (**0.29: eleven**, with ROLL and ACC
 
 | page | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
-| 1 EUCLID | pulses (this track; **0.16: EUCLID LIVE off: READY, SEQ + white 6 starts it**; **0.23.1, NUMERIC: one of sixteen rhythms**, **0.25: fit to the bar**) | rotation | **FAMILY**: EUCLID, TRESILLO, NUMERIC (turned: the screen says what K1 and K2 do in it) | heat (COOK, the dice) |
+| 1 EUCLID | pulses (**0.33: SEL + K1 the steps - the track's LENGTH**; this track; **0.16: EUCLID LIVE off: READY, SEQ + white 6 starts it**; **0.23.1, NUMERIC: one of sixteen rhythms**, **0.25: fit to the bar**) | rotation | **FAMILY**: EUCLID, TRESILLO, NUMERIC (turned: the screen says what K1 and K2 do in it) | heat (COOK, the dice) |
 | 2 ALGORITHM | OFF TURING CELL ACCENT DENSITY (the slot shown; **SEL + K1: the slot 1-4**; **0.16: READY, SEQ + white 6 starts / stops it**) | A (of the READY one, else the one playing) | B | C |
 | 3 EVOLVE | targets RHYTHM .. ALL | amount (**0.27, SEL + K2: RETURN** 0-100 %, how much of the seed comes back before each change: 100 stays near it, 0 is DRIFT) | every 1 2 4 8 16 bars | scope |
 | 4 EXPO | HITS 2-64 (SETTLE: RATE a beat) | CURVE -8 .. +8 (SETTLE: DEPTH) | SPAN STEP, BEAT, 2 BEATS, BAR, 2 BARS, 4 BARS | SHAPE OFF, RAMP, BOUNCE, SETTLE (**0.16: the one that starts it**; K1-K3 set it up while OFF) |
@@ -259,7 +333,7 @@ pattern's own seed; the machine's ENERGY fills and empties it ([THEORY](#theory-
 | ALG encoder | the cursor; **a dice waiting: the rolls**; SEL + ALG: tempo; HOME + ALG: loop start; SEQ + ALG: BEAT variation; **the MOSSE: MOVES AT** |
 | PRESETS encoder | the track's pattern (queued while playing; **0.17: a PROPOSAL waiting is queued first**); PERF: the scene cursor (**the MOSSE: the progression**); SAVE + PRESETS: the slot; SEQ + PRESETS: the genre |
 | GLO | a tap: PERF on / off - **its window** (another window tapped leaves it; SEQ pressed leaves it). Held: its pages' knobs and the PERF keys. HOME + GLO: the song on / off. **SEL + GLO (0.17): PERF on page 3, the MOSSE; again: the studio** (0.12-0.16: VIAGGIO's keyboard; held: the journey off) |
-| SAVE | tap, then again within 3 s: saved. HOME + SAVE, twice: load the slot (0.14: an empty slot = a new project). SEL + SAVE: RELOAD |
+| SAVE | tap, then again within **1 s (0.33; 3 s until 0.32)**: saved. HOME + SAVE, twice: load the slot (0.14: an empty slot = a new project). SEL + SAVE: RELOAD |
 | **FX + HOME** | **PANIC**: sustain up, All Notes Off, All Sound Off on every channel; again within 2 s: the transport stops too |
 | HOME + EDIT | the button lights: OFF, LOW, MID, HIGH, MAX (SAVE 3 K2 too) |
 | SAVE 3 SYSTEM | K1 one or two USB ports; **SEL + K1 twice: reconnect** (and the ports change); K2 the button lights |
@@ -836,7 +910,8 @@ All on the tablet's track. A switch: 64-127 on, 0-63 off. A tap: it acts at 64-1
 | 40-51 | MUTE of track 1-12 (switches; 0.28: 52-55 nothing) | 56 | **SOURCE** (0.23): 0 LIBRARY, 1 THEORY, 2 FREE (a higher value, a switch's "on": THEORY from LIBRARY, a SOURCE on FREE stays) |
 | 57 | NEXT SEED 0-127 (seeds 1-128) | 58 / 59 | the SEED 0-127 of the pattern the tablet's track plays (made again at once) / its VARIATION 0-99 |
 | 60 | **SHORTER** (0.25; a tap): every track half as long, at the next bar (stopped: at once) | 61 | **LONGER** (0.25; a tap): every track twice as long. Each takes the other back |
-| 62 / 63 | **LANE 7 / 8** (0.28.1, SAGGA Mod): the lane's base value, sent at once (lanes 1-6: channel 13 CC 101-106) | | |
+| 62 / 63 | **LANE 7 / 8** (0.28.1, SAGGA Mod): the lane's base value, sent at once (lanes 1-6: channel 13 CC 101-106) | 64-75 | **SOLO of track 1-12** (0.33, SAGGA Mutes; taps - again: off) |
+| 76 / 77 / 78 | **the SOLO of a group** (0.33): the drums, the bass, the melodic ones (taps) | 79 | **NO SOLO** (0.33; a tap) |
 | 37 | **SCENES** (0.32.1, SAGGA Remote): the tablet's bank of scenes 0-3 - the eight that channel 14's CC 40-47 are (1-8, 9-16, 17-24, 25-32; a higher value: over the four) | 39 | **SNAPS** (0.32.1): its bank of snapshots, 0 (1-8) or 1 (9-16; a switch's "on" too) - the eight that channel 14's CC 106-113 and 12-19 are |
 
 The two banks are the tablet's own, as its track: choosing one moves nothing on the panel or the grid (a scene or a

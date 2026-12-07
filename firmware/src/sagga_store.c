@@ -15,7 +15,7 @@
  * The slot saved last is the one loaded at power-on.
  *
  *   SAVE + PRESETS     choose the slot (the screen shows the eight; 0.15: and the name of the project in each)
- *   SAVE, SAVE         the first press asks, the second (within 3 s) saves
+ *   SAVE, SAVE         the first press asks, the second (within 1 s - 0.33; 3 s until 0.32) saves
  *   HOME + SAVE, again load the chosen slot
  *   SAVE + REC, again  0.15: clear the chosen slot (stopped): it is EMPTY after, the project you have is not touched
  * 0.15: the header page carries the project's name too (after the five words), so that choosing a slot can show it
@@ -29,6 +29,9 @@
 #define SQ_SLOT_MAGIC 0x4C534753u                   /* "SGSL" */
 #define SQ_IMG_MAX    (SQ_SLOT_SIZE - SQ_SLOT_HEAD)
 #define SQ_ASK_MS     3000u
+#define SQ_ASK_SAVE_MS 1000u                        /* 0.33: SAVE, LOAD and CLEAR are a double tap - the second within a second
+                                                     * (it was three: SAVE tapped again for something else a moment later
+                                                     * wrote the slot). The question leaves the screen when its time is over */
 #define SQ_STEP_PLAY  512u                          /* bytes programmed / checked per pass while playing */
 #define SQ_STEP_IDLE  4096u                         /* ... and while stopped */
 
@@ -161,6 +164,7 @@ static void store_boot(void)
         sq_project_init(&project);
         slot_info[best].ok = 0u;                    /* it does not read back: not offered as a project (its area is kept) */
     }
+    project_blank();                                /* 0.33: nothing saved - a new project, the set */
     project_id_check();
 }
 
@@ -324,13 +328,14 @@ static void ask_for(uint8_t kind)
     char *p = msg_buf;
     ask_kind = kind;
     ask_slot = slot_cur;
-    ask_until = fm1_ms + SQ_ASK_MS;
+    ask_until = fm1_ms + SQ_ASK_SAVE_MS;
     p = put_s(p, kind == 1u ? "SAVE SLOT " : kind == 3u ? "CLEAR SLOT " : "LOAD SLOT ");
     p = put_u(p, (uint32_t)slot_cur + 1u);
     if (kind != 1u && slot_info[slot_cur].ok && slot_info[slot_cur].name[0]) { p = put_s(p, " "); p = put_s(p, slot_info[slot_cur].name); }   /* 0.15 */
     p = put_s(p, kind == 1u ? ": SAVE AGAIN" : kind == 3u ? ": SAVE+REC AGAIN" : !slot_info[slot_cur].ok ? " EMPTY: AGAIN = NEW PROJECT" : ": HOME+SAVE AGAIN");   /* (0.14) */
     finish(p);
     status_msg(msg_buf);
+    msg_until = ask_until;                          /* (0.33: the question is on the screen as long as it can be answered) */
 }
 
 /* 0.15: SAVE + REC, twice: the chosen slot cleared. Every area whose header names that slot loses its header page (an
@@ -417,7 +422,7 @@ static void store_tap_load(void)
         if (!slot_info[slot_cur].ok) {             /* 0.14: an empty slot loaded = a new project, all at its defaults */
             if (playing) transport_stop();
             panic_all();
-            sq_project_init(&project);
+            project_blank();                       /* (0.33: the set) */
             project.id = 0u;                       /* (a new identity: project_id_check in store_loaded) */
             store_loaded();
             rl_src = 255u;                         /* (nothing saved yet to RELOAD) */
@@ -455,7 +460,7 @@ static void store_tap_new(void)
     ask_kind = 0u;
     if (playing) transport_stop();
     panic_all();
-    sq_project_init(&project);
+    project_blank();
     project.id = 0u;
     store_loaded();
     rl_src = 255u;

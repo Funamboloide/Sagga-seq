@@ -16,10 +16,16 @@ changes them.
   switched off); EXIT LOOP, UNDO, KEEP DICE, MUTE QUEUE; scene - / + (0.30: all 32), EVOLVE, FREEZE, scenes 1-8 and **SCENES** (0.32.1: which eight they are - 1-8, 9-16,
   17-24, 25-32); MORPH (fader) and MORPH TO (0.32.1: any of the 32 scenes); the macros INTENSITY, GATE, SWING, FILTER (64 = 0); TRANSPOSE (0 in the middle), QUANTISE, EVOLVE amount,
   heat; tempo -1 / +1, TAP, REVERT; the snapshots (SNAP and STORE 1-8, and **SNAPS**, 0.32.1: which eight - 1-8 or 9-16; the two banks are the tablet's own, on channel 12 CC 37 / 39: with an FM-1 0.32.1, and REMOTE 13 + 14); HARMONY, ECHO, WRITE LIVE; 0.12: **TAKE** (channel 13).
+* **SAGGA Mutes Wide** (0.33): SAGGA Mutes for a tablet held sideways - the same buttons and numbers in four rows of
+  sixteen (MUTES, SOLOS, KILLS, RETRIGS: the twelve tracks, then the four groups). The hub draws a page's grid as wide
+  as the screen: sixteen columns fill a wide screen and the four rows stay in sight, where SAGGA Mutes (four a row,
+  sixteen rows) is a long page to scroll. Use one or the other. The first of the wide pages: the others follow.
 * **SAGGA Mutes** (channel 14): MUTE 1-12, KILL 1-12 (silent while on), RETRIG 1-12 (the track from its first step);
   0.31: under each, the four GROUPS - MUTE DRUMS / BASS / MELODIC and ALL ON, KILL DRUMS / BASS / MELODIC and ALL BUT T
   (every track but the tablet's), RETRIG DRUMS / BASS / MELODIC / ALL (the CCs of tracks 13-16: 60-63, 76-79, 102-105).
-  0.28: twelve tracks (until 0.27: sixteen).
+  0.28: twelve tracks (until 0.27: sixteen). **0.33: the SOLOS, under the mutes** - SOLO 1-12, SOLO DRUMS / BASS /
+  MELODIC, NO SOLO: taps on MIDI channel 12 (CC 64-75, 76-78, 79 - channel 14 has no number left), heard by the FM-1
+  with REMOTE 13 + 14 (SAVE + K2). The page is sixteen rows now: the mutes, the solos, the kills, the RETRIGs.
 * **SAGGA Motori** (0.12): a row a track (0.28: twelve rows): MUTE, PATTERN 1-8 (at the QUANTISE moment), LENGTH 1-64 (at the bar), RETRIG,
   KILL; under them the tablet's TRACK and its MODE (FREE, IN KEY, DRUM, TAPE, BREAK), DICE, UNDO, KEEP DICE.
 * **SAGGA Break** (0.12): sixteen slice pads (slice 1 bottom left), ROLL and ROLL/2 (held), HALF, DOUBLE, BACKWARDS,
@@ -53,16 +59,16 @@ keep their place in the matrix.
 
 ## Install (on the Pi, over SSH)
 
-`install_hub.sh` (the sagga-hub zip, 0.12) copies the folders (0.20: seven) into RaspiMIDIHub's plugins folder and restarts the hub
+`install_hub.sh` (the sagga-hub zip, 0.12) copies the folders (0.20: seven; 0.33: eight) into RaspiMIDIHub's plugins folder and restarts the hub
 when the hub is on the same Pi; then only the matrix step below remains. By hand, copy the folders to the Pi (from the
 PC, in the folder where they are):
 
-    scp -r sagga_remote sagga_mutes sagga_motori sagga_break sagga_mod sagga_live sagga_bsp user@PI-ADDRESS:/tmp/
+    scp -r sagga_remote sagga_mutes sagga_mutes_wide sagga_motori sagga_break sagga_mod sagga_live sagga_bsp user@PI-ADDRESS:/tmp/
 
 Then on the Pi:
 
     rw
-    sudo cp -r /tmp/sagga_remote /tmp/sagga_mutes /tmp/sagga_motori /tmp/sagga_break /tmp/sagga_mod /tmp/sagga_live /tmp/sagga_bsp /usr/lib/python3/dist-packages/raspimidihub/plugins/
+    sudo cp -r /tmp/sagga_remote /tmp/sagga_mutes /tmp/sagga_mutes_wide /tmp/sagga_motori /tmp/sagga_break /tmp/sagga_mod /tmp/sagga_live /tmp/sagga_bsp /usr/lib/python3/dist-packages/raspimidihub/plugins/
     sudo systemctl restart raspimidihub
     ro
 

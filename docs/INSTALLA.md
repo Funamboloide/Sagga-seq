@@ -8,9 +8,9 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file vanno **della stessa versione**. Oggi è la **0.32.6**: `sagga-0.32.6.fwsc` nell'FM-1 e `sagga-hub-0.32.6.zip`
+I due file vanno **della stessa versione**. Oggi è la **0.33.0**: `sagga-0.33.0.fwsc` nell'FM-1 e `sagga-hub-0.33.0.zip`
 sul Pi (dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1: quelle versioni cambiavano solo il Pi o gli effetti
-del live). Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (vale anche per la 0.32.6); il riferimento
+del live). Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
 
@@ -68,6 +68,13 @@ L'FM-1: un passo che parte in anticipo (un DELAY, un NUDGE o un humanize negativ
 con il Program Change della scena prima di lui, dal pattern della scena; una traccia che la scena accende suona il suo
 primo passo. Da qui i DELAY negativi si possono usare. Il Pi: in **DA ABLETON** la casella **nota M8 (N)**, e le
 batterie per gli M8 arrivano già su N. I progetti non cambiano; se torni alla 0.32.1, si aprono come sono.
+**La 0.33.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.33.0.zip`, poi `sagga-0.33.0.fwsc`).
+Il Pi: il grid torna da solo quando stacchi e riattacchi un Launchpad, e sinistra e destra sono le **prese USB**
+(attacca ogni Launchpad sempre alla stessa presa; se sono al contrario, sulla pagina del Pi **IL GRID → Scambia
+sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro non accende più un passo spento; un
+progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
+sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
+finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
 
 ## La prima volta sul Pi
 
@@ -133,9 +140,13 @@ spenti, il bridge è fermo: succede durante la prova del banco (alla fine ripart
 * `AGGIORNA IL PI` rifiuta lo zip: dice perché (deve essere un `sagga-hub-X.zip`, non il sorgente).
 * Le pagine non comandano l'FM-1, o l'FM-1 non muove le pagine: **LE CELLE DELL'FM-1** sulla pagina del Pi dice quali
   collegamenti ci sono e quali ha rimesso; sull'FM-1 controlla USB PORTS 2 e REMOTE 13 + 14.
-* Il grid non si accende, o fa cose strane: sulla pagina del Pi premi **Controlla la matrice** (qualche secondo). Il
-  suo file dice anche cosa ha detto il bridge: le porte che ha preso, se aspetta l'FM-1, perché si è fermato. Dalla
-  0.32.2, se il bridge è fermo lo fa ripartire, e lo dice: non serve riavviare il Pi.
+* Il grid non si accende, o fa cose strane: sulla pagina del Pi guarda **IL GRID** (0.33). Dice se il grid funziona,
+  se il Pi non vede due Launchpad (controlla i cavi: appena li vede il grid si accende da solo, in pochi secondi), o
+  se il bridge è fermo (**Riavvia il grid**). Se non basta premi **Controlla la matrice** (qualche secondo): il suo
+  file dice anche cosa ha detto il bridge - le porte che ha preso, se aspetta l'FM-1, perché si è fermato - e, se il
+  bridge è fermo, lo fa ripartire.
+* I due Launchpad sono scambiati (o il grid sembra girato): **IL GRID → Scambia sinistro e destro**, una volta. Il Pi
+  ricorda le prese USB: resta giusto finché non sposti i cavi in altre prese.
 * Un'installazione dell'FM-1 interrotta (il cavo staccato, il Pi spento): l'FM-1 resta in modalità di aggiornamento
   finché non è finita. Ricollega il cavo e premi di nuovo **Installa**: riprende da capo e finisce.
 * L'FM-1 non parte più: spegnilo, tieni **OCT-** mentre lo accendi. È il soccorso USB: prende sempre un firmware nuovo

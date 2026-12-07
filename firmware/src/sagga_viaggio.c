@@ -305,8 +305,8 @@ static void vg_tira(uint8_t t, uint8_t dice)
         if (fn == 255u) return;
     }
     if (!track_has_notes(t)) {                           /* an empty track: the pen of its role (the kit's drum, or an octave) */
-        if (role < SQ_FUNC_BASS && fn <= SQ_FUNC_PERC) { uint8_t f2; sq_beat_kit_part(genre, role, &f2, &PEN(t)); }
-        else if (role < SQ_FUNC_BASS) PEN(t) = sq_part_note(genre, fn);
+        if (role < SQ_FUNC_BASS) { }                     /* 0.33: a drum's note stays the track's (C4 at first: a sampler's sample; until
+                                                          * 0.32 the kit's General MIDI drum) */
         else PEN(t) = start_note(fn, role == SQ_FUNC_BASS ? 36u : role == SQ_FUNC_CHORD ? 55u : 67u);   /* (0.27: with no key, on the root) */
     }
     if (role == SQ_FUNC_PERC && g->afro && (!dice || grand(2u))) {    /* the AFRO / LATIN family for the percussion */
@@ -403,7 +403,13 @@ static void vg_enter(uint8_t t, uint8_t pat)
         for (k = 0; k < SQ_PATTERNS; k++) if (m & (1u << k)) { pat = k; break; }
     }
     pat = vg_loop_sync(t, pat);
-    if (vg_pcfg_has[t] & (1u << pat)) { beat_cfg_apply(t, pat, &vg_pcfg[t][pat]); vg_pcfg_has[t] &= (uint8_t)~(1u << pat); }   /* (its settings come with it, once) */
+    if (vg_pcfg_has[t] & (1u << pat)) {                  /* (its settings come with it, once) */
+        beat_cfg_apply(t, pat, &vg_pcfg[t][pat]);
+        if (!project.track[t].role && vg_pcfg_role[t][pat] < SQ_ROLES)   /* 0.33: and its role, on a track that had none - a drum's note
+                                                                          * says nothing of it any more (every drum starts on C4) */
+            project.track[t].role = (uint8_t)(vg_pcfg_role[t][pat] + 1u);
+        vg_pcfg_has[t] &= (uint8_t)~(1u << pat);
+    }
     if (pat != tr[t].pattern) { tr[t].pattern = pat; tr[t].pending_pattern = SQ_NO_PENDING; }
     if (playing) track_restart(t);
     vg_mute_set(t, 0u);
@@ -1007,6 +1013,7 @@ static void vg_genre_turn(int32_t d)
     int i = sq_queue_find(&vg_q, SQ_MV_GENRE, 0u);
     uint8_t cur = i >= 0 ? vg_q.m[i].a : vg_set_genre_cur();
     cur = (uint8_t)(((int32_t)cur + d % (int32_t)SQ_SET_GENRES + (int32_t)SQ_SET_GENRES) % (int32_t)SQ_SET_GENRES);   /* (0.32.1: round the list, however far) */
+    if (cur == SQ_GENRE_EXPERIMENTAL) cur = (uint8_t)((cur + (d < 0 ? SQ_SET_GENRES - 1u : 1u)) % SQ_SET_GENRES);   /* 0.33: EXPERIMENT is passed over */
     if (cur == vg_set_genre_cur()) { if (i >= 0) sq_queue_remove(&vg_q, (uint32_t)i); vg_msg2("GENRE STAYS ", vg_genre()->name); return; }
     if (!playing) { vg_set_genre_apply(cur); return; }
     if (!vg_queue(SQ_MV_GENRE, cur, 0u)) vg_msg2("QUEUED: GENRE ", sq_set_genre(cur)->name);

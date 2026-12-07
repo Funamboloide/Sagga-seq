@@ -22,14 +22,14 @@ cosa cambia) e `build/explore/rapporto.json`.
    (regole scritte a mano dalla 0.29) con GENRE LIVE; SOURCE FREE (nessun genere) con pattern di quattro battute, ferma; una GQOM
    (0.29; prima era AMAPIANO) con il tablet e il grid; una HOUSE sulle MOSSE, dove RISER, DROP e l'energia riempiono e svuotano quello che i motori hanno fatto.
    0.24: **una con le lunghezze**: una band TECHNO con la traccia 1 da 32 step (la seconda battuta sono le copie del
-   pattern) e la traccia 8 da 19 (tre copie: il polimetro), sulle MOSSE con le mosse **alla battuta**: così una mossa
+   pattern) e la traccia 9 da 19 (tre copie: il polimetro; dalla 0.33 la 9, perché nel set la band lascia vuota la 8), sulle MOSSE con le mosse **alla battuta**: così una mossa
    chiesta (LONGER e SHORTER comprese) è già successa quando la sonda guarda, due battute dopo. Nelle altre situazioni
    le mosse aspettano la fine della frase, 16 battute, e la sonda le vede solo in coda. E ogni situazione che nel nome
    promette una lunghezza viene controllata prima di cominciare: la 0.24, alla prima stesura, aveva lasciato "pattern
    di quattro battute" a esplorare tracce da una battuta sola (SAVE 2 K4 non era più LIBRARY LENGTH), e niente lo
    diceva.
    0.25: **quattro con le cose nuove**. **Il 7/8** (una battuta di 14 step, 2+2+3): una band TECHNO dei motori fatta in
-   quel metro, la traccia 2 da 28 step (due battute) e la traccia 8 da 19 (la polimetria), le mosse alla battuta.
+   quel metro, la traccia 2 da 28 step (due battute) e la traccia 9 da 19 (la polimetria), le mosse alla battuta.
    **Il 5/4** (20 step): la band HOUSE della libreria, l'armonia accesa (un accordo ogni 20 step), la traccia 1 da 40.
    **I poliritmi**: la traccia 3 a 1/4 5:4 con un loop di cinque step, la traccia 5 a 1/16 7:4, un TURING lungo quanto
    la traccia che gira. **La melodia**: la band FREE dei motori, una progressione USER che cambia accordo dentro la

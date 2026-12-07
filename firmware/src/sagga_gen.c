@@ -249,6 +249,8 @@ static void gen_targets_set(uint8_t i)
 }
 static void tool_bar_tick(void);
 static void beat_func_fit(void);
+static void std_genre_roles(void);
+static void beat_follow_track(void);
 /* 0.11: the HARMONY has a genre of its own. It follows the machine's when something is DONE in that genre - a pattern
  * loaded (BEAT, KIT, BAND, PROG), GENRE LIVE reloading the tracks, VIAGGIO changing the set's genre - never while the
  * knobs only browse the library; and never while HARM LOCK is on (the player changes it by hand: SEQ 4, SEL + K2). */
@@ -269,6 +271,9 @@ static void gen_genre_changed(uint8_t g, uint8_t act)
     if (g != beat_genre) beat_var = 0u;
     beat_genre = g;
     beat_func_fit();                                      /* 0.11: the part chosen, in the new genre */
+    std_genre_roles();                                    /* 0.33: the empty tracks of the set: the genre's instruments */
+    if (beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func)) beat_follow_track();   /* ... and the part the selected track plays in
+                                                           * it (a KIT, a BAND, PROG chosen: kept - the genres are tried with it) */
     project.viaggio.set_genre = g;
     if (project.gen.genre_mode == SQ_GM_LIVE) {
         for (t = 0; t < SQ_TRACKS; t++) if (project.track[t].src_func != 255u) genre_reload_pend |= (uint16_t)(1u << t);
@@ -277,6 +282,21 @@ static void gen_genre_changed(uint8_t g, uint8_t act)
     if (act) harm_follow_genre(g);
     if (genre_reload_pend && !playing) tool_bar_tick();   /* stopped: at once */
     ui_dirty = grid_dirty = 1u;
+}
+/* 0.33: EXPERIMENT is no genre to choose any more (the experiment is the player's: a pattern "experimental" by itself says
+ * nothing). Its patterns stay in the library - a project made in it opens as it was, and plays; the knobs and the pads pass
+ * over it. genre_step: the genre `d` choices from `g` */
+static uint8_t genre_hidden(uint8_t g) { return (uint8_t)(g == SQ_GENRE_EXPERIMENTAL); }
+static uint8_t genre_step(uint8_t g, int32_t d)
+{
+    int32_t x = (int32_t)g, dir = d < 0 ? -1 : 1, n = d < 0 ? -d : d;
+    while (n-- > 0) {
+        int32_t y = x + dir;
+        if (y >= 0 && y < (int32_t)SQ_GENRES && genre_hidden((uint8_t)y)) y += dir;
+        if (y < 0 || y >= (int32_t)SQ_GENRES) break;
+        x = y;
+    }
+    return (uint8_t)x;
 }
 static void gen_genre_set(uint8_t g)
 {
@@ -303,44 +323,141 @@ static void genre_mode_note(void)
     status_msg(project.gen.genre_mode == SQ_GM_FREE ? "GENRE FREE: THE GENERATORS IGNORE IT" :
                project.gen.genre_mode == SQ_GM_LIVE ? "GENRE LIVE: A CHANGE RELOADS THE LIBRARY TRACKS" : "GENRE ON: ITS FEEL IN COOK, DICE, EVOLVE");
 }
+/* 0.33: the name of an entry of the BEAT list (the parts: the library's; the three sets after KIT: theirs) */
+static const char *bf_name(uint8_t f)
+{
+    return f == SQ_FUNC_KITBASS ? "KIT+BASS" : f == SQ_FUNC_KEYS ? "IN KEY" : f == SQ_FUNC_BAND ? "BAND" : sq_func_name(f);
+}
+/* the variations the entry chosen has (a set: the kit's - each of its parts plays its own, or its last) */
+static uint8_t bf_variants(void) { return sq_beat_variants(beat_genre, SQ_FUNC_IS_SET(beat_func) ? (uint8_t)SQ_FUNC_KIT : beat_func); }
 static void gen_func_set(uint8_t f)
 {
     char *p = msg_buf;
-    if (f >= SQ_FUNCS) return;
+    if (f >= SQ_FUNCS && !SQ_FUNC_IS_SET(f)) return;
     if (f != beat_func) beat_var = 0u;
     beat_func = f;
-    p = put_s(p, "BEAT "); p = put_s(p, sq_func_name(f));
-    if (f != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) p = put_s(p, " (THEORY)");   /* 0.23: made, any number of them */
-    else if (f != SQ_FUNC_PROG && f != SQ_FUNC_KIT) { p = put_s(p, " ("); p = put_u(p, sq_beat_variants(beat_genre, f)); p = put_s(p, ")"); }
+    p = put_s(p, "BEAT "); p = put_s(p, bf_name(f));
+    if (f == SQ_FUNC_KITBASS) p = put_s(p, ": THE DRUMS AND THE BASS");               /* 0.33 */
+    else if (f == SQ_FUNC_KEYS) p = put_s(p, ": ALL BUT THE DRUMS");
+    else if (f == SQ_FUNC_BAND) p = put_s(p, ": ALL THE GENRE'S PARTS");
+    else if (f == SQ_FUNC_KIT) p = put_s(p, ": THE DRUMS");
+    else if (f != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) p = put_s(p, " (THEORY)");   /* 0.23: made, any number of them */
+    else if (f != SQ_FUNC_PROG) { p = put_s(p, " ("); p = put_u(p, sq_beat_variants(beat_genre, f)); p = put_s(p, ")"); }
     finish(p);
     status_msg(msg_buf);
     ui_dirty = grid_dirty = 1u;
 }
-/* 0.11: what the instrument knob (SEQ + SELECT) goes through: the genre's parts (its band first), PROG, KIT */
+/* 0.11: what the instrument knob (SEQ + SELECT) goes through: the genre's parts (its band first), PROG, KIT; 0.33: and
+ * what is between a KIT and a BAND - KIT + BASS, IN KEY (the band with no drums), BAND */
+#define BEAT_LIST_MAX (SQ_PARTS_MAX + 5u)
 static uint8_t beat_list(uint8_t *out)
 {
     uint8_t n = th_style_now(beat_genre) == SQ_TH_FREE ? sq_th_band(SQ_TH_FREE, out) : sq_genre_parts(beat_genre, out);   /* (0.23: no genre: FREE's band) */
     out[n++] = SQ_FUNC_PROG;
     out[n++] = SQ_FUNC_KIT;
+    out[n++] = SQ_FUNC_KITBASS;
+    out[n++] = SQ_FUNC_KEYS;
+    out[n++] = SQ_FUNC_BAND;
     return n;
 }
 static uint8_t beat_list_pos(void)
 {
-    uint8_t l[SQ_PARTS_MAX + 2u], n = beat_list(l), i;
+    uint8_t l[BEAT_LIST_MAX], n = beat_list(l), i;
     for (i = 0; i < n; i++) if (l[i] == beat_func) return i;
     return 0u;
 }
 static void beat_func_turn(int32_t d)
 {
-    uint8_t l[SQ_PARTS_MAX + 2u], n = beat_list(l);
+    uint8_t l[BEAT_LIST_MAX], n = beat_list(l);
     gen_func_set(l[clamp_i32((int32_t)beat_list_pos() + d, 0, (int32_t)n - 1)]);
 }
 /* the genre changed: the part chosen stays if the genre has it, else its family's */
 static void beat_func_fit(void)
 {
-    uint8_t f = beat_func == SQ_FUNC_PROG || beat_func == SQ_FUNC_KIT ? beat_func : sq_genre_part_for(beat_genre, beat_func);
-    if (f == 255u) { uint8_t l[SQ_PARTS_MAX + 2u]; beat_list(l); f = l[0]; }
+    uint8_t f = beat_func == SQ_FUNC_PROG || SQ_FUNC_IS_SET(beat_func) ? beat_func : sq_genre_part_for(beat_genre, beat_func);
+    if (f == 255u) { uint8_t l[BEAT_LIST_MAX]; beat_list(l); f = l[0]; }
     if (f != beat_func) { beat_func = f; beat_var = 0u; }
+}
+
+/* ---- 0.33 THE SET. Every instrument has its track, the same in every genre and from the first power-on (until 0.32 a
+ * BAND filled the tracks from the first in the genre's order: the hat was track 3 in one genre and 4 in the next, and
+ * the cables, the channels and the sounds had to follow). A track's place is its CLASS: 1 the kick, 2 the bass, 3 the
+ * second bass (sub, rumble, log drum), 4 the snare (clap, rim), 5 the hat, 6 the percussion (shaker, conga, tom, cowbell),
+ * 7 the top (open hat, ride, crash), 8 the lead (vox, balafon), 9 the chords (stab, piano), 10 the pad, 11 the arp; 12
+ * is spare. A new project has them so (project_std): role, DRUM or IN KEY + FOLLOW, 32 steps. */
+#define STD_CLASSES 11u
+static const uint8_t STD_ROLE[STD_CLASSES] = {SQ_ROLE_KICK, SQ_ROLE_BASS, SQ_ROLE_SUB, SQ_ROLE_SNARE, SQ_ROLE_HAT, SQ_ROLE_PERC,
+    SQ_ROLE_OHAT, SQ_ROLE_LEAD, SQ_ROLE_CHORD, SQ_ROLE_PAD, SQ_ROLE_ARP};
+/* the class of a role: the track (0 .. 10) that is its home; 255: none */
+static uint8_t std_class(uint8_t role)
+{
+    static const uint8_t C[SQ_ROLE_COUNT] = {255u, 0u /* KICK */, 3u /* SNARE */, 4u /* HAT */, 5u /* PERC */, 1u /* BASS */,
+        8u /* CHORD */, 10u /* ARP */, 3u /* CLAP */, 6u /* OPEN HAT */, 6u /* RIDE */, 5u /* SHAKER */, 5u /* CONGA */, 5u /* TOM */,
+        3u /* RIM */, 6u /* CRASH */, 5u /* COWBELL */, 2u /* RUMBLE */, 2u /* SUB */, 2u /* LOG DRUM */, 8u /* STAB */, 9u /* PAD */,
+        8u /* PIANO */, 7u /* LEAD */, 7u /* VOX */, 7u /* BALAFON */};
+    return C[role < SQ_ROLE_COUNT ? role : 0u];
+}
+/* the part of `genre` a track of this role plays: its own if the genre has it, else the genre's first of the same class
+ * (a SHAKER's track plays the CONGA of a genre with no shaker), else its family's; 255: the genre has nothing for it.
+ * THEORY makes any part: the role's own */
+static uint8_t std_part_for(uint8_t genre, uint8_t role)
+{
+    uint8_t parts[SQ_PARTS_MAX], n, i, f = sq_role_func(role), cl = std_class(role);
+    if (f >= SQ_FUNCS) return 255u;
+    if (th_style_now(genre) != 255u || sq_genre_has(genre, f)) return f;
+    n = sq_genre_parts(genre, parts);
+    for (i = 0; i < n; i++) if (std_class(sq_func_role(parts[i])) == cl) return parts[i];
+    return sq_genre_part_for(genre, f);
+}
+static uint8_t row_written(uint32_t t);
+/* the genre is another one: a home track with nothing written takes the name of what the genre plays there (track 3 is
+ * the RUMBLE in techno, the SUB in dubstep, the LOG DRUM in reggaeton) - a track that plays keeps its own */
+static void std_genre_roles(void)
+{
+    uint8_t parts[SQ_PARTS_MAX], n = sq_genre_parts(beat_genre, parts), i;
+    uint32_t t;
+    for (t = 0; t < STD_CLASSES && t < SQ_TRACKS; t++) {
+        sq_track_cfg_t *c = &project.track[t];
+        if (!c->role || std_class(c->role) != t || row_written(t) || track_tape(t) || track_break(t)) continue;
+        for (i = 0; i < n; i++)                           /* (the first of the class in the band's order: the one a BAND puts here) */
+            if (std_class(sq_func_role(parts[i])) == t) { c->role = sq_func_role(parts[i]); break; }
+        if (i == n) c->role = STD_ROLE[t];                /* (the genre has none of them: the class's own name) */
+    }
+}
+/* the BEAT part is the selected track's instrument (SEQ + SELECT: another one, until another track is selected). Until
+ * 0.32 the part was the knob's alone: BEAT on the hat's track loaded a kick if the knob said KICK */
+static void beat_follow_track(void)
+{
+    uint8_t role = project.track[selected_track].role, f;
+    if (!role || track_tape(selected_track) || track_break(selected_track)) return;
+    f = std_part_for(beat_genre, role);
+    if (f >= SQ_FUNCS || f == beat_func) return;
+    beat_func = f; beat_var = 0u;
+    ui_dirty = grid_dirty = 1u;
+}
+/* a new project: the set (0.33) - sq_project_init is the blank one, what an image is read onto */
+static void project_std(void)
+{
+    uint32_t t;
+    for (t = 0; t < SQ_TRACKS; t++) {
+        sq_track_cfg_t *c = &project.track[t];
+        c->length = 32u;                                  /* two bars: one was short (0.33) */
+        c->role = t < STD_CLASSES ? STD_ROLE[t] : SQ_ROLE_NONE;
+        c->flags = (uint8_t)((c->flags & ~(SQ_TF_SCALE | SQ_TF_DRUM | SQ_TF_FOLLOW)) |
+                             (c->role && sq_role_melodic(c->role) ? SQ_TF_SCALE | SQ_TF_FOLLOW : SQ_TF_DRUM));
+    }
+    project.gen.lib_len = SQ_LL_PHRASE;                   /* a pattern of one bar comes as a phrase of two */
+}
+/* the project a new one starts from: the set. (The simulator's tests written before 0.33 start from the blank one of 0.32:
+ * HOST_STD unset, tests/host.c. The FM-1 has no such switch.) */
+static void project_blank(void)
+{
+    sq_project_init(&project);
+#ifdef DINGHY_HOST
+    if (!host_std) return;
+#endif
+    project_std();
+    std_genre_roles();                                    /* (the genre a new project has: its instruments) */
 }
 
 /* ---- undo: up to 16 pattern rows, one level (UNDO again = redo) */
@@ -1561,16 +1678,37 @@ static const uint8_t *th_kick(uint8_t t, uint8_t pat, uint8_t func, uint8_t dire
  * what a part answers must not move as the energy rises, nor depend on which of the two was made first. One written by
  * hand, or the library's: its steps, as the kick's. 0: nobody to answer. */
 static uint8_t th_mate_lev[SQ_STEPS];
-static int32_t th_mate_track(uint8_t t, uint8_t func)    /* the track the part `func` on track t answers; -1: nobody */
+/* 0.33: a track that plays nothing has nothing to be answered (the set gives every track its role from the start: the
+ * chords' track is there before any chord is - a tune must not stop at it and miss the pad that does play) */
+static uint8_t th_track_silent(uint32_t k)
 {
-    uint8_t fam = sq_th_mate_family(func);
+    const sq_step_t *row = project.step[k][tr[k].pattern];
+    uint32_t i;
+    for (i = 0; i < SQ_STEPS; i++) if (row[i].flags & SQ_STEP_ON) return 0u;
+    return 1u;
+}
+static uint8_t th_mate_ok(uint32_t k, uint8_t t)
+{
+    const sq_track_cfg_t *c = &project.track[k];
+    return (uint8_t)(k != t && c->role && c->division == SQ_DIV_1_16 && c->length > c->start && !track_tape(k) && !track_break(k) && !th_track_silent(k));
+}
+/* the track the part `func` on track t answers; -1: nobody. 0.33: the first of the family in the BAND's order (the lead
+ * before the arp where the band has it so) - until 0.32 a band lay on the tracks in its own order, and the first track
+ * was that; now every part has its track of the set, and the tracks' order says nothing of the band's. Then, as ever,
+ * any track of the family, the first one */
+static int32_t th_mate_track(uint8_t t, uint8_t func)
+{
+    uint8_t fam = sq_th_mate_family(func), parts[SQ_PARTS_MAX], style = th_style_now(beat_genre), n, i;
     uint32_t k;
     if (fam == 255u) return -1;
-    for (k = 0; k < SQ_TRACKS; k++) {
-        const sq_track_cfg_t *c = &project.track[k];
-        if (k == t || !c->role || (uint8_t)(sq_role_family(c->role) - 1u) != fam || c->division != SQ_DIV_1_16 || c->length <= c->start || track_tape(k) || track_break(k)) continue;
-        return (int32_t)k;
+    n = style != 255u ? sq_th_band(style, parts) : sq_genre_parts(beat_genre, parts);
+    for (i = 0; i < n; i++) {
+        uint8_t role = sq_func_role(parts[i]);
+        if (!role || (uint8_t)(sq_role_family(role) - 1u) != fam) continue;
+        for (k = 0; k < SQ_TRACKS; k++) if (project.track[k].role == role && th_mate_ok(k, t)) return (int32_t)k;
     }
+    for (k = 0; k < SQ_TRACKS; k++)
+        if (th_mate_ok(k, t) && (uint8_t)(sq_role_family(project.track[k].role) - 1u) == fam) return (int32_t)k;
     return -1;
 }
 /* 0.26: `direct` - the part that answers is made in the bar (the engines of 0.26): the levels are a step each as the
@@ -2022,12 +2160,17 @@ static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
     beat_onto_x(t, tr[t].pattern, beat_genre, func, var, 1u, 0);
 }
 
-/* 0.11 BAND (SEQ + SEL + black 7) and KIT (SEQ + black 7): the genre's band - KIT: its drums - on the tracks. Each part
- * goes to the track that has its role (HOME 4 K2: the player decides where a part plays), else to a free track: one
- * with no role, an empty one first, from the first track of the bank (KIT: from the selected track) round the 16, never
- * a TAPE track. The track's CHANNEL is never touched. Its NOTE is set only on a track that had no role and nothing
- * written (the part's General MIDI drum, or its register): the drums and the sounds the player chose stay theirs.
+/* 0.11 BAND (SEQ + black 7 held) and KIT (SEQ + black 7): the genre's band - KIT: its drums - on the tracks; 0.33: KIT +
+ * BASS (the drums and the bass) and IN KEY (the band with no drums) too, from the BEAT list. WHERE A PART GOES (0.33,
+ * the set: std_class): 1. to the track that has its very role (HOME 4 K2: the player decides, and where it went the
+ * time before); 2. to the home of its class (the hat on track 5 in every genre); 3. a part with no place of its own (a
+ * genre with three percussions has one home for them) to a home of its kind the genre leaves free - a drum to a drum's,
+ * a tune to a tune's: what is plugged there is alike - then to the spare track; never over a track with no role and
+ * something written (the player's own), never a TAPE or a BREAK; 4. else it is left out, and the screen names it.
+ * The track's CHANNEL is never touched. A drum track's NOTE neither (0.33: C4 at first, where a sampler has its sample;
+ * until 0.32 a new track took the part's General MIDI drum); a melodic part on a new track: its register.
  * Every part plays variation `beat_var` of its own (or the last it has). */
+enum { BL_BAND = 0, BL_KIT, BL_KITBASS, BL_KEYS };
 static uint8_t row_written(uint32_t t)
 {
     const sq_step_t *row = project.step[t][tr[t].pattern];
@@ -2035,59 +2178,101 @@ static uint8_t row_written(uint32_t t)
     for (i = 0; i < SQ_STEPS; i++) if (row[i].flags & (SQ_STEP_ON | SQ_STEP_SET)) return 1u;
     return 0u;
 }
-static void band_load(uint8_t drums_only)
+static uint8_t band_takes(uint8_t mode, uint8_t fn)
 {
+    uint8_t drum = (uint8_t)(sq_func_kind(fn) == SQ_KIND_DRUM);
+    if (mode == BL_KIT) return drum;
+    if (mode == BL_KITBASS) return (uint8_t)(drum || sq_func_family(fn) == SQ_FUNC_BASS);
+    if (mode == BL_KEYS) return (uint8_t)!drum;
+    return 1u;
+}
+/* a new track (nothing written, its note the default) takes the register of a melodic part; a drum's note stays (0.33) */
+static void start_pen(uint8_t t, uint8_t fn)
+{
+    if (sq_func_kind(fn) == SQ_KIND_DRUM) return;
+    if (!row_written(t) && PEN(t) == 60u) PEN(t) = start_note(fn, sq_part_note(beat_genre, fn));
+}
+static void band_load(uint8_t mode)
+{
+    static const uint8_t SPILL_DRUM[] = {6u, 5u, 3u, 4u, 11u}, SPILL_KEYS[] = {10u, 9u, 8u, 7u, 2u, 1u, 11u};
+    static const char *const WHAT[] = {" BAND", " KIT", " KIT+BASS", " IN KEY"};
     char *p = msg_buf;
-    uint8_t parts[SQ_PARTS_MAX], dest[SQ_BAND_MAX], nb = sq_genre_band(beat_genre), i, v = beat_var, done = 0u, skipped = 0u, pass, k;
-    uint8_t first = drums_only ? selected_track : (uint8_t)(selected_track & 8u), style = th_style_now(beat_genre);
+    uint8_t parts[SQ_PARTS_MAX], dest[SQ_PARTS_MAX], nb = sq_genre_band(beat_genre), i, v = beat_var, done = 0u, skipped = 0u, k;
+    uint8_t style = th_style_now(beat_genre), keys = 0u;
     uint16_t used = 0u, seed = project.th.seed;
     sq_genre_parts(beat_genre, parts);
     if (style != 255u) nb = sq_th_band(style, parts);    /* 0.23 THEORY: the style's band (GENRE FREE: a band of no genre), all of one seed */
     if (!nb) return;
-    if (!project.gen.harm_on && !drums_only) project.gen.harm_on = 1u;   /* (before the loads: the melodic parts FOLLOW) */
-    for (i = 0; i < nb; i++) {                                           /* the tracks that have the part's role */
-        uint8_t role = sq_func_role(parts[i]);
+    for (i = 0; i < nb; i++) {
         dest[i] = 255u;
-        if (drums_only && sq_func_kind(parts[i]) != SQ_KIND_DRUM) continue;
-        for (k = 0; k < SQ_TRACKS; k++) if (project.track[k].role == role && !(used & (1u << k)) && !track_tape(k)) { dest[i] = k; used |= (uint16_t)(1u << k); break; }
+        if (band_takes(mode, parts[i]) && sq_func_kind(parts[i]) != SQ_KIND_DRUM) keys = 1u;
     }
-    for (pass = 0; pass < 2u; pass++)                                    /* free tracks: the empty ones first */
-        for (i = 0; i < nb; i++) {
-            if (dest[i] != 255u || (drums_only && sq_func_kind(parts[i]) != SQ_KIND_DRUM)) continue;
-            for (k = 0; k < SQ_TRACKS; k++) {
-                uint8_t tt = (uint8_t)((first + k) % SQ_TRACKS);
-                if (project.track[tt].role || (used & (1u << tt)) || track_tape(tt) || (!pass && row_written(tt))) continue;
-                dest[i] = tt; used |= (uint16_t)(1u << tt); break;
-            }
+    if (!project.gen.harm_on && keys) project.gen.harm_on = 1u;         /* (before the loads: the melodic parts FOLLOW) */
+    for (i = 0; i < nb; i++) {                                           /* 1: the tracks that have the part's role */
+        uint8_t role = sq_func_role(parts[i]);
+        if (!band_takes(mode, parts[i])) continue;
+        for (k = 0; k < SQ_TRACKS; k++)
+            if (project.track[k].role == role && !(used & (1u << k)) && !track_tape(k) && !track_break(k)) { dest[i] = k; used |= (uint16_t)(1u << k); break; }
+    }
+    for (i = 0; i < nb; i++) {                                           /* 2: the home of its class */
+        uint8_t h = std_class(sq_func_role(parts[i]));
+        if (dest[i] != 255u || !band_takes(mode, parts[i]) || h >= SQ_TRACKS) continue;
+        if ((used & (1u << h)) || track_tape(h) || track_break(h)) continue;
+        if (!project.track[h].role && row_written(h)) continue;         /* (no role and written: the player's own) */
+        dest[i] = h; used |= (uint16_t)(1u << h);
+    }
+    for (i = 0; i < nb; i++) {                                           /* 3: a free home of its kind, then the spare track */
+        uint8_t drum = (uint8_t)(sq_func_kind(parts[i]) == SQ_KIND_DRUM), n = drum ? (uint8_t)sizeof SPILL_DRUM : (uint8_t)sizeof SPILL_KEYS;
+        const uint8_t *sp = drum ? SPILL_DRUM : SPILL_KEYS;
+        if (dest[i] != 255u || !band_takes(mode, parts[i])) continue;
+        for (k = 0; k < n; k++) {
+            uint8_t tt = sp[k];
+            if (tt >= SQ_TRACKS || (used & (1u << tt)) || track_tape(tt) || track_break(tt)) continue;
+            if (!project.track[tt].role && row_written(tt)) continue;
+            dest[i] = tt; used |= (uint16_t)(1u << tt); break;
         }
+    }
+    for (i = 0; i < nb; i++) {                                           /* (what has no pattern has no track either) */
+        uint8_t nv = sq_beat_variants(beat_genre, parts[i]);
+        if (style != 255u && !nv) nv = 1u;
+        if (!band_takes(mode, parts[i])) continue;
+        if (dest[i] != 255u && !nv) dest[i] = 255u;
+        if (dest[i] != 255u) done++;
+    }
     undo_begin();
+    p = put_s(p, style == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre));
+    p = put_s(p, WHAT[mode < 4u ? mode : 0u]);
+    if (style != 255u) { p = put_s(p, " SEED "); p = put_u(p, (uint32_t)seed + 1u); }
+    else { p = put_s(p, " #"); p = put_u(p, (uint32_t)v + 1u); }
+    p = put_s(p, ": "); p = put_u(p, done); p = put_s(p, " TRACKS");
     for (i = 0; i < nb; i++) {
         uint8_t tt = dest[i], fn = parts[i], nv = sq_beat_variants(beat_genre, fn);
-        if (drums_only && sq_func_kind(fn) != SQ_KIND_DRUM) continue;
+        if (!band_takes(mode, fn)) continue;
+        if (tt == 255u) {                                                /* left out: the screen names it */
+            if (p - msg_buf < (int32_t)sizeof msg_buf - (skipped ? 10 : 20)) { p = put_s(p, skipped ? " " : ", NO ROOM: "); p = put_s(p, sq_func_name(fn)); }
+            skipped++;
+            continue;
+        }
         if (style != 255u && !nv) nv = 1u;
-        if (tt == 255u || !nv) { skipped++; continue; }
         undo_add(tt, tr[tt].pattern);
-        if (!row_written(tt) && PEN(tt) == 60u) PEN(tt) = start_note(fn, sq_part_note(beat_genre, fn));   /* a new track (nothing written, its note the default): a starting note */
+        start_pen(tt, fn);
         beat_onto(tt, fn, (uint8_t)(style != 255u ? 0u : v < nv ? v : nv - 1u));
+        project.track[tt].role = sq_func_role(fn);                       /* 0.33: the track is that instrument now */
         activate_row(tt, project.step[tt][tr[tt].pattern]);
-        done++;
     }
-
-    p = put_s(p, style == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre));
-    if (style != 255u) { p = put_s(p, drums_only ? " KIT SEED " : " BAND SEED "); p = put_u(p, (uint32_t)seed + 1u); }
-    else { p = put_s(p, drums_only ? " KIT #" : " BAND #"); p = put_u(p, (uint32_t)v + 1u); }
-    p = put_s(p, ": "); p = put_u(p, done); p = put_s(p, " TRACKS");
-    if (skipped) { p = put_s(p, ", "); p = put_u(p, skipped); p = put_s(p, " NO ROOM"); }
     finish(p);
     status_msg(msg_buf);
-    if (style != 255u) project.th.seed = (uint16_t)((seed + 1u) % SQ_TH_SEEDS);   /* (pressed again: the next seed, another band) */
+    if (style != 255u) project.th.seed = (uint16_t)((seed + 1u) % SQ_TH_SEEDS);   /* (pressed again: another band) */
     else beat_var = (uint8_t)((v + 1u) % SQ_BEAT_VARS);
+    /* the selected track may be another instrument now: the BEAT part is that one - but a set chosen in the list (KIT ..
+     * BAND) and PROG stay chosen: BEAT again is the set's next variation, as KIT's always was */
+    if (beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func)) beat_follow_track();
     ui_dirty = grid_dirty = 1u;
 }
-static void beat_kit(void) { band_load(1u); }
+static void beat_kit(void) { band_load(BL_KIT); }
 static uint8_t pipat_count(uint8_t g, uint8_t f);             /* sagga_pipat.c: 0.11 */
 static void pipat_get(uint8_t t, uint8_t g, uint8_t f, uint16_t idx);
-static void beat_band(void) { band_load(0u); }
+static void beat_band(void) { band_load(BL_BAND); }
 
 /* ---- the tools */
 static void dice_answer(uint8_t keep);
@@ -2425,12 +2610,15 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
     if (tool == TOOL_BEAT && mask == (uint16_t)(1u << t)) {   /* BEAT on one track: the function chosen */
         uint8_t nv = sq_beat_variants(beat_genre, beat_func), v;
         char *p = msg_buf;
-        if (beat_func == SQ_FUNC_KIT) { beat_kit(); return; }
+        if (SQ_FUNC_IS_SET(beat_func)) {                 /* (0.33: KIT + BASS, IN KEY and BAND are in the list too) */
+            band_load(beat_func == SQ_FUNC_KITBASS ? BL_KITBASS : beat_func == SQ_FUNC_KEYS ? BL_KEYS : beat_func == SQ_FUNC_BAND ? BL_BAND : BL_KIT);
+            return;
+        }
         if (beat_func != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the part made from the seed; again: the next seed */
             uint16_t seed = project.th.seed;
             undo_begin();
             undo_add(t, pat);
-            if (!row_written(t) && PEN(t) == 60u) PEN(t) = start_note(beat_func, sq_part_note(beat_genre, beat_func));
+            start_pen(t, beat_func);
             if (!beat_onto_x(t, pat, beat_genre, beat_func, 0u, 1u, 0)) { status_msg("NO PATTERN"); return; }
             project.th.seed = (uint16_t)((seed + 1u) % SQ_TH_SEEDS);
             p = put_s(p, th_style_now(beat_genre) == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, sq_func_name(beat_func));

@@ -186,6 +186,10 @@ def make_script(seed, length_ms=60000):
 def check_log(log, seed, panic_t=1 << 30):
     bad = []
     on = {}
+    # 0.33: the PANIC is where the log says it is - the All Notes Off of each channel (CC 123) after the gesture - and not
+    # ten milliseconds after HOME went down: the sequencer plays on after a PANIC, and seed 182 had a bass note of two
+    # seconds that began 7 ms after it, inside those ten (it ended by itself, after the end of the run: called hung)
+    panicked = set()
     drops = re.findall(r"(\d+) ms  MIDI DROP (\w\w \d+ \d+)", log.text)   # 0.22: the output ring was full: a message lost
     if drops:
         bad.append("seed %d: %d messages DROPPED, the output ring was full (the first at %s ms: %s)" % (seed, len(drops), drops[0][0], drops[0][1]))
@@ -220,7 +224,11 @@ def check_log(log, seed, panic_t=1 << 30):
             top = 13
             if kind in (0x80, 0x90, 0xB0) and ch > 13:
                 bad.append("%d: %02X %d %d on a grid channel%s" % (t, st, d1, d2, " (port 2)" if port == 2 else ""))
+        if kind == 0xB0 and d1 == 123 and t >= panic_t - 15:
+            panicked.add((port, ch))                                # (the gesture is 10 ms before panic_t)
         if kind == 0x90 and d2 and ch <= top and not (st == 0x9F and not two):   # every note-on is matched with the next
+            if (port, ch) in panicked:
+                continue                                            # after its channel's PANIC: the sequencer's, playing on
             on.setdefault((ch, d1), []).append(t)                   # note-off of its key, wherever it comes in the log
         elif (kind == 0x80 or (kind == 0x90 and not d2)) and ch <= top and not (st == 0x9F and not two):
             if on.get((ch, d1)):

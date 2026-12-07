@@ -673,13 +673,14 @@ def sit_theory_tablet(s):
 
 def sit_024_lengths(s):
     """0.24: the length is the track's. A TECHNO band (the library's patterns: 16 steps each); track 1 at 32 (its second
-    bar the pattern's COPIES), track 8 at 19 (three copies: the polymetre); the MOSSE with the moves AT THE BAR (ALG),
+    bar the pattern's COPIES), track 9 at 19 (three copies: the polymetre; 0.33: the 9, the stab's - the band leaves the 8,
+    the lead's, empty in the set); the MOSSE with the moves AT THE BAR (ALG),
     so that a move asked - LONGER and SHORTER too - is there when the probe looks, two bars on; in play"""
     t = _band(s, 200)
     t = S.pg(s, t, S.HOME, 0, [(S.K2, 16)])                 # track 1: LENGTH 32 (stopped: at once)
-    s.enc(t, S.E_SEL, 7); t += 60                           # track 8
+    s.enc(t, S.E_SEL, 8); t += 60                           # track 9
     t = S.pg(s, t, S.HOME, 0, [(S.K2, 3)])                  # ... LENGTH 19
-    s.enc(t, S.E_SEL, -7); t += 60
+    s.enc(t, S.E_SEL, -8); t += 60
     t = _mosse(s, t)
     s.enc(t, S.E_ALG, 1); t += 60                           # the moves: at the BAR
     return _play(s, t + 100)
@@ -688,16 +689,16 @@ def sit_024_lengths(s):
 def sit_025_78(s):
     """0.25: THE METRE. A bar of 14 steps - 7/8 as 2+2+3 (GLO 4 K1 two down; stopped: at once) -; THEORY, a TECHNO band
     the engines make in it (their sixteens re-barred); track 2 at 28 (two bars: the second the pattern's copies), track
-    8 at 19 (a polymetre against the 14); the MOSSE with the moves AT THE BAR, so that what is asked is there when the
+    9 at 19 (a polymetre against the 14; 0.33: the 9 - the 8 is empty in the set); the MOSSE with the moves AT THE BAR, so that what is asked is there when the
     probe looks; in play"""
     t = S.pg(s, 200, S.GLO, 3, [(S.K1, -2)])
     t = _theory(s, t)
     t = _band(s, t)
     s.enc(t, S.E_SEL, 1); t += 60                           # track 2
     t = S.pg(s, t, S.HOME, 0, [(S.K2, 14)])                 # ... LENGTH 28
-    s.enc(t, S.E_SEL, 6); t += 60                           # track 8
+    s.enc(t, S.E_SEL, 7); t += 60                           # track 9 (0.33: the stab's; the 8, the lead's, is empty in the set)
     t = S.pg(s, t, S.HOME, 0, [(S.K2, 5)])                  # ... LENGTH 19
-    s.enc(t, S.E_SEL, -7); t += 60
+    s.enc(t, S.E_SEL, -8); t += 60
     t = _mosse(s, t)
     s.enc(t, S.E_ALG, 1); t += 60                           # the moves: at the BAR
     return _play(s, t + 100)
@@ -935,10 +936,10 @@ SITUAZIONI = [
                lens={1: (64, 64), 2: (64, 64), 8: (64, 64)}),
     Situazione("0.23 THEORY: GQOM, tablet e grid, in play", sit_theory_tablet, grid=True, tablet=True),
     Situazione("0.23 THEORY: HOUSE, le MOSSE (RISER, DROP, energia), in play", sit_theory_mosse),
-    Situazione("0.24 le lunghezze: traccia 1 da 32 e traccia 8 da 19 con le copie, le MOSSE alla battuta, in play", sit_024_lengths,
-               lens={1: (32, 16), 2: (16, 16), 8: (19, 16)}),
-    Situazione("0.25 il metro: 7/8 (2+2+3), band dei motori THEORY, traccia 2 da 28 e traccia 8 da 19, le MOSSE alla battuta, in play", sit_025_78,
-               lens={1: (14, 14), 2: (28, 14), 8: (19, 14)}),
+    Situazione("0.24 le lunghezze: traccia 1 da 32 e traccia 9 da 19 con le copie, le MOSSE alla battuta, in play", sit_024_lengths,
+               lens={1: (32, 16), 2: (16, 16), 9: (19, 16)}),      # (0.33: the 9 - in the set TECHNO's band leaves the 8, the lead's, empty)
+    Situazione("0.25 il metro: 7/8 (2+2+3), band dei motori THEORY, traccia 2 da 28 e traccia 9 da 19, le MOSSE alla battuta, in play", sit_025_78,
+               lens={1: (14, 14), 2: (28, 14), 9: (19, 14)}),
     Situazione("0.25 il metro: 5/4, HOUSE band della libreria, armonia, traccia 1 da 40, in play", sit_025_54,
                lens={1: (40, 20), 2: (20, 20)}),
     Situazione("0.25 i poliritmi: traccia 3 a 1/4 5:4 (5 step), traccia 5 a 1/16 7:4, TURING lungo la traccia, band in play", sit_025_poly,
@@ -956,7 +957,7 @@ SITUAZIONI = [
     Situazione("0.30 32 scene e 16 snapshot: le scene 17 e 32, la song di 70 entrate dalla 65, le snapshot 9 e 16 nella banca 9-16, tablet e grid, band in play", sit_030,
                grid=True, tablet=True, want={"G": {"scene": 31, "sbank": 8, "son": 1, "spos": 64, "slen": 70}}),
     Situazione("0.31 i gruppi e la banca 9-12: la traccia 10, la T9 muta dal bottone 12, un LFO VEL sul gruppo BASS, il LOOP senza la batteria, tablet e grid, band in play", sit_031,
-               grid=True, tablet=True, want={"G": {"sel": 10, "mute": "0100", "lfot": 17, "lfod": 1, "lmask": "0FC0"}}),
+               grid=True, tablet=True, want={"G": {"sel": 10, "mute": "0100", "lfot": 17, "lfod": 1, "lmask": "0786"}}),      # (0.33: the set's tunes - tracks 2, 3, 8-11)
     Situazione("0.32 i tasti che non facevano niente: la manopola MASTER sull'ENERGIA, l'LFO 1 copiato sul 2, la lane 2 in rampa e SLIDE, la frase di 8, le MOSSE alla battuta, tempo 140, tablet e grid, band in play", sit_032,
                grid=True, tablet=True, want={"G": {"bpm": 140, "lfosel": 1, "lfod": 1}}),
     Situazione("0.32.1 le 32 scene e le 16 snapshot dal tablet: SCENES e SNAPS su 9-16, la scena 11 e la snapshot 10 dalla pagina Remote, tablet e grid, band in play", sit_0321,

@@ -318,6 +318,8 @@ static const host_ev_t SCRIPT0[] = {
 static const host_ev_t *script = SCRIPT0;
 static uint32_t script_n = sizeof SCRIPT0 / sizeof SCRIPT0[0], end_ms = 6500, frame_fps;
 static uint32_t host_child;                 /* this copy plays one branch of a fork (the explorer) */
+static uint32_t host_std;                   /* HOST_STD set: a new project is the FM-1's (0.33: the set - 32 steps, the roles); unset: the
+                                             * blank one of 0.32, what the tests written before 0.33 start from */
 static uint32_t host_nowav;                 /* HOST_NOWAV set: no sound rendered nor written, no screens unless asked */
 static const uint32_t SHOT[] = {1000, 3000};
 
@@ -563,6 +565,7 @@ static void platform_test_reboot(void)
 int main(int argc, char **argv)
 {
     host_nowav = getenv("HOST_NOWAV") != 0;
+    host_std = getenv("HOST_STD") != 0;
     if (getenv("HOST_TESTBOOT")) { tst_noinit.magic = TST_MAGIC; tst_noinit.check = ~TST_MAGIC; tst_noinit.boots = (uint32_t)atoi(getenv("HOST_TESTBOOT")); }
     host_flash_load();
     if (argc > 1) host_out = argv[1];

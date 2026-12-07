@@ -424,6 +424,39 @@ static void pick_leds(int g, uint8_t blink)
     }
 }
 
+/* 0.33: SEL goes down with a group held (or its window open): the screen says what the keys choose now and how many of
+ * them are lit - four or twenty-six is seen before a key is looked for */
+static uint32_t pick_said_until;                 /* 0.33: until when the count below is on the screen (0: it is not) */
+static void pick_count_say(int g)
+{
+    pick_t d;
+    uint8_t f = pick_focus_now(g);
+    uint32_t k, n = 0u;
+    char *p = msg_buf;
+    const char *l = ui_cell_label(f);
+    pick_desc(g, f, &d);
+    for (k = 0; k < 27u; k++) {
+        int wi = key_is_in(white_key, 16u, k), bi = key_is_in(black_key, 11u, k);
+        if (d.kind != PK_NONE && pick_target(&d, wi, bi, k) != PICK_NO) n++;
+    }
+    p = put_s(p, "PICK "); p = put_s(p, l && l[0] ? l : "THE KNOB");
+    if (d.kind == PK_NONE) p = put_s(p, ": BY THE KNOB, NOT BY KEY");
+    else { p = put_s(p, ": "); p = put_u(p, n); p = put_s(p, " KEYS LIT"); }
+    p = put_s(p, " (BLACK 11: NEXT)");
+    finish(p);
+    status_msg(msg_buf);
+    /* a glance, not a message to wait for: the map of the keys (pick_hint: what each key is worth) comes half a second
+     * after SEL as it always did, and this must not stand over it - nor over the next window when SEL is let go */
+    msg_until = fm1_ms + 600u;
+    pick_said_until = msg_until;
+}
+/* SEL let go: the count leaves the screen with it */
+static void pick_count_end(void)
+{
+    if (pick_said_until && msg_until == pick_said_until && !time_due(fm1_ms, msg_until)) { msg_until = fm1_ms; ui_dirty = 1u; }
+    pick_said_until = 0u;
+}
+
 /* the mark before the label of the knob in focus: "> LENGTH" (">-" when the keys cannot set it); `l` holds 18 */
 static void pick_mark(int g, char *l)
 {

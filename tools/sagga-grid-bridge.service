@@ -13,6 +13,10 @@
 Description=SAGGA GRID bridge (two Launchpads <-> FM-1)
 After=raspimidihub.service
 Wants=raspimidihub.service
+# 0.33: started again for ever. systemd's own rule gives a service up after five starts in ten seconds ("start request
+# repeated too quickly"): a cable that makes and breaks contact while it is plugged in could spend them, and the grid
+# was dark until the Pi was switched off and on.
+StartLimitIntervalSec=0
 
 [Service]
 # your Launchpads: two red / green Launchpad Minis, the left one turned (--frame). A Mini MK3: remove "--model mini".
@@ -22,7 +26,7 @@ ExecStart=/usr/bin/python3 -u /opt/sagga/sagga_grid_bridge.py --model mini --fra
 # yet does not end it - it waits, making no ALSA client: every client that comes or goes makes RaspiMIDIHub build
 # its whole matrix again, with the notes that sound cut)
 Restart=always
-RestartSec=2
+RestartSec=1
 # 0.32.2: told to stop, the bridge is gone in a tenth of a second, and by itself within 8 s whatever it runs into
 # (sagga_grid_bridge.py, the way out). Should even that fail, systemd ends it after 15 s, not its usual 90: a
 # bridge that did not end kept the banco's `systemctl stop` waiting until the prova gave up, and was left failed
