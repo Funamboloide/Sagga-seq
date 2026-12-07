@@ -83,6 +83,11 @@ Le MOSSE restano su SEL + GLO.
 Ogni traccia è lunga **32 passi**, sul canale del suo numero, con la nota **C4**. LONG PATTERNS è su PHRASE: un
 pattern della libreria di una battuta arriva come frase di due.
 
+Quello che scrivi a mano nella prima battuta **non si ripete da solo** nella seconda. O scrivi anche la seconda
+(OCT+ mostra i passi 17-32), o porti la traccia a 16 (HOME 1 K2, o SEL + K1 nella pagina dell'euclideo), scrivi, e la
+riporti a 32: lo schermo dice `LENGTH 32: THE 16 STEPS REPEAT` e la seconda battuta copia la prima finché non la
+tocchi. Dimmi se preferisci che una traccia nuova faccia così da sola.
+
 **Il genere dà i nomi.** Quando cambi genere, le tracce vuote prendono il nome dello strumento di quel genere (la
 traccia 3 è RUMBLE in techno, SUB in dubstep, LOG DRUM in reggaeton). Una traccia che ha già un pattern tiene il suo.
 
@@ -94,6 +99,11 @@ Se il genere ha più parti di un tipo che tracce (tre percussioni), le altre van
 tipo** che il genere lascia libera (una percussione sulla 7 se il genere non ha open hat), poi sulla 12. Una
 batteria non va mai su una traccia melodica. Se non c'è posto, la parte resta fuori e lo schermo dice quale
 (`BATIDA BAND #1: 9 TRACKS, NO ROOM: RIM TOM`). Per questo BAND in THEORY ora carica tutte le tracce che hanno posto.
+
+**La traccia 12 e lo Zynthian.** In techno il ride finisce sulla 12 (la 7 è dell'open hat). Sul tuo set il canale 12
+è lo Zynthian: se la 12 è vuota, la band ci suona il ride. Una traccia **senza ruolo con qualcosa di scritto** non
+viene toccata: scrivi i tuoi campioni sulla 12 prima di caricare una band, e il ride resta fuori (`NO ROOM: RIDE`).
+Dimmi se preferisci che KIT e BAND non tocchino mai la 12.
 
 **Fra KIT e BAND** (19). La lista di BEAT (SEQ + SELECT, o la riga 2 della vista BEAT del grid) finisce con:
 **KIT** (le batterie), **KIT+BASS** (le batterie e i due bassi), **IN KEY** (tutto tranne le batterie), **BAND**
@@ -125,8 +135,9 @@ MACROS 0 resta FX + OCT- dalla prima pagina.
 
 Le luci c'erano già: con una finestra aperta, tenendo SEL, i tasti che scelgono qualcosa sono accesi e il valore di
 adesso lampeggia. Ora, quando premi SEL, lo schermo dice anche **cosa scegli e quanti tasti sono accesi**
-(`PICK CHANNEL: 14 KEYS LIT`). Il nero 11 passa alla manopola dopo. Se sul tuo FM-1 le luci non si vedono, dimmi in
-quale finestra: nel simulatore si accendono.
+(`PICK CHANNEL: 14 KEYS LIT`). Resta poco più di mezzo secondo; poi, se tieni ancora SEL, torna la riga che dice
+quanto vale ogni tasto (`SEL+W1-10 10-100%  B 5-95%`). Il nero 11 passa alla manopola dopo. Se sul tuo FM-1 le luci
+non si vedono, dimmi in quale finestra: nel simulatore si accendono.
 
 ## L'euclideo: i passi dalla sua pagina (11)
 

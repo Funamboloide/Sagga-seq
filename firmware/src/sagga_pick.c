@@ -426,6 +426,7 @@ static void pick_leds(int g, uint8_t blink)
 
 /* 0.33: SEL goes down with a group held (or its window open): the screen says what the keys choose now and how many of
  * them are lit - four or twenty-six is seen before a key is looked for */
+static uint32_t pick_said_until;                 /* 0.33: until when the count below is on the screen (0: it is not) */
 static void pick_count_say(int g)
 {
     pick_t d;
@@ -444,6 +445,16 @@ static void pick_count_say(int g)
     p = put_s(p, " (BLACK 11: NEXT)");
     finish(p);
     status_msg(msg_buf);
+    /* a glance, not a message to wait for: the map of the keys (pick_hint: what each key is worth) comes half a second
+     * after SEL as it always did, and this must not stand over it - nor over the next window when SEL is let go */
+    msg_until = fm1_ms + 600u;
+    pick_said_until = msg_until;
+}
+/* SEL let go: the count leaves the screen with it */
+static void pick_count_end(void)
+{
+    if (pick_said_until && msg_until == pick_said_until && !time_due(fm1_ms, msg_until)) { msg_until = fm1_ms; ui_dirty = 1u; }
+    pick_said_until = 0u;
 }
 
 /* the mark before the label of the knob in focus: "> LENGTH" (">-" when the keys cannot set it); `l` holds 18 */

@@ -4426,6 +4426,7 @@ static void snap_send(void);
 static void snap_patches(void);
 static int pick_group(uint32_t held);              /* sagga_pick.c: 0.12 */
 static void pick_count_say(int g);                 /* ... 0.33 */
+static void pick_count_end(void);
 static void pick_key(uint32_t held, int g, uint32_t k);
 static uint8_t seqhold_is(int wi, int bi);
 static void seqhold_down(uint32_t k);
@@ -5366,6 +5367,7 @@ static void handle_buttons(void)
     prev_held = held;
     win_buttons(b, rel, held);                                 /* 0.12: a tap on a group button opens / closes its window */
     if ((b & (1u << BTN_SEL)) && pick_group(eff_held()) >= 0) pick_count_say(pick_group(eff_held()));   /* 0.33: what the keys choose now, how many */
+    if (rel & (1u << BTN_SEL)) pick_count_end();
     if ((b & (1u << BTN_EDIT)) && (held & (1u << BTN_HOME))) lights_next();   /* HOME + EDIT: the button lights */
     if (b & (1u << BTN_SAVE)) save_pressed();                  /* (0.15: before REC: SAVE + REC pressed in one pass is a CLEAR) */
     if (b & (1u << BTN_PLAY)) {

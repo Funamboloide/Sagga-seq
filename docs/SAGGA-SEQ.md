@@ -78,7 +78,8 @@ the momentary effects). ECHO ALL is OCT+ *on FX 2* (it was FX + OCT+); MACROS 0 
 SEQ + white 6 work as before.
 
 **PICK says how many.** SEL going down with a group held or its window open: `PICK CHANNEL: 14 KEYS LIT (BLACK 11:
-NEXT)` - what the keys choose and how many of them are lit.
+NEXT)` - what the keys choose and how many of them are lit: for 0.6 s, a glance (the map of the keys, with what each is
+worth, comes after it as ever), and gone when SEL is let go.
 
 **EXPERIMENT is no genre to choose**: SEQ + PRESETS, the grid's genre pads (its pad is dark) and the MOSSE's genre pass
 over it. Its patterns stay: a project made in it opens and plays.

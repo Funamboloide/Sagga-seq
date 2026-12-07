@@ -13,7 +13,10 @@ step() {
     label=$1; how=$2; n=$3; shift 3
     if "$@" > build/step.out 2>&1; then rc=0; else rc=$?; fi
     if [ "$how" = head ]; then head -n "$n" build/step.out; else tail -n "$n" build/step.out; fi
-    if [ "$rc" != 0 ]; then echo "FAIL: $label (exit $rc)"; FAILED="$FAILED [$label]"; fi
+    if [ "$rc" != 0 ]; then
+        echo "FAIL: $label (exit $rc)"; FAILED="$FAILED [$label]"
+        grep -n "FAIL" build/step.out | head -n 12 | cut -c1-400      # 0.33: which checks (the next step writes over the output)
+    fi
 }
 cc -std=c11 -Wall -Wextra -Werror -Ifirmware/src tests/sagga_core_tests.c firmware/src/sagga_seq_core.c firmware/src/sagga_beats.c -o build/sagga_core_tests
 step "core" tail 1 build/sagga_core_tests
