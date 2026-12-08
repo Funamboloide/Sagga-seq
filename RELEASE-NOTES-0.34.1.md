@@ -65,7 +65,8 @@ Tutto sul simulatore, con il codice del firmware. **Niente sull'FM-1 vero.**
 
 ## La dimensione
 
-I numeri li dà GitHub quando compila il firmware: li scrivo qui appena ci sono.
+Il firmware cresce di 96 byte: 490.004 su 581.564 (la 0.34.0: 489.908). La RAM fissa non cambia: 85.408 su 98.304. Lo
+spazio grande, dove sta il progetto, non cambia: 341.980 su 344.064 byte.
 
 ## Le tue risposte e cosa manca
 
