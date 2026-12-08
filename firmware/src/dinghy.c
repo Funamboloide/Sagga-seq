@@ -72,9 +72,10 @@ static sq_step_t undo_row[U_ROWS][SQ_STEPS] __attribute__((section(".pool")));
 static sq_step_t clip_row[SQ_STEPS] __attribute__((section(".pool")));      /* COPY / PASTE */
 static uint8_t clip_len, clip_valid;
 static sq_track_rt_t tr[SQ_TRACKS];
-/* 0.36 THE PATTERN YOU WRITE: a track can be written in a pattern that does not play (SEL + PRESETS, HOME + SEL + a
- * black key, the grid). wr_pat[t]: that pattern + 1, or 0 - the track is written where it plays, as always (0: what
- * the memory holds at power-on too). What writes a pattern (the step keys and knobs, REC, the step tools, the grid's
+/* 0.36 THE PATTERN YOU WRITE: a track can be written in a pattern that does not play (SEL + PRESETS; the grid: PERF,
+ * SHIFT + a pattern pad, and SHIFT + a pattern button, which copies there first. HOME + SEL + a black key is PICK's).
+ * wr_pat[t]: that pattern + 1, or 0 - the track is written where it plays, as always (0: what the memory holds at
+ * power-on too). What writes a pattern (the step keys and knobs, REC, the step tools, the grid's
  * steps, BEAT and the tools, the dice) writes pat_w(t); the music, the live layers (GENRE LIVE, THEORY LIVE, the
  * energy, EVOLVE, EVERY), the journey keep tr[t].pattern. When the track comes to play the pattern written, the two
  * are one again (wr_tick) */

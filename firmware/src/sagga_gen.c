@@ -2661,14 +2661,14 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
     }
     if (tool == TOOL_PASTE && !clip_valid) { status_msg("NOTHING COPIED"); return; }
     if (tool == TOOL_PASTE || tool == TOOL_DOUBLE) {      /* (these two: the selected track only) */
-        if (tool == TOOL_DOUBLE && wr_silent(t)) { status_msg("DOUBLE: NOT ON A PATTERN THAT DOES NOT PLAY"); return; }   /* 0.36: (the track would grow) */
+        if (tool == TOOL_DOUBLE && pat != tr[t].pattern) { status_msg("DOUBLE: NOT ON A PATTERN THAT DOES NOT PLAY"); return; }   /* 0.36: (the track would grow) */
         undo_begin();
         undo_add(t, pat);
         th_forget(t, pat);                               /* 0.23 */
         if (tool == TOOL_PASTE) {
             uint8_t n = clip_len < (uint8_t)(SQ_STEPS - lo) ? clip_len : (uint8_t)(SQ_STEPS - lo);
             memcpy(part, clip_row, (uint32_t)n * sizeof(sq_step_t));
-            if (n > len && !wr_silent(t)) set_length(t, (uint8_t)(lo + n));   /* (0.3 lengthened it but copied only `len` steps; 0.36: not
+            if (n > len && pat == tr[t].pattern) set_length(t, (uint8_t)(lo + n));   /* (0.3 lengthened it but copied only `len` steps; 0.36: not
                                                                           *  for a pattern that does not play - the track plays on as it is) */
         } else {
             uint8_t nl;
