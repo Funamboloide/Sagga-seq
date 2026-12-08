@@ -120,6 +120,12 @@ programmi che fanno finta di essere l'FM-1.
 Cosa provare per primo: una traccia che suona il P1, SEL + PRESETS fino al P2, scrivi qualche passo, poi HOME + nero 2
 e ascolta quando entra. Poi dal tablet: il P5 di due tracce, **Manda e lancia**.
 
+## La dimensione
+
+Il firmware cresce di 5.160 byte: 503.368 su 581.564 (la 0.35.0: 498.208). La RAM fissa cresce di 464 byte, per il
+pattern che ogni traccia scrive, le copie di quello della traccia scelta e il pezzo di pattern che arriva dal Pi:
+87.072 su 98.304. Lo spazio grande, dove sta il progetto, non cambia: 341.988 su 344.064.
+
 ## Cosa resta
 
 Della tua lista, dopo questa: BREAK e TAPE fuori dal pannello (34-36); RISER, DROP, ENERGY e ROLL (32, 37); COOK ed
