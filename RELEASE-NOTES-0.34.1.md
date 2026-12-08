@@ -70,9 +70,13 @@ I numeri li dà GitHub quando compila il firmware: li scrivo qui appena ci sono.
 ## Le tue risposte e cosa manca
 
 * **I tasti con SEL nelle finestre**: vanno bene, il punto è chiuso.
-* **Le scene**: le tengo. DA ABLETON fa i progetti in scene, una scena cambia la sezione senza toccare il suono che stai
-  girando a mano, e toglierle adesso vorrebbe dire rifare il formato dei progetti a pochi giorni dal blocco.
-* **MORPH**: non hai un motivo per tenerlo. Lo tolgo dal pannello se mi dici di sì.
+* **Le scene**: ti consiglio di tenerle. DA ABLETON fa i progetti in scene. Una scena cambia la sezione senza toccare il
+  suono che stai girando a mano; una snapshot riporta anche macro, LFO e impostazioni delle tracce. E toglierle adesso
+  vorrebbe dire rifare il formato dei progetti, l'importatore, il grid, il tablet e il manuale a pochi giorni dal blocco.
+  Decidi tu.
+* **MORPH**: non hai un motivo per tenerlo. Serve solo se prepari scene con valori diversi delle lane CC e vuoi passare
+  dall'una all'altra con una manopola: per quel gesto hai già le macro, FILTER ed ENERGY. Lo tolgo dal pannello se mi
+  dici di sì.
 
 Ancora da fare, in quest'ordine:
 
