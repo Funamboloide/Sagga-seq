@@ -176,33 +176,37 @@ def t_build(A):
     S = steps_of(d)
     tr = d['track']
     check(''.join(chr(c) for c in d['ext']['name'] if c) == 'PALETTE-A' and d['project']['bpm'] == 124 and rep['bpm'] == 124, 'the name and the tempo of the clips')
-    check([tr[t]['channel'] for t in range(12)] == list(range(12)), 'every track on its channel, 1-12 (%s)' % [tr[t]['channel'] for t in range(12)])
-    check([tr[t]['flags'] for t in range(12)] == [2, 0, 0, 2, 2, 2, 2, 32, 0, 16, 0, 0], 'DRUM on the drums, TAPE on the long lead, CHAIN on the 8-bar pad (%s)' % [tr[t]['flags'] for t in range(12)])
-    check([tr[t]['role'] for t in range(12)] == [1, 5, 18, 2, 3, 4, 10, 23, 6, 21, 7, 0], 'the roles: the groups DRUMS, BASS, MELODIC as on the FM-1')
-    check([tr[t]['length'] for t in (0, 1, 3, 4, 9)] == [32, 32, 16, 16, 64], 'the lengths: the longest clip of each part (%s)' % [tr[t]['length'] for t in (0, 1, 3, 4, 9)])
-    check(tr[0]['pen'] == 36 and tr[3]['pen'] == 38 and tr[5]['pen'] == 45, 'a drum track\'s PEN: its drum (%s)' % [tr[t]['pen'] for t in (0, 3, 5)])
+    check([(q.key, q.track, q.channel) for q in A.PARTS] == [('kick', 0, 0), ('rullante', 1, 3), ('hat', 2, 4), ('perc', 3, 5), ('top', 4, 6), ('basso', 5, 1),
+                                                           ('basso2', 6, 2), ('lead', 7, 7), ('accordi', 8, 8), ('pad', 9, 9), ('arp', 10, 10), ('sample', 11, 11)],
+          '0.34: the tracks in the order of the FM-1\'s set - the drums, the basses, the rest - each part on the channel it had (%s)' % [(q.key, q.track + 1, q.channel + 1) for q in A.PARTS][:7])
+    check([tr[t]['channel'] for t in range(12)] == [0, 3, 4, 5, 6, 1, 2, 7, 8, 9, 10, 11], 'every track on the channel of its part: the kick 1, the snare 4, the hat 5 ... the bass 2 (%s)' % [tr[t]['channel'] for t in range(12)])
+    check([tr[t]['flags'] for t in range(12)] == [2, 2, 2, 2, 2, 0, 0, 32, 0, 16, 0, 0], 'DRUM on the drums, TAPE on the long lead, CHAIN on the 8-bar pad (%s)' % [tr[t]['flags'] for t in range(12)])
+    check([tr[t]['role'] for t in range(12)] == [1, 2, 3, 4, 10, 5, 18, 23, 6, 21, 7, 0], 'the roles: the groups DRUMS, BASS, MELODIC as on the FM-1')
+    check([tr[t]['length'] for t in (0, 5, 1, 2, 9)] == [32, 32, 16, 16, 64], 'the lengths: the longest clip of each part (%s)' % [tr[t]['length'] for t in (0, 5, 1, 2, 9)])
+    check(tr[0]['pen'] == 36 and tr[1]['pen'] == 38 and tr[3]['pen'] == 45, 'a drum track\'s PEN: its drum (%s)' % [tr[t]['pen'] for t in (0, 1, 3)])
     k = [s for s in range(32) if S.get((0, 0, s), {}).get('flags', 0) & 1]
     check(k == [0, 4, 8, 12, 16, 20, 24, 28] and all(S[(0, 0, s)]['flags'] & 64 for s in (16, 20, 24, 28)) and not S[(0, 0, 0)]['flags'] & 64,
           'a 1-bar clip in a 2-bar track: its COPIES (flag 64), as the FM-1 makes them (%s)' % k)
     check(all(S.get((0, 0, s), {}).get('flags') == 64 for s in (17, 18, 19)), '... the rests copied too (a pattern of 16 going round)')
     k2 = [(s, S[(0, 1, s)]['velocity']) for s in range(32) if S.get((0, 1, s), {}).get('flags', 0) & 1]
     check(k2 == [(0, 120), (4, 120), (8, 120), (12, 120), (16, 120), (22, 100), (25, 90)], 'the 2-bar kick as written (%s)' % k2)
-    b = [(s, S[(1, 0, s)]['note'][0], S[(1, 0, s)]['nudge'], S[(1, 0, s)]['length'], S[(1, 0, s)]['flags']) for s in range(32) if (1, 0, s) in S]
+    b = [(s, S[(5, 0, s)]['note'][0], S[(5, 0, s)]['nudge'], S[(5, 0, s)]['length'], S[(5, 0, s)]['flags']) for s in range(32) if (5, 0, s) in S]   # (the bass: track 6)
     check([x[2] for x in b[:8]] == [0, 33, 0, 33, 0, 33, 0, 33], 'the swing: every second 8th a third of a 16th late, in the NUDGE (%s)' % [x[2] for x in b[:8]])
     check(b[0][3] == 102 and b[1][3] == 100, 'the gates: 2.2 steps -> 2 steps (102), 1.2 -> a step (%s %s)' % (b[0][3], b[1][3]))
     check((16, 29, 0, 100, 19) in b and (17, 31, 0, 100, 3) in b, 'the note that holds into the next 16th: a TIE (%s)' % b[-2:])
-    h = S[(4, 0, 15)]
+    h = S[(2, 0, 15)]
     check(h['ratchet'] == 2 and h['velocity'] == 75 and h['note'][0] == 42, 'two hats in a 16th: a RATCHET of 2 (%s)' % h)
     c = S[(8, 0, 0)]
     check(c['note'] == [48, 52, 55, 59, 62, 65] and c['length'] == 108, 'seven notes at once: the six lowest, 8 steps (%s)' % c)
     pads = [(p, s) for p in (0, 1) for s in range(64) if S.get((9, p, s), {}).get('flags', 0) & 1]
     check(pads == [(0, 0), (0, 32), (1, 0), (1, 32)] and S[(9, 1, 32)]['note'][:5] == [36, 52, 58, 61, 67], 'an 8-bar clip: patterns 1+2, CHAIN (%s)' % pads)
     check(d['tape_cnt'][7] == 32 and d['tape_len'][7] == 12 * 1536 and d['tape'][0] == [7, 0, 288, 60, 100], 'a 12-bar lead alone: a TAPE track of 12 bars, every note (%s %s)' % (d['tape_cnt'][7], d['tape'][:1]))
-    kit = [(t, [s for s in range(16) if S.get((t, 2, s), {}).get('flags', 0) & 1]) for t in (0, 3, 4, 5)]
-    check(kit == [(0, [0, 10]), (3, [4, 12]), (4, [0, 2, 4, 6, 8, 10, 12, 14]), (5, [15])], 'the whole kit split: kick, snare, hats, tom on their tracks, pattern 3 (%s)' % kit)
+    kit = [(t, [s for s in range(16) if S.get((t, 2, s), {}).get('flags', 0) & 1]) for t in (0, 1, 2, 3)]
+    check(kit == [(0, [0, 10]), (1, [4, 12]), (2, [0, 2, 4, 6, 8, 10, 12, 14]), (3, [15])], 'the whole kit split: kick, snare, hats, tom on their tracks, pattern 3 (%s)' % kit)
     sc = [d['scene'][s]['pattern'][:6] for s in range(3)]
-    check(sc == [[0, 0, 0, 2, 0, 2], [1, 0, 0, 2, 0, 2], [2, 0, 0, 2, 2, 2]] and rep['scenes'] == 3, 'scene N: the N-th clip of every part, else its last (%s)' % sc)
-    check(d['scene'][0]['pattern'][9] == 0 and tr[3]['initial_pattern'] == 2, 'the CHAIN plays from 1; a part with only pattern 3 starts there')
+    check(sc == [[0, 2, 0, 2, 0, 0], [1, 2, 0, 2, 0, 0], [2, 2, 2, 2, 0, 0]] and rep['scenes'] == 3,
+          'scene N: the N-th clip of every part, else its last - kick, snare, hats, perc, top, bass (%s)' % sc)
+    check(d['scene'][0]['pattern'][9] == 0 and tr[1]['initial_pattern'] == 2, 'the CHAIN plays from 1; a part with only pattern 3 starts there')
     f = {x['file']: x for x in rep['files']}
     check('non so che parte' in ' '.join(f['qualcosa-1.mid']['warnings']) and not f['qualcosa-1.mid']['patterns'], 'a file with no part in its name: said, left out')
     check(any('più di 6 note' in w for w in f['A-accordi-1.mid']['warnings']), 'the seventh note: said')
@@ -212,14 +216,14 @@ def t_build(A):
     group('the channels, the tempo, the limits')
     data, rep = A.build(clips()[:3], 'x', {'canali': {'basso': 3, 'kick': 16, 'hat': 99}}, bpm=140)
     d = read_project(data)
-    check(d['track'][1]['channel'] == 2 and d['track'][0]['channel'] == 15 and d['track'][4]['channel'] == 4 and d['project']['bpm'] == 140,
-          'the channels saved on the page (a wrong one ignored), the BPM given (%s %s %s)' % (d['track'][1]['channel'], d['track'][0]['channel'], d['track'][4]['channel']))
+    check(d['track'][5]['channel'] == 2 and d['track'][0]['channel'] == 15 and d['track'][2]['channel'] == 4 and d['project']['bpm'] == 140,
+          'the channels saved on the page (a wrong one ignored), the BPM given (%s %s %s)' % (d['track'][5]['channel'], d['track'][0]['channel'], d['track'][2]['channel']))
     _, rep = A.build([('A-kick-1.mid', smf([(0, 1, 36, 100)], 1, tempo=False))], 'x')
     check(rep['bpm'] is None and any('128' in w for w in rep['warnings']), 'no tempo in the clips: said, 128')
     _, rep3 = A.build([('A-kick-%d.mid' % k, smf([(0, .25, 36, 100)], 1, bpm=b)) for k, b in ((1, 120), (2, 126), (3, 126))], 'x')
     check(rep3['bpm'] == 126, 'the tempo most of the clips have (%s)' % rep3['bpm'])
     d = read_project(A.build([('A-basso-1.mid', smf([(0, 0.8, 29, 100), (0.75, 0.25, 31, 100)], 1))], 'x')[0])
-    st = steps_of(d)[(1, 0, 0)]
+    st = steps_of(d)[(5, 0, 0)]
     check(not st['flags'] & 16 and st['length'] == 103, 'a note that holds into one three 16ths later: no TIE, its own length (%s %s)' % (st['flags'], st['length']))
     _, rep = A.build([('A-kick-1.mid', smf([(0, .25, 36, 100)], 1, bpm=120)), ('B-kick-1.mid', smf([(0, .25, 36, 100)], 1, bpm=126))], 'x')
     f = {x['file']: x for x in rep['files']}
@@ -262,10 +266,10 @@ def t_nota(A):
     d = read_project(data)
     S = steps_of(d)
     tr = d['track']
-    check([tr[t]['pen'] for t in (0, 3, 4, 5)] == [48] * 4, 'the PEN of every drum track for the M8s: N (%s)' % [tr[t]['pen'] for t in (0, 3, 4, 5)])
-    check(ons(S, 0, 0) == [48] and ons(S, 0, 1) == [48] and ons(S, 4, 0) == [48], 'the kick (36) and the hats (42) on 48 (%s %s)' % (ons(S, 0, 0), ons(S, 4, 0)))
-    check([ons(S, t, 2) for t in (0, 3, 4, 5)] == [[48]] * 4, 'the kit split by its notes first, then each part on 48 (%s)' % [ons(S, t, 2) for t in (0, 3, 4, 5)])
-    check(ons(S, 1, 0) == [29, 31, 32, 36, 39, 41] and tr[1]['pen'] == 36, 'the bass keeps its notes (%s)' % ons(S, 1, 0))
+    check([tr[t]['pen'] for t in (0, 1, 2, 3)] == [48] * 4, 'the PEN of every drum track for the M8s: N (%s)' % [tr[t]['pen'] for t in (0, 1, 2, 3)])
+    check(ons(S, 0, 0) == [48] and ons(S, 0, 1) == [48] and ons(S, 2, 0) == [48], 'the kick (36) and the hats (42) on 48 (%s %s)' % (ons(S, 0, 0), ons(S, 2, 0)))
+    check([ons(S, t, 2) for t in (0, 1, 2, 3)] == [[48]] * 4, 'the kit split by its notes first, then each part on 48 (%s)' % [ons(S, t, 2) for t in (0, 1, 2, 3)])
+    check(ons(S, 5, 0) == [29, 31, 32, 36, 39, 41] and tr[5]['pen'] == 36, 'the bass keeps its notes (%s)' % ons(S, 5, 0))
     k = [x for x in rep['tracks'] if x['part'] == 'kick'][0]
     check(rep['nota_m8'] == 48 and 'la 36 del clip diventa la 48' in k.get('m8', '') and "nota M8 (N): 48 (C3 sull'FM-1)" in A.report_text(rep),
           'the report says it, with the FM-1\'s name of N (%s)' % k.get('m8'))
@@ -273,20 +277,21 @@ def t_nota(A):
     perc = [(b * .5, .1, 63, 90) for b in range(6)] + [(3.5, .1, 64, 90), (3.75, .1, 70, 90)]
     d, rep = A.build([('A-perc-1.mid', smf(perc, 1))], 'x', {'nota_m8': 48})
     d = read_project(d)
-    check(ons(steps_of(d), 5, 0) == [48, 49, 55] and d['track'][5]['pen'] == 48 and 'si spostano con lei (-15)' in rep['tracks'][0]['m8'],
-          'PERC: the most used (63) on 48, 64 and 70 with it (%s %s)' % (ons(steps_of(d), 5, 0), rep['tracks'][0].get('m8')))
+    check(ons(steps_of(d), 3, 0) == [48, 49, 55] and d['track'][3]['pen'] == 48 and 'si spostano con lei (-15)' in rep['tracks'][0]['m8'],
+          'PERC: the most used (63) on 48, 64 and 70 with it (%s %s)' % (ons(steps_of(d), 3, 0), rep['tracks'][0].get('m8')))
     d, rep = A.build([('A-perc-1.mid', smf([(0, .1, 36, 90), (1, .1, 36, 90), (2, .1, 100, 90)], 1))], 'x', {'nota_m8': 120})
-    check(ons(steps_of(read_project(d)), 5, 0) == [120, 124] and 'fuori da 0-127' in rep['tracks'][0]['m8'],
+    check(ons(steps_of(read_project(d)), 3, 0) == [120, 124] and 'fuori da 0-127' in rep['tracks'][0]['m8'],
           'past 127: an octave in, said (%s)' % rep['tracks'][0].get('m8'))
     d, rep = A.build([('A-perc-1.mid', smf(perc, 1))], 'x', {'nota_m8': 48, 'canali': {'perc': 12}})
     t = rep['tracks'][0]
-    check(ons(steps_of(read_project(d)), 5, 0) == [63, 64, 70] and t['machine'] == 'Zynthian' and 'non va a un M8' in t['m8']
+    check(ons(steps_of(read_project(d)), 3, 0) == [63, 64, 70] and t['machine'] == 'Zynthian' and 'non va a un M8' in t['m8']
           and 'slice' not in t.get('note', ''), 'a drum part on channel 12 (the Zynthian): the clip\'s notes, said (%s / %s)' % (t.get('m8'), t.get('note')))
     _, rep = A.build(clips()[:1], 'x')
     check(any('casella' in w for w in rep['warnings']) and rep['nota_m8'] is None, 'no N and drums for an M8: the report says where N goes')
     _, rep = A.build([('A-basso-1.mid', smf([(0, 1, 36, 90)], 1))], 'x')
     check(not any('casella' in w for w in rep['warnings']), 'no drums: nothing said')
-    check([p.machine for p in A.rig({'canali': {'perc': 12, 'lead': 2, 'pad': 13}})][5:10] == ['Zynthian', 'M8 2', 'M8 1', 'MicroDexed', 'M8 2'],
+    mach = {p.key: p.machine for p in A.rig({'canali': {'perc': 12, 'lead': 2, 'pad': 13}})}
+    check([mach[k] for k in ('perc', 'top', 'lead', 'accordi', 'pad')] == ['Zynthian', 'M8 2', 'M8 1', 'MicroDexed', 'M8 2'],
           'the machine of each part is its channel\'s')
     check(A.config_from_page({'canali': [{'key': 'basso', 'canale': 3}], 'nota_m8': 48}) == {'canali': {'basso': 3}, 'nota_m8': 48}, 'the page: the channels and N')
     check(A.config_from_page([{'key': 'basso', 'canale': 3}], {'nota_m8': 50}) == {'canali': {'basso': 3}, 'nota_m8': 50}, 'a page of 0.32.3 (the channels only): N stays')
@@ -404,7 +409,8 @@ def t_page(A):
         check(code == 200 and 'DA ABLETON' in page and 'action="/api/ableton"' in page and 'multiple' in page, 'the section on the page')
         code, js = req('/api/ableton/canali')
         parts = json.loads(js)['parti'] if code == 200 else []
-        check([(p['track'], p['canale'], p['machine']) for p in parts][:3] == [(1, 1, 'M8 1'), (2, 2, 'M8 1'), (3, 3, 'M8 1')] and len(parts) == 12
+        check([(p['track'], p['canale'], p['machine']) for p in parts][:3] == [(1, 1, 'M8 1'), (2, 4, 'M8 2'), (3, 5, 'M8 2')]
+              and [(p['key'], p['track'], p['canale']) for p in parts if p['key'] in ('basso', 'basso2')] == [('basso', 6, 2), ('basso2', 7, 3)] and len(parts) == 12
               and parts[11]['machine'] == 'Zynthian', 'the parts, their machines and channels (%s)' % parts[:2])
         body = json.dumps([{'key': 'basso', 'canale': 5}]).encode()
         check(req('/api/ableton/canali', body, {'Content-Type': 'application/json'})[0] == 403, 'the channels: only from the hub\'s page (its header)')
@@ -438,9 +444,9 @@ def t_page(A):
         check(code == 200 and 'LE TRACCE' in out and '/edit/palette%20a.sgq' in out and os.path.isfile(p), 'four clips -> a project in the library, its report, the editor\'s link (%d)' % code)
         if os.path.isfile(p):
             dd = read_project(open(p, 'rb').read())
-            check(dd['track'][1]['channel'] == 4, 'the bass on the channel saved: 5 (%d)' % (dd['track'][1]['channel'] + 1))
+            check(dd['track'][5]['channel'] == 4, 'the bass (track 6) on the channel saved: 5 (%d)' % (dd['track'][5]['channel'] + 1))
             have = sorted({(t, p) for t, p, s, st in dd['steps'] if st['flags'] & 1})
-            check(have == [(0, 0), (0, 1), (1, 0), (4, 0)], 'every file of the upload in the project: kick 1 and 2, bass, hats (%s)' % have)
+            check(have == [(0, 0), (0, 1), (2, 0), (5, 0)], 'every file of the upload in the project: kick 1 and 2, hats, bass (%s)' % have)
         code, out = req('/api/ableton', body, h)
         vdir = os.path.join(pr, 'versioni', 'palette a')
         check(code == 200 and os.path.isdir(vdir) and len(os.listdir(vdir)) == 1, 'the same name again: the one before kept among its versions')
@@ -474,7 +480,8 @@ def t_browser(base, pr):
         pg.goto(base + '/')
         pg.wait_for_function("document.querySelectorAll('#abl input').length == 12", timeout=10000)
         vals = pg.eval_on_selector_all('#abl input', 'els => els.map(e => [e.dataset.k, e.value])')
-        check(vals[1] == ['basso', '5'] and vals[0] == ['kick', '1'], 'in the browser: the twelve parts, the channel saved before (%s)' % vals[:2])
+        check(dict(vals).get('basso') == '5' and vals[0] == ['kick', '1'] and [v[0] for v in vals[:7]] == ['kick', 'rullante', 'hat', 'perc', 'top', 'basso', 'basso2'],
+              'in the browser: the twelve parts in the order of the tracks (0.34: the drums, the basses, the rest), the channel saved before (%s)' % vals[:7])
         check(pg.input_value('#abln') == '' and 'note del clip' in pg.inner_text('#ablnn'), '0.32.6: the M8\'s note, empty (%r)' % pg.inner_text('#ablnn'))
         pg.fill('#abl input[data-k="pad"]', '13')
         check(pg.inner_text('[data-m="pad"]') == 'M8 2', '0.32.6: the pad on 13: the machine it goes to, as it is typed (%s)' % pg.inner_text('[data-m="pad"]'))

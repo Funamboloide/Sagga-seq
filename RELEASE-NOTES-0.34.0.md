@@ -48,6 +48,10 @@ Altre cose da sapere:
   set» del manuale valgono ancora per quei progetti.
 * **SAGGA Mutes** sul tablet mostra i numeri delle tracce: adesso 1-5 sono le batterie, 6-7 i bassi, 8-11 il resto.
   I gruppi DRUMS, BASS e MELODIC funzionano come prima.
+* **DA ABLETON** (la pagina del Pi) fa i progetti nello stesso ordine: cassa 1, rullante 2, hat 3, perc 4, top 5,
+  basso 6, basso 2 sulla 7, poi lead, accordi, pad, arp, sample. Anche qui **i canali sono quelli di prima**, e quelli
+  che avevi salvato dalla pagina restano. Un progetto già importato resta com'era: per averlo nell'ordine nuovo importa
+  di nuovo i suoi clip. Se preferisci che DA ABLETON resti nell'ordine vecchio dimmelo: si rimette subito.
 
 ## La traccia 12 è tua
 
@@ -172,6 +176,7 @@ Tutto è provato **sul simulatore**, non su un FM-1 vero, né su Launchpad, Pi o
 * Le tracce da 16, 32 e 64 step, COPY e PHRASE, BEAT e COOK che saltano le battute uguali.
 * THEORY: stessi risultati della 0.33 (200 milioni di controlli).
 * Sul Pi: i file di pattern rifatti con i tuoi tenuti in fondo, partendo dai file di serie di tutte le versioni passate.
+* DA ABLETON: un progetto fatto dai clip ha le tracce nell'ordine nuovo e i canali di prima.
 
 Non ho potuto ascoltare i pattern. Ho riletto la prima variazione di ogni parte in tutti i generi, e tutte le
 variazioni di tre generi (techno, dub techno, UK garage). Le altre le ha fatte il programma con le regole dette sopra

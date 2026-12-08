@@ -83,6 +83,8 @@ gun. Now:
   genre that comes names the empty homes the same way: the sub's track becomes the LOG DRUM in reggaeton wherever
   it is.
 * BEAT's part follows a track's role as soon as HOME 4 K2 changes it (0.33: when the track was selected again).
+* The Pi's **DA ABLETON** makes its projects in the same order (the kick 1, the snare 2, the hat 3, the percussion 4,
+  the top 5, the basses 6 and 7 ...), each part on its channel of before; a project imported earlier is as it was.
 
 ## What is new in 0.33
 

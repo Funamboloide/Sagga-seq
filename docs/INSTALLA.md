@@ -80,7 +80,7 @@ L'FM-1: ogni pattern della libreria è una **frase di due battute** (32 passi), 
 altro ordine: le batterie da 1 a 5, i bassi su 6 e 7, il resto da 8 a 11, la 12 libera (KIT e BAND non la toccano). **I
 canali MIDI non cambiano**: ogni strumento resta sul canale che aveva nella 0.33, quindi sui synth non c'è niente da
 rifare. Il Pi: al primo avvio rifà da solo i file dei pattern in più con le frasi nuove; quelli che avevi salvato tu
-restano, in fondo a ogni file. I progetti salvati si aprono come sono (le loro tracce restano dove le avevi messe);
+restano, in fondo a ogni file. **DA ABLETON** fa i progetti con le tracce nello stesso ordine nuovo (i canali restano). I progetti salvati si aprono come sono (le loro tracce restano dove le avevi messe);
 tornando alla 0.33 si aprono lo stesso.
 
 ## La prima volta sul Pi

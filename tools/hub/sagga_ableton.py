@@ -20,9 +20,11 @@ The project is written by sagga_sgqjson, the converter built from the firmware's
 
 The rig (the set of 29 December 2026): SAGGA sequences, M8 1 plays the kick and the basses, M8 2 the top drums and the
 percussion, the MicroDexed Touch the synths (leads, chords, pads, arps), the Zynthian the long samples (intros,
-interludes) besides the mix. The channels are 1-12, track = channel: the Pi's matrix sends them to the machines (1-3
+interludes) besides the mix. The channels are 1-12, a part a channel: the Pi's matrix sends them to the machines (1-3
 M8 1, 4-7 and 13-16 M8 2, 8-11 the MicroDexed, 12 the Zynthian); ableton.json (in the library) changes them:
-{"canali": {"basso": 3, ...}}.
+{"canali": {"basso": 3, ...}}. 0.34: the tracks are in the order of the FM-1's set (the drums 1-5, the basses 6-7, the
+rest), each part on its channel of before - the kick track 1 channel 1, the snare track 2 channel 4, the bass track 6
+channel 2 (PARTS, below).
 
 0.32.6, THE M8'S NOTE (N): the M8 plays a sample at its own pitch on the note it calls C-4, and every other note higher
 or lower - a Drum Rack's 36, 38, 42 come out tuned. With "nota_m8": N in ableton.json (the box on the page, or
@@ -54,17 +56,20 @@ CONFIG = 'ableton.json'                                      # in the library: t
 
 # the parts: key, name on the page, track (0-11), channel (0-15), machine, role (SQ_ROLE_*), a drum, the words of a
 # file's name, the note a new step plays (the track's PEN). The groups follow (sagga_gen.c): DRUM tracks = DRUMS, a
-# role of the BASS family = BASS, the rest MELODIC
+# role of the BASS family = BASS, the rest MELODIC.
+# 0.34: the tracks in the order of the FM-1's set - the drums (1-5), the basses (6, 7), the rest (8-12) - and every part
+# on the channel it had (until 0.33 track = channel: the bass on track 2, the snare on 4). ableton.json names the parts
+# by their key: the channels saved on the page are the parts' still.
 Part = collections.namedtuple('Part', 'key name track channel machine role drum words pen')
 PARTS = (
     Part('kick', 'CASSA', 0, 0, 'M8 1', 1, True, ('kick', 'kik', 'cassa', 'bd', 'bassdrum'), 36),
-    Part('basso', 'BASSO', 1, 1, 'M8 1', 5, False, ('basso', 'bass', 'bassline', 'sub', '808', 'reese'), 36),
-    Part('basso2', 'BASSO 2', 2, 2, 'M8 1', 18, False, ('basso2', 'bass2', 'sub2', 'acid'), 36),
-    Part('rullante', 'RULLANTE', 3, 3, 'M8 2', 2, True, ('rullante', 'snare', 'sd', 'clap', 'rim'), 38),
-    Part('hat', 'HAT', 4, 4, 'M8 2', 3, True, ('hat', 'hats', 'hh', 'hihat', 'charleston', 'ohat', 'chat', 'openhat'), 42),
-    Part('perc', 'PERC', 5, 5, 'M8 2', 4, True, ('perc', 'percs', 'percussioni', 'percussion', 'shaker', 'tom', 'toms',
+    Part('rullante', 'RULLANTE', 1, 3, 'M8 2', 2, True, ('rullante', 'snare', 'sd', 'clap', 'rim'), 38),
+    Part('hat', 'HAT', 2, 4, 'M8 2', 3, True, ('hat', 'hats', 'hh', 'hihat', 'charleston', 'ohat', 'chat', 'openhat'), 42),
+    Part('perc', 'PERC', 3, 5, 'M8 2', 4, True, ('perc', 'percs', 'percussioni', 'percussion', 'shaker', 'tom', 'toms',
                                                  'conga', 'bongo', 'cowbell', 'tamb', 'tambourine', 'clave'), 39),
-    Part('top', 'TOP', 6, 6, 'M8 2', 10, True, ('top', 'tops', 'ride', 'crash', 'cymbal', 'piatti', 'piatto'), 51),
+    Part('top', 'TOP', 4, 6, 'M8 2', 10, True, ('top', 'tops', 'ride', 'crash', 'cymbal', 'piatti', 'piatto'), 51),
+    Part('basso', 'BASSO', 5, 1, 'M8 1', 5, False, ('basso', 'bass', 'bassline', 'sub', '808', 'reese'), 36),
+    Part('basso2', 'BASSO 2', 6, 2, 'M8 1', 18, False, ('basso2', 'bass2', 'sub2', 'acid'), 36),
     Part('lead', 'LEAD', 7, 7, 'MicroDexed', 23, False, ('lead', 'melodia', 'melody', 'hook', 'synth'), 60),
     Part('accordi', 'ACCORDI', 8, 8, 'MicroDexed', 6, False, ('accordi', 'accordo', 'chord', 'chords', 'stab', 'stabs',
                                                               'keys', 'piano', 'rhodes'), 60),

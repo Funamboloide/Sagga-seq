@@ -325,7 +325,7 @@ tornava di quattro, con le note ripetute (e una nota che cambiavi restava quella
 premere *Salva*, anche senza toccare niente. La scheda **Tape** dell'editor fa le stesse cose e scrive le note così
 come l'FM-1 le tiene, traccia per traccia. Un vecchio indirizzo `/roll/...` apre l'editor sulla scheda Tape.
 
-## DA ABLETON (0.32.3; la nota M8: 0.32.6)
+## DA ABLETON (0.32.3; la nota M8: 0.32.6; le tracce nell'ordine del set: 0.34)
 
 Nella pagina (porta 8090), sotto PROGETTI, la sezione **DA ABLETON**: i clip MIDI esportati da Ableton diventano un
 progetto **a passi** nella libreria, già pronto per il set. Una traccia per parte, un pattern per clip, ogni traccia sul
@@ -339,17 +339,22 @@ e in inglese:
 | traccia | parte | parole nel nome | macchina | canale |
 | --- | --- | --- | --- | --- |
 | 1 | CASSA | kick, cassa, bd | M8 1 | 1 |
-| 2 | BASSO | basso, bass, bassline, sub, 808, reese | M8 1 | 2 |
-| 3 | BASSO 2 | basso2, bass2, sub2, acid | M8 1 | 3 |
-| 4 | RULLANTE | rullante, snare, sd, clap, rim | M8 2 | 4 |
-| 5 | HAT | hat, hats, hh, hihat, charleston | M8 2 | 5 |
-| 6 | PERC | perc, percussioni, shaker, tom, conga, bongo, cowbell | M8 2 | 6 |
-| 7 | TOP | top, ride, crash, cymbal, piatti | M8 2 | 7 |
+| 2 | RULLANTE | rullante, snare, sd, clap, rim | M8 2 | 4 |
+| 3 | HAT | hat, hats, hh, hihat, charleston | M8 2 | 5 |
+| 4 | PERC | perc, percussioni, shaker, tom, conga, bongo, cowbell | M8 2 | 6 |
+| 5 | TOP | top, ride, crash, cymbal, piatti | M8 2 | 7 |
+| 6 | BASSO | basso, bass, bassline, sub, 808, reese | M8 1 | 2 |
+| 7 | BASSO 2 | basso2, bass2, sub2, acid | M8 1 | 3 |
 | 8 | LEAD | lead, melodia, melody, hook, synth | MicroDexed | 8 |
 | 9 | ACCORDI | accordi, chord, chords, stab, keys, piano | MicroDexed | 9 |
 | 10 | PAD | pad, atmo, atmosfera, drone, strings, archi | MicroDexed | 10 |
 | 11 | ARP | arp, arpeggio, seq, pluck | MicroDexed | 11 |
 | 12 | SAMPLE | sample, campione, intro, interludio, outro, vox, fx | Zynthian | 12 |
+
+**Dalla 0.34 le tracce sono nell'ordine del set dell'FM-1**: le batterie da 1 a 5, i bassi su 6 e 7, il resto da 8 a 12.
+**I canali non sono cambiati**: ogni parte esce sul canale di prima (fino alla 0.33 traccia e canale erano lo stesso
+numero: il basso sulla 2, il rullante sulla 4). Un progetto già importato resta com'era; per averlo nell'ordine nuovo
+importa di nuovo i suoi clip. I canali che avevi salvato dalla pagina valgono ancora: sono della parte, non della traccia.
 
 I canali si cambiano dalla pagina (la tabella sotto il modulo, **Salva canali e nota**): restano nella libreria del Pi
 (`ableton.json`) e valgono dal progetto dopo. La matrice di RaspiMIDIHub manda i canali alle macchine: 1-3 l'M8 1, 4-7 e
