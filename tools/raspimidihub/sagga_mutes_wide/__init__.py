@@ -29,7 +29,9 @@ ROWS = (
 CELLS = []
 for _row, (_p, _word, _colour, _tap, _ch, _cc, _ccg, _last) in enumerate(ROWS):
     for _i in range(TRACKS):
-        CELLS.append(LayoutCell(Button("%s%d" % (_p, _i), "%s %d" % (_word, _i + 1), color=_colour, trigger=_tap),
+        # (0.34.2: the space of a track's label does not break - MUTE 10 is a hair wider than its cell: in two lines
+        # its button sat lower than MUTE 11's)
+        CELLS.append(LayoutCell(Button("%s%d" % (_p, _i), "%s\u00a0%d" % (_word, _i + 1), color=_colour, trigger=_tap),
                                 col=_i + 1, row=_row + 1, channel=_ch, cc=_cc + _i))
     for _g in range(4):
         CELLS.append(LayoutCell(Button("%sg%d" % (_p, _g), _last if _g == 3 else "%s %s" % (_word, GROUPS[_g]),
