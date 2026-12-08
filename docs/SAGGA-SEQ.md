@@ -37,7 +37,9 @@ over** (32, 37), **BEAT and COOK go on into the Pi's patterns** (9).
   CLAP, else a RIM; a drum of 1/16) leaves its pattern for quarters, eighths, 16ths, then 16ths with the last beat in
   32nds, from soft to loud (a riser of 2: eighths, then 16ths and 32nds). `RISER: T5 ROLLS, ENERGY UP` (no snare IN:
   `RISER: ENERGY UP (NO SNARE IN TO ROLL)`). **The lift**: in the last half of its last bar the kick and the bass rest,
-  so that the one of the next phrase lands. The next phrase: the snare's pattern, the energy back to its target.
+  so that the one of the next phrase lands. The next phrase: the snare's pattern, the energy back to its target. A
+  step decided ahead of its slot (a negative DELAY, NUDGE, a GROOVE that pushes it) is placed by its slot - the roll,
+  the lift, the ROLL's rolls; the roll's hits on the snare's empty steps go out on the grid (as THEORY's do).
 * **DROP** (black 4): the same lift in the last half bar, then **the tracks taken out come back** (THIN, an OUT, the
   mutes of the journey - not the proposals: until 0.36 every track with notes came in), **energy 85** at once (until
   0.36: 100), `DROP: 2 TRACKS BACK, ENERGY 85`. Its FILL is the new FILL.
