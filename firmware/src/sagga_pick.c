@@ -90,7 +90,7 @@ static void pick_desc(int g, uint32_t k, pick_t *d)
 {
     uint32_t t = selected_track;
     sq_track_cfg_t *cfg = &project.track[t];
-    sq_step_t *s = &project.step[t][tr[t].pattern][cursor_step];
+    sq_step_t *s = &project.step[t][pat_w(t)][cursor_step];
     uint8_t pg = pick_page(g);
 #define PK(kind_, lo_, hi_, step_, cur_) do { d->kind = (kind_); d->lo = (lo_); d->hi = (hi_); d->step = (step_); d->cur = (cur_); return; } while (0)
     d->kind = PK_NONE; d->lo = d->hi = d->cur = 0; d->step = 1;

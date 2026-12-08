@@ -14531,6 +14531,308 @@ def t035_write_tablet_save():
     W = tl_written(new)
     check(tl_got(new, 600) == W, "... and plays as written")
 
+
+# ------------------------------------------------------------------------------------------------ 0.36
+def t036_steps_by_loop(log, t0, ch=0, note=None):
+    """the steps track ch played, loop by loop (16 steps a loop from t0): {loop: set of steps}"""
+    out = {}
+    for x in log.notes(ch=ch, after=t0 - 20):
+        if note is not None and x[1] != note:
+            continue
+        k = int(round((x[0] - t0) / STEP_MS))
+        out.setdefault(k // 16, set()).add(k % 16)
+    return out
+
+
+def t036_write_silent():
+    group("0.36 THE PATTERN YOU WRITE: SEL + PRESETS chooses the pattern a track WRITES - the step keys go there - while "
+          "the track plays on what it plays (the screen: P1 W5, SEL lit); SEL + PRESETS back to the one that plays: written "
+          "where it plays; HOME + a black key launches it at the QUANTISE, and from then the track writes what it plays")
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])                       # P1: steps 1 5 9 13
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + int(2.5 * STEP_MS)
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120          # P5 WRITTEN, P1 plays
+    s.at(t, "probe"); s.at(t + 5, "ui"); s.at(t + 10, "leds"); t += 40
+    t = s.steps(t, [2, 6, 10])                             # into P5: not heard
+    s.at(t, "probe"); t += 20
+    s.press(t, SEL); s.enc(t + 30, E_PRE, -4); s.release(t + 80, SEL); t += 120         # back: P1 written - it plays
+    s.at(t, "probe"); s.at(t + 10, "leds"); t += 40
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120          # P5 again
+    tl = t0 + int(3 * 16 * STEP_MS + 4.5 * STEP_MS)       # loop 4, step 5: HOME + black 5 - P5 at the QUANTISE (AUTO: the loop's end)
+    s.press(tl, HOME); s.at(tl + 20, "leds"); s.tap_key(tl + 30, bk(4)); s.release(tl + 100, HOME)
+    s.at(tl + 150, "probe")
+    s.at(t0 + int(4 * 16 * STEP_MS + 8 * STEP_MS), "probe")    # loop 5: P5 plays, the track writes it
+    t2 = t0 + int(4 * 16 * STEP_MS + 8.5 * STEP_MS)
+    s.tap_key(t2, wk(14)); s.at(t2 + 80, "probe")           # step 15: into P5, which plays now
+    log = run(s, t0 + int(7 * 16 * STEP_MS))
+    pr = probes(log)
+    T = lambda i: pr[i]["T1"]
+    check(T(0)["wp"] == "5" and T(0)["pat"] == "1" and pr[0]["G"]["msg"] == "T1 WRITES P5, P1 PLAYS",
+          "SEL + PRESETS +4: track 1 WRITES P5, P1 plays (%s %s %r)" % (T(0)["wp"], T(0)["pat"], pr[0]["G"]["msg"]))
+    sc = log.screens()
+    check(sc and "P1 W5" in (sc[0]["lines"][0] or ""), "... the screen's first line: P1 W5 (%r)" % (sc[0]["lines"][0] if sc else None))
+    bl = log.btn_leds()
+    check(len(bl) >= 3 and bl[0][1][SEL] == "X" and bl[1][1][SEL] != "X", "... SEL lit while the track writes a pattern it does not play; out after (%s)" % ([b[1][SEL] for b in bl],))
+    kl = log.key_leds()
+    check(kl and kl[-1][1][BLACK[0]] == "X" and kl[-1][1][BLACK[4]] == "g", "HOME held: black 1 lit (P1 plays), black 5 dim (written, not played) (%s)" % (kl[-1][1] if kl else None,))
+    check(T(1)["pon"] == "4/0/0/0/3/0/0/0", "the step keys write P5 (3 steps), P1 as it was: %s" % T(1)["pon"])
+    check(T(2)["wp"] == "0" and pr[2]["G"]["msg"] == "T1 WRITES WHAT PLAYS: P1", "SEL + PRESETS back to P1: written where it plays (%s %r)" % (T(2)["wp"], pr[2]["G"]["msg"]))
+    check(T(3)["wp"] == "5" and T(3)["pat"] == "1", "HOME + black 5: P5 waits for the QUANTISE, still written (%s %s)" % (T(3)["wp"], T(3)["pat"]))
+    check(T(4)["pat"] == "5" and T(4)["wp"] == "0", "... at the loop's end it plays, and the track writes what it plays again (%s %s)" % (T(4)["pat"], T(4)["wp"]))
+    check(T(5)["pon"] == "4/0/0/0/4/0/0/0", "a step key now writes P5, the one that plays (%s)" % T(5)["pon"])
+    L = t036_steps_by_loop(log, t0)
+    check(all(L.get(k) == {0, 4, 8, 12} for k in range(4)), "loops 1-4: P1 as written, the steps written into P5 not heard (%s)" % ([sorted(L.get(k, [])) for k in range(4)],))
+    check(L.get(4) == {2, 6, 10, 14} and L.get(5) == {2, 6, 10, 14}, "loops 5-6: P5 - its three steps and the one written while it plays (%s)" % ([sorted(L.get(k, [])) for k in (4, 5)],))
+
+
+def t036_rec_tools():
+    group("0.36 THE PATTERN YOU WRITE: REC records into it (the key is heard, the pattern that plays stays as it is); the "
+          "SEQ tools act on it at once (WHEN is for what plays); DOUBLE is refused (the track would grow)")
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + 200
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 1); s.release(t + 80, SEL); t += 120          # P2 written
+    s.tap_btn(t, REC); t += 100                                                        # REC on (a tap: at the release)
+    tk = t0 + int(16 * STEP_MS + 6 * STEP_MS)                                         # loop 2, step 7: E4 played
+    s.tap_key(tk, KEY_E4, hold=60)
+    s.tap_btn(tk + 200, REC)                                                           # REC off
+    s.at(tk + 400, "probe")
+    tt = t0 + int(3 * 16 * STEP_MS + 2 * STEP_MS)
+    s.press(tt, SEQ); s.tap_key(tt + 30, wk(13)); s.release(tt + 100, SEQ)              # SEQ + white 14: DOUBLE - on P2
+    s.at(tt + 150, "probe")
+    tw = tools_knobs(s, tt + 200, [(K2, 3)])                                            # WHEN: 4 BARS
+    s.press(tw, SEQ); s.tap_key(tw + 30, wk(0)); s.release(tw + 100, SEQ)              # SEQ + white 1: CLEAR - P2, at once
+    s.at(tw + 150, "probe")
+    tb = tw + 200
+    s.press(tb, SEL); s.enc(tb + 30, E_PRE, -1); s.release(tb + 80, SEL)               # P1 written again (it plays)
+    s.press(tb + 150, SEQ); s.tap_key(tb + 180, wk(1)); s.release(tb + 250, SEQ)       # SEQ + white 2: REVERSE - P1, it waits
+    s.at(tb + 300, "probe")
+    log = run(s, t0 + int(6 * 16 * STEP_MS))
+    pr = probes(log)
+    check(pr[0]["T1"]["pon"] == "4/1/0/0/0/0/0/0" and pr[0]["T1"]["wp"] == "2",
+          "REC with P2 written: the note goes into P2, P1 keeps its 4 (%s)" % pr[0]["T1"]["pon"])
+    L = t036_steps_by_loop(log, t0, note=64)
+    heard = sorted((k, sorted(v)) for k, v in L.items())
+    check(heard == [(1, [6])], "... the key is heard once, as played - P2 does not play (%s)" % heard)
+    L1 = t036_steps_by_loop(log, t0, note=60)
+    check(all(L1.get(k) == {0, 4, 8, 12} for k in range(4)) and L1.get(4) == {3, 7, 11, 15},
+          "... P1 plays on as written while P2 is written; then REVERSE comes on the bar line it waited for (%s)" % ([sorted(L1.get(k, [])) for k in range(6)],))
+    check(pr[1]["T1"]["pon"] == "4/1/0/0/0/0/0/0" and pr[1]["T1"]["len"] == "16" and pr[1]["G"]["msg"] == "DOUBLE: NOT ON A PATTERN THAT DOES NOT PLAY",
+          "SEQ + DOUBLE on the written P2: refused - the track would grow, and it plays (%s %s %r)" % (pr[1]["T1"]["pon"], pr[1]["T1"]["len"], pr[1]["G"]["msg"]))
+    check(pr[2]["T1"]["pon"] == "4/0/0/0/0/0/0/0" and pr[2]["G"]["msg"].startswith("CLEAR"),
+          "WHEN 4 BARS, SEQ + CLEAR on the written P2: it empties at once (nobody hears it), P1 stays (%s %r)" % (pr[2]["T1"]["pon"], pr[2]["G"]["msg"]))
+    check(pr[3]["T1"]["wp"] == "0" and pr[3]["G"]["msg"].startswith("REVERSE IN "), "... REVERSE on P1, which plays: it waits for the bar line, as WHEN says (%r)" % pr[3]["G"]["msg"])
+
+
+def t036_grid():
+    group("0.36 THE PATTERN YOU WRITE on the grid: PERF view, SHIFT + a pattern pad - that track writes that pattern "
+          "(violet), plays on; SHIFT + a pattern button copies the pattern shown there and writes it; SHIFT + the one "
+          "that plays: written where it plays")
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    s.raw(t, "attach"); t = view(s, t + 100, GC_VPERF)
+    for k in range(0, 6000, 900): s.raw(t + k, "hb")
+    t0 = t + 50
+    s.tap_btn(t0, PLAY)
+    t = t0 + 300
+    shift(s, t, 1); s.pad(t + 20, 2 + 4, 1, hold=30); shift(s, t + 80, 0); t += 150     # row 2 (track 2), pad 7: P5
+    s.at(t, "probe"); t += 50
+    s.pad(t, 12, 0, hold=30); t += 100                                                  # row 1, pad 13: track 1
+    shift(s, t, 1); s.ctl(t + 20, GC_PAT0 + 1, hold=20); shift(s, t + 60, 0); t += 120  # SHIFT + pattern 2: P1 copied into P2, written
+    s.at(t, "probe"); t += 50
+    t = s.steps(t, [1])                                                                 # step 2 into P2
+    s.at(t, "probe"); t += 50
+    shift(s, t, 1); s.ctl(t + 20, GC_PAT0 + 0, hold=20); shift(s, t + 60, 0); t += 120  # SHIFT + pattern 1 (plays): written there again
+    s.at(t, "probe")
+    log = run(s, t0 + int(4 * 16 * STEP_MS))
+    pr = probes(log)
+    check(pr[0]["G"]["sel"] == "2" and pr[0]["T2"]["wp"] == "5" and pr[0]["T2"]["pat"] == "1",
+          "PERF, SHIFT + row 2 pad 7: track 2 selected, it WRITES P5, P1 plays (%s %s %s)" % (pr[0]["G"]["sel"], pr[0]["T2"]["wp"], pr[0]["T2"]["pat"]))
+    pads, ctls = log.leds(until=pr[1]["t"])
+    check(pads.get(16 + 6) == GL_VIOLET and pads.get(16 + 2) in (GL_ACCENT, GL_ON), "... its pad violet, P1's lit (%s %s)" % (pads.get(22), pads.get(18)))
+    check(pr[1]["T1"]["wp"] == "2" and pr[1]["T1"]["pon"] == "4/4/0/0/0/0/0/0" and pr[1]["G"]["msg"].startswith("P1 COPIED TO P2"),
+          "SHIFT + pattern button 2: P1 copied into P2, and P2 is written (%s %s %r)" % (pr[1]["T1"]["wp"], pr[1]["T1"]["pon"], pr[1]["G"]["msg"]))
+    pads, ctls = log.leds(until=pr[2]["t"])
+    check(ctls.get(GC_PAT0 + 1) == GL_VIOLET and ctls.get(GC_PAT0) == GL_ON, "... button 2 violet, button 1 lit (%s %s)" % (ctls.get(GC_PAT0 + 1), ctls.get(GC_PAT0)))
+    check(pr[2]["T1"]["pon"] == "4/5/0/0/0/0/0/0", "a step key writes P2 (%s)" % pr[2]["T1"]["pon"])
+    check(pr[3]["T1"]["wp"] == "0", "SHIFT + pattern button 1 (it plays): written where it plays (%s)" % pr[3]["T1"]["wp"])
+    L = t036_steps_by_loop(log, t0)
+    check(all(L.get(k) == {0, 4, 8, 12} for k in range(4)), "... P1 plays on as written all along (%s)" % ([sorted(L.get(k, [])) for k in range(4)],))
+
+
+def t036_pack7(data):
+    out, acc, nb = [], 0, 0
+    for b in data:
+        acc |= b << nb
+        nb += 8
+        while nb >= 7:
+            out.append(acc & 0x7F); acc >>= 7; nb -= 7
+    if nb:
+        out.append(acc & 0x7F)
+    return out
+
+
+def t036_pattern(on_steps, note=60, vel=100, step_size=22):
+    """a pattern as the Pi's converter sends it: 64 steps (sq_step_t) and the engines' record (sq_thpat_t, none)"""
+    out = b""
+    for i in range(64):
+        on = i in on_steps
+        notes = [note if on else 60] + [255] * 5
+        out += bytes(notes + [vel, 80, 100, 1, 0, 3 if on else 0] + [255] * 8 + [0, 0])[:step_size]
+    return out + bytes(8)
+
+
+def t036_frames(t, p, data, s0=0, l0=16, size=22, cnt=None, bad=None):
+    pieces = [data[i:i + 256] for i in range(0, len(data), 256)]
+    cnt = len(pieces) if cnt is None else cnt
+    out = []
+    for i, pc in enumerate(pieces):
+        body = t036_pack7(pc)
+        sm = sum(body) & 127
+        if bad == i:
+            sm ^= 1
+        out.append("7D 53 47 33 " + " ".join("%02X" % x for x in [t, p, i, cnt, size, s0, l0] + body + [sm]))
+    return out
+
+
+def t036_answers(log):
+    return [(t, b[5:-1]) for t, b in log.sysex if b[:5] == [0xF0, 0x7D, 0x53, 0x47, 0x34]]
+
+
+def t036_pi_patterns():
+    group("0.36 THE PI'S PATTERNS WHILE IT PLAYS (SysEx 33-35): a pattern sent in pieces goes into the project that plays - "
+          "never into the pattern a track plays -, each piece answered; a launch queues it at the QUANTISE on the tracks "
+          "asked; UNDO takes a sending back; a bad piece, another size: answered, nothing written")
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + 200
+    for k, f in enumerate(t036_frames(0, 2, t036_pattern({1, 3, 5, 7}, note=62))):        # T1 P3: steps 2 4 6 8, D4
+        s.at(t + 20 * k, "sx", f)
+    t += 200
+    s.at(t, "probe"); t += 30
+    s.at(t, "sx", t036_frames(0, 2, t036_pattern({1, 3, 5, 7}, note=62))[-1]); t += 30   # the last piece again (its answer lost)
+    s.at(t, "probe"); t += 30
+    s.at(t, "sx", t036_frames(0, 0, t036_pattern({9}))[0]); t += 30                       # T1 P1: it plays - refused
+    s.at(t, "sx", t036_frames(0, 3, t036_pattern({9}), bad=0)[0]); t += 30               # a bad sum
+    s.at(t, "sx", t036_frames(0, 3, t036_pattern({9}), size=18)[0]); t += 30             # another size
+    s.at(t, "probe"); t += 30
+    tg = t0 + int(16 * STEP_MS + 9.5 * STEP_MS)                                        # loop 2: P3 launched on track 1
+    s.at(tg, "sx", "7D 53 47 35 02 01 00")
+    s.at(tg + 30, "probe")
+    s.at(t0 + int(2 * 16 * STEP_MS + 4 * STEP_MS), "probe")
+    tu = t0 + int(4 * 16 * STEP_MS)                                                    # a sending of two (T1, T2 P4), then UNDO
+    for k, f in enumerate(t036_frames(0, 3, t036_pattern({0, 1})) + t036_frames(1, 3, t036_pattern({0, 2, 4}))):
+        s.at(tu + 20 * k, "sx", f)
+    s.at(tu + 300, "probe")
+    s.press(tu + 400, SEQ); s.tap_key(tu + 430, wk(7)); s.release(tu + 520, SEQ)       # SEQ + white 8: UNDO
+    s.at(tu + 600, "probe")
+    log = run(s, t0 + int(5 * 16 * STEP_MS))
+    pr = probes(log)
+    ans = t036_answers(log)
+    first = [a for t_, a in ans if t_ < pr[0]["t"]]
+    check(first == [[0, 0, 2, i] for i in range(6)], "T1 P3 in six pieces: each answered 0 (kept) - %s" % first)
+    check(pr[0]["T1"]["pon"] == "4/0/4/0/0/0/0/0" and pr[0]["T1"]["pat"] == "1" and pr[0]["G"]["lpn"] == "1" and pr[0]["G"]["msg"] == "PI: T1 P3 IN, P1 PLAYS",
+          "... P3 is the Pi's pattern, P1 plays on (%s %r)" % (pr[0]["T1"]["pon"], pr[0]["G"]["msg"]))
+    again = [a for t_, a in ans if pr[0]["t"] < t_ < pr[1]["t"]]
+    check(again == [[0, 0, 2, 5]] and pr[1]["G"]["lpn"] == "1", "its last piece again: answered 0, written once (%s %s)" % (again, pr[1]["G"]["lpn"]))
+    refused = [a for t_, a in ans if pr[1]["t"] < t_ < pr[2]["t"]]
+    check(refused == [[1, 0, 0, 0], [3, 0, 3, 0], [5, 0, 3, 0]] and pr[2]["T1"]["pon"] == "4/0/4/0/0/0/0/0",
+          "P1 (it plays): 1; a bad sum: 3; another step size: 5 - nothing written (%s %s)" % (refused, pr[2]["T1"]["pon"]))
+    go = [a for t_, a in ans if pr[2]["t"] < t_ < pr[3]["t"]]
+    check(go == [[0, 127, 2, 1]] and pr[3]["T1"]["pat"] == "1" and pr[3]["G"]["msg"] == "PI: P3 ON 1 TRACK AT THE QUANTISE",
+          "launch P3 on track 1: answered (1 track), it waits for the QUANTISE (%s %r)" % (go, pr[3]["G"]["msg"]))
+    check(pr[4]["T1"]["pat"] == "3", "... loop 3: track 1 plays P3 (%s)" % pr[4]["T1"]["pat"])
+    L = t036_steps_by_loop(log, t0)
+    check(L.get(0) == {0, 4, 8, 12} and L.get(1) == {0, 4, 8, 12} and L.get(2) == {1, 3, 5, 7}, "heard: P1 in loops 1-2, the Pi's P3 from loop 3 (%s)" % ([sorted(L.get(k, [])) for k in range(4)],))
+    check(pr[5]["T1"]["pon"] == "4/0/4/2/0/0/0/0" and pr[5]["T2"]["pon"] == "0/0/0/3/0/0/0/0" and pr[6]["T1"]["pon"] == "4/0/4/0/0/0/0/0" and pr[6]["T2"]["pon"] == "0/0/0/0/0/0/0/0",
+          "a sending of two patterns (T1 P4, T2 P4) is one edit: UNDO takes both back (%s %s -> %s %s)" % (pr[5]["T1"]["pon"], pr[5]["T2"]["pon"], pr[6]["T1"]["pon"], pr[6]["T2"]["pon"]))
+
+
+def t036_pi_copies():
+    group("0.36 THE PI'S PATTERNS: a pattern made for a loop of 16 steps goes into a track of 32 - its copies are made "
+          "there, as the FM-1 makes them; launched stopped: at once")
+    s = Script()
+    s.press(100, HOME); s.enc(130, K2, 16); s.release(200, HOME)                        # track 1: 32 steps
+    t = 300
+    for k, f in enumerate(t036_frames(0, 1, t036_pattern({0, 8}, note=65), l0=16)):
+        s.at(t + 20 * k, "sx", f)
+    t += 200
+    s.at(t, "sx", "7D 53 47 35 01 01 00"); t += 50                                    # P2 on track 1 (stopped: at once)
+    s.at(t, "probe"); t += 50
+    s.tap_btn(t, PLAY)
+    log = run(s, t + int(34 * STEP_MS))
+    pr = probes(log)
+    T = pr[0]["T1"]
+    check(T["pat"] == "2" and T["len"] == "32" and T["own"] == "16" and T["gh"] == "1" and T["pon"] == "0/4/0/0/0/0/0/0",
+          "track 1 (32 steps) plays P2 at once: the Pi's 16 steps and their copies (own %s, copies ok %s, %s)" % (T["own"], T["gh"], T["pon"]))
+    n = [int(round((x[0] - t) / STEP_MS)) for x in log.notes(ch=0, after=t - 20) if x[1] == 65]
+    check(n[:4] == [0, 8, 16, 24], "... heard on steps 1 9 17 25 (%s)" % n[:4])
+
+
+def t036_pi_halfway():
+    group("0.36 THE PI'S PATTERNS: a sending that stops halfway - pieces of random bytes - leaves a pattern that plays as "
+          "any: every step in its ranges after every piece; launched, it plays")
+    import random
+    rnd = random.Random(36)
+    data = bytes(rnd.randrange(256) for _ in range(1416))
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + 200
+    for k, f in enumerate(t036_frames(0, 5, data)[:3]):                                # pieces 1-3 of 6, then nothing
+        s.at(t + 20 * k, "sx", f)
+    s.at(t + 100, "probe")
+    s.at(t + 150, "sx", "7D 53 47 35 05 01 00")                                          # P6 launched on track 1
+    log = run(s, t0 + int(4 * 16 * STEP_MS))
+    pr = probes(log)
+    ans = t036_answers(log)
+    check([a for _, a in ans] == [[0, 0, 5, 0], [0, 0, 5, 1], [0, 0, 5, 2], [0, 127, 5, 1]] and pr[0]["G"]["lpn"] == "0",
+          "three pieces kept, the pattern never finished; the launch queued (%s)" % [a for _, a in ans])
+    late = [x for x in log.notes(ch=0, after=t0 + int(2 * 16 * STEP_MS))]
+    check(all(1 <= v <= 127 and 0 <= n <= 127 for _, n, v in late), "... P6 plays from the next loop, its notes and velocities in range (%d notes)" % len(late))
+
+
+def t036_beat_dice():
+    group("0.36 THE PATTERN YOU WRITE: BEAT and the dice write the pattern written, not the one that plays; the journey's "
+          "proposals never take it")
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + 200
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 2); s.release(t + 80, SEL); t += 150          # P3 written
+    s.press(t, SEQ); s.tap_key(t + 30, wk(9)); s.release(t + 100, SEQ); t += 200       # SEQ + white 10: BEAT
+    s.at(t, "probe"); t += 50
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 1); s.release(t + 80, SEL); t += 150          # P4 written
+    s.press(t, SEQ); s.tap_key(t + 30, bk(0)); s.release(t + 100, SEQ); t += 150       # SEQ + black 1: DICE SEQ
+    s.tap_btn(t, OCT_UP); t += 100                                                     # kept
+    s.at(t, "probe")
+    log = run(s, t0 + int(4 * 16 * STEP_MS))
+    pr = probes(log)
+    on = lambda i: [int(x) for x in pr[i]["T1"]["pon"].split("/")]
+    check(on(0)[0] == 4 and on(0)[2] > 0 and pr[0]["T1"]["wp"] == "3", "BEAT with P3 written: P3 gets the part, P1 as it was (%s)" % pr[0]["T1"]["pon"])
+    check(on(1)[0] == 4 and on(1)[3] > 0 and on(1)[2] == on(0)[2] and pr[1]["T1"]["wp"] == "4",
+          "a dice with P4 written: P4 rolled, P1 and P3 as they were (%s)" % pr[1]["T1"]["pon"])
+    L = t036_steps_by_loop(log, t0)
+    check(all(L.get(k) == {0, 4, 8, 12} for k in range(4)), "... P1 plays on as written (%s)" % ([sorted(L.get(k, [])) for k in range(4)],))
+    s = Script()
+    t = s.steps(100, [0, 8])
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 1); s.release(t + 80, SEL); t += 150          # P2 written (empty)
+    s.press(t, SEQ); s.tap_key(t + 30, wk(9), hold=700); s.release(t + 800, SEQ); t += 860   # SEQ + BEAT held: a proposal
+    s.at(t, "probe")
+    log = run(s, t + 200)
+    pr = probes(log)
+    check("IN P3" in pr[0]["G"]["msg"] and pr[0]["T1"]["wp"] == "2" and pr[0]["T1"]["pon"].split("/")[1] == "0",
+          "a proposal (BEAT held) with P2 written and empty: it goes to P3, never into the pattern written (%r %s)" % (pr[0]["G"]["msg"], pr[0]["T1"]["pon"]))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -14555,7 +14857,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t029_viaggio_progs, t030_banks, t030_tape, t031_panel, t031_lfo_group, t031_grid, t031_group_retrig,
     t032_panel, t032_grid, t032_grid2, t032_grid3, t032_maps, t0321_tablet_banks, t0321_chord_names, t0321_knobs_far, t0326_early_bound,
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
-    t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save]
+    t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
+    t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

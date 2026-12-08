@@ -236,6 +236,7 @@ static uint8_t vg_slot_busy(uint32_t t, uint8_t c)              /* a slot a prop
 {
     int i;
     if (c == tr[t].pattern || c == vg_prop[t]) return 1u;
+    if (wr_silent(t) && c == pat_w(t)) return 1u;                 /* 0.36: the pattern the player writes, not played */
     if (vg_loop_has[t] && c >= vg_chain_base[t] && c < vg_chain_base[t] + vg_chain[t]) return 1u;
     i = sq_queue_find(&vg_q, SQ_MV_IN, (uint8_t)t); if (i >= 0 && vg_q.m[i].b == c) return 1u;
     i = sq_queue_find(&vg_q, SQ_MV_SWAP, (uint8_t)t); if (i >= 0 && vg_q.m[i].b == c) return 1u;
@@ -530,7 +531,8 @@ static void vg_loop_begin(uint8_t t)
         uint8_t base = 255u;
         for (k = 0; k + 4u <= SQ_PATTERNS; k++) {
             uint8_t j, ok = 1u;
-            for (j = 0; j < 4u; j++) if ((uint8_t)(k + j) == tr[t].pattern || !pattern_empty(t, (uint8_t)(k + j))) ok = 0u;
+            for (j = 0; j < 4u; j++) if ((uint8_t)(k + j) == tr[t].pattern || !pattern_empty(t, (uint8_t)(k + j))
+                                         || (wr_silent(t) && (uint8_t)(k + j) == pat_w(t))) ok = 0u;   /* (0.36: nor the one written) */
             if (ok) { base = k; break; }
         }
         if (base == 255u) base = tr[t].pattern < 4u ? 4u : 0u;   /* none free: the half the playing pattern is not in */

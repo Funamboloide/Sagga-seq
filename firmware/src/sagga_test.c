@@ -152,6 +152,7 @@ static uint32_t probe_render(char *buf, uint32_t cap)
     pr_ku("home", home_page); pr_ku("seqp", seq_page); pr_ku("perf", perf_mode); pr_ku("fx", fx_now()); pr_ku("loop", loop_on);
     pr_k("win"); pr_d(win_cur == 255u ? -1 : (int32_t)win_cur);
     pr_ku("vg", vg_mosse_shown());   /* (0.17: the MOSSE page; the journey always runs) */ pr_k("vgspeed"); pr_d(vg_speed); pr_ku("grid", grid_attached); pr_ku("gview", g_view);
+    pr_ku("lpn", lp_done_n); pr_ku("lpgo", lp_go_n); pr_ku("lpcode", lp_code);   /* 0.36: the Pi's patterns while it plays */
     pr_ku("gfollow", g_follow); pr_ku("tab", (uint32_t)foc_tab.track + 1u); pr_ku("tabseen", tab_seen);   /* 0.18: the grid FOLLOWs, the tablet's track */
     pr_ku("genre", g->genre); pr_ku("gmode", g->genre_mode); pr_ku("bfunc", g->func); pr_ku("bvar", g->var);
     pr_ku("harm", g->harm_on); pr_ku("hlock", g->harm_lock); pr_ku("hgenre", g->harm_genre); pr_ku("hprog", g->harm_prog);
@@ -231,6 +232,15 @@ static uint32_t probe_render(char *buf, uint32_t cap)
         }
         pr_kh("steps#", project.step[t][tr[t].pattern], sizeof project.step[t][0]);
         pr_kh("pats#", project.step[t], sizeof project.step[t]); pr_kh("cfg#", c, sizeof *c);
+        {   /* 0.36: the pattern written and not played (+ 1; 0: written where it plays), the steps on in each of the eight */
+            uint32_t pp, si, non;
+            pr_ku("wp", wr_silent(t) ? (uint32_t)pat_w(t) + 1u : 0u); pr_k("pon");
+            for (pp = 0; pp < SQ_PATTERNS; pp++) {
+                for (si = 0, non = 0u; si < SQ_STEPS; si++) if (project.step[t][pp][si].flags & SQ_STEP_ON) non++;
+                if (pp) pr_c('/');
+                pr_u(non);
+            }
+        }
         pr_c('\n');
     }
     pr_s("PROBE H"); pr_ku("ms", fm1_ms); pr_ku("gc", global_clock); pr_ku("lag", tst_lag); pr_ku("late", tst_late);

@@ -1141,6 +1141,7 @@ void sq_project_init(sq_project_t *p);
 /* put every field of the project in range (a corrupt or foreign image never crashes the player) */
 void sq_project_sanitize(sq_project_t *p);
 void sq_track_sanitize(sq_track_cfg_t *c);
+void sq_step_sanitize(sq_step_t *s);           /* 0.36: one step put in its ranges, as a project's are */
 
 /* Where a step starts, in microseconds from its slot: swing (odd steps are late) + nudge (signed).
  * The answer stays inside [-step/2, step - 1]: an early step starts at most half a step before its slot. */

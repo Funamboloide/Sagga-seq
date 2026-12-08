@@ -251,7 +251,7 @@ static void ui_build(void)
     uint8_t mode = ui_mode();
     uint32_t t = selected_track, i;
     sq_track_cfg_t *cfg = &project.track[t];
-    sq_step_t *s = &project.step[t][tr[t].pattern][cursor_step];
+    sq_step_t *s = &project.step[t][pat_w(t)][cursor_step];          /* (0.36: the pattern written) */
     uint16_t on = (s->flags & SQ_STEP_ON) ? C_WHITE : C_LABEL;
 
     /* line 0: the transport */
@@ -261,6 +261,7 @@ static void ui_build(void)
     p = put_s(p, " T"); p = put_u(p, t + 1u);
     p = put_s(p, " CH"); p = put_u(p, (uint32_t)track_ch(t) + 1u);
     p = put_s(p, " P"); p = put_u(p, (uint32_t)tr[t].pattern + 1u);
+    if (wr_silent(t)) { p = put_s(p, " W"); p = put_u(p, (uint32_t)pat_w(t) + 1u); }   /* 0.36: the pattern written, not played */
     if (record_arm) p = put_s(p, rec_quant ? " RECQ" : " RECF");
     if (fill_active()) p = put_s(p, " FILL");
     finish(p);
@@ -271,12 +272,13 @@ static void ui_build(void)
         p = put_s(p, " T"); p = put_u(p, t + 1u);
         p = put_s(p, " C"); p = put_u(p, (uint32_t)track_ch(t) + 1u);
         p = put_s(p, " P"); p = put_u(p, (uint32_t)tr[t].pattern + 1u);
+        if (wr_silent(t)) { p = put_s(p, " W"); p = put_u(p, (uint32_t)pat_w(t) + 1u); }
         if (record_arm) p = put_s(p, rec_quant ? " RQ" : " RF");
         if (fill_active()) p = put_s(p, " FILL");
         finish(p);
     }
     b[UI_BAT_COLS - 1u] = 0;
-    ui_line(0, b, playing ? C_PLAY : C_WHITE);
+    ui_line(0, b, wr_silent(t) ? C_WARN : playing ? C_PLAY : C_WHITE);   /* (0.36: written, not played: the warning's colour) */
     ln_want[0].bat = batt_code();
 
     /* line 1: the track */
@@ -464,7 +466,7 @@ static void ui_build(void)
         uint16_t lc = cc == SQ_LANE_NONE ? SQ_C_DIM : C_WHITE;
         int32_t sl;
         q = lab; q = put_s(q, "LOCK STEP "); q = put_u(q, (uint32_t)cursor_step + 1u); finish(q);
-        sl = s->lane[n] == SQ_LANE_NONE ? lane_slide_at(t, project.step[t][tr[t].pattern], cursor_step, n) : -1;
+        sl = s->lane[n] == SQ_LANE_NONE ? lane_slide_at(t, project.step[t][pat_w(t)], cursor_step, n) : -1;
         ui_cell(0, lab, s->lane[n] == SQ_LANE_NONE ? (sl >= 0 ? f_u((uint32_t)sl) : "--") : f_u(s->lane[n]), s->lane[n] == SQ_LANE_NONE ? (sl >= 0 ? C_LABEL : SQ_C_DIM) : (cc == SQ_LANE_NONE ? SQ_C_DIM : C_ACCENT));
         q = lab; q = put_s(q, (fl & SQ_LF_NRPN) ? "NRPN " : "CC "); if (nm[0]) q = put_s(q, nm); finish(q);
         if ((fl & SQ_LF_NRPN) && cc <= 127u) { char v[10], *r = v; r = put_u(r, cfg->lane_hi[n]); r = put_s(r, ":"); r = put_u(r, cc); finish(r); ui_cell(1, lab, v, lc); }
@@ -1024,9 +1026,9 @@ static uint16_t strip_color(uint32_t i)
     if (mode == UM_SAVE) return SQ_C_OUT;
     {
         uint8_t stn = (uint8_t)(page * 16u + i);
-        sq_step_t *s = &project.step[selected_track][tr[selected_track].pattern][stn];
+        sq_step_t *s = &project.step[selected_track][pat_w(selected_track)][stn];
         const sq_track_cfg_t *c = &project.track[selected_track];
-        uint8_t written = (s->flags & SQ_STEP_ON) ? 1u : 0u, heard = live_preview(selected_track, stn);
+        uint8_t written = (s->flags & SQ_STEP_ON) ? 1u : 0u, heard = wr_silent(selected_track) ? written : live_preview(selected_track, stn);   /* (0.36) */
         uint16_t col = heard ? (written ? C_ON : C_CYAN) : (written && live_active(selected_track) ? C_LABEL : SQ_C_DIM);   /* 0.8: what is heard */
         if (stn < c->start || stn >= c->length) col = (s->flags & SQ_STEP_ON) ? SQ_C_DIM : SQ_C_OUT;
         if (stn == cursor_step) col = C_ACCENT;

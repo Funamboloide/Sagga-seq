@@ -5,8 +5,10 @@ the translation both ways, batching, blink, keep-alive, left/right, and that the
 
     python3 tests/sagga_bridge_tests.py        (from the repository root)
 """
+import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -948,6 +950,10 @@ class FakeFM1:
     def __init__(self, playing=False, lose=(), damage=()):
         self.img, self.on, self.next, self.count, self.got = bytearray(0x8000), False, 0, 0, 0
         self.playing, self.lose, self.damage, self.replies, self.project = playing, set(lose), set(damage), [], None
+        # 0.36: the patterns while it plays (firmware/src/sagga_link.c): what each track plays, the TAPE tracks, the
+        # patterns taken, a launch; pieces whose answer is lost / that arrive damaged, once each
+        self.play, self.tape, self.pats, self.went = {}, set(), {}, []
+        self.lp, self.fin, self.buf, self.lp_lose, self.lp_damage, self.lp_n = None, None, bytearray(), set(), set(), 0
 
     def status(self, code, idx):
         self.replies.append(B.SX_HEAD + [B.SX_STATUS, code] + B.put7(idx, 2) + [0xF7])
@@ -974,6 +980,44 @@ class FakeFM1:
                 self.lose.discard(idx)
                 return                                   # the answer is lost on the way
             self.status(0, idx)
+        elif cmd == B.SX_LP_PUT:
+            t, p, idx, cnt, sz = body[:5]
+            data, sm = body[7:-1], body[-1]
+            self.lp_n += 1
+
+            def ans(code):
+                self.replies.append(B.SX_HEAD + [B.SX_LP_ANS, code, t, p, idx, 0xF7])
+            if sz != 22 or cnt != 6:
+                return ans(5)
+            if t in self.tape:
+                return ans(2)
+            if self.play.get(t, 0) == p:
+                return ans(1)
+            if idx in self.lp_damage or sum(data) & 0x7F != sm:
+                self.lp_damage.discard(idx)
+                return ans(3)
+            if self.lp and self.lp[:2] == [t, p] and idx + 1 == self.lp[2]:
+                return ans(0)
+            if not self.lp and idx + 1 == cnt and self.fin == (t, p):
+                return ans(0)
+            if idx == 0:
+                self.lp, self.fin, self.buf = [t, p, 0], None, bytearray()
+            if not self.lp or self.lp[:2] != [t, p] or idx != self.lp[2]:
+                self.lp = None
+                return ans(3)
+            self.buf += B.unpack7(data)
+            self.lp[2] += 1
+            if self.lp[2] == cnt:
+                self.pats[(t, p)], self.lp, self.fin = bytes(self.buf), None, (t, p)
+            if idx in self.lp_lose:
+                self.lp_lose.discard(idx)
+                return
+            ans(0)
+        elif cmd == B.SX_LP_GO:
+            p, m = body[0], body[1] | body[2] << 7
+            n = sum(1 for t in range(12) if m >> t & 1 and t not in self.tape)
+            self.went.append((p, m))
+            self.replies.append(B.SX_HEAD + [B.SX_LP_ANS, 0 if n else 3, 127, p, n, 0xF7])
         elif cmd == B.SX_END:
             ln, crc = B.get7(body[0:3]), B.get7(body[3:8])
             ok = self.on and self.next == self.count and ln == self.got and B.zlib.crc32(bytes(self.img[:ln])) == crc
@@ -2056,11 +2100,114 @@ def t033_grid():
           "an FM-1 that goes on sending its lights is asked twice in all: the start, the start again")
 
 
+def t036_pattern_sender():
+    """0.36: the editor's patterns into the project that plays - frames, answers, a pattern left out, retries, a launch"""
+    data = bytes(range(256)) * 5 + bytes(136)                                # 64 steps of 22 bytes and the record of 8: 1416
+    fr = B.lp_frames(2, 4, data, 0, 16, 22)
+    check(len(fr) == 6 and all(len(f) <= 320 for f in fr) and fr[0][:12] == B.SX_HEAD + [B.SX_LP_PUT, 2, 4, 0, 6, 22, 0, 16]
+          and b"".join(B.unpack7(f[12:-2]) for f in fr) == data,
+          "a pattern is six pieces, each well under the FM-1's 640 bytes, the bytes as they were (%s)" % [len(f) for f in fr])
+    check(B.lp_go_frame(4, 0b100000000011) == B.SX_HEAD + [B.SX_LP_GO, 4, 3, 16, 0xF7], "the launch: the pattern, the tracks in 14 bits")
+
+    def go(fm, pats, launch=None, until=5.0):
+        sent, t = [], 0.0
+
+        def send(m):
+            sent.append(m)
+            fm.rx(list(m))
+        snd = B.PatternSender(pats, send, launch, timeout=0.5)
+        snd.start(t)
+        while snd.state == "sending" and t < until:
+            replies, fm.replies = fm.replies, []
+            for r in replies:
+                snd.feed(r, t)
+            t += 0.05
+            snd.tick(t)
+        return snd, sent
+    a, b2 = bytes(1416), bytes([1]) * 1416
+    fm = FakeFM1()
+    fm.play = {0: 0, 1: 0}
+    snd, sent = go(fm, [(0, 4, a, 0, 16, 22), (1, 4, b2, 0, 32, 22)], (4, 3))
+    check(snd.state == "done" and fm.pats == {(0, 4): a, (1, 4): b2} and snd.results == [(0, 4, 0), (1, 4, 0)] and snd.went == 2
+          and fm.went == [(4, 3)] and len(sent) == 13,
+          "two patterns, then the launch: all in, launched on 2 tracks, 13 messages (%s %s %d)" % (snd.state, snd.results, len(sent)))
+    check(snd.summary() == "in the FM-1: T1 P5, T2 P5; P5 launched on 2 tracks at the QUANTISE", "... said (%s)" % snd.summary())
+    fm = FakeFM1()
+    fm.play = {0: 4}
+    snd, sent = go(fm, [(0, 4, a, 0, 16, 22), (1, 4, b2, 0, 16, 22)])
+    check(snd.state == "done" and snd.results == [(0, 4, 1), (1, 4, 0)] and list(fm.pats) == [(1, 4)] and "T1 P5 left out: the track plays that pattern" in snd.summary(),
+          "the pattern track 1 plays: left out (it answers 1 at the first piece), the other goes (%s)" % snd.summary())
+    fm = FakeFM1()
+    fm.lp_damage, fm.lp_lose = {2}, {5}
+    snd, sent = go(fm, [(0, 2, a, 0, 16, 22)])
+    check(snd.state == "done" and fm.pats == {(0, 2): a} and len(sent) == 6 + 3 + 1,
+          "a damaged piece: the pattern again from its first; the last one's answer lost: sent again, kept once (%d messages)" % len(sent))
+    fm = FakeFM1()
+    snd, sent = go(fm, [(0, 2, a[:64 * 18 + 8], 0, 16, 18)])
+    check(snd.state == "failed" and snd.code == 5 and "same version" in snd.error and not fm.pats, "another step size: it stops, said (%s)" % snd.error)
+    snd, sent = go(FakeFM1(), [], (2, 1))
+    check(snd.state == "done" and snd.went == 1 and snd.summary() == "P3 launched on 1 track at the QUANTISE", "a launch alone (%s)" % snd.summary())
+    snd = B.PatternSender([(0, 2, a, 0, 16, 22)], lambda m: None, timeout=0.5, tries=2)
+    snd.start(0.0)
+    for k in range(1, 8):
+        snd.tick(k * 0.5)
+    check(snd.state == "failed" and "does not answer" in snd.error, "an FM-1 that does not answer: given up after the tries (%s)" % snd.error)
+    for bad in ({"pats": [{"t": 12, "p": 0, "s": 0, "l": 16, "sz": 22, "hex": "00"}]}, {"pats": [{"t": 0, "p": 8, "s": 0, "l": 16, "sz": 22, "hex": "00"}]},
+                {"pats": []}, {"go": {"p": 9, "mask": 1}}, {"pats": [{"t": 0, "p": 0, "s": 0, "l": 16, "sz": 22, "hex": "zz"}]}):
+        try:
+            B.lp_request(bad)
+            check(False, "refused: %s" % bad)
+        except (ValueError, KeyError, TypeError):
+            check(True, "refused")
+    pats, launch = B.lp_request({"pats": [{"t": 1, "p": 3, "s": 0, "l": 32, "sz": 22, "hex": "00" * 1416}], "go": {"p": 3, "mask": 2}})
+    check(pats == [(1, 3, bytes(1416), 0, 32, 22)] and launch == (3, 2), "a request read (%s %s)" % (pats[0][:2], launch))
+
+
+def t036_patterns_firmware():
+    """0.36: the converter's bytes, the bridge's frames, the real firmware (host simulator): the pattern goes in while the
+    FM-1 plays, the one it plays refused, the launch at the QUANTISE"""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import sagga_sim_tests as S
+    S.build()
+    try:
+        image = S.sgq_image(["step 0,4,%d flags - 3" % k for k in (2, 6, 10)] + ["step 0,4,%d note 0 67" % k for k in (2, 6, 10)])
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "p.sgq"), "wb") as f:
+            f.write(image)
+        j = json.loads(subprocess.run([S.sgq_tool(), "patterns", os.path.join(d, "p.sgq"), "0,4", "0,0"], check=True, capture_output=True, text=True).stdout)
+        x5, x1 = j["patterns"]
+        check(j["step_size"] == 22 and len(x5["hex"]) == 2 * 1416 and x5["length"] == 16, "the converter: P5 of track 1, 1416 bytes (%s)" % (j["step_size"],))
+        s = S.Script()
+        t = s.steps(100, [0, 4, 8, 12])
+        t0 = t + 100
+        s.tap_btn(t0, S.PLAY)
+        t = t0 + 300
+        for f in B.lp_frames(0, 4, bytes.fromhex(x5["hex"]), x5["start"], x5["length"], j["step_size"]):
+            s.at(t, "sx", " ".join("%02X" % b for b in f[1:-1])); t += 25
+        for f in B.lp_frames(0, 0, bytes.fromhex(x1["hex"]), 0, 16, 22)[:1]:
+            s.at(t, "sx", " ".join("%02X" % b for b in f[1:-1])); t += 25
+        tg = t0 + int(16 * S.STEP_MS + 3.5 * S.STEP_MS)
+        s.at(tg, "sx", " ".join("%02X" % b for b in B.lp_go_frame(4, 1)[1:-1]))
+        log = S.run(s, t0 + int(3 * 16 * S.STEP_MS))
+        ans = [m[5:9] for _, m in log.sysex if m[:5] == B.SX_HEAD + [B.SX_LP_ANS]]
+        check(ans == [[0, 0, 4, i] for i in range(6)] + [[1, 0, 0, 0], [0, 127, 4, 1]],
+              "the FM-1 keeps the six pieces of P5, refuses P1 (it plays it), queues the launch (%s)" % ans)
+        L = {}
+        for tt, n, v in log.notes(ch=0, after=t0 - 20):
+            k = int(round((tt - t0) / S.STEP_MS))
+            L.setdefault(k // 16, []).append((k % 16, n))
+        check(L.get(0) == [(0, 60), (4, 60), (8, 60), (12, 60)] and L.get(1) == L.get(0) and L.get(2) == [(2, 67), (6, 67), (10, 67)],
+              "heard: P1 in loops 1-2, the editor's P5 from loop 3 (%s)" % [L.get(k) for k in range(3)])
+    finally:
+        if os.path.exists(S.BIN):
+            os.remove(S.BIN)
+
+
 TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_out, t_batching, t_pump, t_blink,
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
-         t032_library_112, t0322_elsewhere, t033_grid]
+         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)

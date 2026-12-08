@@ -1,7 +1,8 @@
-# SAGGA SEQ 0.35.0
+# SAGGA SEQ 0.36.0
 
-(The FM-1 and the Pi: **THEORY made again** - SEQ 8's four knobs bend every part while it plays, by its genre's rules:
-DENSITY, LISTEN, MUTATE, TENSION. The Pi's side: SAGGA Live's THEORY row, `sagga-hub-0.35.0.zip`. 0.34.2 was the Pi
+(The FM-1 and the Pi: **write a pattern while the track plays another** - SEL + PRESETS, the grid's SHIFT -, and **the
+editor sends patterns into the project the FM-1 plays**, launched together at its QUANTISE: `sagga-hub-0.36.0.zip`.
+0.35 made THEORY again - SEQ 8's four knobs bend every part while it plays: DENSITY, LISTEN, MUTATE, TENSION. 0.34.2 was the Pi
 alone - the six SAGGA pages of RaspiMIDIHub drawn WIDE, for a tablet held sideways. 0.32.2
 and 0.32.3 changed only the Pi; 0.32.4 and 0.32.5 only the live effects: FIGO on norns (0.32.4), and on the Gills
 VARIAZIONI, FIGO and SCENA in one object, alone or beside Microcosm or Chroma Console (0.32.5).)
@@ -45,7 +46,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.35.0.md](RELEASE-NOTES-0.35.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THEORY made again, from the player's words after 0.34 ("the library again, but worse"): SEQ 8 is four knobs for every track - DENSITY (the light hits go, or the parts play where their genre would: one order, no dice), LISTEN (the parts leave room and answer each other), MUTATE (they drift a bar at a time and come home), TENSION (the notes go to the chord or leave it) -; the MOSSE's ENERGY and FILL move DENSITY's order; WRITE LIVE writes it; the tablet's SAGGA Live and the grid's pad 12 have it. The engines are on no panel now: a project they made opens as the library's. And what is still to do.
+* [RELEASE-NOTES-0.36.0.md](RELEASE-NOTES-0.36.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE PATTERN YOU WRITE - SEL + PRESETS chooses the pattern a track writes while it plays on what it plays (the steps, the knobs, REC, the tools, BEAT, the dice, the grid go there; launched at the QUANTISE it plays, and the track writes what it plays again; the grid's PERF view: SHIFT + a pattern); the editor's DAL VIVO box sends a pattern of the tracks ticked into the project the FM-1 plays, never into the one a track is playing, and launches them together at the QUANTISE (point 6). And what is still to do.
+* [docs/storia/RELEASE-NOTES-0.35.0.md](docs/storia/RELEASE-NOTES-0.35.0.md): 0.35.0 (Italian) - **the FM-1 and the Pi**: THEORY made again, from the player's words after 0.34 ("the library again, but worse"): SEQ 8 is four knobs for every track - DENSITY (the light hits go, or the parts play where their genre would: one order, no dice), LISTEN (the parts leave room and answer each other), MUTATE (they drift a bar at a time and come home), TENSION (the notes go to the chord or leave it) -; the MOSSE's ENERGY and FILL move DENSITY's order; WRITE LIVE writes it; the tablet's SAGGA Live and the grid's pad 12 have it. The engines are on no panel now: a project they made opens as the library's. And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.34.2.md](docs/storia/RELEASE-NOTES-0.34.2.md): 0.34.2 (Italian) - **the Pi alone**: the six SAGGA pages of RaspiMIDIHub are WIDE, for a tablet held sideways - twelve cells a row (the hub draws a page 900 points wide at the most: a page of four columns was a strip in the middle of the screen), the same cells and wiring; the tall pages still there for a phone (the Pi's page, LE PAGINE DEL TABLET). And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.34.1.md](docs/storia/RELEASE-NOTES-0.34.1.md): 0.34.1 (Italian) - **the FM-1 alone**: the spare track 12 is written again, as in 0.33 (0.34.0 never wrote there: the player's answer had been read the wrong way) - a part with no home goes there last, the sixth drum of 16 genres; never a main part, never over what the player wrote there. And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.34.0.md](docs/storia/RELEASE-NOTES-0.34.0.md): 0.34.0 (Italian) - **the FM-1 and the Pi**: THE LIBRARY IN TWO BARS - every variation of every part in the 22 genres is a phrase of 32 steps written as two bars (a chord every two bars, a bass that answers itself, a fill at the end of the second), never one bar twice but a four-on-the-floor kick; a track of one bar takes its first bar, one of four the phrase and the next one's (PHRASE) or the phrase twice (COPY). THE SET IN A NEW ORDER - drums on tracks 1 to 5, basses on 6 and 7, the rest on 8 to 11, each instrument on the MIDI channel it had in 0.33; (0.34.0: KIT and BAND never write on track 12;) the genre's main parts find a track first. The Pi's pattern files made again for the new library (yours kept); DA ABLETON's projects in the same track order. And what is not in it yet. (0.33's: [docs/storia](docs/storia/RELEASE-NOTES-0.33.0.md).)
@@ -78,7 +80,7 @@ Everything on the Pi and the Bricks is optional: the FM-1 alone is a complete se
 ## Build
 
 ```sh
-./build.sh --release 0.35.0       # identity FM-1_985
+./build.sh --release 0.36.0       # identity FM-1_986
 ```
 
 Needs the JieLi toolchain and the AC79 SDK (`tools/get_toolchain.sh`; `build.sh` says what is missing). Install with

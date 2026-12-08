@@ -30,6 +30,7 @@ table{border-collapse:collapse}td,th{padding:2px 5px;border-bottom:1px solid var
 .chg{color:var(--sel)}.mono{font-family:ui-monospace,monospace}
 .c.ph{box-shadow:inset 0 0 0 2px #fff}.pp{font-style:normal;color:var(--warn);margin-left:4px}#pos{font-size:12px;color:#9cf}
 .thb{font-weight:normal;font-size:10px;color:#9cf}
+.live{background:var(--panel);border-radius:8px;padding:6px 8px}.live label{display:inline-flex;gap:2px;align-items:center;font-size:13px;color:#ccc}#lvmsg{display:block;margin-top:2px}
 label.tg{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:#ccc}
 .rollw{display:flex;border:1px solid var(--line);border-radius:6px;background:#0b0b0b;max-height:62vh;overflow:auto}
 .keys{position:sticky;left:0;z-index:2;background:#151515;flex:none;width:38px}.keys div{height:10px;font-size:9px;line-height:10px;color:#888;padding-left:3px;border-bottom:1px solid #1d1d1d}
@@ -359,6 +360,45 @@ function render() {
 function patSel() { return '<select onchange="V.pat=+this.value;keepView();render()">' + range(1, 8, n => 'P' + n).map((n, i) => '<option value="' + i + '"' + (i === V.pat ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>'; }
 function trackSel() { return '<select onchange="V.t=+this.value;keepView();render()">' + range(0, NT - 1).map(i => '<option value="' + i + '"' + (+i === V.t ? ' selected' : '') + '>' + h(trackLabel(+i)) + '</option>').join('') + '</select>'; }
 
+// 0.36 DAL VIVO: this pattern of the tracks ticked into the project the FM-1 plays - while it plays too: never into the
+// pattern a track is playing (the FM-1 leaves it out and says so) -, and launched there at its QUANTISE. Saved first:
+// what goes is the file as saved (its copies made as the FM-1 makes them)
+let LV = null;
+function lvTracks() {
+  if (!LV || LV.pat !== V.pat || LV.name !== NAME) {     // (a pattern chosen: the tracks that have something in it)
+    const ts = [];
+    for (let t = 0; t < NT; t++) if (!(P.track[t].flags & 0x20) && [...Array(64).keys()].some(s => stepOn(t, V.pat, s))) ts.push(t);
+    LV = {pat: V.pat, name: NAME, t: new Set(ts), msg: LV && LV.name === NAME ? LV.msg : ''};
+  }
+  return LV.t;
+}
+function lvTick(t, on) { lvTracks(); if (on) LV.t.add(t); else LV.t.delete(t); }
+function liveBox() {
+  const ts = lvTracks();
+  let o = '<div class="row live"><b>Dal vivo</b><small>il P' + (V.pat + 1) + ' delle tracce</small>';
+  for (let t = 0; t < NT; t++) {
+    const tape = P.track[t].flags & 0x20;
+    o += '<label title="' + h(trackLabel(t)) + (tape ? ' (TAPE: non ha pattern)' : '') + '"><input type="checkbox"' + (ts.has(t) ? ' checked' : '') + (tape ? ' disabled' : '') +
+      ' onchange="lvTick(' + t + ',this.checked)">' + (t + 1) + '</label>';
+  }
+  o += '<button onclick="liveSend(false)" title="nel progetto che l\'FM-1 sta suonando: non cambia quello che si sente">Manda all\'FM-1</button>' +
+    '<button onclick="liveSend(true)" title="e partono insieme alla QUANTISE dell\'FM-1 (subito, se è fermo)">Manda e lancia</button>' +
+    '<small id="lvmsg">' + h(LV.msg || 'anche mentre suona: il pattern che una traccia sta suonando non viene toccato') + '</small></div>';
+  return o;
+}
+async function liveSend(go) {
+  const ts = [...lvTracks()].sort((a, b) => a - b);
+  if (!ts.length) return status('spunta almeno una traccia', 1);
+  if (changes.size) { await save(); if (changes.size) return; }   // (what goes is the file as saved)
+  status('mando il P' + (V.pat + 1) + ' all\'FM-1...');
+  try {
+    const d = await api('/api/fm1/patterns?file=' + encodeURIComponent(NAME), {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                                            body: JSON.stringify({pat: V.pat, tracks: ts, go: !!go})});
+    LV.msg = d.msg; status('FM-1: ' + d.msg);
+  } catch (e) { LV.msg = e.message; status(e.message, 1); }
+  const m = $('lvmsg'); if (m) m.textContent = LV.msg;
+}
+
 function rTracce() {
   let on = 0, o = '<div class="row"><span>pattern</span>' + patSel() + '<label><input type="checkbox"' + (V.toggle ? ' checked' : '') + ' onchange="V.toggle=this.checked;keepView()"> un tocco accende / spegne</label>' +
     '<small>' + P.project.bpm + ' BPM · chiave ' + h((N.root || [])[P.project.key_root] || '') + ' ' + h((N.scale || [])[P.project.key_scale] || '') +
@@ -386,7 +426,7 @@ function rTracce() {
     o += '</div>';
   }
   o += '</div><small>' + on + ' step accesi nel P' + (V.pat + 1) + ' · scuro: fuori dal loop · verde-azzurro: una copia (il pattern che gira ancora in una traccia più lunga di lui; si vede subito, anche prima di Salva) · puntino giallo: lock · linea arancio: ratchet · trattino: TIE / SLIDE</small>';
-  return o + rStep();
+  return o + liveBox() + rStep();
 }
 document.addEventListener('click', ev => {
   const c = ev.target.closest && ev.target.closest('.c[data-ts]');

@@ -233,7 +233,7 @@ static const char *gr_view_name(void) { return GV_NAME[g_view]; }
 
 static uint8_t gr_shift(void) { return ((g_ctl_held & (1u << GC_SHIFT)) || g_shift_lock) ? 1u : 0u; }
 static uint8_t gr_note_base(void) { return (uint8_t)clamp_i32(48 + 12 * (int32_t)key_octave, 0, 112); }
-static sq_step_t *gr_row(void) { return project.step[selected_track][tr[selected_track].pattern]; }
+static sq_step_t *gr_row(void) { return project.step[selected_track][pat_w(selected_track)]; }   /* (0.36: the pattern written) */
 static uint8_t gr_val16(uint32_t x) { return (uint8_t)((x * 127u + 7u) / 15u); }   /* 0..15 -> 0..127 */
 static uint8_t gr_pct16(uint32_t x) { return (uint8_t)(((x + 1u) * 100u + 8u) / 16u); }   /* 0..15 -> 6..100 */
 
@@ -257,15 +257,25 @@ static uint8_t gr_pad_note(uint32_t t, uint32_t x)
 
 /* ------------------------------------------------------------ input */
 
+/* SHIFT + a pattern button: the pattern written (0.36: the one shown, which may not play) copied there - and from then
+ * on that one is written, while the track plays on. SHIFT + the pattern that plays: written where it plays again */
 static void gr_copy_pattern(uint8_t dst)
 {
-    uint8_t t = selected_track, src = tr[t].pattern;
-    if (dst == src) { queue_pattern(t, dst); return; }
+    uint8_t t = selected_track, src = pat_w(t);
+    if (dst == tr[t].pattern) { if (wr_silent(t)) write_pattern(t, dst); else queue_pattern(t, dst); return; }
+    if (dst == src) { write_pattern(t, tr[t].pattern); return; }   /* (the one written already: written where it plays) */
+    if (track_tape(t)) { status_msg("A TAPE TRACK HAS NO PATTERNS"); return; }
     undo_begin();
     undo_add(t, dst);
     memcpy(project.step[t][dst], project.step[t][src], sizeof project.step[0][0]);
     project.th.pat[t][dst] = project.th.pat[t][src];    /* 0.23: and what the engines know of it */
-    status_num("COPIED TO PATTERN ", (uint32_t)dst + 1u);
+    write_pattern(t, dst);
+    {
+        char *p = msg_buf;
+        p = put_s(p, "P"); p = put_u(p, (uint32_t)src + 1u); p = put_s(p, " COPIED TO P"); p = put_u(p, (uint32_t)dst + 1u);
+        p = put_s(p, ": WRITTEN, P"); p = put_u(p, (uint32_t)tr[t].pattern + 1u); p = put_s(p, " PLAYS"); finish(p);
+        status_msg(msg_buf);
+    }
     ui_dirty = grid_dirty = 1u;
 }
 
@@ -498,6 +508,7 @@ static void gr_pad_perf(uint8_t x, uint8_t y, uint8_t down)
     if (!down) return;
     if (x == 0u) toggle_mute(t);
     else if (x == 1u) toggle_solo(t);
+    else if (x < 10u && gr_shift()) { if (t != selected_track) select_track(t); write_pattern_key(t, (uint8_t)(x - 2u)); }   /* 0.36: SHIFT: WRITTEN, not played */
     else if (x < 10u) queue_pattern(t, (uint8_t)(x - 2u));
     else if (x == 10u) track_retrig(t);
     else select_track(t);
@@ -565,7 +576,7 @@ static void gr_pad_track(uint8_t x, uint8_t y)
             sq_step_t *row = gr_row();
             uint32_t k;
             undo_begin();
-            undo_add(t, tr[t].pattern);
+            undo_add(t, pat_w(t));
             for (k = 0; k < SQ_STEPS; k++) row[k].nudge = 0;
             status_msg("EVERY STEP ON THE GRID: NO NUDGE");
         }
@@ -592,14 +603,14 @@ static void gr_cc_lane_copy(uint8_t t, uint8_t x)
     } else if (x == 13u) {
         if (!g_lane_clip_ok) { status_msg("NO LANE COPIED (PAD 13)"); return; }
         undo_begin();
-        undo_add(t, tr[t].pattern);
+        undo_add(t, pat_w(t));
         for (i = 0; i < SQ_STEPS; i++) { if (row[i].lane[g_lane] != g_lane_clip[i]) row[i].flags |= SQ_STEP_SET; row[i].lane[g_lane] = g_lane_clip[i]; }
         p = put_s(p, " PASTED");
     } else {
         undo_begin();
         for (k = 0; k < SQ_PATTERNS; k++) {
             sq_step_t *r2 = project.step[t][k];
-            if (k == tr[t].pattern) continue;
+            if (k == pat_w(t)) continue;
             undo_add(t, (uint8_t)k);
             for (i = 0; i < SQ_STEPS; i++) { if (r2[i].lane[g_lane] != row[i].lane[g_lane]) r2[i].flags |= SQ_STEP_SET; r2[i].lane[g_lane] = row[i].lane[g_lane]; }
         }
@@ -636,7 +647,7 @@ static void gr_pad_cc(uint8_t x, uint8_t y)
         else if (x == 15u) {                            /* clear the lane in the whole pattern */
             uint32_t i;
             undo_begin();
-            undo_add(t, tr[t].pattern);
+            undo_add(t, pat_w(t));
             for (i = 0; i < SQ_STEPS; i++) row[i].lane[g_lane] = SQ_LANE_NONE;
             status_msg("LANE CLEARED");
         }
@@ -960,7 +971,7 @@ static uint8_t gr_drum_step(uint32_t t, uint32_t x)
 static void gr_drum_force(uint8_t x, uint8_t y)
 {
     uint8_t t = (uint8_t)(8u + y - 4u), stn = gr_drum_step(t, x), v;
-    sq_step_t *s = &project.step[t][tr[t].pattern][stn];
+    sq_step_t *s = &project.step[t][pat_w(t)][stn];
     char *p = msg_buf;
     if (gr_shift()) { select_track(t); status_msg(track_mode_name(t)); ui_dirty = grid_dirty = 1u; return; }
     if (!(s->flags & SQ_STEP_ON)) { v = 124u; step_activate(t, s); }
@@ -979,7 +990,7 @@ static void gr_pad_drum(uint8_t x, uint8_t y, uint8_t down)
     sq_step_t *s;
     if (t >= SQ_TRACKS) { if (down && y >= 4u) gr_drum_force(x, y); return; }   /* (0.28: the bank of 9-12 has four rows) */
     stn = gr_drum_step(t, x);
-    s = &project.step[t][tr[t].pattern][stn];
+    s = &project.step[t][pat_w(t)][stn];
     if (!down) { if (g_drum_hold == id) g_drum_hold = 255u; return; }
     if (gr_shift()) {
         if (x < 4u) { page = x; cursor_step = (uint8_t)(page * 16u); status_num("PAGE ", (uint32_t)x + 1u); }
@@ -1003,7 +1014,7 @@ static void gr_drum_service(void)              /* a DRUM pad held long enough se
     t = (uint8_t)((selected_track & 8u) + y);
     if (t >= SQ_TRACKS) { g_drum_hold = 255u; return; }
     stn = gr_drum_step(t, x);
-    project.step[t][tr[t].pattern][stn] = g_drum_prev;
+    project.step[t][pat_w(t)][stn] = g_drum_prev;
     if (t != selected_track) select_track(t);
     cursor_to(stn);
     status_num("STEP ", (uint32_t)stn + 1u);
@@ -1877,7 +1888,7 @@ static void gr_render_step(void)
         for (y = 0; y < 4u; y++) for (x = 0; x < 16u; x++) {
             uint32_t stn = y * 16u + x;
             sq_step_t *s = &row[stn];
-            uint8_t on = (s->flags & SQ_STEP_ON) ? 1u : 0u, role, heard = live_preview(t, (uint8_t)stn);
+            uint8_t on = (s->flags & SQ_STEP_ON) ? 1u : 0u, role, heard = wr_silent(t) ? on : live_preview(t, (uint8_t)stn);   /* (0.36: written, not played: as written) */
             if (stn >= cfg->length || stn < cfg->start) role = on ? GL_BLUE : GL_OFF;
             else if (heard) role = on ? (s->velocity >= 110u ? GL_ACCENT : GL_ON) : GL_CYAN;   /* 0.8: cyan, a hit the live layer adds */
             else role = on ? GL_DIM : GL_FAINT;                                                  /* ... dim, a hit it takes away */
@@ -1921,7 +1932,8 @@ static void gr_render_perf(void)
         gr_put(1, y, ((solo_mask >> t) & 1u) ? GL_YELLOW : GL_FAINT);
         for (x = 0; x < 8u; x++)
             gr_put(2u + x, y, tr[t].pattern == x ? (sel ? GL_ACCENT : GL_ON)
-                              : tr[t].pending_pattern == x ? GL_PEND : (sel ? GL_DIM : GL_FAINT));
+                              : tr[t].pending_pattern == x ? GL_PEND : wr_silent(t) && pat_w(t) == x ? GL_VIOLET   /* 0.36: written, not played */
+                              : (sel ? GL_DIM : GL_FAINT));
         gr_put(10, y, (retrig_mask & (1u << t)) ? GL_PEND : GL_BLUE);                       /* RETRIG */
         gr_put(11, y, (grid_kill & (1u << t)) ? GL_PLAY : GL_ORANGE);                      /* KILL */
         for (x = 0; x < 4u; x++) gr_put(12u + x, y, pos == x ? GL_PLAY : (sel ? GL_DIM : GL_FAINT));
@@ -2223,7 +2235,7 @@ static void gr_render_beat(void)
         uint32_t i, end = 0u;
         if (th) {                                       /* 0.23: what the engines would make of the seed */
             sq_th_t h;
-            th_set(&h, st, project.th.seed, 0u, 0u, vg_energy_now(), selected_track, tr[selected_track].pattern, beat_func);
+            th_set(&h, st, project.th.seed, 0u, 0u, vg_energy_now(), selected_track, pat_w(selected_track), beat_func);
             text = sq_th_part(&h, beat_func, h.gen ? sq_th_steps(&h, 2u) : 32u, thr, thn) ? thr : 0;   /* (0.26: two bars of the metre) */
         }
         for (i = 0; i < 32u; i++) {
@@ -2338,12 +2350,12 @@ static void gr_render_drum(void)
     for (y = 0; y < 8u && b + y < SQ_TRACKS; y++) {     /* (0.28: the bank of 9-12, four rows) */
         uint32_t t = b + y;
         const sq_track_cfg_t *c = &project.track[t];
-        sq_step_t *row = project.step[t][tr[t].pattern];
+        sq_step_t *row = project.step[t][pat_w(t)];
         uint8_t aud = track_audible(t), sel = t == selected_track;
         for (x = 0; x < 16u; x++) {
             uint8_t stn = gr_drum_step(t, x), role;
             sq_step_t *s = &row[stn];
-            uint8_t on = (s->flags & SQ_STEP_ON) ? 1u : 0u, heard = live_preview(t, stn);
+            uint8_t on = (s->flags & SQ_STEP_ON) ? 1u : 0u, heard = wr_silent(t) ? on : live_preview(t, stn);   /* (0.36: written, not played: as written) */
             if (stn >= c->length || stn < c->start) role = on ? GL_BLUE : GL_OFF;
             else if (heard) role = !aud ? GL_MUTED : !on ? GL_CYAN : s->velocity >= 110u ? GL_ACCENT : GL_ON;
             else role = on ? GL_DIM : sel ? GL_DIM : GL_FAINT;
@@ -2591,7 +2603,9 @@ static void gr_render_ctl(void)
                              : ((solo_mask >> t) & 1u) ? GL_YELLOW
                              : !track_audible(t) ? GL_MUTED : bank ? GL_BLUE : GL_DIM;
         g_cwant[GC_PAT0 + i] = tr[selected_track].pattern == i ? GL_ON
-                             : tr[selected_track].pending_pattern == i ? GL_PEND : sh ? GL_ORANGE : GL_FAINT;
+                             : tr[selected_track].pending_pattern == i ? GL_PEND
+                             : wr_silent(selected_track) && pat_w(selected_track) == i ? GL_VIOLET   /* 0.36: written, not played */
+                             : sh ? GL_ORANGE : GL_FAINT;
         g_cwant[GC_SCN0 + i] = pending_scene == SCENE_BANK + i ? GL_PEND : scene_cursor == SCENE_BANK + i ? GL_ON : sh ? GL_ORANGE : GL_FAINT;
     }
 }
@@ -2627,7 +2641,7 @@ static void grid_service(void)
     if ((uint32_t)(fm1_ms - g_last_seen) > GR_TIMEOUT_MS) { gr_set_attached(0u); return; }
 
     if (g_hold_pad < 64u && g_hold_flip && (uint32_t)(fm1_ms - g_hold_since) >= SQ_HOLD_MS) {
-        project.step[selected_track][tr[selected_track].pattern][g_hold_pad] = g_hold_prev;   /* held: it was a "select", not a toggle */
+        project.step[selected_track][pat_w(selected_track)][g_hold_pad] = g_hold_prev;   /* held: it was a "select", not a toggle */
         g_hold_flip = 0u;
         status_num("STEP ", (uint32_t)g_hold_pad + 1u);
         ui_dirty = grid_dirty = 1u;

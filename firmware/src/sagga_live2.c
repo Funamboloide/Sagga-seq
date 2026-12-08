@@ -49,7 +49,7 @@ static uint8_t take_gate(uint32_t ticks, uint32_t div)
 static void take_apply(uint32_t t)
 {
     const sq_track_cfg_t *c = &project.track[t];
-    sq_step_t *row = project.step[t][tr[t].pattern];
+    sq_step_t *row = project.step[t][pat_w(t)];          /* (0.36: the pattern written) */
     uint32_t div = base_div_ticks(t), len_ticks = (uint32_t)(c->length - c->start) * div, i, n = 0u;
     if (track_tuplet(t)) {                               /* (0.25: a polyrhythm's loop: its steps are not whole ticks) */
         uint16_t num; uint8_t den;
@@ -62,7 +62,7 @@ static void take_apply(uint32_t t)
     for (i = 0; i < TAKE_N; i++) if (take_ring[i].vel && !take_ring[i].used && take_ring[i].t == t && take_ring[i].on >= from && take_ring[i].on < global_clock && take_ring[i].on >= tr[t].anchor) n++;
     if (!n) { status_msg("TAKE: NOTHING PLAYED IN THE LAST LOOP"); return; }
     undo_begin();
-    undo_add((uint8_t)t, tr[t].pattern);
+    undo_add((uint8_t)t, pat_w(t));
     for (i = 0; i < TAKE_N; i++) {
         take_t *e = &take_ring[i];
         sq_step_t *s;
@@ -144,13 +144,13 @@ static void step_note_turn(uint32_t t, sq_step_t *s, uint32_t k, int32_t d)
 }
 
 /* ---- 0.12: the long notes and the legato as one block (the screen's strip, the key LEDs, the grid)
- * Bits per step (0..63) of track t's playing pattern: tail (covered by a note begun before), bridge (the gap after the
+ * Bits per step (0..63) of track t's pattern (0.36: the one written): tail (covered by a note begun before), bridge (the gap after the
  * step is inside a note, or the step is TIEd to the next), half (a note of 1.5 steps ends in its first half). A note
  * that runs past the loop's end covers its first steps. Drum tracks and tapes have no blocks. */
 static void note_blocks(uint32_t t, uint64_t *tail, uint64_t *bridge, uint64_t *half)
 {
     const sq_track_cfg_t *c = &project.track[t];
-    const sq_step_t *row = project.step[t][tr[t].pattern];
+    const sq_step_t *row = project.step[t][pat_w(t)];   /* (0.36: the pattern shown: the one written) */
     uint32_t lo = c->start, n = c->length > lo ? (uint32_t)c->length - lo : 1u, j;
     *tail = *bridge = *half = 0u;
     if (track_tape(t) || track_drum(t)) return;

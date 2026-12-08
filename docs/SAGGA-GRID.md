@@ -326,7 +326,7 @@ those pads, and the rows of tracks 13-16 in the bank of 9-12, were dark.
 | 6 | the **TRACK** view; again: **TRACK 2**, again: **TRACK 3** | the **BEAT** view; again: the **EUCLID** view |
 | 7 | SHIFT (0.18: cyan while the grid FOLLOWs the FM-1) | |
 | 8-15 | select track 1-8 of the bank (blue: bank 2; 0.28: it has four, 9-12). **0.31: in bank 2, buttons 12-15 (the 5th-8th) are the mutes of tracks 9-12** (green plays, red muted, blinking: waiting for the QUANTISE, yellow: solo) | solo that track (0.31: buttons 12-15 in bank 2, the solo of 9-12) |
-| 16-23 | pattern 1-8 of the selected track, queued to the end of its loop | copy the playing pattern there (UNDO takes it back) |
+| 16-23 | pattern 1-8 of the selected track, queued to the end of its loop (**0.36: violet, the pattern written and not played**) | copy the pattern shown there (UNDO takes it back) **and write it - the track plays on (0.36; until 0.35: the playing pattern copied, the track still written where it played). On the pattern that plays: written where it plays again** |
 | 24-31 | scene 1-8 of the bank the scene cursor is in (1-8, 9-16, 17-24, 25-32: 0.30), queued to the next bar | store the scene |
 
 A view button is amber when its view is shown, violet when its SHIFT view is, cyan for DRUM and SONG, accent for MOSSE, white for REGIA. While stopped, pattern and scene
@@ -361,7 +361,7 @@ length, dim red a muted track's hits.
 |---|---|
 | 1 | mute (blinking: queued, MUTE QUEUE) |
 | 2 | solo |
-| 3-10 | pattern 1-8 (green = playing, blinking = queued) |
+| 3-10 | pattern 1-8 (green = playing, blinking = queued, **violet = written and not played, 0.36**). **SHIFT + a pad (0.36): that track is selected and WRITES that pattern, it plays on** (the FM-1's SEL + PRESETS); SHIFT + it again: written where it plays |
 | 11 | **RETRIG** (0.5.1): the track starts again from its first step on its next step (blinking until then) |
 | 12 | **KILL** (0.5.1) while held (SHIFT: latched); its notes stop at once |
 | 13-16 | where the track's playhead is (four positions); tap: select the track |

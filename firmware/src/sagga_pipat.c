@@ -61,7 +61,7 @@ static void pipat_get(uint8_t t, uint8_t g, uint8_t f, uint16_t idx)
     uint8_t *q;
     char *p = msg_buf;
     if (t >= SQ_TRACKS || track_tape(t)) return;
-    pi_get.on = 1u; pi_get.t = t; pi_get.pat = tr[t].pattern; pi_get.genre = g; pi_get.func = f; pi_get.idx = idx;
+    pi_get.on = 1u; pi_get.t = t; pi_get.pat = pat_w(t); pi_get.genre = g; pi_get.func = f; pi_get.idx = idx;
     pi_get.ms = fm1_ms;
     q = sx_head(SX_PAT_GET);
     *q++ = g; *q++ = f; sx_put7(&q, idx, 2u); *q++ = 0xF7u;
@@ -148,7 +148,7 @@ static void pipat_save(void)
     static uint8_t text[SQ_STEPS], notes[SQ_STEPS];
     uint8_t t = selected_track, f, kind, root, len, i, has;
     const sq_track_cfg_t *c = &project.track[t];
-    const sq_step_t *row = project.step[t][tr[t].pattern];
+    const sq_step_t *row = project.step[t][pat_w(t)];   /* (0.36: the one written) */
     uint8_t *q;
     char *p = msg_buf;
     if (track_tape(t)) { status_msg("A TAPE TRACK: NO STEPS TO SAVE"); return; }
