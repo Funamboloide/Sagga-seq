@@ -11,7 +11,7 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.34.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.34.1` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
@@ -19,9 +19,14 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.34
 
-0.34 is the player's two answers to 0.33 ([RELEASE-NOTES-0.34.0.md](../RELEASE-NOTES-0.34.0.md), Italian): the tracks of
+0.34 is the player's two answers to 0.33 ([RELEASE-NOTES-0.34.0.md](storia/RELEASE-NOTES-0.34.0.md), Italian): the tracks of
 the set in another order, and a library that thinks in two bars. Projects are as they were: the image has not changed,
 0.33 opens what 0.34 saves.
+
+**0.34.1** ([RELEASE-NOTES-0.34.1.md](../RELEASE-NOTES-0.34.1.md)) is the FM-1 alone, and one thing: **the spare track 12
+is written again**, as in 0.33. 0.34.0 never wrote there - the player had said that track 12 was fine as it was, and it
+was read the other way. A part with no home goes there last: the sixth drum of 16 genres (techno's ride, the house's
+percussion). The rest of 0.34 is as below.
 
 **THE LIBRARY THINKS IN TWO BARS.** Every pattern of the library is a phrase of **32 steps**, written as one. Until
 0.33 most were a bar of 16, and a track of 32 steps (the set's) played it twice - the second time as the next
@@ -67,13 +72,17 @@ gun. Now:
   channel (the kick 1, the bass 2, the second bass 3, the snare 4, the hat 5, the percussion 6, the top 7): what is
   plugged in plays what it played, only the FM-1's tracks changed places. To have every track on the channel of its
   number instead: the grid's PROJ view, row 4 pad 13, twice (`EVERY TRACK ON ITS OWN CHANNEL`), or HOME 1 K1 a track.
-* **Track 12 is the player's.** KIT, KIT+BASS, IN KEY and BAND never write there, whatever role it has (in 0.33 a part
-  with no home went there last: the sixth drum of 16 genres). BEAT on track 12 itself still loads its part.
+* **Track 12 is the spare.** No class has its home there: a part with no home goes there last, as in 0.33 - the sixth
+  drum of 16 genres (0.34.0 never wrote there; 0.34.1 does again). A part goes there first when the track has its very
+  role (where it went the time before). Never over a spare track with no role and something written: that is the
+  player's own. BEAT on track 12 itself loads its part.
 * **The homes are the main parts'.** Five drum tracks, and many genres have six drums or more: in (b) and (c) of 0.33's
   placement the genre's **main parts** (the ones with 12 variations) now choose first, so what finds no track is never
   a main part. UK garage's percussion has track 4 and its shaker waits (0.33: the other way round); gqom's toms have
-  track 5. The free homes a part may take: a drum a drum's (5, 4, 2, 3), a tune a tune's (11, 10, 9, 8, 7, 6). The
-  screen names what was left out: `TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE`.
+  track 5. The free homes a part may take: a drum a drum's (5, 4, 2, 3), a tune a tune's (11, 10, 9, 8, 7, 6), then
+  the spare 12. The screen names what was left out: `BATIDA BAND #1: 9 TRACKS, NO ROOM: RIM TOM` (its shaker is on 12;
+  techno's ride too: `TECHNO BAND #1: 10 TRACKS`). Six genres still leave a drum out: UK funky and balani a tom,
+  reggaeton a percussion, the batida its rim and tom, gqom a conga, trance its crash.
 * **A home is the track that is that instrument, not a number.** A project made with 0.33 (or laid out by the
   player: a stencil with the roles and channels of one's own machines) keeps its tracks, and KIT and BAND read
   them by their **roles**: a part goes first where its very role is (the bass on track 2 there); a part of the same

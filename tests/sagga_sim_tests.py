@@ -1750,9 +1750,9 @@ def t_beat_cook():
     log = run(s, 2500)
     byc = {c: sorted({d1 for _, d1, _ in log.notes(ch=c, after=500)}) for c in range(12)}
     byc = {c: v for c, v in byc.items() if v}
-    check(byc == {0: [60], 1: [60], 2: [60], 3: [60], 4: [60]},
+    check(byc == {0: [60], 1: [60], 2: [60], 3: [60], 4: [60], 11: [60]},
           "BEAT KIT (0.34): every drum on its track of the set - the kick 1, the clap 2, the hat 3, the perc 4, the open hat 5; the ride, "
-          "the genre's sixth drum, has no track (0.33: it went to the spare 12, which is the player's now) - and on the track's note, C4 "
+          "the genre's sixth drum, on the spare track 12 (as in 0.33; 0.34.0 left it out) - and on the track's note, C4 "
           "(until 0.32: tracks 1-4 from the first, the General MIDI notes) (%s)" % byc)
     check([d["mode"] for d in log.dumps] == ["D", "D"], "the KIT tracks become drum tracks")
     # BASS
@@ -4960,11 +4960,11 @@ def t010_tools():
     log = run(s, 1300)
     on = [d["on"].count("x") for d in log.dumps]
     roles = [c["role"] for c in cfgs(log)]
-    check(log.states[0]["msg"] == "TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE", "the screen: TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE (%s)" % log.states[0]["msg"])
-    check([k + 1 for k, x in enumerate(on) if not x] == [8, 11, 12], "0.33: every part on its track of the set - nine tracks have a pattern; the "
-          "lead's (8) and the arp's (11), which TECHNO's band has not, stay empty, and 0.34 the spare 12: no set writes there (%s)" % on)
-    check(roles == [1, 8, 3, 4, 9, 5, 17, 0, 20, 21, 0, 0], "the roles, 0.34 - the drums, the basses, the rest: KICK 1, CLAP 2, HAT 3, PERC 4, OPEN HAT 5, "
-          "BASS 6, RUMBLE 7, STAB 9, PAD 10 (0.33: kick, bass, rumble, clap, hat, perc, open hat, and the RIDE on 12) (%s)" % roles)
+    check(log.states[0]["msg"] == "TECHNO BAND #1: 10 TRACKS", "the screen: TECHNO BAND #1: 10 TRACKS (%s)" % log.states[0]["msg"])
+    check([k + 1 for k, x in enumerate(on) if not x] == [8, 11], "0.33: every part on its track of the set - ten tracks have a pattern; the "
+          "lead's (8) and the arp's (11), which TECHNO's band has not, stay empty; the ride, the sixth drum, is on the spare 12 (0.34.1: again) (%s)" % on)
+    check(roles == [1, 8, 3, 4, 9, 5, 17, 0, 20, 21, 0, 10], "the roles, 0.34 - the drums, the basses, the rest: KICK 1, CLAP 2, HAT 3, PERC 4, OPEN HAT 5, "
+          "BASS 6, RUMBLE 7, STAB 9, PAD 10, and the RIDE on 12 (0.33: kick, bass, rumble, clap, hat, perc, open hat, and the RIDE on 12) (%s)" % roles)
     check(log.states[0]["harm"][0] == 1, "the HARMONY is on")
     # 0.24: the length is the track's. 0.34, the library in phrases of two bars: a track of 32 steps gets the phrase as it
     # is written, all of it the pattern's own, whatever LONG PATTERNS says (until 0.33: a bar and its copy, or - PHRASE -
@@ -5419,9 +5419,9 @@ def t011_band_cook():
     s.tap_btn(t + 400, PLAY); p = t + 400
     log = run(s, p + int(BAR))
     roles = [c["role"] for c in cfgs(log)]
-    check(roles == [1, 5, 3, 4, 0, 0, 17, 0, 20, 21, 0, 0], "the BASS on track 2 (its role: the player decides), the others on their tracks of the "
-          "set - but the clap, whose track the bass has, and the open hat: track 5, its home, is the player's (no role, a step written) and is "
-          "left alone. Nothing goes to the spare 12 (0.34) (%s)" % roles)
+    check(roles == [1, 5, 3, 4, 0, 0, 17, 0, 20, 21, 0, 8], "the BASS on track 2 (its role: the player decides), the others on their tracks of the "
+          "set - but the clap, whose track the bass has: a main part, it takes the spare 12 (0.34.1: the spare is written again); and the open "
+          "hat: track 5, its home, is the player's (no role, a step written) and is left alone (%s)" % roles)
     check(log.dumps[4]["on"] == "x" + "." * 15, "track 5 as the player wrote it (%s)" % log.dumps[4]["on"])
     bass = log.notes(ch=12, after=p)
     check(bass and all(d1 < 48 for _, d1, _ in bass) and not log.notes(ch=1, after=p), "the bass plays on channel 13, the player's (%s)" % bass[:3])
@@ -5429,7 +5429,8 @@ def t011_band_cook():
     check(kick == [60] and sorted({d1 for _, d1, _ in log.notes(ch=3, after=p)}) == [60],
           "0.33: a drum plays its track's note, C4 on a new track - where a sampler has its sample (until 0.32: the General MIDI note of the part, "
           "kick 36, perc 46) (%s)" % kick)
-    check(log.states[0]["msg"] == "TECHNO BAND #1: 7 TRACKS, NO ROOM: CLAP OPEN HAT RIDE", "the screen names the parts that found no track (%s)" % log.states[0]["msg"])
+    check(log.states[0]["msg"] == "TECHNO BAND #1: 8 TRACKS, NO ROOM: OPEN HAT RIDE", "the screen names the parts that found no track: the open hat "
+          "and the ride - the spare went to the clap, the main part (%s)" % log.states[0]["msg"])
     # a drum note the player set stays: track 1 role KICK, note 35; BAND keeps it
     s = Script()
     t = home_page(s, 100, 3, [(K2, SQ_ROLE_KICK)])
@@ -5446,8 +5447,8 @@ def t011_band_cook():
     for k in range(12): s.at(400 + 20 * k, "dump", k)
     log = run(s, 700)
     roles = [c["role"] for c in cfgs(log)]
-    check(roles == [1, 8, 3, 4, 9, 0, 0, 0, 0, 0, 0, 0] and log.states[0]["msg"] == "TECHNO KIT #1: 5 TRACKS, NO ROOM: RIDE",
-          "KIT: the kick 1, the clap 2, the hat 3, the perc 4, the open hat 5; the ride has no track - not the 12 (%s, %s)" % (roles, log.states[0]["msg"]))
+    check(roles == [1, 8, 3, 4, 9, 0, 0, 0, 0, 0, 0, 10] and log.states[0]["msg"] == "TECHNO KIT #1: 6 TRACKS",
+          "KIT: the kick 1, the clap 2, the hat 3, the perc 4, the open hat 5, and the ride on the spare 12 (%s, %s)" % (roles, log.states[0]["msg"]))
     # COOK on a library track walks to the next variation, then on. 0.34 (phrases of two bars): on this track of one bar
     # the next is the one whose first bar is another (a hit apart: one press)
     va = lib_next("TECHNO", "KICK", 0)
@@ -8864,7 +8865,8 @@ def lib_mains(genre):
 
 def set_tracks(parts, genre=None):
     """the track (0-based) of each part of a band, in the band's order; None: no room for it. 0.34: the homes and what
-    is free after them go to the genre's main parts first (`genre`: the name the FM-1 shows; none: no part is main)"""
+    is free after them - the spare track 12 the last - go to the genre's main parts first (`genre`: the name the FM-1
+    shows; none: no part is main)"""
     mains = lib_mains(genre) if genre else set()
     order = [i for i, q in enumerate(parts) if q in mains] + [i for i, q in enumerate(parts) if q not in mains]
     dest, used = [None] * len(parts), set()
@@ -8874,7 +8876,7 @@ def set_tracks(parts, genre=None):
             used.add(dest[i])
     for i in order:
         if dest[i] is None:
-            for tt in ([10, 9, 8, 7, 6, 5] if parts[i] in SET_KEYS else [4, 3, 1, 2]):      # (0.34: never the spare track 12)
+            for tt in ([10, 9, 8, 7, 6, 5] if parts[i] in SET_KEYS else [4, 3, 1, 2]) + [11]:     # (the spare track 12 last: 0.34.1, as in 0.33)
                 if tt not in used:
                     dest[i] = tt
                     used.add(tt)
@@ -8885,8 +8887,8 @@ def set_tracks(parts, genre=None):
 def place_parts(parts, genre, roles):
     """0.34: where BAND puts each part in a project whose tracks have `roles` (twelve names as the FM-1 shows them, None:
     no role), nothing written: 1. the track with the part's very role; 2. the home of its class - a track whose role is
-    of that class, else the class's place in the set while that track has no role; 3. a free home of its kind. The main
-    parts choose first in 2 and 3; never track 12. -> the track (0-based) of each part, None: no room"""
+    of that class, else the class's place in the set while that track has no role; 3. a free home of its kind, then the
+    spare track 12 (0.34.1). The main parts choose first in 2 and 3. -> the track (0-based) of each part, None: no room"""
     mains = lib_mains(genre) if genre else set()
     order = [i for i, q in enumerate(parts) if q in mains] + [i for i, q in enumerate(parts) if q not in mains]
     dest, used = [None] * len(parts), set()
@@ -8896,7 +8898,7 @@ def place_parts(parts, genre, roles):
                 return k
         return cl if cl not in used and roles[cl] is None else None
     for i, q in enumerate(parts):
-        for k in range(11):
+        for k in range(12):                                       # (the spare too: where the part went the time before)
             if k not in used and roles[k] == q:
                 dest[i] = k
                 used.add(k)
@@ -8914,6 +8916,9 @@ def place_parts(parts, genre, roles):
                     dest[i] = h
                     used.add(h)
                     break
+            if dest[i] is None and 11 not in used:                # (0.34.1: then the spare track, as in 0.33)
+                dest[i] = 11
+                used.add(11)
     return dest
 
 
@@ -8944,8 +8949,8 @@ def t023_theory():
     def band(s, t): s.press(t, SEQ); s.tap_key(t + 30, bk(6), hold=700); s.release(t + 800, SEQ); return t + 900
     def seqkey(s, t, key, hold=40): s.press(t, SEQ); s.tap_key(t + 30, key, hold=hold); s.release(t + 60 + hold, SEQ); return t + 140 + hold
     BAND10 = ["KICK", "CLAP", "HAT", "OPEN HAT", "RIDE", "PERC", "RUMBLE", "BASS", "STAB", "PAD"]
-    PARTS = [q for q, tk in zip(BAND10, set_tracks(BAND10, "TECHNO")) if tk is not None]   # 0.34: nine of TECHNO's ten have a track - the ride,
-    NP = len(PARTS)                                             # its sixth drum, has none (the spare 12 is the player's)
+    PARTS = [q for q, tk in zip(BAND10, set_tracks(BAND10, "TECHNO")) if tk is not None]   # TECHNO's ten parts: nine on their tracks of the set, the
+    NP = len(PARTS)                                             # ride - its sixth drum - on the spare 12 (0.34.0 left it out: nine)
     TK = [tk for tk in set_tracks(BAND10, "TECHNO") if tk is not None]    # 0.33: the track of each part of TECHNO's band, in the set
     def look(s, t, parts, raw=False):                           # (parts: of TECHNO's band, by their place in it; raw: tracks)
         for k, pk in enumerate(parts): s.at(t + 15 * k, "dump", pk if raw else TK[pk])
@@ -8972,7 +8977,7 @@ def t023_theory():
         log = run(s, t + 200)
         msgs = [x["msg"] for x in log.states]
         d0, h0 = at(log, 0, 0)
-        check(msgs[0] == "TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE" and h0["style"] == 0 and h0["src"] == 0, "the SOURCE on LIBRARY: the library's band, nothing of the engines' (%s, %s)" % (msgs[0], h0))
+        check(msgs[0] == "TECHNO BAND #1: 10 TRACKS" and h0["style"] == 0 and h0["src"] == 0, "the SOURCE on LIBRARY: the library's band, nothing of the engines' (%s, %s)" % (msgs[0], h0))
         check(d0["on"] == onoff(lib_text("TECHNO", "KICK", 0)[0][:16]), "... the library's kick (%s)" % d0["on"])
         sc = log.screens()
         check(sc and sc[0]["cells"][0] == ("> SOURCE", "THEORY") and sc[0]["cells"][1] == ("NEXT SEED", "1") and sc[0]["lines"][2].startswith("SEQ 8/8 TECHNO KICK SEED 1"),
@@ -8980,7 +8985,7 @@ def t023_theory():
         e = at(log, 0, 1)[1]["now"]
         want = text("TECHNO", 0, e, n=16)                       # (a new project's tracks: 16 steps, one bar)
         got = [at(log, k, 1 if k == 0 else 0) for k in range(NP)]
-        check("TECHNO BAND SEED 1: 9 TRACKS, NO ROOM: RIDE" in msgs, "BAND with the SOURCE on THEORY: a band of seed 1 (%s)" % msgs)
+        check("TECHNO BAND SEED 1: 10 TRACKS" in msgs, "BAND with the SOURCE on THEORY: a band of seed 1 (%s)" % msgs)
         check(all(got[k][0]["on"] == onoff(want[PARTS[k]]) for k in range(NP)), "... every part is what the engines make of that seed at the machine's energy (%d): %s" % (
             e, [PARTS[k] for k in range(NP) if got[k][0]["on"] != onoff(want[PARTS[k]])]))
         check(all(got[k][1]["style"] == 1 and got[k][1]["seed"] == 0 and got[k][1]["var"] == 0 and got[k][1]["energy"] == e and got[k][1]["len"] == 16 for k in range(NP)),
@@ -8988,7 +8993,7 @@ def t023_theory():
         check(got[0][1]["src"] == 1 and got[0][1]["next"] == 1, "... the next seed is 2 (%s)" % got[0][1])
         want2 = text("TECHNO", 1, e, n=16)
         got2 = [at(log, k, 2 if k == 0 else 1) for k in range(NP)]
-        check("TECHNO BAND SEED 2: 9 TRACKS, NO ROOM: RIDE" in msgs and all(got2[k][0]["on"] == onoff(want2[PARTS[k]]) and got2[k][1]["seed"] == 1 for k in range(NP)), "BAND again: another band, of seed 2")
+        check("TECHNO BAND SEED 2: 10 TRACKS" in msgs and all(got2[k][0]["on"] == onoff(want2[PARTS[k]]) and got2[k][1]["seed"] == 1 for k in range(NP)), "BAND again: another band, of seed 2")
         check(any(got2[k][0]["hash"] != got[k][0]["hash"] for k in range(NP)), "... which is not the first")
         got3 = [at(log, k, 3 if k == 0 else 2) for k in range(NP)]
         check(all(got3[k][0]["hash"] == got[k][0]["hash"] and got3[k][1]["seed"] == 0 for k in range(NP)), "UNDO: the first band back, and what the engines knew of it (%s)" % got3[0][1])
@@ -9256,8 +9261,8 @@ def t023_theory_genres():
         DRUMS_ = ("KICK", "SNARE", "CLAP", "RIM", "HAT", "OPEN HAT", "RIDE", "CRASH", "SHAKER", "PERC", "CONGA", "TOM", "COWBELL")
         check(0 < len(left_out) <= 30 and all(name in DRUMS_ and name not in lib_mains(gn) for gn, name in left_out),
               "0.33: every part is on its track of the set; a genre with more drums than the set has drum tracks (five) leaves some out, and "
-              "says which (until 0.32 they went wherever a track was free - a tom on the pad's synth). 0.34: none goes to the spare 12, and "
-              "what is left out is never a main part of the genre (%s)" % left_out)
+              "says which (until 0.32 they went wherever a track was free - a tom on the pad's synth). The first of them takes the spare 12 "
+              "(0.34.1: again), and what is left out is never a main part of the genre (%s)" % left_out)
 
         # ---- REGGAETON (its rules written by hand since 0.29; counted until then). The dembow at every energy; the band fills and empties
         G = names.index("REGGAETON")
@@ -9541,7 +9546,7 @@ def t023_theory_free():
         msgs = [x["msg"] for x in log.states]
         sc = log.screens()
         m = [x for x in msgs if x.startswith("DICE PROG ")]
-        check(at(log, 0, 0)[1]["style"] == 1 and "TECHNO BAND SEED 1: 9 TRACKS, NO ROOM: RIDE" in msgs and m and all(x.startswith("DICE PROG FREE: ") for x in m),
+        check(at(log, 0, 0)[1]["style"] == 1 and "TECHNO BAND SEED 1: 10 TRACKS" in msgs and m and all(x.startswith("DICE PROG FREE: ") for x in m),
               "the harmony FREE, the SOURCE on THEORY: the band is TECHNO's, DICE PROG rolls a progression of no genre (%s)" % m[:1])
         check("GENRE FREE: THEORY MAKES PARTS OF NO GENRE" in msgs and sc and sc[-1]["cells"][0] == ("> SOURCE", "THEORY") and sc[-1]["lines"][2].startswith("SEQ 8/8 FREE KICK SEED 2"),
               "the GENRE mode FREE with the SOURCE on THEORY: the engines make parts of no genre, the screen says so (%s, %s)" % (sc[-1]["cells"][0] if sc else None, sc[-1]["lines"][2] if sc else None))
@@ -12715,9 +12720,10 @@ def t031_panel():
     for g in G:
         g["msg"] = re.sub(r"^TAB (T\d+: )?", "", g.get("msg", ""))       # (what the remote does is the tablet's: its mark aside)
     def gm(i): return (G[i].get("mute"), G[i].get("msg"))
-    check(G[0]["mute"] == "0000" and [pr[0]["T%d" % k]["mode"] for k in range(1, 13)] == list("DDDDDKKFKKFF") and
-          [int(pr[0]["T%d" % k]["role"]) for k in (6, 7)] == [5, 17],
-          "a TECHNO band on the set (0.34): T1-T5 DRUM tracks, T6 the BASS, T7 the RUMBLE; nothing on T12 (%s %s)" % ([pr[0]["T%d" % k]["mode"] for k in range(1, 13)], [pr[0]["T%d" % k]["role"] for k in (6, 7)]))
+    check(G[0]["mute"] == "0000" and [pr[0]["T%d" % k]["mode"] for k in range(1, 13)] == list("DDDDDKKFKKFD") and
+          [int(pr[0]["T%d" % k]["role"]) for k in (6, 7, 12)] == [5, 17, 10],
+          "a TECHNO band on the set (0.34): T1-T5 DRUM tracks, T6 the BASS, T7 the RUMBLE; the RIDE, the sixth drum, on the spare T12 - a DRUM track "
+          "too (%s %s)" % ([pr[0]["T%d" % k]["mode"] for k in range(1, 13)], [pr[0]["T%d" % k]["role"] for k in (6, 7, 12)]))
     check(gm(1) == ("0100", "T9 MUTED") and gm(2) == ("0000", "T9 PLAYS") and gm(3) == ("0800", "T12 MUTED"),
           "in the bank of 9-12 black 5 is the mute of T9, black 8 of T12 (0.28-0.30: nothing) (%s %s %s)" % (gm(1), gm(2), gm(3)))
     leds = [l for _, l in log.key_leds()]
@@ -12727,14 +12733,14 @@ def t031_panel():
           "HOME + white 14 / 16: the page of steps 2 / 4 (%s %s)" % ((G[4]["spage"], G[4]["msg"]), (G[5]["spage"], G[5]["msg"])))
     check(len(leds) >= 3 and leds[1][WHITE[13]] == "X" and leds[1][WHITE[8]] == "X" and leds[1][WHITE[12]] == ".",
           "... HOME held: white 14 lit (the page), white 9 (track 9) (%s)" % (leds[1:2],))
-    check(gm(6) == ("001F", "DRUMS MUTED") and gm(7) == ("007F", "BASS MUTED") and gm(8) == ("0060", "DRUMS PLAY") and gm(9) == ("0000", "ALL TRACKS AUDIBLE"),
-          "PERF white 13: the drums quiet; 14 the bass; 13 again the drums back; 16 every track (%s)" % [gm(i) for i in (6, 7, 8, 9)])
+    check(gm(6) == ("081F", "DRUMS MUTED") and gm(7) == ("087F", "BASS MUTED") and gm(8) == ("0060", "DRUMS PLAY") and gm(9) == ("0000", "ALL TRACKS AUDIBLE"),
+          "PERF white 13: the drums quiet (T1-T5 and the ride's T12); 14 the bass; 13 again the drums back; 16 every track (%s)" % [gm(i) for i in (6, 7, 8, 9)])
     check(len(leds) >= 3 and leds[2][WHITE[12]] == "." and leds[2][WHITE[13]] == "X" and leds[2][WHITE[15]] == "." and leds[2][WHITE[0]] == ".",
           "... white 13 dark (the drums quiet), 14 lit, 16 dark (not every track plays) (%s)" % (leds[2:3],))
-    check((G[10]["solo"], G[10]["msg"]) == ("0F80", "SOLO: MELODIC") and (G[11]["solo"], G[11]["msg"]) == ("0000", "NO SOLO"),
-          "PERF SEL + white 15: the melodic ones (T8-T12: what is no drum and no bass) in solo; SEL + 16: no solo (%s %s)" % ((G[10]["solo"], G[10]["msg"]), (G[11]["solo"], G[11]["msg"])))
+    check((G[10]["solo"], G[10]["msg"]) == ("0780", "SOLO: MELODIC") and (G[11]["solo"], G[11]["msg"]) == ("0000", "NO SOLO"),
+          "PERF SEL + white 15: the melodic ones (T8-T11: what is no drum and no bass) in solo; SEL + 16: no solo (%s %s)" % ((G[10]["solo"], G[10]["msg"]), (G[11]["solo"], G[11]["msg"])))
     check(gm(12) == ("0060", "BASS MUTED"), "on the MOSSE's page the whites are PERF's: white 14, the bass (%s)" % (gm(12),))
-    check(gm(13) == ("001F", "DRUMS MUTED") and gm(14) == ("0000", "ALL TRACKS AUDIBLE"), "the remote's CC 60: the drums; 63: ALL ON (%s %s)" % (gm(13), gm(14)))
+    check(gm(13) == ("081F", "DRUMS MUTED") and gm(14) == ("0000", "ALL TRACKS AUDIBLE"), "the remote's CC 60: the drums; 63: ALL ON (%s %s)" % (gm(13), gm(14)))
     check([G[i]["rkill"] for i in (15, 16, 17)] == ["0060", "0FFE", "0000"],
           "CC 77 held: KILL the bass; with CC 79: all but the tablet's track (T1) too; let go: nothing (%s)" % [G[i]["rkill"] for i in (15, 16, 17)])
     check(G[18]["msg"] == "PLAY FIRST", "CC 102 (RETRIG the drums) stopped: PLAY FIRST (%s)" % G[18]["msg"])
@@ -12747,7 +12753,7 @@ def t031_panel():
 
 def t031_lfo_group():
     group("0.31 AN LFO ON A GROUP (LFO 2 K2 past T12, the grid's LFO row 7 pads 13-16): VEL on the drums moves the velocities of "
-          "the five drum tracks of a TECHNO band and of no other; saved, and there after a power cycle")
+          "the drum tracks of a TECHNO band (five and the ride on the spare) and of no other; saved, and there after a power cycle")
     d = tempfile.mkdtemp()
     flash = os.path.join(d, "flash.bin")
     runs = []
@@ -12770,9 +12776,9 @@ def t031_lfo_group():
     vel = [{ch: [v for _, n, v in lg.notes(ch=ch, after=t0)] for ch in range(12)} for lg, t0 in runs]
     differ = [ch for ch in range(12) if vel[0][ch] != vel[1][ch]]
     heard = [ch for ch in range(12) if vel[0][ch]]
-    DRUMS = [0, 1, 2, 3, 4]                                        # (0.34, the set: the kick 1, the clap 2, the hat 3, the perc 4, the open hat 5)
+    DRUMS = [0, 1, 2, 3, 4, 11]                                    # (0.34, the set: the kick 1, the clap 2, the hat 3, the perc 4, the open hat 5; the ride on the spare 12)
     check(differ == [ch for ch in DRUMS if ch in heard] and len(differ) >= 3 and all(len(vel[0][ch]) == len(vel[1][ch]) for ch in range(12)),
-          "the LFO on the drums: the velocities of the drum tracks that play (channels 1-5) move, of no other channel; the same notes (%s; %s)" % (
+          "the LFO on the drums: the velocities of the drum tracks that play (channels 1-5, and 12: the ride) move, of no other channel; the same notes (%s; %s)" % (
               differ, heard))
     check(len(runs[0][0].saves) == 1, "saved (%s)" % runs[0][0].saves)
     s = Script()
@@ -12881,10 +12887,10 @@ def t031_grid():
           "PERF (bank 9-12) row 5 pad 2: scene 2; SHIFT + row 6 pad 2 stores 18, the pad brings it (%s %s %s)" % (g("sc2", "scene"), g("st18", "msg"), g("sc18", "scene")))
     check(g("ss10", "msg") == "SNAPSHOT STORED 10" and g("sn10", "msg") == "SNAPSHOT 10" and g("sn10", "sbank") == "8",
           "row 7 pad 10 with SHIFT: snapshot 10 stored; the pad: snapshot 10 back (%s %s)" % (g("ss10", "msg"), g("sn10", "msg")))
-    check(g("m3", "mute", "msg") == ("0004", "T3 MUTED") and g("mdr", "mute", "msg") == ("001F", "DRUMS MUTED") and g("mall", "mute") == "0000",
-          "row 8: pad 3 T3's mute, 13 the drums, 16 ALL (%s %s %s)" % (g("m3", "mute", "msg"), g("mdr", "mute", "msg"), g("mall", "mute")))
-    check(g("sbs", "solo", "msg") == ("0060", "SOLO: BASS") and g("sml", "solo", "msg") == ("0FE0", "SOLO: MELODIC")      # (0.34, the set: the drums
-          and g("sbo", "solo", "msg") == ("0F80", "SOLO OFF: BASS") and g("nos", "solo", "msg") == ("0000", "NO SOLO"),      #  T1-T5, the bass T6 T7)
+    check(g("m3", "mute", "msg") == ("0004", "T3 MUTED") and g("mdr", "mute", "msg") == ("081F", "DRUMS MUTED") and g("mall", "mute") == "0000",
+          "row 8: pad 3 T3's mute, 13 the drums (T1-T5 and the ride's T12), 16 ALL (%s %s %s)" % (g("m3", "mute", "msg"), g("mdr", "mute", "msg"), g("mall", "mute")))
+    check(g("sbs", "solo", "msg") == ("0060", "SOLO: BASS") and g("sml", "solo", "msg") == ("07E0", "SOLO: MELODIC")      # (0.34, the set: the drums
+          and g("sbo", "solo", "msg") == ("0780", "SOLO OFF: BASS") and g("nos", "solo", "msg") == ("0000", "NO SOLO"),      #  T1-T5 and T12, the bass T6 T7)
           "SHIFT + pad 14: the bass's solo; 15: the melodic ones' too; 14 again: the bass's off; 16: no solo (%s %s %s %s)" % (
               g("sbs", "solo", "msg"), g("sml", "solo", "msg"), g("sbo", "solo", "msg"), g("nos", "solo", "msg")))
     p, _ = log.leds(until=t_perf)
@@ -12901,18 +12907,18 @@ def t031_grid():
           "EUCLID (bank 9-12) row 5 pad 6: T9's rotation 4; row 6 pad 1: T10's family (%s %s %s)" % (g("rot", "msg"), pr[marks["rot"]]["T9"]["euc"], g("fam", "msg")))
     p, _ = log.leds(until=t_euc)
     check(p.get(4 * 16 + 5) == GL_YELLOW and p.get(5 * 16) == GL_ORANGE, "... the rotation yellow, TRESILLO orange (%s %s)" % (p.get(4 * 16 + 5), p.get(5 * 16)))
-    check([g(k, "lmask") for k in ("l1", "l2", "l3", "l4")] == ["0FE0", "0FFF", "0F9F", "0FFF"] and g("l1", "msg") == "LOOP / REPEAT WITHOUT DRUMS",
+    check([g(k, "lmask") for k in ("l1", "l2", "l3", "l4")] == ["07E0", "0FFF", "0F9F", "0FFF"] and g("l1", "msg") == "LOOP / REPEAT WITHOUT DRUMS",
           "FX row 4 pad 13: LOOP / REPEAT without the drums, again with; 14 without the bass; 16 every track (%s %s)" % ([g(k, "lmask") for k in ("l1", "l2", "l3", "l4")], g("l1", "msg")))
-    check([g(k, "gkill") for k in ("k1", "k2", "k3", "k4", "k5")] == ["001F", "0000", "0060", "0000", "0DFF"] and g("k3", "msg") == "KILL BASS (STAYS)",
+    check([g(k, "gkill") for k in ("k1", "k2", "k3", "k4", "k5")] == ["081F", "0000", "0060", "0000", "0DFF"] and g("k3", "msg") == "KILL BASS (STAYS)",
           "FX row 6 pad 13 held: KILL the drums; SHIFT + 14: the bass latched, again off; 16 held: all but T10 (%s %s)" % ([g(k, "gkill") for k in ("k1", "k2", "k3", "k4", "k5")], g("k3", "msg")))
     p, _ = log.leds(until=t_fx)
     check(p.get(5 * 16 + 13) == GL_PLAY and p.get(5 * 16 + 12) == GL_ORANGE and p.get(3 * 16 + 15) == GL_WHITE,
           "... the bass's KILL lit (PLAY), the drums' pad orange; row 4 pad 16 white (every track) (%s)" % ([p.get(i) for i in (5 * 16 + 13, 5 * 16 + 12, 3 * 16 + 15)],))
     q = log.viaggio[-1]["queue"] if log.viaggio else []
-    check(re.match(r"^QUEUED: DRUMS (OUT|IN), 5 TRACKS$", g("q1", "msg") or "") is not None and len(q) == 5,
-          "MOSSE row 3 pad 13: the five drum tracks in the queue, out or in (%s %s)" % (g("q1", "msg"), q))
-    check(g("dice", "msg") == "THE DICE: MELODIC, 5 TRACKS", "row 2 pad 15: the dice for the melodic ones (T8-T12: no drum, no bass) (%s)" % g("dice", "msg"))
-    check(g("cu1", "cmask", "msg") == ("021F", "SCOPE + DRUMS") and g("cu2", "cmask", "msg") == ("0200", "SCOPE - DRUMS"),
+    check(re.match(r"^QUEUED: DRUMS (OUT|IN), 6 TRACKS$", g("q1", "msg") or "") is not None and len(q) == 6,
+          "MOSSE row 3 pad 13: the six drum tracks in the queue (T1-T5 and the ride's T12), out or in (%s %s)" % (g("q1", "msg"), q))
+    check(g("dice", "msg") == "THE DICE: MELODIC, 4 TRACKS", "row 2 pad 15: the dice for the melodic ones (T8-T11: no drum, no bass) (%s)" % g("dice", "msg"))
+    check(g("cu1", "cmask", "msg") == ("0A1F", "SCOPE + DRUMS") and g("cu2", "cmask", "msg") == ("0200", "SCOPE - DRUMS"),
           "BEAT, scope CUSTOM, row 5 pad 13: the drums in the scope (with T10), again out (%s %s)" % (g("cu1", "cmask", "msg"), g("cu2", "cmask", "msg")))
     check(g("harm", "harm") != G[marks["harm"] - 1]["harm"] and g("hb", "hbars") != g("harm", "hbars"),
           "row 3 pad 7: HARMONY on / off again, pad 8 its bars (0.29-0.30: progressions 7 and 8) (%s -> %s, %s -> %s)" % (
@@ -12922,13 +12928,13 @@ def t031_grid():
     p, _ = log.leds(until=t_beat)
     check(p.get(10) == GL_YELLOW and p.get(11) == GL_CYAN, "... pad 11 yellow, pad 12 cyan (THEORY) (%s %s)" % (p.get(10), p.get(11)))
     check(g("lfo", "lfot", "lfod", "msg") == ("18", "1", "LFO ON MELODIC"), "LFO row 7 pad 15: VEL on the melodic ones (%s)" % (g("lfo", "lfot", "lfod", "msg"),))
-    check(g("ch10", "chs") == "9999956789AB" and g("chown", "chs") == "0123456789AB" and g("chp", "chs") == "012345678AAB" and g("chp", "msg") == "T10 CHANNEL 11",
+    check(g("ch10", "chs") == "9999956789A9" and g("chown", "chs") == "0123456789AB" and g("chp", "chs") == "012345678AAB" and g("chp", "msg") == "T10 CHANNEL 11",
           "PROJ row 4 pad 14: the drums on channel 10; 13: each on its own; 16: T10 on 11 (%s %s %s)" % (g("ch10", "chs"), g("chown", "chs"), g("chp", "chs")))
     check(g("ch10a", "chs", "msg") == ("0123456789AB", "THE DRUM TRACKS ON CHANNEL 10? AGAIN: YES")
-          and g("chowna", "chs", "msg") == ("9999956789AB", "EVERY TRACK ON ITS OWN CHANNEL? AGAIN: YES"),
+          and g("chowna", "chs", "msg") == ("9999956789A9", "EVERY TRACK ON ITS OWN CHANNEL? AGAIN: YES"),
           "0.32.1: pads 13 and 14 change every track's channel - the first tap only asks, the channels as they were (%s %s)" % (g("ch10a", "chs", "msg"), g("chowna", "chs", "msg")))
-    check(g("chx14", "chs", "msg") == ("9999956789AB", "THE DRUM TRACKS ON CHANNEL 10? AGAIN: YES")
-          and g("chx13", "chs", "msg") == ("9999956789AB", "EVERY TRACK ON ITS OWN CHANNEL? AGAIN: YES"),
+    check(g("chx14", "chs", "msg") == ("9999956789A9", "THE DRUM TRACKS ON CHANNEL 10? AGAIN: YES")
+          and g("chx13", "chs", "msg") == ("9999956789A9", "EVERY TRACK ON ITS OWN CHANNEL? AGAIN: YES"),
           "0.32.1: a pad's question is answered by the same pad only - another pad in between asks its own, and then this one asks again (%s %s)" % (g("chx14", "chs", "msg"), g("chx13", "chs", "msg")))
     p, _ = log.leds(until=t_proj)
     check(p.get(3 * 16 + 12) == GL_DIM and p.get(3 * 16 + 14) == GL_VIOLET, "... pad 13 dim (T10 not on its own any more), 15 violet (%s %s)" % (p.get(3 * 16 + 12), p.get(3 * 16 + 14)))
@@ -13836,11 +13842,14 @@ def t033_set():
     check(all(PLACES[n][0][3] in ("PERC", "SHAKER", "CONGA", "TOM", "COWBELL") for n in PLACES)
           and all(PLACES[n][0][4] in ("OPEN HAT", "RIDE", "CRASH", "PERC", "SHAKER", "CONGA", "TOM", "COWBELL", "RIM", "CLAP", "-") for n in PLACES),
           "... the percussion on 4; on 5 the genre's top, or - when it has none - one more of its drums: alike on the same plug (%s)" % [(n, PLACES[n][0][3:5]) for n in PLACES])
-    check(all(PLACES[n][0][11] == "-" for n in PLACES), "0.34: nothing on track 12 in any of them - the spare is the player's (%s)" % [PLACES[n][0][11] for n in PLACES])
-    check(PLACES["TECHNO"][1] == "TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE" and PLACES["BATIDA"][1] == "BATIDA BAND #1: 8 TRACKS, NO ROOM: SHAKER RIM TOM"
+    check(PLACES["TECHNO"][0][11] == "RIDE" and PLACES["BATIDA"][0][11] == "SHAKER"
+          and all(PLACES[n][0][11] in ("-", "RIDE", "CRASH", "PERC", "SHAKER", "CONGA", "TOM", "COWBELL", "RIM", "CLAP") for n in PLACES),
+          "0.34.1: the spare track 12 takes the first drum with no home, as in 0.33 - techno's ride, the batida's shaker; a genre with no drum "
+          "too many leaves it empty (0.34.0 wrote nothing there) (%s)" % [PLACES[n][0][11] for n in PLACES])
+    check(PLACES["TECHNO"][1] == "TECHNO BAND #1: 10 TRACKS" and PLACES["BATIDA"][1] == "BATIDA BAND #1: 9 TRACKS, NO ROOM: RIM TOM"
           and PLACES["BATIDA"][0][3:5] == ["CONGA", "PERC"],
-          "a genre with more drums than the set has drum tracks: some find no room, and the screen names them - 0.34: never a main part (the "
-          "batida's conga and percussion have the tracks, its shaker, rim and tom wait) (%s / %s)" % (PLACES["TECHNO"][1], PLACES["BATIDA"][1]))
+          "a genre with more drums than the set has drum tracks and the spare: some find no room, and the screen names them - 0.34: never a main "
+          "part (the batida's conga and percussion have the tracks, its shaker the spare, its rim and tom wait) (%s / %s)" % (PLACES["TECHNO"][1], PLACES["BATIDA"][1]))
     res = {}
     for turns, name in ((-3, "KIT"), (-2, "KIT+BASS"), (-1, "IN KEY"), (0, "BAND")):
         s = Script()
@@ -13849,8 +13858,8 @@ def t033_set():
         log = run(s, t + 100, std=True)
         r = {d["track"]: d for d in log.dumps[1:13]}
         res[name] = ([k for k in range(1, 13) if r[k]["on"].count("x")], [x["msg"] for x in log.states][:1], log.states[-1]["msg"] if log.states else "", r)
-    check(res["KIT"][0] == [1, 2, 3, 4, 5] and res["KIT+BASS"][0] == [1, 2, 3, 4, 5, 6, 7] and res["IN KEY"][0] == [6, 7, 9, 10]
-          and res["BAND"][0] == [1, 2, 3, 4, 5, 6, 7, 9, 10],
+    check(res["KIT"][0] == [1, 2, 3, 4, 5, 12] and res["KIT+BASS"][0] == [1, 2, 3, 4, 5, 6, 7, 12] and res["IN KEY"][0] == [6, 7, 9, 10]
+          and res["BAND"][0] == [1, 2, 3, 4, 5, 6, 7, 9, 10, 12],
           "the BEAT list ends with KIT, KIT+BASS, IN KEY, BAND: the drums; the drums and the two basses; all but the drums; all - each part on the "
           "same track whichever is asked (%s)" % {k: v[0] for k, v in res.items()})
     check(res["KIT+BASS"][1] == ["BEAT KIT+BASS: THE DRUMS AND THE BASS"] and res["IN KEY"][1] == ["BEAT IN KEY: ALL BUT THE DRUMS"]
@@ -13979,7 +13988,7 @@ def t034_old_layout():
                 bad.append("%s %s on track %d: %s %s" % (shown[gi], names[k], tk[k] + 1, d["role"], d["on"]))
             else:
                 placed += 1
-            if tk[k] not in (TUNES if names[k] in SET_KEYS else DRUMS):
+            if tk[k] != 11 and tk[k] not in (TUNES if names[k] in SET_KEYS else DRUMS):      # (the spare 12 is anyone's last place)
                 wrong_kind.append("%s %s on track %d" % (shown[gi], names[k], tk[k] + 1))
         used = {tk[k] + 1 for k in range(len(names)) if tk[k] is not None}
         if any(r[k]["on"].count("x") for k in range(1, 13) if k not in used):
@@ -13992,14 +14001,14 @@ def t034_old_layout():
         if place_parts(names, shown[gi], nr) != set_tracks(names, shown[gi]):
             model.append(shown[gi])
     check(not bad and placed >= 170, "BAND in each of the 21 genres on the tracks of 0.33: every part on the track the roles say, with its "
-          "pattern (the first bar: these tracks are 16 steps); the screen says how many and names the ones with no track; nothing on "
-          "track 12 (%d parts; %s)" % (placed, bad[:3]))
+          "pattern (the first bar: these tracks are 16 steps) - the first with no home on the spare 12; the screen says how many and names "
+          "the ones with no track (%d parts; %s)" % (placed, bad[:3]))
     check(not wrong_kind, "... a drum never on the bass's, the sub's or a synth's track, a tune never on a drum's: each machine gets what it "
           "plays (%s)" % wrong_kind[:4])
     tc = seen.get("TECHNO", ([], {}))[1]
-    check(tc.get("CLAP") == 3 and tc.get("RUMBLE") == 2 and tc.get("STAB") == 8 and tc.get("BASS") == 1 and tc.get("RIDE") is None,
+    check(tc.get("CLAP") == 3 and tc.get("RUMBLE") == 2 and tc.get("STAB") == 8 and tc.get("BASS") == 1 and tc.get("RIDE") == 11,
           "TECHNO there: the clap on track 4 (the snare's), the rumble on 3 (the sub's), the stab on 9 (the chords'), the bass on 2; the "
-          "ride has no track (%s)" % tc)
+          "ride on the spare 12, as in 0.33 (%s)" % tc)
     rg = seen.get("REGGAETON", ([], {}))
     check(rg[0][:7] == ["KICK", "BASS", "LOG DRUM", "SNARE", "HAT", "CONGA", "OPEN HAT"] and rg[1].get("LOG DRUM") == 2 and rg[1].get("CONGA") == 5
           and rg[1].get("SHAKER") == 6,
@@ -14010,8 +14019,8 @@ def t034_old_layout():
 
 def t034_set_phrases():
     group("0.34 THE SET IN ITS NEW ORDER, THE LIBRARY IN PHRASES OF TWO BARS: BAND in every genre - each part on its home, the homes the "
-          "genre's main parts', every pattern the phrase of two bars as it is written, nothing on track 12 (not even when it has a part's "
-          "role); a track the player gave a role keeps it")
+          "genre's main parts', every pattern the phrase of two bars as it is written; the first drum with no home on the spare track 12 "
+          "(0.34.1: as in 0.33 - 0.34.0 wrote nothing there); a track the player gave a role keeps it")
     def look(s, t):
         for k in range(12): s.at(t + 10 * k, "dump", k)
         return t + 140
@@ -14021,7 +14030,7 @@ def t034_set_phrases():
     shown = [x.strip().strip('"') for x in re.search(r'GENRE_NAME\[SQ_GENRES\] = \{([^}]*)\}', src).group(1).split(",")]
     gband = [int(x) for x in re.search(r"GBAND\[SQ_GENRES\] = \{([^}]*)\}", src).group(1).split(",")]
     show = lambda q: {"OHAT": "OPEN HAT", "LOGDRUM": "LOG DRUM"}.get(q, q)
-    bad, left, placed, mirrors = [], [], 0, 0
+    bad, left, placed, mirrors, spare = [], [], 0, 0, {}
     for gi, key in enumerate(library()):
         if key == "EXPERIMENTAL":
             continue                                                           # (no genre to choose since 0.33)
@@ -14036,6 +14045,9 @@ def t034_set_phrases():
         tk = set_tracks(names, shown[gi])
         out = [names[k] for k in range(len(names)) if tk[k] is None]
         left += [(shown[gi], q) for q in out]
+        spare[shown[gi]] = r[12]["role"] if r[12]["on"].count("x") else None
+        if spare[shown[gi]] != next((names[k] for k in range(len(names)) if tk[k] == 11), None):
+            bad.append("%s: track 12 has %s %s" % (shown[gi], r[12]["role"], r[12]["on"]))
         msg = log.states[0]["msg"] if log.states else ""
         if not msg.startswith("%s BAND #1: %d TRACKS" % (shown[gi], len(names) - len(out))) or (out and ", NO ROOM: " + out[0] not in msg):
             bad.append("%s: %s" % (shown[gi], msg))
@@ -14048,19 +14060,22 @@ def t034_set_phrases():
             else:
                 placed += 1
                 mirrors += d["on"][:16] == d["on"][16:]
-        if r[12]["on"].count("x") or r[12]["role"] != "NONE":
-            bad.append("%s: track 12 has %s %s" % (shown[gi], r[12]["role"], r[12]["on"]))
         used = {tk[k] + 1 for k in range(len(names)) if tk[k] is not None}
         if any(r[k]["on"].count("x") for k in range(1, 13) if k not in used):
             bad.append("%s: a pattern on a track no part went to" % shown[gi])
-    check(not bad and placed >= 170, "BAND in each of the 21 genres, a new project: every part that has a track is on its track of the set with its "
-          "first phrase, 32 steps as the library writes them; the screen says how many and names the ones with no track; nothing on track 12 "
+    check(not bad and placed >= 180, "BAND in each of the 21 genres, a new project: every part that has a track is on its track of the set with its "
+          "first phrase, 32 steps as the library writes them; the screen says how many and names the ones with no track "
           "(%d parts; %s)" % (placed, bad[:3]))
+    on12 = {g: q for g, q in spare.items() if q}
+    check(on12.get("TECHNO") == "RIDE" and on12.get("HOUSE") == "PERC" and "DUB TECHNO" not in on12 and len(on12) >= 12
+          and all(SET_HOME[q] <= 4 and q not in lib_mains(g) for g, q in on12.items()),
+          "0.34.1: the spare track 12 takes the genre's first drum with no home - techno's ride, the house's percussion - never a main part; a "
+          "genre with five drums or fewer (dub techno) leaves it empty (%s)" % on12)
     check(left and all(q not in lib_mains(gn) for gn, q in left) and all(SET_HOME[q] <= 4 for _, q in left),
-          "... what finds no track is a drum past the fifth, and never one of the genre's main parts (%s)" % left)
+          "... what finds no track is a drum past the sixth, and never one of the genre's main parts (%s)" % left)
     check(mirrors < placed // 3, "... and the two bars of a phrase are not the same bar twice, but where a kick or a steady hat says so "
           "(%d of %d begin their second bar as their first, accents aside)" % (mirrors, placed))
-    # track 12 is the player's whatever its role: the RIDE's role there, a TECHNO band - the ride still has no track
+    # track 12 with the RIDE's role, a TECHNO band: the ride goes where its role is (rule 1), the spare too
     s = Script()
     s.enc(300, E_SEL, 11); t = 400                                            # track 12
     t = home_page(s, t, 3, [(K2, 10)])                                        # HOME 4 K2: role RIDE
@@ -14070,10 +14085,22 @@ def t034_set_phrases():
     t = look(s, t)
     log = run(s, t + 100, std=True)
     r = {d["track"]: d for d in log.dumps[:12]}
-    check(r[12]["role"] == "RIDE" and r[12]["on"].count("x") == 0 and log.states[0]["msg"] == "TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE",
-          "track 12 with the RIDE's role, BAND: nothing written there - no set goes to the spare track (0.33: the part went where its role was, "
-          "and a part with no home to 12) (%s, %s, %s)" % (r[12]["role"], r[12]["on"], log.states[0]["msg"]))
-    # ... but BEAT on track 12 itself is the player's own hand: the ride, there
+    check(r[12]["role"] == "RIDE" and r[12]["on"] == on_of(lib_text("TECHNO", "RIDE", 0)[0]) and log.states[0]["msg"] == "TECHNO BAND #1: 10 TRACKS",
+          "track 12 with the RIDE's role, BAND: the ride there, where its role is (0.34.0: nothing was written on the spare track) "
+          "(%s, %s, %s)" % (r[12]["role"], r[12]["on"], log.states[0]["msg"]))
+    # a spare track the player wrote on, with no role, is theirs: a step on track 12, a TECHNO band - the ride has no track
+    s = Script()
+    s.enc(300, E_SEL, 11); t = 400                                            # track 12
+    t = s.steps(t, [0])                                                       # a step of the player's
+    s.enc(t, E_SEL, -11); t += 100                                            # track 1
+    t = seqkey(s, t, bk(6), hold=700)                                         # BAND
+    t = look(s, t)
+    log = run(s, t + 100, std=True)
+    r = {d["track"]: d for d in log.dumps[:12]}
+    check(r[12]["role"] == "NONE" and r[12]["on"] == "x" + "." * 31 and log.states[-1]["msg"] == "TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE",
+          "track 12 with a step of the player's and no role, BAND: left as it is - the ride has no track, and the screen says so "
+          "(%s, %s, %s)" % (r[12]["role"], r[12]["on"], log.states[-1]["msg"]))
+    # ... and BEAT on track 12 itself: the ride, there
     s = Script()
     s.enc(300, E_SEL, 11); t = 400
     t = home_page(s, t, 3, [(K2, 10)])
