@@ -119,6 +119,10 @@ Cosa ascoltare per primo quando la provi: DENSITY a -50 e a +50 sulla band TECHN
 parte perde un colpo che per te è ossatura, o ne aggiunge uno dove non va, dimmi il genere e lo strumento: le regole
 sono tabelle e si correggono.
 
+## La dimensione
+
+I numeri li dà GitHub quando compila il firmware: li scrivo qui appena ci sono.
+
 ## Cosa resta
 
 Della tua lista, dopo questa: scrivere un pattern nuovo mentre la traccia suona il suo (23, con il 6); BREAK e TAPE
