@@ -151,6 +151,12 @@ programmi che fanno finta di essere l'FM-1 e il Pi.
 Cosa provare per primo: una frase da 8 con cassa, basso, percussioni e rullante, RISER, e ascolta le ultime 4 battute.
 Poi THIN, e alla frase dopo DROP. Poi l'energia a 100: deve suonare più carica, non più confusa.
 
+## La dimensione
+
+Il firmware cresce di 3.676 byte: 507.044 su 581.564 (la 0.36.0: 503.368). La RAM fissa cresce di 1.584 byte, quasi
+tutti per il pattern del Pi che COOK aspetta: 88.656 su 98.304. Lo spazio grande, dove sta il progetto, non cambia:
+341.988 su 344.064.
+
 ## Cosa resta
 
 Il firmware si ferma il 13 dicembre: questa è l'ultima versione con cose nuove della tua lista. Dopo il 13: le lezioni
