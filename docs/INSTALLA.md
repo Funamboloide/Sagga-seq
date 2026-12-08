@@ -8,7 +8,7 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file vanno **della stessa versione**. Oggi è la **0.34.0**: `sagga-0.34.0.fwsc` nell'FM-1 e `sagga-hub-0.34.0.zip`
+I due file vanno **della stessa versione**. Oggi è la **0.34.1**: `sagga-0.34.1.fwsc` nell'FM-1 e `sagga-hub-0.34.1.zip`
 sul Pi (dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1: quelle versioni cambiavano solo il Pi o gli effetti
 del live). Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33 e della 0.34); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
@@ -75,10 +75,13 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.34.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.34.0.zip`, poi `sagga-0.34.0.fwsc`).
+**La 0.34.1**: `sagga-hub-0.34.1.zip` sul Pi, poi `sagga-0.34.1.fwsc` nell'FM-1. Rispetto alla 0.34.0 cambia solo
+l'FM-1 (la traccia 12 torna a essere scritta da KIT e BAND, come nella 0.33): il pacchetto del Pi è lo stesso con il
+numero nuovo, e se sul Pi hai già la 0.34.0 puoi saltare quel passo.
+**La 0.34 è dell'FM-1 e del Pi**: venendo dalla 0.33 fai tutti e due i passi.
 L'FM-1: ogni pattern della libreria è una **frase di due battute** (32 passi), e un progetto nuovo ha le tracce in un
-altro ordine: le batterie da 1 a 5, i bassi su 6 e 7, il resto da 8 a 11, la 12 libera (KIT e BAND non la toccano). **I
-canali MIDI non cambiano**: ogni strumento resta sul canale che aveva nella 0.33, quindi sui synth non c'è niente da
+altro ordine: le batterie da 1 a 5, i bassi su 6 e 7, il resto da 8 a 11, la 12 di riserva (la batteria in più va lì,
+come nella 0.33). **I canali MIDI non cambiano**: ogni strumento resta sul canale che aveva nella 0.33, quindi sui synth non c'è niente da
 rifare. Il Pi: al primo avvio rifà da solo i file dei pattern in più con le frasi nuove; quelli che avevi salvato tu
 restano, in fondo a ogni file. **DA ABLETON** fa i progetti con le tracce nello stesso ordine nuovo (i canali restano). I progetti salvati si aprono come sono (le loro tracce restano dove le avevi messe);
 tornando alla 0.33 si aprono lo stesso.

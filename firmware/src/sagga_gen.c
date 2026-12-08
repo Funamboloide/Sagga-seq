@@ -392,7 +392,7 @@ static void beat_func_fit(void)
  * the percussion 6, the top 7, 8-12 their tracks'): the tracks changed places, the machines plugged in play what they
  * played. (Every track on the channel of its number: the grid's PROJ view, asked twice.) */
 #define STD_CLASSES 11u
-#define STD_SPARE   11u                                   /* track 12: no set goes there */
+#define STD_SPARE   11u                                   /* track 12: the spare - no class has its home there; a part with no home goes there last */
 static const uint8_t STD_ROLE[STD_CLASSES] = {SQ_ROLE_KICK, SQ_ROLE_SNARE, SQ_ROLE_HAT, SQ_ROLE_PERC, SQ_ROLE_OHAT, SQ_ROLE_BASS,
     SQ_ROLE_SUB, SQ_ROLE_LEAD, SQ_ROLE_CHORD, SQ_ROLE_PAD, SQ_ROLE_ARP};
 static const uint8_t STD_CHANNEL[SQ_TRACKS] = {0u, 3u, 4u, 5u, 6u, 1u, 2u, 7u, 8u, 9u, 10u, 11u};
@@ -2209,10 +2209,11 @@ static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
  * project it is the track whose ROLE is of that class - a project of 0.33 has its snare on track 4, and a clap goes
  * there, not to track 2 because the set has the snare there now); 3. a part with no place of its own (a
  * genre with three percussions has one home for them) to a home of its kind the genre leaves free - a drum to a drum's,
- * a tune to a tune's: what is plugged there is alike; never over a track with no role and something written (the
- * player's own), never a TAPE or a BREAK, and 0.34: never track 12 (STD_SPARE: the player's, whatever role it has -
- * until 0.33 a part with no home went there last); 4. else it is left out, and the screen names it. 0.34: in 2 and 3
- * the genre's main parts choose before the others, so what is left out is never a main part.
+ * a tune to a tune's: what is plugged there is alike - then to the spare track, 12 (STD_SPARE; 0.34.0 never wrote
+ * there: the player had said the spare was fine as it was, and it was read the other way - 0.34.1 puts it back as in
+ * 0.33); never over a track with no role and something written (the player's own), never a TAPE or a BREAK; 4. else
+ * it is left out, and the screen names it. 0.34: in 2 and 3 the genre's main parts choose before the others, so what
+ * goes to the spare, or is left out, is never a main part.
  * The track's CHANNEL is never touched. A drum track's NOTE neither (0.33: C4 at first, where a sampler has its sample;
  * until 0.32 a new track took the part's General MIDI drum); a melodic part on a new track: its register.
  * Every part plays variation `beat_var` of its own (or the last it has). */
@@ -2258,10 +2259,10 @@ static void band_load(uint8_t mode)
         uint8_t role = sq_func_role(parts[i]);
         if (!band_takes(mode, parts[i])) continue;
         for (k = 0; k < SQ_TRACKS; k++)
-            if (k != STD_SPARE && project.track[k].role == role && !(used & (1u << k)) && !track_tape(k) && !track_break(k)) { dest[i] = k; used |= (uint16_t)(1u << k); break; }
+            if (project.track[k].role == role && !(used & (1u << k)) && !track_tape(k) && !track_break(k)) { dest[i] = k; used |= (uint16_t)(1u << k); break; }   /* (the spare too: where the part went the time before) */
     }
-    /* 0.34: in 2 and 3 the genre's MAIN parts choose first (pass 0), then the others: with no spare track to take what is
-     * left, a home goes to the part the genre lives on (gqom's toms before its shaker) */
+    /* 0.34: in 2 and 3 the genre's MAIN parts choose first (pass 0), then the others: a home goes to the part the genre
+     * lives on (gqom's toms before its shaker), and the spare track or no track at all to one it can do without */
     for (pass = 0u; pass < 2u; pass++) for (i = 0; i < nb; i++) {        /* 2: the home of its class (std_home: the track that is that instrument) */
         uint8_t h;
         if (dest[i] != 255u || !band_takes(mode, parts[i])) continue;
@@ -2270,7 +2271,7 @@ static void band_load(uint8_t mode)
         if (h >= SQ_TRACKS) continue;
         dest[i] = h; used |= (uint16_t)(1u << h);
     }
-    for (pass = 0u; pass < 2u; pass++) for (i = 0; i < nb; i++) {        /* 3: a free home of its kind (0.34: no spare track after them) */
+    for (pass = 0u; pass < 2u; pass++) for (i = 0; i < nb; i++) {        /* 3: a free home of its kind, then the spare track */
         uint8_t drum = (uint8_t)(sq_func_kind(parts[i]) == SQ_KIND_DRUM), n = drum ? (uint8_t)sizeof SPILL_DRUM : (uint8_t)sizeof SPILL_KEYS;
         const uint8_t *sp = drum ? SPILL_DRUM : SPILL_KEYS;
         if (dest[i] != 255u || !band_takes(mode, parts[i])) continue;
@@ -2279,6 +2280,10 @@ static void band_load(uint8_t mode)
             uint8_t tt = std_home(sp[k], used);              /* (the home of that class in this project, if it is free) */
             if (tt >= SQ_TRACKS) continue;
             dest[i] = tt; used |= (uint16_t)(1u << tt); break;
+        }
+        if (dest[i] == 255u && !(used & (1u << STD_SPARE)) && !track_tape(STD_SPARE) && !track_break(STD_SPARE)
+            && (project.track[STD_SPARE].role || !row_written(STD_SPARE))) {    /* (no role and written: the player's own) */
+            dest[i] = STD_SPARE; used |= (uint16_t)(1u << STD_SPARE);
         }
     }
     for (i = 0; i < nb; i++) {                                           /* (what has no pattern has no track either) */
