@@ -156,7 +156,7 @@ const SECTIONS = [
         "THUMB, PINKY"], [14, 16, "ottave 1–3"]]},
       {r: [3, 3], segs: [[1, 8, "swing 50–75 %"], [9, 12, "direzione: avanti, indietro, ping-pong, a caso"],
         [13, 16, "trasporto −12, −1, +1, +12 (SHIFT: a 0)"]]},
-      {r: [4, 4], segs: [[1, 13, "la divisione, da 1/1 a 1/32T"], [14, 14, "FREE / IN KEY / DRUM / BREAK"],
+      {r: [4, 4], segs: [[1, 13, "la divisione, da 1/1 a 1/32T"], [14, 14, "FREE / IN KEY / DRUM"],
         [15, 16, "poliritmi: 5 o 7 nel tempo di 4"]]},
       {r: [5, 5], segs: [[1, 16, "la lunghezza 4, 8 … 64 (SHIFT: l'inizio del loop)"]]},
       {r: [6, 6], segs: [[1, 8, "humanize del tempo 0–50 %"], [9, 16, "humanize della velocity 0–50"]]},

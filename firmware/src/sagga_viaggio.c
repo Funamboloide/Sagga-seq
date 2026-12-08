@@ -46,6 +46,7 @@ static uint8_t vg_edit_keys(void) { return vg_prof()->edit_keys; }
 static uint8_t vg_seq_shown(uint8_t page)                 /* 0.27: SEMPLICE hides SEQ 2 and 3 while nothing of theirs plays */
 {
     uint32_t k;
+    if (page == 6u) return (modes_legacy || track_break(selected_track)) ? 1u : 0u;   /* 0.37: SEQ 7 BREAK, for a BREAK track only */
     if (page >= 8u || !((vg_prof()->seq_hide >> page) & 1u)) return 1u;
     if (page == 2u) return evo_run ? 1u : 0u;
     for (k = 0; k < SQ_ALGO_SLOTS; k++) if (SQ_ALGO_AT(&project.track[selected_track], k)->algo != SQ_ALGO_OFF) return 1u;
@@ -64,6 +65,7 @@ static uint8_t vg_energy_from;              /* the energy the phrase started fro
 static uint8_t vg_energy_cur;               /* the energy applied now */
 static uint8_t vg_energy_now(void) { return vg_energy_cur; }   /* 0.20: the MOD MATRIX's ENERGY */
 static uint8_t vg_riser;                    /* RISER in this phrase */
+static uint8_t vg_roll_t = 255u;            /* 0.37: ... the track that plays its snare roll (255: none) */
 static uint8_t vg_fill;                     /* FILL in the last bar (fill_active) */
 static uint8_t vg_break_left;               /* BREAK: bars to go, 0 none */
 static uint16_t vg_break_keep;              /* ... the mutes to put back (the moves of the break write here) */
@@ -213,11 +215,68 @@ static uint8_t vg_color7(void) { return vg_on() ? vg_fx.color7 : 0u; }
 static uint8_t vg_lfo_pct(void) { return vg_on() ? vg_fx.lfo_pct : 100u; }
 static uint8_t vg_expo_hits(uint8_t h) { return vg_on() ? sq_expo_energy_hits(h, vg_energy_cur) : h; }   /* 0.10: the energy on EXPO */
 
+/* ---- 0.37 THE BUILD AND THE DROP, as the parts play them.
+ * RISER, in its bars (the last 4 of a phrase of 8 or 16, the last 2 of one of 4): the energy climbs to 100 (the hats and
+ * the percussion busier, the filter opening, louder), and the snare - the first track IN that is a SNARE, else a CLAP,
+ * else a RIM, a drum of 1/16 - leaves its pattern for a roll that runs faster bar after bar: quarters, eighths, 16ths,
+ * the last beat in 32nds (a riser of 2: eighths, then 16ths and the 32nds), from soft to loud.
+ * THE LIFT: in the last half of the last bar before a RISER's or a DROP's boundary the kick and the bass rest, so that
+ * the one of the next phrase lands. (0.10-0.36: RISER only climbed the energy; DROP filled and brought in every track
+ * with notes, proposals too, at energy 100.) */
+static uint8_t vg_family(uint32_t t)        /* the 0.10 family of the track's part (SQ_FUNC_KICK .. SQ_FUNC_ARP), 255 none */
+{
+    uint8_t f = sq_role_func(gen_role(t));
+    return f < SQ_FUNCS ? sq_func_family(f) : 255u;
+}
+static uint8_t vg_riser_bars(void) { return sq_riser_bars(vg_bars()); }
+static uint8_t vg_roll_pick(void)           /* the riser's snare: SNARE, CLAP, RIM - IN, a drum, 1/16 */
+{
+    static const uint8_t PREF[3] = {SQ_FUNC_SNARE, SQ_FUNC_CLAP, SQ_FUNC_RIM};
+    uint32_t k, t;
+    for (k = 0; k < 3u; k++)
+        for (t = 0; t < SQ_TRACKS; t++)
+            if (vg_track_in(t) && track_drum(t) && !track_tape(t) && !track_break(t) && eff_div_ticks(t) == 6u &&
+                sq_role_func(gen_role(t)) == PREF[k]) return (uint8_t)t;
+    return 255u;
+}
+/* the lift: the kick and the bass rest in the last half of the last bar before a RISER's or a DROP's boundary */
+static uint8_t vg_lift(uint32_t t)
+{
+    uint32_t i, vb = (uint32_t)vg_bar + dec_next_bar();          /* the bar of the phrase the step's slot is in */
+    uint8_t f, last = (uint8_t)(vb + 1u >= vg_bars()), due = 0u;
+    if (!vg_on() || !playing || !vg_bars() || vb >= vg_bars() || dec_into() * 2u < bar_ticks()) return 0u;   /* (the next phrase: its one) */
+    f = vg_family(t);
+    if (f != SQ_FUNC_KICK && f != SQ_FUNC_BASS) return 0u;
+    if (vg_riser && last) due = 1u;
+    if (!due && (last || vg_now || project.viaggio.quant == SQ_VQ_BAR) && project.viaggio.quant != SQ_VQ_BEAT)
+        for (i = 0; i < vg_q.n; i++) if (vg_q.m[i].kind == SQ_MV_DROP) due = 1u;   /* (the moves at the next bar: this one) */
+    return due;
+}
+/* the riser's roll: the step track t plays now in its place (1: *buf is it, a hit; 0: a rest), or 2: not the roll's */
+static uint8_t vg_roll_step(uint32_t t, sq_step_t *buf)
+{
+    uint32_t rb = vg_riser_bars(), bars = vg_bars(), rbar, p, st = bar_st(), every, pos, span, n, vb = (uint32_t)vg_bar + dec_next_bar();
+    if (!vg_on() || !vg_riser || t != vg_roll_t || !playing || bars < rb || vb + rb < bars || vb >= bars) return 2u;   /* (vb: the slot's bar) */
+    rbar = vb + rb - bars;                                         /* 0 .. rb - 1 */
+    p = dec_into() / 6u;                                           /* the 16th of the bar */
+    n = (rbar + 1u) * 4u / rb - 1u;                                /* 0 quarters, 1 eighths, 2 16ths, 3 16ths and 32nds (of 2: 1, 3) */
+    every = n == 0u ? 4u : n == 1u ? 2u : 1u;
+    if (p % every) return 0u;
+    pos = rbar * st + p; span = rb * st;
+    sq_step_default(buf);                                          /* (no lane locked: the track's lanes as they are) */
+    buf->note[0] = PEN(t);
+    buf->velocity = (uint8_t)(45u + 80u * pos / (span ? span : 1u));   /* 45 .. 125 */
+    buf->length = 40u; buf->chance = 100u; buf->condition = SQ_COND_ALWAYS;
+    buf->ratchet = (uint8_t)(n >= 3u && p + 4u >= st ? 2u : 1u);       /* the last beat in 32nds */
+    buf->flags = SQ_STEP_ON | SQ_STEP_SET;
+    return 1u;
+}
+
 /* ---- the queue */
 static int vg_queue(uint8_t kind, uint8_t a, uint8_t b)
 {
     if (!vg_allows_move(kind)) { vg_msg2("NOT IN THIS PROFILE: ", sq_move_name(kind)); return -1; }
-    if (kind == SQ_MV_RISER && vg_bars() < 8u) { status_msg("RISER NEEDS A PHRASE OF 8 OR 16 BARS"); ui_dirty = 1u; return -1; }
+    if (kind == SQ_MV_RISER && vg_bars() < 4u) { status_msg("RISER NEEDS A PHRASE OF 4 BARS OR MORE"); ui_dirty = 1u; return -1; }   /* (0.37: 4 too) */
     if (sq_queue_push(&vg_q, kind, a, b) < 0) { status_msg("QUEUE FULL (16)"); ui_dirty = grid_dirty = 1u; return -1; }
     if ((kind == SQ_MV_FILL || kind == SQ_MV_DROP) && playing && vg_bar + 1u >= vg_bars()) vg_fill = 1u;   /* asked in the last bar: now */
     ui_dirty = grid_dirty = 1u;
@@ -657,11 +716,15 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
             if (bars > vg_break_left) vg_break_left = bars;
             break;
         }
-        case SQ_MV_DROP:
-            for (t = 0; t < SQ_TRACKS; t++) if (vg_state(t) != SQ_TS_EMPTY && !vg_track_in(t)) vg_enter((uint8_t)t, 255u);
-            project.viaggio.energy = 100u;
-            vg_energy_from = 100u;
+        case SQ_MV_DROP: {                               /* 0.37: the tracks taken out come back (not the proposals), energy 85 at once */
+            uint32_t back = 0u;
+            for (t = 0; t < SQ_TRACKS; t++) if (vg_state(t) == SQ_TS_OUT) { vg_enter((uint8_t)t, 255u); back++; }
+            if (project.viaggio.energy < 85u) project.viaggio.energy = 85u;
+            vg_energy_from = project.viaggio.energy;
+            { char *p = msg_buf; p = put_s(p, "DROP: "); p = put_u(p, back); p = put_s(p, back == 1u ? " TRACK BACK, ENERGY " : " TRACKS BACK, ENERGY ");
+              p = put_u(p, project.viaggio.energy); finish(p); status_msg(msg_buf); }
             break;
+        }
         case SQ_MV_HALF: vg_speed_set(-1); break;
         case SQ_MV_DOUBLE: vg_speed_set(1); break;
         case SQ_MV_LONGER: vg_lengths(1); break;         /* 0.24 */
@@ -727,8 +790,12 @@ static void vg_prepare_last_bars(void)
         }
         if (vg_break_left) vg_exit = 0u;                   /* in a BREAK the exits are not soft */
     }
-    if (vg_bars() >= 8u && vg_bar + 4u >= vg_bars() && !vg_riser)
-        for (i = 0; i < vg_q.n; i++) if (vg_q.m[i].kind == SQ_MV_RISER) vg_riser = 1u;
+    if (vg_bar + vg_riser_bars() >= vg_bars() && !vg_riser)    /* (0.37: a phrase of 4 too) */
+        for (i = 0; i < vg_q.n; i++) if (vg_q.m[i].kind == SQ_MV_RISER && !vg_riser) {
+            vg_riser = 1u; vg_roll_t = vg_roll_pick();
+            if (vg_roll_t < SQ_TRACKS) vg_msg_t("RISER: ", vg_roll_t, " ROLLS, ENERGY UP");   /* 0.37: what it does, said */
+            else status_msg("RISER: ENERGY UP (NO SNARE IN TO ROLL)");
+        }
 }
 
 /* ---- every bar line (dinghy.c: seq_clock_tick), before the tracks move */

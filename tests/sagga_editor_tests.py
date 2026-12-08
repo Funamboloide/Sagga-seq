@@ -718,8 +718,20 @@ def t015_page():
             pg.fill('input[data-g="chain"][data-i="1"][data-f="groove_amt"]', '70')
             pg.press('input[data-g="chain"][data-i="1"][data-f="groove_amt"]', 'Tab')
             pg.evaluate("V.t=5;render()")
-            pg.select_option('select[data-g="track"][data-i="5"][data-f="mode"]', '3')
-            check(pg.evaluate("P.track[5].flags & 0x63") == 0x20, 'the mode TAPE: the TAPE bit (%#x)' % pg.evaluate("P.track[5].flags"))
+            opts = pg.eval_on_selector_all('select[data-g="track"][data-i="5"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
+            check(opts == ['FREE', 'IN KEY', 'DRUM'], '0.37: the modes offered are FREE, IN KEY, DRUM (%s)' % opts)
+            pg.evaluate("set('track', 5, 'flags', '-', (get('track', 5, 'flags', '-') & ~MODE_BITS) | 0x20); commit(); render()")   # (a TAPE, as a MIDI file makes it)
+            opts = pg.eval_on_selector_all('select[data-g="track"][data-i="5"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
+            sel = pg.eval_on_selector('select[data-g="track"][data-i="5"][data-f="mode"]', 'e => e.value')
+            check(opts == ['FREE', 'IN KEY', 'DRUM', 'TAPE'] and sel == '3' and pg.evaluate("P.track[5].flags & 0x63") == 0x20,
+                  'a TAPE track: its own mode shown with the three (%s, chosen %s, %#x)' % (opts, sel, pg.evaluate("P.track[5].flags")))
+            pg.evaluate("set('track', 7, 'flags', '-', (get('track', 7, 'flags', '-') & ~MODE_BITS) | 0x40); commit(); V.t=7; render()")
+            opts = pg.eval_on_selector_all('select[data-g="track"][data-i="7"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
+            pg.select_option('select[data-g="track"][data-i="7"][data-f="mode"]', '2')
+            opts2 = pg.eval_on_selector_all('select[data-g="track"][data-i="7"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
+            check(opts == ['FREE', 'IN KEY', 'DRUM', 'BREAK'] and pg.evaluate("P.track[7].flags & 0x63") == 0x02 and opts2 == ['FREE', 'IN KEY', 'DRUM'],
+                  'a BREAK track: BREAK shown; DRUM chosen, it is a DRUM and BREAK is gone from the list (%s %s %#x)' % (opts, opts2, pg.evaluate("P.track[7].flags")))
+            pg.evaluate("V.t=5;render()")
             check(pg.query_selector('select[data-g="track"][data-i="5"][data-f="tape_bars"]') is not None and pg.query_selector('select[data-g="chain"][data-i="5"][data-f="groove"]') is None,
                   'a TAPE track: its loop instead of the GROOVE')
             pg.select_option('select[data-g="track"][data-i="5"][data-f="tape_bars"]', '2')

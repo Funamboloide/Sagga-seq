@@ -400,7 +400,9 @@ class Editor:
                 raise EditorError('FM-1: %s' % ((r.stderr or r.stdout).strip() or 'non ha risposto'), 502)
         results = [list(map(int, x)) for x in a.get('results') or []]
         if not a.get('ok'):
-            why = self.LP_FAIL.get(a.get('code'), a.get('msg') or 'non ha risposto')
+            msg = a.get('msg') or ''
+            why = self.LP_FAIL.get(a.get('code')) or ('non risponde: è acceso, con SAGGA SEQ 0.36 o dopo?' if 'does not answer' in msg
+                                                      else msg or 'non ha risposto')   # (0.37: in Italian, as the page)
             done = [x for x in results if x[2] == 0]
             raise EditorError('FM-1: %s%s' % (why, ' (arrivati prima: %s)' % ', '.join('T%d' % (x[0] + 1) for x in done) if done else ''), 502)
         went = a.get('went')

@@ -1909,14 +1909,16 @@ static void test_v09(void)
     sq_energy_map(50u, &fx);
     CHECK(fx.vel == 0 && fx.filt == 0 && fx.gate == 0 && fx.density == 100u && fx.lfo_pct == 100u && !fx.color7);   /* 0.17: 50 neutral */
     sq_energy_map(0u, &fx);
-    CHECK(fx.vel == -20 && fx.filt == -40 && fx.density == 60u && fx.lfo_pct == 50u);
-    sq_energy_map(100u, &fx);
-    CHECK(fx.vel == 20 && fx.filt == 40 && fx.gate == 10 && fx.density == 130u && fx.lfo_pct == 100u && fx.color7);
+    CHECK(fx.vel == -20 && fx.filt == -40 && fx.gate == -10 && fx.density == 60u && fx.lfo_pct == 50u);
+    sq_energy_map(100u, &fx);                                    /* 0.37: a charge - +12, the filter open, no longer notes, no seventh */
+    CHECK(fx.vel == 12 && fx.filt == 40 && fx.gate == 0 && fx.density == 130u && fx.lfo_pct == 100u && !fx.color7);
     sq_energy_map(200u, &fx);
-    CHECK(fx.vel == 20 && fx.density == 130u);
+    CHECK(fx.vel == 12 && fx.density == 130u);
     CHECK(sq_energy_glide(20u, 100u, 0u, 16u) == 25u && sq_energy_glide(20u, 100u, 15u, 16u) == 100u);
     CHECK(sq_energy_glide(100u, 0u, 7u, 8u) == 0u && sq_energy_glide(40u, 40u, 3u, 16u) == 40u && sq_energy_glide(10u, 90u, 9u, 0u) == 90u);
     CHECK(sq_energy_riser(40u, 0u, 16u) == 40u && sq_energy_riser(40u, 11u, 16u) == 40u && sq_energy_riser(40u, 12u, 16u) == 55u && sq_energy_riser(40u, 15u, 16u) == 100u);
+    CHECK(sq_riser_bars(16u) == 4u && sq_riser_bars(8u) == 4u && sq_riser_bars(4u) == 2u && sq_riser_bars(1u) == 1u);   /* 0.37 */
+    CHECK(sq_energy_riser(40u, 1u, 4u) == 40u && sq_energy_riser(40u, 2u, 4u) == 70u);                            /* 0.37: 2 of 4 */
     CHECK(sq_energy_riser(40u, 3u, 4u) == 100u && sq_energy_riser(120u, 0u, 16u) == 100u);
 
     /* the genres of the set and the roles */
@@ -4445,7 +4447,7 @@ static void test_v029_more(void)
     CHECK(n == 4u && out[1] == 65u && out[2] == 70u && out[3] == 75u);
     sq_project_init(&a);
     for (k = 0; k < SQ_MFX_ALLN; k++) CHECK(a.ext.mfxd[0].order[k] == SQ_MFX_ORDER_DEF[k]);
-    sq_mfx_get(&a.ext, 0u, SQ_MFX_ROLL, &amt, &tm, &fb); CHECK(amt == 3 && tm == SQ_ROLL_FLAT && fb == 100u);
+    sq_mfx_get(&a.ext, 0u, SQ_MFX_ROLL, &amt, &tm, &fb); CHECK(amt == 2 && tm == SQ_ROLL_UP && fb == 25u);   /* (0.37; 0.29-0.36: 3, FLAT, 100) */
     sq_mfx_get(&a.ext, 0u, SQ_MFX_ACCENT, &amt, &tm, &fb); CHECK(amt == 30 && tm == 3u && fb == 0u);
     /* a project of 0.29 effects: nothing new on - no chunk 5, the image what 0.28 writes, back whole */
     sq_mfx_set_on(&a.ext, 2u, SQ_MFX_GATE, 1u); sq_mfx_put(&a.ext, 2u, SQ_MFX_GATE, -1, 2u, 10u);

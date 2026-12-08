@@ -38,7 +38,7 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 | **PROPOSTA** | SEQ + BEAT tenuto | una parte in un pattern libero, da ascoltare prima di tenerla | sì, in un pattern vuoto | la scarti |
 | **DADI** (SEQ, CC, LFO, GROOVE, ALL, PROG) | SEQ + neri 1-5 | tirano un pattern nuovo sulle tracce dello SCOPE; ricordano 16 tiri | sì | OCT- o UNDO; ALG rivede i tiri |
 | **RANDOM** | SEQ + bianco 5 | una battuta a caso e la sua frase (A A' A B), secondo il ruolo e la tonalità, sulle tracce dello SCOPE. **Dalla 0.27 è un tiro di dado** | sì | OCT- o UNDO; ALG rivede i tiri |
-| **COOK** | SEQ + bianco 9 | un tocco: qualche passo verso la variazione dopo. Tenuto: cucina a caso, battuta per battuta | sì, pochi passi alla volta | UNDO |
+| **COOK** | SEQ + bianco 9 | un tocco: qualche passo verso la variazione dopo (0.37: dopo l'ultima dell'FM-1, quelle del Pi). Tenuto: cucina a caso, battuta per battuta | sì, pochi passi alla volta | UNDO |
 | **EVOLVE** | SEQ + nero 9, pagina SEQ 3 | COOK da solo, ogni 1-16 battute. **RETURN** (SEQ 3, SEL + K2) dice quanto torna al pattern di partenza: 100 resta vicino, 0 si allontana | sì | REVERT (nero 11), FREEZE lo ferma |
 | **DRIFT** | SEQ + nero 8 | **dalla 0.27 è una scorciatoia**: EVOLVE con RETURN a 0; premuto di nuovo, il RETURN di prima | sì | REVERT |
 | **THEORY** (0.35): DENSITY, LISTEN, MUTATE, TENSION | pagina SEQ 8 (SEL + K1: su quali tracce); il tablet, SAGGA Live | piega tutte le parti mentre suonano, con le regole del genere: più vuote o più piene, che si rispondono, che si spostano e tornano, note verso l'accordo o lontano | no (WRITE LIVE scrive DENSITY e MUTATE) | rimetti le manopole al centro; il pad 12 del grid (BEAT, pagina 2 dei generi) |
@@ -50,7 +50,7 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 | **ACCENT** | pagina SEQ 2 | accenti sopra il pattern: sul tempo, sul levare, 3+3+2, a caso | no | lo spegni |
 | **DENSITY** | pagina SEQ 2 | toglie o lascia colpi: più pieno, più vuoto. Lo schermo: `THIS TRACK ONLY` | no | lo spegni |
 | **MIDI FX** (CHANCE, RANDOM NOTE, GLITCH...) | pagina HOME 6 | cambiano le note mentre escono. CHANCE, sullo schermo: `THIS TRACK ONLY` | no | li spegni |
-| **ENERGIA** | GLO 3 K1, le mosse | muove tutto il set: velocità, filtro, e (0.35) i colpi nell'ordine di DENSITY, su tutte le tracce. Fino alla 0.34 riempiva e svuotava a caso, e riscriveva i pattern dei motori | no (0.35) | riabbassi l'energia |
+| **ENERGIA** | GLO 3 K1, le mosse | muove tutto il set: velocità, filtro, e (0.35) i colpi nell'ordine di DENSITY. 0.37: sopra 50 solo charleston e percussioni più fitti (cassa, basso, accordi come sono scritti); sotto 50 tutte le parti più vuote. Fino alla 0.34 riempiva e svuotava a caso, e riscriveva i pattern dei motori | no (0.35) | riabbassi l'energia |
 | **MOSSE** (FILL, BREAK, RISER, DROP, THIN, SWELL...) | PERF pagina 3 | muovono tutto il set a fine frase. THIN e SWELL, sullo schermo: `THE WHOLE SET` | alcune sì | INDIETRO |
 | **gli attrezzi delle lane** (0.32: RAMPA SU e GIÙ, SU E GIÙ, A CASO, A TESTA IN GIÙ, UN PASSO PRIMA / DOPO, AMMORBIDITA, A METÀ VERSO LA BASE, SVUOTA) | ENV + neri 9-11; il grid, vista CC, riga 8 | riscrivono in un colpo i lock di una lane lungo il loop del pattern | sì, quella lane | UNDO |
 

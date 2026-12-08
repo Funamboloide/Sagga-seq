@@ -72,10 +72,12 @@ lowest, and the list began with an empty name: 1 was shown blank and 2 read X1.
   MELODIC, NO SOLO: taps on MIDI channel 12 (CC 64-75, 76-78, 79 - channel 14 has no number left), heard by the FM-1
   with REMOTE 13 + 14 (SAVE + K2). The tall page is sixteen rows now: the mutes, the solos, the kills, the RETRIGs.
 * **SAGGA Motori** (0.12): a row a track on the tall page (0.28: twelve rows; wide: a column a track): MUTE, PATTERN 1-8 (at the QUANTISE moment), LENGTH 1-64 (at the bar), RETRIG,
-  KILL; under them the tablet's TRACK and its MODE (FREE, IN KEY, DRUM, TAPE, BREAK), DICE, UNDO, KEEP DICE.
+  KILL; under them the tablet's TRACK and its MODE (FREE, IN KEY, DRUM; 0.37: TAPE and BREAK no more), DICE, UNDO, KEEP DICE.
 * **SAGGA Break** (0.12): sixteen slice pads (slice 1 bottom left), ROLL and ROLL/2 (held), HALF, DOUBLE, BACKWARDS,
   DICE, RESET, TAKE; the knobs CHOP (the library of sixteen re-orders, the FM-1's white keys), ROLLS, SWAP, SLICES (8 / 16
-  / 32). The tablet's track must be a BREAK (HOME 4 K1 on the FM-1, or Motori's MODE): its PEN note is slice 1 on the sampler.
+  / 32). The tablet's track must be a BREAK: its PEN note is slice 1 on the sampler. **0.37: the FM-1 makes no new BREAK
+  tracks**: this page is for the BREAK track of a project made before (on any other track the pads play its notes from C1);
+  if you have none, take the page off the hub.
   0.21: ROLLS, SWAP and SLICES show the tablet's track's (they follow TRACK and the FM-1, as the other pages' knobs).
 * **SAGGA Mod** (0.12): one LFO at a time (which, ON, SHAPE, RATE, DEPTH, DEST), the eight lanes of the tablet's
   track (their base, sent as you move it; 0.28.1: lanes 7 and 8, on channel 12 CC 62 / 63 - with an FM-1 0.28.1 or

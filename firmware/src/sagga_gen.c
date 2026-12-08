@@ -54,6 +54,16 @@ static uint8_t gen_target_index(void)
 
 static uint8_t track_drum(uint32_t t) { return (project.track[t].flags & SQ_TF_DRUM) ? 1u : 0u; }
 #define TRACK_MODES 5u
+/* 0.37: the panel (HOME 4 K1, the grid, PICK, the tablet's CC 113) chooses FREE, IN KEY or DRUM. A TAPE or a BREAK track
+ * (a project made before, a MIDI file through the Pi) plays as it did and keeps its pages; its mode changed, it is one of
+ * the three and stays so. The simulator's tests of TAPE and BREAK have the five back ("HOST_MODES5"; never on the FM-1). */
+#ifdef DINGHY_HOST
+static uint8_t modes_legacy;
+#define TRACK_MODES_PANEL (modes_legacy ? TRACK_MODES : 3u)
+#else
+#define modes_legacy 0u
+#define TRACK_MODES_PANEL 3u
+#endif
 static uint8_t track_mode(uint32_t t) { return (project.track[t].flags & SQ_TF_BREAK) ? 4u : (project.track[t].flags & SQ_TF_TAPE) ? 3u : track_drum(t) ? 2u : track_in_key(t) ? 1u : 0u; }   /* FREE, KEY, DRUM, TAPE, BREAK (0.12) */
 static void track_realign(uint32_t t);               /* (dinghy.c) */
 static void track_cfg_back(uint32_t t, const sq_track_cfg_t *was, uint8_t pat);
@@ -2343,6 +2353,8 @@ static void band_load(uint8_t mode)
 static void beat_kit(void) { band_load(BL_KIT); }
 static uint8_t pipat_count(uint8_t g, uint8_t f);             /* sagga_pipat.c: 0.11 */
 static void pipat_get(uint8_t t, uint8_t g, uint8_t f, uint16_t idx);
+static uint8_t pipat_count(uint8_t g, uint8_t f);
+static void pipat_cook_ask(uint8_t t, uint8_t pat, uint8_t idx);   /* 0.37: COOK walks towards a Pi pattern: fetched first */
 static void beat_band(void) { band_load(BL_BAND); }
 
 /* ---- the tools */
@@ -2357,6 +2369,21 @@ static uint8_t cook_random;                    /* the next COOK is the random on
 static uint8_t cook_said;                      /* cook_towards wrote the message: tool_status keeps quiet */
 typedef struct { uint8_t on, pat, base, next, vary; uint16_t seed; } th_walk_t;   /* 0.23: where a COOK of the engines is going */
 static th_walk_t th_walk[SQ_TRACKS];
+/* 0.37: the Pi's patterns after the FM-1's - BEAT again and COOK go on into them, and from the Pi's last back to the
+ * FM-1's first. A track loaded from the Pi has src_var = the FM-1's count + the Pi's index (at most 254) */
+static uint8_t cook_pi_n(uint8_t g, uint8_t fn, uint8_t nv)    /* the Pi's patterns of the part, as far as they are known */
+{
+    uint8_t n = fn != SQ_FUNC_PROG ? pipat_count(g, fn) : 0u;
+    return (uint8_t)(n > 254u - nv ? 254u - nv : n);
+}
+static uint8_t cook_next(uint8_t t, uint8_t g, uint8_t fn, uint8_t nv)
+{
+    uint8_t v = project.track[t].src_var, npi = cook_pi_n(g, fn, nv), nx;
+    if (v >= nv) return (uint8_t)(v + 1u < nv + npi ? v + 1u : 0u);   /* a Pi pattern: the Pi's next; after its last, the FM-1's first */
+    if (nv < 2u) return npi ? nv : 0u;
+    nx = sq_beat_next(g, fn, v, made_len(t));
+    return (uint8_t)(nx <= v && npi ? nv : nx);                         /* past the FM-1's last: the Pi's first */
+}
 static uint8_t cook_towards(uint8_t t)
 {
     static sq_step_t target[SQ_STEPS];
@@ -2411,8 +2438,16 @@ static uint8_t cook_towards(uint8_t t)
     }
     if (fn >= SQ_FUNCS || fn == SQ_FUNC_KIT || track_tape(t)) return 0u;
     nv = sq_beat_variants(g, fn);
-    if (nv < 2u) return 0u;
-    next = sq_beat_next(g, fn, c->src_var, made_len(t));          /* (0.34: on a track of one bar, the next that begins with another bar) */
+    if (nv < 2u && !cook_pi_n(g, fn, nv)) return 0u;
+    next = cook_next(t, g, fn, nv);                              /* (0.34: on a track of one bar, the next that begins with another bar) */
+    if (next >= nv) {                                            /* 0.37: one of the Pi's - asked; the walk's steps when it comes */
+        pipat_cook_ask(t, pat, (uint8_t)(next - nv));
+        p = put_s(p, "COOK "); p = put_s(p, sq_func_name(fn)); p = put_s(p, " #"); p = put_u(p, (uint32_t)next + 1u); p = put_s(p, " (PI) ...");
+        finish(p);
+        status_msg(msg_buf);
+        cook_said = 1u;
+        return 1u;
+    }
     if (fn == SQ_FUNC_PROG) {
         uint8_t center = PEN(t) >= 48u && PEN(t) <= 72u ? PEN(t) : 60u;
         n = sq_beat_chords(target, g, next, gen_root(t), gen_scale(), center);
@@ -2719,11 +2754,13 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
             p = put_s(p, "PROG: TONIC CHORD, RHYTHM #"); p = put_u(p, (uint32_t)v + 1u);
             beat_var = (uint8_t)((v + 1u) % nv);
         } else {
+            uint8_t npi = cook_pi_n(beat_genre, beat_func, nv);  /* (0.37: asked of the Pi at every press, known by the FM-1's last) */
             v = (uint8_t)(beat_var % nv);
             beat_onto(t, beat_func, v);
             p = put_s(p, sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, sq_func_name(beat_func));
             p = put_s(p, " #"); p = put_u(p, (uint32_t)v + 1u);
             beat_var = sq_beat_next(beat_genre, beat_func, v, made_len(t));   /* (0.34: on a track of one bar, the next that begins with another bar) */
+            if (beat_var <= v && npi) beat_var = nv;   /* 0.37: past the FM-1's last, the Pi's first */
         }
         finish(p);
         activate_row(t, row);

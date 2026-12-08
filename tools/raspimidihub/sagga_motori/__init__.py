@@ -4,7 +4,7 @@
 A row a track: MUTE (channel 14, CC 48 + t), PATTERN 1-8 (channel 13, CC 33 + t: at the QUANTISE moment), LENGTH 1-64
 (channel 13, CC 49 + t: at the bar line while it plays), RETRIG (channel 14, CC 90 + t: from its first step), KILL
 (channel 14, CC 64 + t: silent while on). Under the rows: the tablet's track (channel 13, CC 112; 0.18: a track of the
-pages' own, the FM-1 keeps its selected one) and its MODE (CC 113: FREE, IN KEY, DRUM, TAPE, BREAK), the dice of its
+pages' own, the FM-1 keeps its selected one) and its MODE (CC 113: FREE, IN KEY, DRUM; 0.37: TAPE and BREAK no more), the dice of its
 pattern (CC 69), UNDO (channel 14, CC 36).
 
 Wire this plugin's OUT to the FM-1 (with USB PORTS 2: to its port 2) and set SAVE K2 on the FM-1 to REMOTE 13 + 14.
@@ -75,7 +75,7 @@ CH13 = 12                                 # MIDI channel 13 (0-based): the MOSSE
 CH14 = 13                                 # MIDI channel 14: SAGGA REMOTE
 
 PATTERN_LABELS = ["P%d" % (i + 1) for i in range(8)]
-MODE_LABELS = ["FREE", "IN KEY", "DRUM", "TAPE", "BREAK"]
+MODE_LABELS = ["FREE", "IN KEY", "DRUM"]                  # (0.37: TAPE and BREAK no more)
 TRACKS = 12                               # 0.28: the FM-1's tracks (until 0.27: sixteen)
 TRACK_LABELS = ["T%d" % (i + 1) for i in range(TRACKS)]
 
@@ -104,7 +104,7 @@ for t in range(TRACKS):
     ]
 CELLS += [
     knob("sel", "TRACK", CH13, 112, 1, TRACKS + 1, 0, TRACKS - 1, 0, TRACK_LABELS),
-    knob("mode", "MODE", CH13, 113, 2, TRACKS + 1, 0, 4, 0, MODE_LABELS),
+    knob("mode", "MODE", CH13, 113, 2, TRACKS + 1, 0, 2, 0, MODE_LABELS),   # 0.37: FREE IN KEY DRUM
     tap("dice", "DICE", CH13, 69, 3, TRACKS + 1, "yellow"),
     tap("undo", "UNDO", CH14, 36, 4, TRACKS + 1, "yellow"),
     tap("keep", "KEEP DICE", CH14, 85, 5, TRACKS + 1),
@@ -139,7 +139,7 @@ Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA pages back: a row a track.
 A track has: MUTE (at the QUANTISE moment when MUTE QUEUE is on), PATTERN 1-8 (it changes at the QUANTISE moment:
 AUTO = the end of the track's loop), LENGTH 1-64 (while it plays: at the bar line), RETRIG (the track from its first
 step on its next step), KILL (silent while on). TRACK picks the tablet's track (the one SAGGA Live, Mod and Break work
-on; the FM-1 keeps its own and its screen says TAB T5), MODE its mode (FREE, IN KEY, DRUM, TAPE, BREAK); DICE rolls its
+on; the FM-1 keeps its own and its screen says TAB T5), MODE its mode (FREE, IN KEY, DRUM; 0.37: no TAPE, no BREAK); DICE rolls its
 pattern (KEEP DICE keeps it, UNDO puts it back).
 Channel 13: CC 33-44 patterns, 49-60 lengths, 69 dice, 112 track, 113 mode. Channel 14: CC 48-59 mutes, 64-75 kills,
 90-101 retrig, 36 UNDO, 85 KEEP (0.28: twelve tracks). The FM-1 needs SAVE K2 = REMOTE 13 + 14; wire OUT to the FM-1 (USB PORTS 2: port 2)."""

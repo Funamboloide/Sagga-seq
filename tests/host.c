@@ -282,6 +282,7 @@ static void app_host_scene(int s, int prog);         /* ... and a scene recalled
 static void app_host_thold(void);                    /* 0.26: the engines' patterns that play, as 0.25 made them */
 static void app_host_energy(int e);                  /* ... the machine's energy, at once */
 static void app_host_legacy(int on);                 /* 0.35: the THEORY of 0.23-0.34 on SEQ 8 (the tests of what its engines make) */
+static void app_host_modes(int on);                  /* 0.37: TAPE and BREAK on the panel as before (the tests of what they do) */
 static uint8_t host_sx[1u << 20];
 static uint32_t host_sx_n, host_sx_dead;
 static int sysex_send(const uint8_t *p, uint32_t n)
@@ -569,6 +570,7 @@ int main(int argc, char **argv)
 {
     host_nowav = getenv("HOST_NOWAV") != 0;
     host_std = getenv("HOST_STD") != 0;
+    if (getenv("HOST_MODES5")) app_host_modes(1);           /* 0.37: TAPE and BREAK on the panel, as 0.11-0.36 had them */
     if (getenv("HOST_THLEGACY")) app_host_legacy(1);        /* 0.35: the THEORY of 0.23-0.34, from the boot on (a project that comes keeps its engines' patterns) */
     if (getenv("HOST_TESTBOOT")) { tst_noinit.magic = TST_MAGIC; tst_noinit.check = ~TST_MAGIC; tst_noinit.boots = (uint32_t)atoi(getenv("HOST_TESTBOOT")); }
     host_flash_load();

@@ -1,8 +1,10 @@
-# SAGGA SEQ 0.36.0
+# SAGGA SEQ 0.37.0
 
-(The FM-1 and the Pi: **write a pattern while the track plays another** - SEL + PRESETS, the grid's SHIFT -, and **the
-editor sends patterns into the project the FM-1 plays**, launched together at its QUANTISE: `sagga-hub-0.36.0.zip`.
-0.35 made THEORY again - SEQ 8's four knobs bend every part while it plays: DENSITY, LISTEN, MUTATE, TENSION. 0.34.2 was the Pi
+(The FM-1 and the Pi: **TAPE and BREAK off the panel** - the modes are FREE, IN KEY, DRUM; old TAPE and BREAK tracks
+still play -, **RISER, DROP, ENERGY, FILL and the MIDI FX ROLL made over** - a snare roll that speeds up, the kick and
+the bass resting before the one, a charge that does not clutter -, and **BEAT and COOK go on into the Pi's patterns**:
+`sagga-hub-0.37.0.zip`. 0.36 wrote a pattern while the track plays another, and sent the editor's patterns into the
+project the FM-1 plays. 0.35 made THEORY again - SEQ 8's four knobs bend every part while it plays: DENSITY, LISTEN, MUTATE, TENSION. 0.34.2 was the Pi
 alone - the six SAGGA pages of RaspiMIDIHub drawn WIDE, for a tablet held sideways. 0.32.2
 and 0.32.3 changed only the Pi; 0.32.4 and 0.32.5 only the live effects: FIGO on norns (0.32.4), and on the Gills
 VARIAZIONI, FIGO and SCENA in one object, alone or beside Microcosm or Chroma Console (0.32.5).)
@@ -37,7 +39,7 @@ over USB MIDI (and listens on the TRS input). It cannot read the projects or sam
 * To leave SAGGA SEQ, install another firmware the same way. If anything goes wrong, hold **OCT-** while switching
   the FM-1 on: the USB rescue always takes a new firmware.
 
-The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 0.10 is `FM-1_960`, 0.11 is `FM-1_961`, 0.12 is `FM-1_962` ... 0.18 and 0.18.1 are `FM-1_968`, 0.19 is `FM-1_969`, 0.20 is `FM-1_970`, 0.21 is `FM-1_971`, 0.22 is `FM-1_972`, 0.23, 0.23.1 and 0.23.2 are `FM-1_973`, 0.24 is `FM-1_974`, 0.25 is `FM-1_975`, 0.26 is `FM-1_976`, 0.27 is `FM-1_977`, 0.28 and 0.28.1 are `FM-1_978`, 0.29 is `FM-1_979`, 0.30 is `FM-1_980`, 0.31 is `FM-1_981`, 0.32, 0.32.1 and 0.32.6 are `FM-1_982`, 0.33 is `FM-1_983`, 0.34 and 0.34.1 are `FM-1_984`, 0.35 is `FM-1_985`.
+The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 0.10 is `FM-1_960`, 0.11 is `FM-1_961`, 0.12 is `FM-1_962` ... 0.18 and 0.18.1 are `FM-1_968`, 0.19 is `FM-1_969`, 0.20 is `FM-1_970`, 0.21 is `FM-1_971`, 0.22 is `FM-1_972`, 0.23, 0.23.1 and 0.23.2 are `FM-1_973`, 0.24 is `FM-1_974`, 0.25 is `FM-1_975`, 0.26 is `FM-1_976`, 0.27 is `FM-1_977`, 0.28 and 0.28.1 are `FM-1_978`, 0.29 is `FM-1_979`, 0.30 is `FM-1_980`, 0.31 is `FM-1_981`, 0.32, 0.32.1 and 0.32.6 are `FM-1_982`, 0.33 is `FM-1_983`, 0.34 and 0.34.1 are `FM-1_984`, 0.35 is `FM-1_985`, 0.36 is `FM-1_986`, 0.37 is `FM-1_987`.
 
 ## Docs
 
@@ -46,7 +48,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.36.0.md](RELEASE-NOTES-0.36.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE PATTERN YOU WRITE - SEL + PRESETS chooses the pattern a track writes while it plays on what it plays (the steps, the knobs, REC, the tools, BEAT, the dice, the grid go there; launched at the QUANTISE it plays, and the track writes what it plays again; the grid's PERF view: SHIFT + a pattern); the editor's DAL VIVO box sends a pattern of the tracks ticked into the project the FM-1 plays, never into the one a track is playing, and launches them together at the QUANTISE (point 6). And what is still to do.
+* [RELEASE-NOTES-0.37.0.md](RELEASE-NOTES-0.37.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: TAPE and BREAK off the panel (HOME 4 K1, PICK, the grid, the tablet's MODE and the editor choose FREE, IN KEY, DRUM; a TAPE or BREAK track of a project made before plays as it did, SEQ 7 only for it); the ENERGY over 50 charges the hats and the percussion only (the kick, the bass, the chords as written; +12 velocity, no seventh); RISER: the snare rolls quarters, eighths, 16ths, 32nds, the kick and the bass rest in the last half bar, a phrase of 4 too; DROP: the same lift, the tracks taken out back (no proposals), energy 85; a FILL fills the drums; the MIDI FX ROLL on the steps that lead into a beat (1/32, rising, 25 %); BEAT and COOK go on from the FM-1's last variation into the Pi's and back. And what is left.
+* [docs/storia/RELEASE-NOTES-0.36.0.md](docs/storia/RELEASE-NOTES-0.36.0.md): 0.36.0 (Italian) - **the FM-1 and the Pi**: THE PATTERN YOU WRITE - SEL + PRESETS chooses the pattern a track writes while it plays on what it plays (the steps, the knobs, REC, the tools, BEAT, the dice, the grid go there; launched at the QUANTISE it plays, and the track writes what it plays again; the grid's PERF view: SHIFT + a pattern); the editor's DAL VIVO box sends a pattern of the tracks ticked into the project the FM-1 plays, never into the one a track is playing, and launches them together at the QUANTISE (point 6). And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.35.0.md](docs/storia/RELEASE-NOTES-0.35.0.md): 0.35.0 (Italian) - **the FM-1 and the Pi**: THEORY made again, from the player's words after 0.34 ("the library again, but worse"): SEQ 8 is four knobs for every track - DENSITY (the light hits go, or the parts play where their genre would: one order, no dice), LISTEN (the parts leave room and answer each other), MUTATE (they drift a bar at a time and come home), TENSION (the notes go to the chord or leave it) -; the MOSSE's ENERGY and FILL move DENSITY's order; WRITE LIVE writes it; the tablet's SAGGA Live and the grid's pad 12 have it. The engines are on no panel now: a project they made opens as the library's. And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.34.2.md](docs/storia/RELEASE-NOTES-0.34.2.md): 0.34.2 (Italian) - **the Pi alone**: the six SAGGA pages of RaspiMIDIHub are WIDE, for a tablet held sideways - twelve cells a row (the hub draws a page 900 points wide at the most: a page of four columns was a strip in the middle of the screen), the same cells and wiring; the tall pages still there for a phone (the Pi's page, LE PAGINE DEL TABLET). And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.34.1.md](docs/storia/RELEASE-NOTES-0.34.1.md): 0.34.1 (Italian) - **the FM-1 alone**: the spare track 12 is written again, as in 0.33 (0.34.0 never wrote there: the player's answer had been read the wrong way) - a part with no home goes there last, the sixth drum of 16 genres; never a main part, never over what the player wrote there. And what is still to do.
@@ -80,7 +83,7 @@ Everything on the Pi and the Bricks is optional: the FM-1 alone is a complete se
 ## Build
 
 ```sh
-./build.sh --release 0.36.0       # identity FM-1_986
+./build.sh --release 0.37.0       # identity FM-1_987
 ```
 
 Needs the JieLi toolchain and the AC79 SDK (`tools/get_toolchain.sh`; `build.sh` says what is missing). Install with

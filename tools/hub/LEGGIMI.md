@@ -331,6 +331,9 @@ progetto e li mostra tutti (nello step: nota 1-6, lane 1-8; nella scheda Lane: l
 prima si apre con le sue prime dodici tracce. Un file MIDI caricato nella pagina: i canali 1-12 diventano le tracce
 1-12, le note dei canali 13-16 restano fuori. **ascolta** suona fino a sei note.
 
+0.37: nella scheda **Traccia** il **modo** è FREE, IN KEY o DRUM, come sull'FM-1 (TAPE e BREAK solo sulla traccia che lo
+è già: un progetto vecchio, un file MIDI). Le manopole MODE delle pagine SAGGA Live e SAGGA Motori del tablet lo stesso.
+
 0.15: nella scheda **Progetto** il **NOME** del progetto (fino a 16 caratteri: l'FM-1 lo mostra con SAVE + PRESETS e
 quando carica uno slot; **Nuovo** lo prende dal nome del file). La scheda **Tape** è il piano roll delle tracce TAPE:
 tocchi il vuoto e c'è una nota da un sedicesimo, la trascini per spostarla, dal bordo destro la allunghi, Canc la toglie;
@@ -458,8 +461,9 @@ vicino, a un passaggio per lo zero, con una dissolvenza di 3 ms in coda. Torna u
 - `<nome>-loop.wav`: il loop dal primo colpo, con un cue su ogni slice (i campionatori che leggono i cue lo affettano da soli);
 - `<nome>.sfz`: le slice sulle note dalla prima in su (C1 = 36, o quella che scrivi), una alla volta: la nuova taglia
   quella che suona. sfizz (lo Zynthian), Sforzando e gli altri lettori SFZ lo caricano così com'è;
-- `LEGGIMI.txt`: tempo, battute, dove comincia ogni slice e cosa impostare sull'FM-1 (una traccia BREAK, la sua PEN = la
-  prima nota, SEQ 7 SLICES).
+- `LEGGIMI.txt`: tempo, battute, dove comincia ogni slice e cosa impostare sull'FM-1 (0.37: una traccia **DRUM**, la sua
+  PEN = la prima slice, le slice sono le note da lì in su; l'FM-1 non fa più tracce BREAK - fino alla 0.36: una traccia
+  BREAK, SEQ 7 SLICES).
 
 0.23.2: se scrivi un BPM troppo lento per il file, o troppe battute, il loop sarebbe più lungo del file. Prima
 tornava uno zip con le ultime slice vuote (tasti che non suonano niente), senza una parola; adesso la pagina dice

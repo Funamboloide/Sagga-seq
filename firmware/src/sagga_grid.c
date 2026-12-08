@@ -540,9 +540,9 @@ static void gr_pad_track(uint8_t x, uint8_t y)
         break;
     case 3:
         if (x < SQ_DIV_PLAIN) { set_division(t, x); status_msg(div_name(x)); }
-        else if (x == 13u) {                                                       /* FREE, KEY, DRUM, BREAK (0.12; a TAPE: HOME 4 K1) */
+        else if (x == 13u) {                                                       /* FREE, KEY, DRUM (0.12-0.36: BREAK too; a TAPE or BREAK: to FREE) */
             uint8_t m = track_mode(t);
-            set_track_mode(t, (uint8_t)(m == 2u ? 4u : m >= 3u ? 0u : m + 1u));
+            set_track_mode(t, (uint8_t)(m == 2u && TRACK_MODES_PANEL > 3u ? 4u : m >= 2u ? 0u : m + 1u));
             status_msg(track_mode_name(t));
         } else {                                                                   /* 0.25: pads 15, 16: the POLYRHYTHMS - five, seven steps in the time of four */
             uint8_t first = (uint8_t)(x == 14u ? SQ_DIV_1_4Q5 : SQ_DIV_1_4Q7), d = cfg->division, nd;
@@ -1371,7 +1371,7 @@ static void gr_pad_proj(uint8_t x, uint8_t y)
         break;
     case 3:                                             /* the mode of track x: FREE, IN KEY, DRUM */
         if (x >= SQ_TRACKS) { gr_proj_channels(x); break; }   /* (0.28: twelve tracks; 0.31: 13-16 the channels) */
-        set_track_mode(x, (uint8_t)((track_mode(x) + 1u) % 3u));
+        set_track_mode(x, (uint8_t)(track_mode(x) >= 2u ? 0u : track_mode(x) + 1u));   /* (0.37: a TAPE or a BREAK to FREE) */
         { char *p = msg_buf; p = put_s(p, "T"); p = put_u(p, (uint32_t)x + 1u); p = put_s(p, " "); p = put_s(p, track_mode_name(x)); finish(p); status_msg(msg_buf); }
         break;
     case 4:

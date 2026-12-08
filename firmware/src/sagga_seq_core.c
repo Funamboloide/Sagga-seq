@@ -1299,7 +1299,7 @@ void sq_mfx_defaults(uint8_t fx, int8_t *amt, uint8_t *time, uint8_t *fb)
     case SQ_MFX_FILTER:   *amt = 0; *time = 127u; *fb = 1u; break;    /* every note, every time */
     case SQ_MFX_GATE:     *amt = -2; *time = 0u; *fb = 0u; break;     /* half as long */
     case SQ_MFX_GLITCH:   *amt = 25; *time = SQ_GL_MIX; *fb = 4u; break;   /* a step in four, any kind, four pieces */
-    case SQ_MFX_ROLL:     *amt = 3; *time = SQ_ROLL_FLAT; *fb = 100u; break; /* 0.29: three a step, level, every note */
+    case SQ_MFX_ROLL:     *amt = 2; *time = SQ_ROLL_UP; *fb = 25u; break;    /* 0.37: 1/32, rising, into each beat (0.29: three a step, level, every note) */
     case SQ_MFX_ACCENT:   *amt = 30; *time = 3u; *fb = 0u; break;          /* 0.29: +30, every third step, from the first */
     default: break;
     }
@@ -4761,12 +4761,12 @@ uint32_t sq_trail_scenes(const sq_trail_t *t, const sq_phrase_t *ring, uint8_t p
 void sq_energy_map(uint8_t e, sq_energy_fx_t *o)
 {
     int32_t d = (int32_t)(e > 100u ? 100u : e) - 50;              /* -50..+50 */
-    o->vel = (int8_t)(d * 20 / 50);
+    o->vel = (int8_t)(d < 0 ? d * 20 / 50 : d * 12 / 50);        /* (0.37: up to +12: a charge, not a racket) */
     o->filt = (int8_t)(d * 40 / 50);
-    o->gate = (int8_t)(d * 10 / 50);
+    o->gate = (int8_t)(d < 0 ? d * 10 / 50 : 0);                 /* (0.37: over 50 the notes as long as written) */
     o->density = (uint8_t)(d < 0 ? 100 + d * 40 / 50 : 100 + d * 30 / 50);
     o->lfo_pct = (uint8_t)(e >= 50u ? 100u : 50u + e);           /* 0.17: 50 neutral (the journey always runs); under it shallower */
-    o->color7 = e >= 70u ? 1u : 0u;
+    o->color7 = 0u;                                               /* (0.37: TENSION gives the chords their seventh) */
 }
 
 uint8_t sq_energy_glide(uint8_t from, uint8_t to, uint8_t bar, uint8_t bars)
@@ -4776,9 +4776,10 @@ uint8_t sq_energy_glide(uint8_t from, uint8_t to, uint8_t bar, uint8_t bars)
     return (uint8_t)(f + (t - f) * ((int32_t)bar + 1) / (int32_t)bars);
 }
 
+uint8_t sq_riser_bars(uint8_t bars) { return bars >= 8u ? 4u : bars >= 2u ? (uint8_t)(bars / 2u) : 1u; }
 uint8_t sq_energy_riser(uint8_t base, uint8_t bar, uint8_t bars)
 {
-    uint32_t start = bars > 4u ? (uint32_t)bars - 4u : 0u, span = bars > 4u ? 4u : bars;
+    uint32_t span = sq_riser_bars(bars), start = bars > span ? (uint32_t)bars - span : 0u;
     if (!bars || bar < start) return base > 100u ? 100u : base;
     return sq_energy_glide(base, 100u, (uint8_t)(bar - start), (uint8_t)span);
 }
