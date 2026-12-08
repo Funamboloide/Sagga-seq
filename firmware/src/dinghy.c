@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.34.1"
+#define SQ_VERSION "0.35.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -421,7 +421,32 @@ static void vg_beat_tick(void);            /* 0.10 */
 static int32_t vg_vel_adj(uint32_t t);
 static int32_t vg_filt_adj(void);
 static int32_t vg_gate_adj(void);
-static uint8_t vg_density_hit(uint32_t t, uint8_t on, uint32_t rel, uint32_t h, uint8_t *ghost);
+/* 0.35 THEORY LIVE (sagga_tlive.c): the parts as written, bent while they play */
+#ifdef DINGHY_HOST
+static uint8_t th_legacy;                    /* the simulator's tests of the engines of 0.23-0.34: SEQ 8, the tablet's CC 56-59 and the
+                                              * grid's pad 12 as they were ("T thlegacy 1"). Never on the FM-1 */
+#else
+#define th_legacy 0u
+#endif
+static uint8_t tl_live_hit(uint32_t t, uint8_t step, uint8_t on);
+static uint8_t tl_added(uint32_t t);
+static const sq_step_t *tl_added_step(uint32_t t, sq_step_t *buf);
+static void tl_build(uint32_t t, uint8_t src, uint8_t lev, uint8_t note, sq_step_t *buf);
+static uint8_t tl_from(uint32_t t, uint8_t i, uint8_t *lev);
+static uint8_t tl_preview(uint32_t t, uint8_t step, uint8_t on);
+static uint8_t tl_changes(uint32_t t);
+static int32_t tl_note_deg(uint32_t t, uint8_t idx);
+static uint8_t tl_tension(uint32_t t, uint8_t idx, uint8_t *raw, uint8_t n, uint8_t root, uint8_t scale, uint8_t strong);
+static void tl_heard(uint32_t t, const sq_step_t *s);
+static void tl_prepass(void);
+static void tl_bar_tick(void);
+static void tl_run_reset(uint8_t boot);
+static void tl_write_begin(void);
+static void tl_write_end(uint16_t written, char *p);
+static void tl_knobs(int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t f1, int32_t f2, int32_t f3, int32_t f4, uint8_t sel);
+static void tl_set(uint8_t which, uint8_t v);
+static void tl_reset(void);
+static uint8_t tl_neutral(void);
 static uint8_t vg_color7(void);
 static uint8_t vg_lfo_pct(void);
 static void vg_transport_start(void);
@@ -843,6 +868,7 @@ static void project_runtime_reset(uint8_t boot)
     pending_scene = SQ_NO_PENDING;
     retrig_mask = 0u; restart_pend = 0u; stop_at_bar = 0u;
     if (boot) vg_reset();                        /* 0.9: a project loaded: nothing queued, the trail starts again */
+    tl_run_reset(boot);                          /* 0.35 THEORY: LISTEN from nothing; another project: no drift, the SOURCE the library */
 }
 
 static void midi_note_off_track(uint32_t t, uint32_t slot)
@@ -1084,6 +1110,7 @@ static const sq_step_t *live_step(uint32_t t, const sq_step_t *s, sq_step_t *buf
     *hit = live_hit(t, tr[t].step, (s->flags & SQ_STEP_ON) ? 1u : 0u, &ghost);
     live_ghost[t] = ghost;
     if (!*hit) return s;
+    if (tl_added(t)) return tl_added_step(t, buf);   /* 0.35 THEORY: a hit on an empty step, from the last one written before it */
     if ((s->flags & SQ_STEP_SET) && !ghost) return s;
     *buf = *s;
     if (!(s->flags & SQ_STEP_SET)) {
@@ -1349,7 +1376,7 @@ static uint8_t mfx_run(uint32_t t, uint8_t ch, uint8_t slice_no, uint8_t *note, 
  * else it plays as written. A step of two notes or more follows as ever.
  * 0.26 FOLLOW SMOOTH: the chord is the one FOLLOW makes of it, its notes in the octaves nearest to the written ones
  * (sq_harm_smooth): the notes two chords share stay, the others move a step or two. */
-static uint8_t step_notes_x(uint32_t t, const sq_step_t *s, uint8_t *out, uint8_t strong)
+static uint8_t step_notes_x(uint32_t t, const sq_step_t *s, uint8_t *out, uint8_t strong, uint8_t idx)
 {
     const sq_track_cfg_t *c = &project.track[t];
     uint8_t n = 0u, k, raw[SQ_POLY_OUT], root = key_root_of(t), scale = key_scale_of(t);
@@ -1364,8 +1391,9 @@ static uint8_t step_notes_x(uint32_t t, const sq_step_t *s, uint8_t *out, uint8_
         else if (c->follow_mode == SQ_FM_SMOOTH) n = sq_harm_smooth(raw, n, root, scale, &hc);   /* 0.26: the nearest notes of the chord */
         else n = sq_harm_apply_chord(raw, n, root, scale, &hc, n >= 2u);
     }
+    if (idx < SQ_STEPS) n = tl_tension(t, idx, raw, n, root, scale, strong);   /* 0.35 THEORY: TENSION (idx 255: not a step that plays) */
     {
-        int32_t td = live_note_deg(t);                 /* TURING on the notes: steps of the key (FREE: semitones) */
+        int32_t td = live_note_deg(t) + (idx < SQ_STEPS ? tl_note_deg(t, idx) : 0);   /* TURING on the notes: steps of the key (FREE: semitones); 0.35 MUTATE's */
         if (td) for (k = 0; k < n; k++)
             raw[k] = track_in_key(t) || (c->flags & SQ_TF_FOLLOW) ? sq_scale_degree(raw[k], root, scale, td)
                                                                   : clamp_note((int32_t)raw[k] + td);
@@ -1377,7 +1405,7 @@ static uint8_t step_notes_x(uint32_t t, const sq_step_t *s, uint8_t *out, uint8_
     }
     return sq_voice_notes(raw, n, c->voicing, out);
 }
-static uint8_t step_notes(uint32_t t, const sq_step_t *s, uint8_t *out) { return step_notes_x(t, s, out, 1u); }   /* (a held note, a chord) */
+static uint8_t step_notes(uint32_t t, const sq_step_t *s, uint8_t *out) { return step_notes_x(t, s, out, 1u, ev[t].step_index); }   /* (a held note, a chord) */
 /* 0.25 FOLLOW MELODY: step `idx` of track t is a strong note of its tune: on a beat of the metre (the track's steps
  * counted from where its loop begins, as its row shows them), or longer than its step; 0.26: or a note of the chord
  * that a tune of the engines plays right after the chord (tune_answers, sagga_gen.c) */
@@ -1399,7 +1427,8 @@ static void event_begin(uint32_t t, const sq_step_t *s, uint8_t idx, uint32_t fi
     uint8_t notes[SQ_POLY_OUT], n, i;
     ev[t].step_index = idx;                            /* (the notes below may depend on it: TURING) */
     ev[t].arp_going = 0u;
-    n = step_notes_x(t, s, notes, step_strong(t, s, idx));
+    tl_heard(t, s);                                    /* 0.35 THEORY: what it plays, for a tune that answers it */
+    n = step_notes_x(t, s, notes, step_strong(t, s, idx), idx);
     ev[t].buf = *s;
     for (i = 0; i < SQ_POLY; i++) ev[t].buf.note[i] = i < n ? notes[i] : SQ_NOTE_NONE;
     for (i = 0; i < SQ_POLY_OUT; i++) ev[t].vnote[i] = i < n ? notes[i] : SQ_NOTE_NONE;   /* (the voices that play: up to six) */
@@ -2130,6 +2159,7 @@ static void seq_clock_tick(uint32_t now)
         song_bar_tick();
         length_bar_tick();                            /* 0.11: the lengths that waited for the bar */
         gen_bar_tick();
+        tl_bar_tick();                                /* 0.35 THEORY: MUTATE, a change or one back */
         tool_bar_tick();                              /* 0.10: a tool that waited for its bar, the one that repeats */
     } else if (bar_beat_now()) vg_beat_tick();        /* 0.10: VIAGGIO's moves at the beat (QUANTISE BEAT; 0.25: the metre's beats) */
     quant_tick();                                     /* then what was queued: scene, mutes, patterns */
@@ -2143,6 +2173,7 @@ static void seq_clock_tick(uint32_t now)
     }
 
     tape_clock_tick(now, current_clock_interval());   /* 0.11: the TAPE tracks' notes of this tick */
+    tl_prepass();                                     /* 0.35 THEORY LISTEN: the steps that begin now, the answered parts first */
     for (t = 0; t < SQ_TRACKS; t++) {
         uint8_t div = eff_div_ticks(t);
         if (track_tape(t)) continue;                   /* 0.11: a TAPE track has no steps to play */
@@ -5220,8 +5251,9 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             if (d4) { g->genre_mode = change_u8(g->genre_mode, d4, 0u, SQ_GMS - 1u); genre_mode_note(); }
         } else if (seq_page == 6u) {                                      /* 0.12 BREAK: the chop, the rolls, how much the dice swaps, the slices */
             break_knobs(t, d1, d2, d3, d4, f2, f3);
-        } else {                                                          /* 0.23 THEORY: the source, the next seed; this track's seed and variation */
-            th_knobs(t, d1, d2, d3, d4, f2, f3);
+        } else {                                                          /* 0.35 THEORY: DENSITY, LISTEN, MUTATE, TENSION (0.23-0.34: the source, the seeds) */
+            if (th_legacy) th_knobs(t, d1, d2, d3, d4, f2, f3);    /* (the simulator's old tests) */
+            else tl_knobs(d1, d2, d3, d4, f1, f2, f3, f4, (uint8_t)((held & (1u << BTN_SEL)) != 0u));
         }
         if (d1 || d2 || d3 || d4) ui_dirty = grid_dirty = 1u;
     } else if (held & (1u << BTN_SEL)) {                                  /* the mix of the track */
@@ -5491,6 +5523,7 @@ static void handle_buttons(void)
 #include "sagga_pipat.c"
 #include "sagga_live.c"
 #include "sagga_viaggio.c"
+#include "sagga_tlive.c"                              /* 0.35: THEORY LIVE - the parts as written, bent while they play */
 #include "sagga_remote2.c"                            /* 0.12: channel 13, CC 33 and up, the pads */
 #include "sagga_tablet.c"                             /* 0.18: channel 12 (the LIVE page), what goes back to the hub */
 #include "sagga_grid.c"
@@ -5689,6 +5722,9 @@ static void app_host_probe(void)
  * with the HARMONY on USER 1, the machine's ENERGY, the band onto tracks 1.. as BAND makes it. PAT 1-7: pattern PAT + 1
  * of the same tracks made from the seed, the variation and the energy given, and scene PAT + 1 plays it.
  * "T scene N [K]": scene N + 1 (K: with the player's progression K + 1). "T energy E": the machine's energy, at once. */
+/* "T thlegacy 1": SEQ 8, the tablet's CC 56-59 and the grid's pad 12 as 0.23-0.34 had them - the SOURCE, the seeds -, and a
+ * project that comes keeps its engines' patterns as such: for the tests of what the engines make (0.35 has them on no panel) */
+static void app_host_legacy(int on) { th_legacy = on ? 1u : 0u; }
 static void app_host_theory(int packed, int seed)
 {
     uint8_t style = (uint8_t)(packed & 31), pat = (uint8_t)((packed >> 5) & 15), energy = (uint8_t)((packed >> 9) & 127);

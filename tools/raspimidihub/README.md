@@ -1,4 +1,4 @@
-# SAGGA Remote, Mutes, Motori, Break, Mod, Live, BeatStep: the RaspiMIDIHub plugins of SAGGA SEQ (0.12 - 0.34.2)
+# SAGGA Remote, Mutes, Motori, Break, Mod, Live, BeatStep: the RaspiMIDIHub plugins of SAGGA SEQ (0.12 - 0.35)
 
 Six pages of the hub's web interface (and, 0.20, SAGGA BeatStep: below) (open them full screen on the phone or a tablet) that send SAGGA SEQ's commands
 to the FM-1 as Control Changes on MIDI channels 14, 13 and 12 (the map: docs/SAGGA-SEQ.md, "SAGGA REMOTE", "channel 13",
@@ -10,6 +10,13 @@ LFO, MODE, the break) they do on the tablet's track, chosen with TRACK (SAGGA Li
 the FM-1 keeps its own track, page and cursor (its screen says `TAB T5: ...` when the tablet did something). **And the
 FM-1 sends its values back** (USB PORTS 2: on its port 2): the knobs and switches of the pages move when the FM-1
 changes them.
+
+## 0.35: SAGGA Live's THEORY
+
+SAGGA Live 0.35.0 (with an FM-1 0.35): the row of THEORY is **DENSITY, LISTEN, MUTATE, TENSION** - SEQ 8's four knobs
+on the FM-1, for every track at once (channel 12 CC 56-59, the value 0-100; DENSITY and TENSION shown -50 .. +50,
+0 the parts as written). Until 0.34 the row was the engines' SOURCE, NEXT SEED, SEED and VARIATION: an FM-1 0.34 takes
+these numbers as those (wire this page to an FM-1 0.35). The other five pages are 0.34.2's.
 
 ## 0.34.2: the six pages are WIDE (a tablet held sideways)
 
@@ -81,10 +88,10 @@ lowest, and the list began with an empty name: 1 was shown blank and 2 read X1.
 * **SAGGA Live** (0.18, channel 12): the tablet's track, everything at hand while the FM-1 works on another - TRACK and
   MODE, MUTE, SOLO, PATTERN, LENGTH, OCTAVE, RETRIG; SWING, GROOVE, GROOVE AMT, FOLLOW; ARP, OCTAVES, RATE (1/4, 1/2:
   a note every 4 / 2 steps), RUN; CHORD; MIDI FX (READY), FX AMOUNT, FX GO (0.19: the effect shown joins the track's chain, again: it leaves); ALGO (READY), A, B, C, ALGO GO; PULSES,
-  ROTATION, EUCLID; COOK, BEAT, PROPOSAL, QUEUE; DICE, KEEP, BACK, UNDO (on that track only); 0.23: SOURCE (LIBRARY: BEAT
-  and the dice load a pattern; THEORY: they MAKE it from a seed and the genre's rules; FREE: from the rules of no
-  genre - the FM-1's SEQ 8 K1), NEXT SEED, SEED and VARIATION of the
-  pattern the track plays (seeds 1-128 from here; channel 12 CC 56-59); MUTE 1-12 (0.28: TRACK 1-12 too). The hub's PANIC leaves it alone (its
+  ROTATION, EUCLID; COOK, BEAT, PROPOSAL, QUEUE; DICE, KEEP, BACK, UNDO (on that track only); **0.35: THEORY's four
+  knobs, for every track - DENSITY, LISTEN, MUTATE, TENSION** (the FM-1's SEQ 8; channel 12 CC 56-59, 0-100: DENSITY
+  and TENSION are as written at 50 - the knob shows them -50 .. +50 as the FM-1 says them; 0.23-0.34: the engines'
+  SOURCE, NEXT SEED, SEED and VARIATION); MUTE 1-12 (0.28: TRACK 1-12 too). The hub's PANIC leaves it alone (its
   switches are the FM-1's mutes). 0.23.1: A and B on a CELL say on the FM-1's screen what the rule makes of the track's
   rhythm (`TAB T1 CELL RULE 240: SLIDES 1 STEP LATER EVERY ROW`); 0.23.2: on a CELL, A is the rule, twice the knob - the even rules: 85 is 170, 102 is 204,
   120 is 240 (0.23.1 spread the knob over 0-255: the even rules up to 126, the odd ones from 129, and the rules that

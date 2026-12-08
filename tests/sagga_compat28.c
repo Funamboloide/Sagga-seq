@@ -131,6 +131,7 @@ int main(int argc, char **argv)
             sq_project_init(&a);
             for (i = 0; i < sizeof a; i++) if (rnd() % (every * 4u) == 0u) q[i] = (uint8_t)rnd();
             for (t = 0; t < SQ_TRACKS; t++) for (i = 0; i < SQ_PATTERNS * SQ_STEPS; i++) a.step[t][i / SQ_STEPS][i % SQ_STEPS].flags &= (uint8_t)~SQ_STEP_GHOST;
+            sq_tlive_default(&a.tl);                                         /* (0.35's THEORY at its middle: tests/sagga_compat31.c drops it) */
             if (k % 2u) { a.gen.genre = (uint8_t)(k % 22u); a.track[k % SQ_TRACKS].src_genre = 14u; a.viaggio.set_genre = 14u; }   /* (BALANI in half of them) */
             if (k % 3u == 0u) { a.track[(k + 1u) % SQ_TRACKS].role = SQ_ROLE_BALAFON; a.track[(k + 1u) % SQ_TRACKS].src_func = 26u; a.gen.func = 26u; }   /* (and the balafon) */
             a.gen.harm_prog = (uint8_t)(k % SQ_PROGS_ALL);                  /* (every progression, the 7th and 8th too) */

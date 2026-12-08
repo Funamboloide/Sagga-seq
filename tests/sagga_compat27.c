@@ -72,6 +72,7 @@ static void fill(sq_project_t *p, uint32_t seed)
     rs = seed * 2654435761u;
     sq_project_init(p);
     for (i = 0; i < sizeof *p; i++) if (rnd() % (every * 4u) == 0u) q[i] = (uint8_t)rnd();
+    sq_tlive_default(&p->tl);                         /* (0.35's THEORY at its middle: a firmware of 0.34 or before has none - tests/sagga_compat31.c drops it) */
     sq_project_sanitize(p);
 }
 /* 0.29: a genre as it comes back from a firmware of 0.28 or before (its own numbers, no chunk 5): BALANI as GQOM */

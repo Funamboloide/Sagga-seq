@@ -7,9 +7,9 @@ they are. Channel 12 (firmware/src/sagga_tablet.c): MUTE, SOLO, PATTERN, LENGTH,
 amount, FOLLOW; the ARP (mode, octaves, rate, run) and the CHORD; the MIDI FX (one of the four - 0.20: of the nine -, its
 amount, GO: 0.19, it joins the track's chain or leaves it); an ALGORITHM
 (READY, A B C, GO); EUCLID (pulses, rotation, on / off); COOK, BEAT, a PROPOSAL and QUEUE (it enters at the
-QUANTISE), DICE, KEEP / BACK, UNDO; 0.23, the THEORY engines: SOURCE (LIBRARY: BEAT and the dice load a pattern of the
-library; THEORY: they MAKE it from a seed and the genre's rules; FREE: from the rules of no genre), NEXT SEED, the SEED
-and the VARIATION of the pattern the track plays; 0.25: SHORTER / LONGER (every track's length); the MUTES (0.28: twelve).
+QUANTISE), DICE, KEEP / BACK, UNDO; 0.35, THEORY (SEQ 8 on the FM-1, every track at once): DENSITY, LISTEN, MUTATE,
+TENSION - the parts as they are written, bent while they play (0.23-0.34: the engines' SOURCE, NEXT SEED, SEED,
+VARIATION); 0.25: SHORTER / LONGER (every track's length); the MUTES (0.28: twelve).
 
 The FM-1 sends its values back (USB PORTS 2: on its port 2): turn a knob on the FM-1 and the knob here moves too.
 Wire this plugin's OUT to the FM-1's port 2 and the FM-1's port 2 to this plugin's IN; SAVE K2 on the FM-1 = REMOTE 13 + 14.
@@ -99,8 +99,7 @@ MFX_LABELS = ["OFF", "HARM", "OCTAVE", "ECHO", "VEL CURVE", "CHANCE", "RANDOM", 
               "ROLL", "ACCENT"]                                      # 0.20: nine; 0.29: eleven
 MFX_AMT_LABELS = ["%+d" % (i - 12) if i != 12 else "0" for i in range(25)]
 ALGO_LABELS = ["OFF", "TURING", "CELL", "ACCENT", "DENSITY"]
-SEED_LABELS = ["%d" % (i + 1) for i in range(128)]             # 0.23: the FM-1 counts its seeds from 1
-SOURCE_LABELS = ["LIBRARY", "THEORY", "FREE"]                  # 0.23: SEQ 8 K1 - loaded, made by the genre's rules, by no genre's
+SIGNED_LABELS = ["%+d" % (i - 50) if i != 50 else "0" for i in range(101)]   # 0.35: DENSITY and TENSION, -50 .. +50 as the FM-1 says them
 
 
 def tap(name, label, cc, col, row, color="green", ch=CH12):
@@ -161,10 +160,10 @@ CELLS = [
     tap("back", "BACK", 86, 3, 9, "red", ch=CH14),
     tap("undo", "UNDO", 32, 4, 9, "red"),
 
-    knob("source", "SOURCE", 56, 1, 10, 0, 2, 0, SOURCE_LABELS),    # 0.23: where the patterns come from
-    knob("next_seed", "NEXT SEED", 57, 2, 10, 0, 127, 0, SEED_LABELS),
-    knob("seed", "SEED", 58, 3, 10, 0, 127, 0, SEED_LABELS),
-    knob("variation", "VARIATION", 59, 4, 10, 0, 99, 0),
+    knob("density", "DENSITY", 56, 1, 10, 0, 100, 50, SIGNED_LABELS),   # 0.35 THEORY: 0 as written; down the light hits go,
+    knob("listen", "LISTEN", 57, 2, 10, 0, 100, 0),                     # up the parts play where their genre would; the
+    knob("mutate", "MUTATE", 58, 3, 10, 0, 100, 0),                     # parts leave room and answer; they drift; the
+    knob("tension", "TENSION", 59, 4, 10, 0, 100, 50, SIGNED_LABELS),   # notes go to the chord or leave it
 
     tap("shorter", "SHORTER", 60, 1, 11, "blue"),                   # 0.25: every track half / twice as long (the MOSSE's
     tap("longer", "LONGER", 61, 2, 11, "blue"),                     # SHORTER / LONGER): at the bar while it plays
@@ -179,7 +178,7 @@ WIDE_ROWS = (
     "track mode mute solo             pattern length octave retrig   swing groove groove_amt follow",
     "arp arp_oct arp_rate arp_run     chord mfx mfx_amt mfx_go       algo algo_a algo_b algo_c",
     "algo_go euc_pulses euc_rot euclid   cook beat proposal queue    dice keep back undo",
-    "source next_seed seed variation  shorter longer",
+    "density listen mutate tension  shorter longer",
     " ".join("m%d" % t for t in range(TRACKS)),
 )
 WIDE_LABELS = {"groove_amt": "GRV AMT", "mfx_amt": "FX AMT"}      # (a cell is 67 points wide: a label longer than that lies over the next one)
@@ -197,9 +196,9 @@ class SaggaLive(ControllerBase):
     """SAGGA SEQ's tablet track: everything of one track at hand while the FM-1 works on another."""
 
     NAME = "SAGGA Live"
-    DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): a track of the tablet's own - pattern, length, ARP, chord, MIDI FX, algorithm, euclid, cook, beat, the THEORY engines - and the 12 mutes"
+    DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): a track of the tablet's own - pattern, length, ARP, chord, MIDI FX, algorithm, euclid, cook, beat -, THEORY's four knobs and the 12 mutes"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.34.2"
+    VERSION = "0.35.0"
     HELP = """\
 WIDE (0.34.2): the page is drawn for a tablet held sideways - twelve cells a row, the MUTES in a line at the bottom. For
 a phone held upright the Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA pages back to four cells a row.
@@ -212,15 +211,16 @@ joins the track's chain - again: it leaves; on OFF: they all stop); ALGO (READY)
 0.23.2, A is the rule: twice the knob - 85 is rule 170, 102 is 204, 120 is 240 - and the FM-1's screen says what the
 rule makes of the track's rhythm); EUCLID's PULSES and ROTATION, EUCLID
 on / off. COOK, BEAT, DICE (KEEP / BACK), UNDO on this track only; PROPOSAL writes a variation on a free pattern, QUEUE
-sends it in. With FM-1 0.23, SOURCE (SEQ 8 K1 on the FM-1): on THEORY, BEAT and the dice do not load a pattern of the
-library, they MAKE one from the rules of the genre and a seed (NEXT SEED: the seed of the next one, 1-128 from here);
-on FREE they make it from the rules of NO genre, whatever the genre is; SEED is the seed of the pattern
-this track plays - turn it and it is another part at once - and VARIATION how far it has walked from it (COOK goes to
-the next). The FM-1's ENERGY fills and empties what the engines made. With FM-1 0.25, SHORTER and LONGER: EVERY track
+sends it in. THEORY (FM-1 0.35: SEQ 8's four knobs, for EVERY track - or the ones SEL + K1 chose there): DENSITY 0 is
+the parts as written - down, each loses its light hits (never its backbone), up, each plays where its genre plays it;
+LISTEN lets a part leave room to the one it answers and answer it a 16th after (the hat and the bass the kick, the
+percussion the clap, a tune the chords); MUTATE lets the parts drift a bar at a time and, back at 0, come home; TENSION
+0 is as written - down, the notes go to the chord, up, they leave it (a chord takes its seventh and its ninth). Nothing
+is written: WRITE LIVE (SEQ + white 7) writes what DENSITY and MUTATE play. With FM-1 0.25, SHORTER and LONGER: EVERY track
 half / twice as long (the MOSSE's moves; at the next bar while it plays - the other one pressed before that takes it
 back; a track that cannot - past 64 steps, an odd number - stays). MUTE 1-12: every track (0.28: twelve).
 The FM-1 sends its values back: wire OUT to the FM-1's port 2 and the FM-1's port 2 to IN (USB PORTS 2); SAVE K2 on
-the FM-1 = REMOTE 13 + 14. Channel 12: CC 1-32, 40-51, 56-61; channel 13: 112, 113; channel 14: 85, 86."""
+the FM-1 = REMOTE 13 + 14. Channel 12: CC 1-32, 40-51, 56-61 (56-59: THEORY, 0-100); channel 13: 112, 113; channel 14: 85, 86."""
 
     params = [
         Radio("bg", "Background", ControllerBase.BG_OPTIONS, default="Wine", config_only=True),

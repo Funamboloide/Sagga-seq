@@ -23,9 +23,9 @@ static void test_layout(void)
     CHECK(sizeof(sq_gen_t) == 32u && SQ_GEN_A == 24u && sizeof(sq_song_t) == 2u + 4u * SQ_SONG_LEN);   /* 0.11: the harmony's rhythm and mood */
     CHECK(sizeof(sq_snap_t) == SQ_SNAP_HEAD + 12u * 104u + 16u * 10u + 48u * 3u && SQ_SNAP_HEAD == 36u && sizeof(sq27_snap_head_t) == 40u);
     {   /* the project: its parts end to end, no padding (images compare whole). 0.28: twelve tracks */
-        uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events) */
+        uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u + 8u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events; 0.35: THEORY's eight bytes) */
         CHECK(sizeof(sq_viaggio_t) == 24u && sizeof(sq27_viaggio_t) == 28u && sizeof(sq_phrase_t) == 22u && sizeof(sq_move_t) == 3u && sizeof(sq_expo_t) == 12u);
-        CHECK(sizeof(sq_ext_t) == 1404u && sizeof(sq27_ext_t) == 1524u && sizeof(sq_theory_t) == 772u && sizeof(sq27_song_t) == 258u);   /* (0.29: two MIDI effects more; 0.30: 32 scenes' metres) */
+        CHECK(sizeof(sq_ext_t) == 1404u && sizeof(sq27_ext_t) == 1524u && sizeof(sq_theory_t) == 772u && sizeof(sq27_song_t) == 258u && sizeof(sq_tlive_t) == 8u);   /* (0.29: two MIDI effects more; 0.30: 32 scenes' metres) */
         CHECK(sizeof(sq_tape_ev_t) == 6u && sizeof(sq_tape_cfg_t) == 4u && sizeof(sq_key_t) == 4u && sizeof(sq_uprog_t) == 52u && SQ_UPROG_A == 18u);
         CHECK(sizeof(sq_project_t) == want);
     }

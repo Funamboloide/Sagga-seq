@@ -796,10 +796,9 @@ static uint8_t live_hit(uint32_t t, uint8_t step, uint8_t written, uint8_t *ghos
         default: break;
         }
     }
-    g = 0u;                                          /* (vg_density_hit leaves it when it has nothing to say) */
-    on = vg_density_hit(t, on, rel, sq_hash3(t + 16u, step, tr[t].loop_count), &g);   /* 0.9: the energy */
-    if (g) *ghost = 1u;
-    return on;
+    (void)g;
+    return tl_live_hit(t, step, on);                 /* 0.35 THEORY: DENSITY (the ENERGY's and a FILL's too: until 0.34 they
+                                                      * added and took hits at random, vg_density_hit), LISTEN, MUTATE */
 }
 
 static int32_t live_vel(uint32_t t, uint8_t step)  /* the ACCENTs, added up */
@@ -905,7 +904,7 @@ static uint8_t live_preview(uint32_t t, uint8_t step)
         default: break;
         }
     }
-    return on;
+    return tl_preview(t, step, on);                  /* 0.35 THEORY: DENSITY and MUTATE (LISTEN is decided as the steps come) */
 }
 
 /* 0.11: a melodic track whose RHYTHM an algorithm makes (TURING on the rhythm, CELL, DENSITY, EUCLID LIVE): its
@@ -950,7 +949,7 @@ static uint8_t live_algos(uint32_t t)             /* 0.11: how many slots run an
 static uint8_t live_active(uint32_t t)
 {
     const sq_track_cfg_t *c = &project.track[t];
-    return (uint8_t)((c->flags & SQ_TF_EUC) || live_algos(t));
+    return (uint8_t)((c->flags & SQ_TF_EUC) || live_algos(t) || tl_changes(t));   /* (0.35: THEORY's) */
 }
 
 /* 0.23.1: what the track's EUCLID knobs say, after "<what> T<n>: ": "5/16", or in NUMERIC the rhythm K1 picked and its
@@ -1191,18 +1190,29 @@ static void algo_turn(uint8_t t, int32_t d2, int32_t d3, int32_t d4, int32_t f2,
 /* WRITE LIVE: what the scope's tracks play now goes into their patterns; the live layer goes off (UNDO takes it back) */
 static void live_write(void)
 {
-    uint16_t mask = gen_mask();
+    uint16_t mask = gen_mask(), written = 0u;
     uint32_t t, i, n = 0u;
     undo_begin();
+    tl_write_begin();                                /* 0.35: THEORY's knobs, not the ENERGY's density nor a FILL */
     for (t = 0; t < SQ_TRACKS; t++) {
         sq_track_cfg_t *c = &project.track[t];
         sq_step_t *row = project.step[t][tr[t].pattern];
-        uint8_t heard[SQ_STEPS];
+        uint8_t heard[SQ_STEPS], from[SQ_STEPS], lv[SQ_STEPS];
         if (!(mask & (1u << t)) || !live_active(t)) continue;
-        for (i = c->start; i < c->length; i++) heard[i] = live_preview(t, (uint8_t)i);
+        for (i = c->start; i < c->length; i++) {
+            heard[i] = live_preview(t, (uint8_t)i);
+            from[i] = heard[i] ? tl_from(t, (uint8_t)i, &lv[i]) : 255u;   /* 0.35 THEORY: a hit it plays on an empty step */
+        }
         undo_add((uint8_t)t, tr[t].pattern);
         for (i = c->start; i < c->length; i++) {
-            if (heard[i]) step_activate(t, &row[i]); else row[i].flags &= (uint8_t)~SQ_STEP_ON;
+            int32_t dg = heard[i] ? tl_note_deg(t, (uint8_t)i) : 0;
+            if (heard[i] && from[i] < SQ_STEPS) { tl_build(t, from[i], lv[i], 255u, &row[i]); regia_touched((uint8_t)t); }   /* (as it is heard: the notes of the hit before it, softer) */
+            else if (heard[i]) step_activate(t, &row[i]);
+            else row[i].flags &= (uint8_t)~SQ_STEP_ON;
+            if (dg) {                                    /* 0.35 MUTATE: a note of a tune a step of the key away - written so */
+                uint8_t k;
+                for (k = 0; k < SQ_POLY; k++) if (row[i].note[k] < 128u) row[i].note[k] = sq_scale_degree(row[i].note[k], key_root_of(t), key_scale_of(t), dg);
+            }
         }
         c->flags &= (uint8_t)~SQ_TF_EUC;
         {   uint8_t k;                                   /* (ACCENT changes no hit: it stays) */
@@ -1213,9 +1223,10 @@ static void live_write(void)
             }
         }
         n++;
+        written |= (uint16_t)(1u << t);
     }
-    if (!n) status_msg("NO LIVE LAYER TO WRITE");
-    else { char *p = msg_buf; p = put_s(p, "LIVE WRITTEN TO "); p = put_u(p, n); p = put_s(p, n == 1u ? " TRACK" : " TRACKS"); finish(p); status_msg(msg_buf); }
+    if (!n) { tl_write_end(0u, 0); status_msg("NO LIVE LAYER TO WRITE"); }
+    else { char *p = msg_buf; p = put_s(p, "LIVE WRITTEN TO "); p = put_u(p, n); p = put_s(p, n == 1u ? " TRACK" : " TRACKS"); tl_write_end(written, p); }
     ui_dirty = grid_dirty = 1u;
 }
 
@@ -2071,6 +2082,8 @@ static void th_service(void)
     }
     m->energy = e;
 }
+/* (0.35: SEQ 8 is THEORY LIVE's - sagga_tlive.c. th_knobs - the SOURCE and the seeds of 0.23-0.34 - is left for the
+ * simulator's tests of what the engines made (th_legacy: never on the FM-1); the panel has not had it since 0.35) */
 /* SEQ 8: K1 the SOURCE, K2 the SEED of the next band, the next part; K3 the seed of the pattern the selected track
  * plays, K4 its variation: turned, the pattern is made again at once (the first turn is an edit UNDO takes back; one
  * after two seconds, or on another pattern, an edit of its own) */

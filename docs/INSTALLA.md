@@ -8,9 +8,10 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero. **Oggi no**: l'FM-1 è alla **0.34.1** (`sagga-0.34.1.fwsc`) e il Pi alla
-**0.34.2** (`sagga-hub-0.34.2.zip`). La 0.34.2 cambia solo il Pi (le pagine SAGGA larghe): un firmware 0.34.2 non
-esiste e l'FM-1 resta com'è. (Era già successo: dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33 e della 0.34); il riferimento
+Di solito i due file hanno lo stesso numero, e oggi è così: la **0.35.0** è dell'FM-1 e del Pi (`sagga-0.35.0.fwsc` e
+`sagga-hub-0.35.0.zip`). (Non sempre: la 0.34.2 cambiava solo il Pi, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto
+alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34 e
+della 0.35); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
 
@@ -75,6 +76,15 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.35.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.35.0.zip`, poi `sagga-0.35.0.fwsc`).
+L'FM-1: **SEQ pagina 8 è THEORY**, quattro manopole per tutte le tracce insieme - DENSITY, LISTEN, MUTATE, TENSION -
+che piegano le parti mentre suonano, con le regole del genere, senza scrivere niente; al centro tutto suona come è
+scritto. Il SOURCE, il PROSSIMO SEME, il SEME e la VARIAZIONE dei motori non ci sono più: un progetto fatto dai motori
+si apre come uno della libreria, con i pattern come li avevi salvati (niente viene rifatto). L'ENERGIA e il FILL delle
+MOSSE aggiungono e tolgono colpi nell'ordine di DENSITY, non più a caso. Il Pi: la riga THEORY di **SAGGA Live** diventa
+DENSITY, LISTEN, MUTATE, TENSION (gli stessi CC 56-59: non c'è niente da ricollegare); aggiorna tutti e due insieme,
+perché una SAGGA Live 0.35 con un FM-1 0.34 muoverebbe i semi dei motori. I progetti salvati dalla 0.35 si aprono anche
+con la 0.34 (senza le quattro manopole).
 **La 0.34.2 è solo del Pi**: `sagga-hub-0.34.2.zip`, dalla pagina del Pi (AGGIORNA IL PI). Le sei pagine SAGGA di
 RaspiMIDIHub diventano **larghe**, per il tablet di traverso: dodici celle per riga invece di quattro. Non c'è niente da
 ricollegare: sono le stesse pagine, con le stesse celle. Per riaverle strette (un telefono in piedi): pagina del Pi,

@@ -83,7 +83,7 @@ static void link_preview(const uint8_t *p, uint32_t n)
         sq_step_default(&st);
         for (k = 0; k < SQ_POLY; k++) st.note[k] = k < cnt ? (uint8_t)(p[5u + k] & 127u) : (uint8_t)SQ_NOTE_NONE;
         st.flags |= SQ_STEP_ON | SQ_STEP_SET;
-        m = step_notes_x(t, &st, out, 0u);              /* (0.25 FOLLOW MELODY: a note of the tune as it is written) */
+        m = step_notes_x(t, &st, out, 0u, 255u);              /* (0.25 FOLLOW MELODY: a note of the tune as it is written) */
     }
     if (!m) return;
     aud_ch = track_ch(t);

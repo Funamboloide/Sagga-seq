@@ -52,6 +52,9 @@ static void chance(sq_project_t *p, uint32_t k)
     sq_project_init(p);
     for (i = 0; i < sizeof *p; i++) if (rnd() % (every * 4u) == 0u) q[i] = (uint8_t)rnd();
     for (t = 0; t < SQ_TRACKS; t++) for (i = 0; i < SQ_PATTERNS * SQ_STEPS; i++) p->step[t][i / SQ_STEPS][i % SQ_STEPS].flags &= (uint8_t)~SQ_STEP_GHOST;
+#ifndef OLD29
+    sq_tlive_default(&p->tl);                         /* (0.35's THEORY at its middle: tests/sagga_compat31.c drops it) */
+#endif
     sq_project_sanitize(p);
 }
 /* 0.29's own: BALANI (14), the balafon (26), ROLL and ACCENT on, a genre's 7th progression, a snapshot - the core it is

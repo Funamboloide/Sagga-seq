@@ -5,6 +5,18 @@ esistono già somigliano. In fondo ci sono i dettagli, per chi li vuole.
 
 Le regole dei 16 generi contati dalla libreria sono in un foglio a parte: `TEORIA-GENERI.md`.
 
+> **Dalla 0.35 i motori non sono più sul pannello.** SEQ pagina 8 non è più SOURCE, PROSSIMO SEME, SEME e VARIAZIONE:
+> è **THEORY**, quattro manopole che piegano **mentre suonano** le parti che ci sono già - le tue, della libreria, del
+> Pi - con le **stesse regole** di questo foglio, senza scrivere niente. **DENSITY** (K1): giù ogni parte perde i colpi
+> leggeri e mai la sua ossatura, su suona dove il suo genere la suonerebbe, sempre nello stesso ordine. **LISTEN**
+> (K2): una parte lascia spazio a quella a cui risponde e le risponde un sedicesimo dopo (il charleston e il basso alla
+> cassa, le percussioni al rullante, una melodia agli accordi). **MUTATE** (K3): le parti si spostano una battuta alla
+> volta e tornano a casa quando la manopola torna a 0. **TENSION** (K4): le note vanno verso l'accordo o se ne
+> allontanano (un accordo prende la settima e la nona). Il manuale (`SAGGA-SEQ.md`, "THEORY: the parts bent while they
+> play") dice tutto. Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
+> erano stati salvati. Il resto di questo foglio è la storia dei motori e la spiegazione delle regole, che THEORY legge
+> ancora.
+
 I motori sono nati nella 0.23. Dalla **0.25** le parti **si ascoltano fra loro**, la melodia **conosce l'accordo**, e i
 motori lavorano in **qualunque metro** (7/8, 5/4, 6/8...). Sono i punti 9, 10 e 11 più sotto. Dalla **0.26** scrivono
 la parte **dentro la battuta** del metro, e una risposta **ha le note**: sono i punti 11 e 12. Dalla **0.29** anche

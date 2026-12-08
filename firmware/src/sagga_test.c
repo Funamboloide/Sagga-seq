@@ -171,6 +171,8 @@ static uint32_t probe_render(char *buf, uint32_t cap)
     pr_k("mac"); pr_d(mac_vel); pr_c('/'); pr_d(mac_gate); pr_c('/'); pr_d(mac_swing); pr_c('/'); pr_d(mac_filt);
     pr_ku("upsel", uprog_sel); pr_ku("uppos", uprog_pos); pr_ku("dice", dice_pending);   /* (0.22: a dice waits: OCT and ALG are its keys) */
     pr_ku("thsrc", project.th.src); pr_ku("thseed", project.th.seed); pr_ku("en", vg_energy_now());   /* 0.23 THEORY: the SOURCE, the next seed, the energy applied now */
+    pr_ku("tld", project.tl.density); pr_ku("tll", project.tl.listen); pr_ku("tlm", project.tl.mutate); pr_ku("tlt", project.tl.tension); pr_ku("tls", project.tl.scope);   /* 0.35 THEORY LIVE: */
+    { uint32_t k, n = 0u; for (k = 0; k < SQ_TRACKS; k++) n += tl_mut_n[k]; pr_ku("tlmut", n); }                          /* ... and MUTATE's changes, all the tracks' */
     pr_ku("bar", bar_st()); pr_k("beats"); pr_x(bar_bt(), 8u); pr_ku("barpend", bar_pend_steps); pr_ku("mid", metre_id_now());      /* 0.25 THE METRE: the bar in 16ths, its beats, the bar that waits */
     pr_ku("kbc", kb_chord_on); pr_ku("cnt", cnt_on); pr_ku("clk", clk_count); pr_ku("clkl", clk_last); pr_ku("clkt", clk_last_tick);   /* 0.26: the keyboard's chord is the harmony; the count runs; the clicks so far, the last one */
     pr_ku("prof", vg_profile); pr_ku("evo", evo_run); pr_ku("ret", sq_evo_return(&project.ext, &project.gen));   /* 0.27: the profile, EVOLVE and its RETURN */

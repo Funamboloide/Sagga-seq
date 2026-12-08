@@ -277,7 +277,8 @@ vuoto con il nome che scrivi) e **Ricevi dall'FM-1** (quello che l'FM-1 ha adess
 prende. Con il bridge del grid acceso l'hub chiede a lui (ha la porta dell'FM-1, file in `/run/sagga`); senza, usa
 `sagga_grid_bridge.py --export / --import`.
 
-0.23, i motori THEORY: una traccia il cui pattern è **fatto dai motori** ha accanto al nome un segno con il seme
+0.23, i motori THEORY (fino alla 0.34: dalla 0.35 l'FM-1 apre un progetto fatto dai motori come uno della libreria, e
+il segno non c'è più dopo che l'FM-1 lo ha salvato): una traccia il cui pattern è **fatto dai motori** ha accanto al nome un segno con il seme
 (`◆8`: seme 8), e in alto leggi `sorgente THEORY (prossimo seme N)`, oppure `sorgente FREE` quando i motori sono
 liberi dal genere (SEQ 8 K1 su FREE). Il fumetto del segno dice se il pattern è di nessun genere. L'editor tiene quello che i motori sanno di ogni
 pattern (da quale seme, a che variazione): un passo che cambi resta, e l'ENERGIA dell'FM-1 continua a riempire e

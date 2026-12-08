@@ -741,10 +741,12 @@ static void gr_pad_beat(uint8_t x, uint8_t y)
                 uint8_t r = beat_genre, tries = 0u;
                 while ((r == beat_genre || genre_hidden(r)) && tries++ < 64u) r = (uint8_t)grand(SQ_GENRES);   /* (0.33: never EXPERIMENT) */
                 gen_genre_set(r);
-            } else if (g == SQ_GENRES + 1u) {             /* ... pad 12 - the SOURCE, as SEQ 8 K1: LIBRARY, THEORY, FREE */
-                project.th.src = (uint8_t)((project.th.src + 1u) % SQ_SRCS);
-                status_msg(project.th.src == SQ_SRC_FREE ? "SOURCE FREE: MADE BY THE RULES OF NO GENRE" :
-                           project.th.src == SQ_SRC_THEORY ? "SOURCE THEORY: MADE BY THE GENRE'S RULES" : "SOURCE LIBRARY: THE PATTERNS ARE LOADED");
+            } else if (g == SQ_GENRES + 1u) {             /* ... pad 12 - 0.35 THEORY: every part as written (0.23-0.34: the SOURCE) */
+                if (th_legacy) {                          /* (the simulator's old tests) */
+                    project.th.src = (uint8_t)((project.th.src + 1u) % SQ_SRCS);
+                    status_msg(project.th.src == SQ_SRC_FREE ? "SOURCE FREE: MADE BY THE RULES OF NO GENRE" :
+                               project.th.src == SQ_SRC_THEORY ? "SOURCE THEORY: MADE BY THE GENRE'S RULES" : "SOURCE LIBRARY: THE PATTERNS ARE LOADED");
+                } else tl_reset();
             }
         }
         else if (x == 12u) { g_genre_page = (uint8_t)((g_genre_page + 1u) % ((SQ_GENRES + 11u) / 12u)); status_num("GENRES PAGE ", (uint32_t)g_genre_page + 1u); }
@@ -2187,7 +2189,8 @@ static void gr_render_beat(void)
         if (x < 12u) {
             uint32_t gn = g_genre_page * 12u + x;
             gr_put(x, 0, gn == SQ_GENRES ? GL_YELLOW                                       /* 0.31: a genre at random, the SOURCE */
-                       : gn == SQ_GENRES + 1u ? (project.th.src == SQ_SRC_THEORY ? GL_CYAN : project.th.src == SQ_SRC_FREE ? GL_VIOLET : GL_DIM)
+                       : gn == SQ_GENRES + 1u ? (th_legacy ? (project.th.src == SQ_SRC_THEORY ? GL_CYAN : project.th.src == SQ_SRC_FREE ? GL_VIOLET : GL_DIM)
+                                                 : tl_neutral() ? GL_DIM : GL_CYAN)                  /* (0.35: THEORY bends the parts: lit) */
                        : gn >= SQ_GENRES ? GL_OFF : gn == beat_genre ? GL_WHITE : genre_hidden((uint8_t)gn) ? GL_OFF : GL_DIM);   /* (0.33: EXPERIMENT's pad dark) */
         }
         else gr_put(x, 0, x == 12u ? (g_genre_page == 2u ? GL_VIOLET : g_genre_page ? GL_CYAN : GL_BLUE) :   /* (0.16: page 3, the merengue) */

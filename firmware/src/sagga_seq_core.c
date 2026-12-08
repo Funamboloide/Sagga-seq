@@ -836,6 +836,7 @@ void sq_project_init(sq_project_t *p)
     sq_viaggio_default(&p->viaggio);
     sq_ext_default(&p->ext);
     sq_theory_default(&p->th);
+    sq_tlive_default(&p->tl);
     for (t = 0; t < SQ_TRACKS; t++) p->tape_cnt[t] = 0u;
     p->tape_n = 0u;
     p->tape_reserved = 0u;
@@ -1061,6 +1062,7 @@ void sq_project_sanitize(sq_project_t *p)
     sq_viaggio_sanitize(&p->viaggio);
     sq_ext_sanitize(&p->ext);
     sq_theory_sanitize(&p->th);
+    sq_tlive_sanitize(&p->tl);
     for (t = 0; t < SQ_TRACKS; t++) sq_mfx_mirror(&p->ext.mfxc[t], &p->track[t]);   /* 0.19: the track shows its chain's first */
     sq_tape_sanitize(p);
     for (n = 0; n < SQ_LFOS; n++) sanitize_lfo(&p->lfo[n]);
@@ -2194,6 +2196,21 @@ void sq_ext_default(sq_ext_t *x)
 }
 
 /* 0.23: the THEORY block */
+void sq_tlive_default(sq_tlive_t *l)
+{
+    l->density = 50u; l->listen = 0u; l->mutate = 0u; l->tension = 50u; l->scope = SQ_TL_ALL;
+    l->reserved[0] = l->reserved[1] = l->reserved[2] = 0u;
+}
+void sq_tlive_sanitize(sq_tlive_t *l)
+{
+    if (l->density > 100u) l->density = 100u;
+    if (l->listen > 100u) l->listen = 100u;
+    if (l->mutate > 100u) l->mutate = 100u;
+    if (l->tension > 100u) l->tension = 100u;
+    l->scope &= SQ_TL_ALL;
+    if (!l->scope) l->scope = SQ_TL_ALL;
+    l->reserved[0] = l->reserved[1] = l->reserved[2] = 0u;
+}
 void sq_theory_default(sq_theory_t *h)
 {
     uint32_t i;
@@ -4217,6 +4234,16 @@ uint32_t sq_serialize(const sq_project_t *p, uint8_t *out, uint32_t cap)
             }
         }
     }
+    {   /* 0.35: chunk 7, THEORY LIVE's knobs, when they are not as new */
+        sq_tlive_t d;
+        sq_tlive_default(&d);
+        if (bdiff_(&p->tl, &d, sizeof d)) {
+            uint8_t h[8];
+            h[0] = SQ_CHUNK_TL; h[1] = 5u; h[2] = 0u;
+            h[3] = p->tl.density; h[4] = p->tl.listen; h[5] = p->tl.mutate; h[6] = p->tl.tension; h[7] = p->tl.scope;
+            wr_put(&w, h, 8);
+        }
+    }
     {   /* 0.30: chunk 6, what 0.29 has no room for - the scenes 17-32, the song past 64, the snapshots 9-16, the tapes past
          * 1536 (before chunk 4: its lanes 7-8 of those snapshots want them there) */
         uint8_t parts = x30_parts(p);
@@ -4496,6 +4523,11 @@ static int sq_parse(const uint8_t *in, uint32_t len, parse_t *q)
                 if (dst) for (i = e[2]; i < e[3]; i++) dst[i].flags |= SQ_STEP_GHOST;
             }
             rd_skip(&r, n - used);
+        } else if (h[0] == SQ_CHUNK_TL && p && n >= 5u) {   /* 0.35 THEORY LIVE (what a later one adds after the five: skipped) */
+            uint8_t k[5] = {50u, 0u, 0u, 50u, SQ_TL_ALL};
+            rd_get(&r, k, 5);
+            if (!r.bad) { p->tl.density = k[0]; p->tl.listen = k[1]; p->tl.mutate = k[2]; p->tl.tension = k[3]; p->tl.scope = k[4]; }
+            rd_skip(&r, n - 5u);
         } else if (h[0] == SQ_CHUNK_X28 && (p || q->cfg || q->row)) {
             x28_in(in + r.pos, n, q);
             rd_skip(&r, n);

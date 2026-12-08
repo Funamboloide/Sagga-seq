@@ -1,8 +1,10 @@
 # SAGGA SEQ 0.23 - gli strumenti dei motori THEORY
 
-I motori THEORY sono **nel firmware** dalla 0.23: sull'FM-1 si accendono da SEQ pagina 8, K1 (SOURCE THEORY: le regole del genere; SOURCE FREE: le regole di nessun genere). Cosa
-sono, come si usano e cosa fa ognuno è scritto in `docs/TEORIA.md`; le regole dei 16 generi contati dalla libreria in
-`docs/TEORIA-GENERI.md`.
+I motori THEORY sono **nel firmware** dalla 0.23. Fino alla 0.34 sull'FM-1 si accendevano da SEQ pagina 8, K1 (SOURCE
+THEORY: le regole del genere; SOURCE FREE: le regole di nessun genere); **dalla 0.35 non sono più sul pannello**: SEQ 8 è
+THEORY, quattro manopole (DENSITY, LISTEN, MUTATE, TENSION) che piegano le parti mentre suonano, con le **stesse regole**
+(`docs/SAGGA-SEQ.md`, "THEORY: the parts bent while they play"). Cosa sono i motori, come si usavano e cosa fa ognuno è
+scritto in `docs/TEORIA.md`; le regole dei 16 generi contati dalla libreria in `docs/TEORIA-GENERI.md`.
 
 Qui ci sono gli strumenti che girano sul computer. Non servono per suonare.
 
