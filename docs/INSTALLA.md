@@ -8,10 +8,10 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero, e oggi è così: la **0.36.0** è dell'FM-1 e del Pi (`sagga-0.36.0.fwsc` e
-`sagga-hub-0.36.0.zip`). (Non sempre: la 0.34.2 cambiava solo il Pi, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto
+Di solito i due file hanno lo stesso numero, e oggi è così: la **0.37.0** è dell'FM-1 e del Pi (`sagga-0.37.0.fwsc` e
+`sagga-hub-0.37.0.zip`). (Non sempre: la 0.34.2 cambiava solo il Pi, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto
 alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
-della 0.35 e della 0.36); il riferimento
+della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
 
@@ -76,6 +76,13 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.37.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.37.0.zip`, poi `sagga-0.37.0.fwsc`).
+L'FM-1: il modo di una traccia è **FREE, IN KEY o DRUM** (TAPE e BREAK non si scelgono più; una traccia TAPE o BREAK di
+un progetto vecchio suona come prima); l'ENERGIA sopra 50 carica charleston e percussioni e lascia com'è il resto;
+**RISER** fa rullare il rullante sempre più fitto e ferma cassa e basso nell'ultima mezza battuta; **DROP** rimette
+dentro le tracce che erano uscite, energia 85; il FILL riempie la batteria; il ROLL degli effetti MIDI rulla sui passi
+prima dei battiti; BEAT e COOK vanno avanti nei pattern del Pi. Il Pi: le manopole MODE del tablet e l'editor offrono
+FREE, IN KEY, DRUM. Aggiorna tutti e due insieme. I progetti non cambiano: la 0.36 apre quelli della 0.37.
 **La 0.36.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.36.0.zip`, poi `sagga-0.36.0.fwsc`).
 L'FM-1: **SEL + PRESETS** sceglie il pattern che una traccia **scrive** mentre continua a suonare il suo (lo schermo
 dice per esempio `P2 W5`, SEL resta acceso); lo lanci come sempre (HOME + un nero, PRESETS) e parte alla QUANTISE. Sul

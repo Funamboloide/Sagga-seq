@@ -15,14 +15,20 @@
  *   63 G P I I LEN HAS TEXT[LEN] NOTES[LEN]   it (LEN 0: none; HAS 0: a drum, no NOTES)               (to the FM-1)
  *   64 G P LEN HAS TEXT[LEN] NOTES[LEN]       a new pattern to keep                                   (to the Pi)
  *   65 G P CODE I I                           kept as pattern I (CODE 0), or not (1: cannot write, 2: not a pattern)
- * TEXT is the library's: . x X o g 2 3 4 -  ; NOTES: a hex semitone above the root (a line), m M n N 7 s 5 (chords). */
+ * TEXT is the library's: . x X o g 2 3 4 -  ; NOTES: a hex semitone above the root (a line), m M n N 7 s 5 (chords).
+ *
+ * 0.37: BEAT again and COOK go on from the FM-1's last variation into the Pi's, and from the Pi's last back to the
+ * FM-1's first, as one list. COOK towards one of the Pi's asks for it (62) and walks a press's steps when it comes; a
+ * COOK on several tracks asks for theirs one after the other. */
 #define PIPAT_ASK_MS  2000u          /* the count of a part is asked again after this */
 #define PIPAT_WAIT_MS 1500u          /* a pattern asked for that does not come: given up */
 enum { SX_PAT_ASK = 0x60, SX_PAT_COUNT = 0x61, SX_PAT_GET = 0x62, SX_PAT = 0x63, SX_PAT_PUT = 0x64, SX_PAT_SAVED = 0x65 };
 
 static uint8_t pi_pat_n[SQ_GENRES][SQ_FUNCS];        /* the Pi's patterns of a part (255: not known yet) */
 static uint32_t pi_asked_ms[SQ_GENRES];              /* when a count of the genre was asked last */
-static struct { uint8_t on, t, pat, genre, func; uint16_t idx; uint32_t ms; } pi_get;
+static struct { uint8_t on, t, pat, genre, func, cook; uint16_t idx; uint32_t ms; } pi_get;
+static uint16_t pi_cook_want;                        /* 0.37: the tracks whose COOK waits for its Pi pattern */
+static uint8_t pi_cook_idx[SQ_TRACKS], pi_cook_pat[SQ_TRACKS], pi_cook_from[SQ_TRACKS];   /* ... which, into which pattern, from where */
 
 static void piprog_init(void);                       /* (below: the progressions) */
 static void piprog_tick(void);
@@ -31,6 +37,7 @@ static void pipat_init(void)
     memset(pi_pat_n, 255, sizeof pi_pat_n);
     memset(pi_asked_ms, 0, sizeof pi_asked_ms);
     pi_get.on = 0u;
+    pi_cook_want = 0u;
     piprog_init();
 }
 
@@ -61,7 +68,7 @@ static void pipat_get(uint8_t t, uint8_t g, uint8_t f, uint16_t idx)
     uint8_t *q;
     char *p = msg_buf;
     if (t >= SQ_TRACKS || track_tape(t)) return;
-    pi_get.on = 1u; pi_get.t = t; pi_get.pat = pat_w(t); pi_get.genre = g; pi_get.func = f; pi_get.idx = idx;
+    pi_get.on = 1u; pi_get.t = t; pi_get.pat = pat_w(t); pi_get.genre = g; pi_get.func = f; pi_get.idx = idx; pi_get.cook = 0u;
     pi_get.ms = fm1_ms;
     q = sx_head(SX_PAT_GET);
     *q++ = g; *q++ = f; sx_put7(&q, idx, 2u); *q++ = 0xF7u;
@@ -71,13 +78,79 @@ static void pipat_get(uint8_t t, uint8_t g, uint8_t f, uint16_t idx)
     status_msg(msg_buf);
 }
 
+/* 0.37 COOK towards the Pi's pattern `idx` of the track's part: asked now, or after the one asked before */
+static void pipat_cook_send(void)
+{
+    uint32_t t;
+    uint8_t *q;
+    if (pi_get.on || !pi_cook_want) return;
+    for (t = 0; t < SQ_TRACKS; t++) if (pi_cook_want & (1u << t)) break;
+    if (t >= SQ_TRACKS) return;
+    {
+        const sq_track_cfg_t *c = &project.track[t];
+        pi_get.on = 1u; pi_get.t = (uint8_t)t; pi_get.pat = pi_cook_pat[t]; pi_get.cook = 1u;
+        pi_get.genre = c->src_genre < SQ_GENRES ? c->src_genre : beat_genre; pi_get.func = c->src_func; pi_get.idx = pi_cook_idx[t];
+        pi_get.ms = fm1_ms;
+    }
+    q = sx_head(SX_PAT_GET);
+    *q++ = pi_get.genre; *q++ = pi_get.func; sx_put7(&q, pi_get.idx, 2u); *q++ = 0xF7u;
+    sysex_send(sx_out, (uint32_t)(q - sx_out));
+}
+static void pipat_cook_ask(uint8_t t, uint8_t pat, uint8_t idx)
+{
+    if (t >= SQ_TRACKS) return;
+    pi_cook_idx[t] = idx; pi_cook_pat[t] = pat; pi_cook_from[t] = project.track[t].src_var;
+    pi_cook_want |= (uint16_t)(1u << t);
+    pipat_cook_send();
+}
+/* ... it came: the walk's steps of a press towards it (as cook_towards towards one of the FM-1's) */
+static void pipat_cook_loaded(const uint8_t *text, const uint8_t *notes, uint8_t n)
+{
+    static sq_step_t target[SQ_STEPS];
+    static char r[SQ_STEPS + 1u], nt[SQ_STEPS + 1u];
+    uint8_t t = pi_get.t, pat = pi_get.pat < SQ_PATTERNS ? pi_get.pat : tr[pi_get.t].pattern, f = pi_get.func, g = pi_get.genre, i, len, steps, left, note, k, nv;
+    sq_track_cfg_t *c = &project.track[t];
+    sq_step_t *row = project.step[t][pat];
+    char *p = msg_buf;
+    pi_cook_want &= (uint16_t)~(1u << t);
+    if (c->src_func != f || c->src_var != pi_cook_from[t] || track_tape(t)) return;   /* (the track is something else now) */
+    for (i = 0; i < n; i++) { r[i] = (char)text[i]; nt[i] = notes ? (char)notes[i] : '.'; }
+    r[n] = nt[n] = 0;
+    note = sq_func_kind(f) != SQ_KIND_DRUM ? gen_root_note(t) : PEN(t);
+    k = sq_beat_load_text(target, r, notes ? nt : 0, f, note);
+    if (!k) { status_msg("PI: NOT A PATTERN OF THIS PART"); return; }
+    len = c->length;
+    for (i = k; i < len; i++) target[i] = target[i % k];          /* (a length of the player's: the pattern repeats) */
+    undo_add(t, pat);                                    /* (the press's UNDO level: what was there before it) */
+    sq_row_keep(row);
+    steps = (uint8_t)(1u + ((uint32_t)tool_heat * len) / 800u);
+    left = sq_row_approach(row, target, len, steps, &sq_rng_state);
+    nv = sq_beat_variants(g, f);
+    if (!left) { c->src_var = (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx); sq_row_again(row, 0u, k, len); }
+    th_forget(t, pat);
+    activate_row(t, row);
+    regia_touched(t);
+    p = put_s(p, "COOK "); p = put_s(p, sq_func_name(f)); p = put_s(p, " #"); p = put_u(p, (uint32_t)nv + pi_get.idx + 1u); p = put_s(p, " (PI)");
+    if (left) { p = put_s(p, ": "); p = put_u(p, left); p = put_s(p, " TO GO"); }
+    else p = put_s(p, " REACHED");
+    finish(p);
+    status_msg(msg_buf);
+    ui_dirty = grid_dirty = 1u;
+}
+
 static void pipat_tick(void)
 {
     piprog_tick();
     if (pi_get.on && (uint32_t)(fm1_ms - pi_get.ms) > PIPAT_WAIT_MS) {
         pi_get.on = 0u;
-        status_msg("PI: NO ANSWER (THE GRID BRIDGE?)");
+        if (pi_get.cook) {                                   /* 0.37: COOK's: the walk goes on with the FM-1's (the Pi's count asked again) */
+            pi_cook_want = 0u;
+            if (pi_get.genre < SQ_GENRES && pi_get.func < SQ_FUNCS) pi_pat_n[pi_get.genre][pi_get.func] = 255u;
+            pi_asked_ms[pi_get.genre < SQ_GENRES ? pi_get.genre : 0u] = fm1_ms ? fm1_ms : 1u;
+            status_msg("PI: NO ANSWER - COOK GOES ON WITH THE FM-1'S");
+        } else status_msg("PI: NO ANSWER (THE GRID BRIDGE?)");
     }
+    pipat_cook_send();
 }
 
 /* the pattern came: onto the track it was asked for, as the library's would go */
@@ -103,7 +176,8 @@ static void pipat_loaded(const uint8_t *text, const uint8_t *notes, uint8_t n)
                                                                                         *  it is; 0.25: a bar of sixteen, or the metre's) */
     beat_cfg_apply(t, pat, &o);
     nv = sq_beat_variants(g, f);
-    c->src_func = f; c->src_var = (uint8_t)(nv ? nv - 1u : 0u);     /* (COOK walks on to the FM-1's first) */
+    c->src_func = f; c->src_var = (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx);   /* (0.37: the Pi's; COOK walks on to the
+                                                                                                     * Pi's next - 0.11-0.36: to the FM-1's first) */
     c->src_genre = g;
     if (!c->role) c->role = sq_func_role(f);
     harm_follow_genre(g);
@@ -129,8 +203,13 @@ static void pipat_in(uint8_t cmd, const uint8_t *p, uint32_t n)
         uint32_t idx = sx_get7(p + 2, 2u), len = p[4], has = p[5];
         if (!pi_get.on || g != pi_get.genre || f != pi_get.func || idx != pi_get.idx) return;   /* (not the one asked for) */
         pi_get.on = 0u;
-        if (!len || len > SQ_STEPS || n < 6u + len * (has ? 2u : 1u)) { status_msg("PI: NO SUCH PATTERN"); return; }
-        pipat_loaded(p + 6, has ? p + 6 + len : 0, (uint8_t)len);
+        if (!len || len > SQ_STEPS || n < 6u + len * (has ? 2u : 1u)) {
+            if (pi_get.cook) pi_cook_want &= (uint16_t)~(1u << pi_get.t);
+            status_msg("PI: NO SUCH PATTERN"); return;
+        }
+        if (pi_get.cook) pipat_cook_loaded(p + 6, has ? p + 6 + len : 0, (uint8_t)len);   /* 0.37 */
+        else pipat_loaded(p + 6, has ? p + 6 + len : 0, (uint8_t)len);
+        pipat_cook_send();
     } else if (cmd == SX_PAT_SAVED && n >= 5u) {
         char *q = msg_buf;
         uint32_t idx = sx_get7(p + 3, 2u);

@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.36
+# SAGGA SEQ 0.37
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -12,15 +12,53 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.36.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.37.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.37
+
+0.37 ([RELEASE-NOTES-0.37.0.md](../RELEASE-NOTES-0.37.0.md), Italian) is the last points of the player's list before the
+firmware stops for the live: **TAPE and BREAK off the panel** (34, 35, 36), **RISER, DROP, the ENERGY and the ROLL made
+over** (32, 37), **BEAT and COOK go on into the Pi's patterns** (9).
+
+* **The modes are FREE, IN KEY, DRUM** (HOME 4 K1, PICK, the grid's TRACK pad 14 and PROJ row 4, the tablet's CC 113).
+  A TAPE or a BREAK track of a project made before - or of a MIDI file through the Pi - plays as it did and keeps what
+  it had (the tape's pages, SEQ 7 BREAK: there for a BREAK track only); its mode changed, it is one of the three and
+  stays so. The Pi's editor offers the three (and the track's own TAPE or BREAK); the slicer's notes say a DRUM track.
+* **The ENERGY over 50 is a charge, not more of everything**: the hats and the percussion busier (+40 at 100), the
+  snare and the clap a ghost or two (+10), the kick, the bass, the chords and the tunes as written; the velocity up to
+  +12 (until 0.36: +20), the filter open, the notes as long as written (until 0.36: +10 %), no seventh on the chords
+  (TENSION gives them). Under 50 as before: every part thinner (never the kick), softer, shorter, darker.
+* **RISER** (black 3 on the MOSSE): in its bars - the last 4 of a phrase of 8 or 16, **the last 2 of a phrase of 4**
+  (until 0.36: none) - the energy climbs to 100 and **the snare rolls**: the first track IN that is a SNARE (else a
+  CLAP, else a RIM; a drum of 1/16) leaves its pattern for quarters, eighths, 16ths, then 16ths with the last beat in
+  32nds, from soft to loud (a riser of 2: eighths, then 16ths and 32nds). `RISER: T5 ROLLS, ENERGY UP` (no snare IN:
+  `RISER: ENERGY UP (NO SNARE IN TO ROLL)`). **The lift**: in the last half of its last bar the kick and the bass rest,
+  so that the one of the next phrase lands. The next phrase: the snare's pattern, the energy back to its target.
+* **DROP** (black 4): the same lift in the last half bar, then **the tracks taken out come back** (THIN, an OUT, the
+  mutes of the journey - not the proposals: until 0.36 every track with notes came in), **energy 85** at once (until
+  0.36: 100), `DROP: 2 TRACKS BACK, ENERGY 85`. Its FILL is the new FILL.
+* **A FILL fills the drums**: the snare's, the hats', the percussion's places (until 0.36 every track got hits: the
+  bass and the chords too); the kick, the bass, the chords play as written.
+* **The MIDI FX ROLL**: K4 HOW OFTEN says which steps roll, in an order: **the steps that lead into a beat first** (the
+  bar's last of all), then the ones two steps before a beat, three ... the steps on the beat last; K4 is the share of
+  the bar's steps (of the track's size). 5 %: the bar's last step; 25 %: the step before each beat of 4/4; 50 %: the
+  eighths' offbeats too; 100 %: every note. The same every bar (until 0.36: a throw a step, the roll anywhere - on the
+  beat itself). A new ROLL starts at **2 hits (1/32 on a 1/16 track), RISING, 25 %** (until 0.36: 3, LEVEL, 100 %).
+* **BEAT and COOK go on into the Pi's patterns**: past the FM-1's last variation of a part, BEAT again loads the Pi's
+  first (`TECHNO KICK #13 (PI)`), then the Pi's next, and after the Pi's last the FM-1's first - one list. **COOK walks
+  from the FM-1's last towards the Pi's first** (`COOK KICK #13 (PI) ...`: asked, its steps come with the answer), on
+  through the Pi's, and back to the FM-1's first. A track loaded from the Pi walks on to the Pi's next (until 0.36:
+  back to the FM-1's first). No answer: `PI: NO ANSWER - COOK GOES ON WITH THE FM-1'S`. (The Pi says how many it has
+  at the first BEAT or COOK of the part: by the FM-1's last it is known.)
+* Projects are as they were: the image has not changed, 0.36 opens what 0.37 saves.
+
 ## What is new in 0.36
 
-0.36 ([RELEASE-NOTES-0.36.0.md](../RELEASE-NOTES-0.36.0.md), Italian) is two points of the player's list: **write a
+0.36 ([RELEASE-NOTES-0.36.0.md](storia/RELEASE-NOTES-0.36.0.md), Italian) is two points of the player's list: **write a
 new pattern live, while the track plays on what it plays** (23), and **prepare the next section on the tablet while
 the FM-1 plays, then load it so it comes in on time** (6). ([The pattern you write](#the-pattern-you-write-036) and
 [the editor's patterns](#export-and-import-sysex) say all of it.)
@@ -360,7 +398,7 @@ too, that line says what PICK does, as before; SAVE (on its pages 2-5: page 1 sh
 | 1 TRACK | MIDI channel (1-14; 1-16 with two USB ports) | length 1-64 (playing: at the bar - 0.25: the metre's -, from the bar line; **0.24**: longer, the pattern goes round again in the new steps - its copies; shorter, it waits whole after the loop) | step: 1/1 .. 1/32T, **0.25: then the polyrhythms** 1/4 5:4, 1/8 5:4, 1/16 5:4, 1/4 7:4, 1/8 7:4, 1/16 7:4 (five, seven steps in the time of four) | transpose: IN KEY -24 .. +24 **steps of the scale**, FREE -48 .. +48 semitones |
 | 2 PLAY | direction FWD REV PING RND | swing 50 % (straight) .. 75 % | **OCTAVE** -3 .. +3 | **FOLLOW** the harmony |
 | 3 KEY | **SLOT** 1-16 (the key that plays) | root | scale | shift -24 .. +24 |
-| 4 MODE | mode: FREE / IN KEY / DRUM / TAPE / **BREAK** (0.12: a track of slices) | **ROLE**: none, KICK SNARE HAT PERC BASS CHORD ARP, CLAP OPEN HAT RIDE SHAKER CONGA TOM RIM CRASH COWBELL RUMBLE SUB LOG DRUM STAB PAD PIANO LEAD VOX BALAFON (0.29) | **CHORD**: OFF, or one of 36 shapes (0.29; 32 until 0.28) (ARP page 2 has it too, with the KEY mode) | **KEY**: follows the slot that plays, or pinned to slot 1-16 |
+| 4 MODE | mode: FREE / IN KEY / DRUM (**0.37**; 0.11-0.36: TAPE and BREAK too - a track that is one plays as it did, K1 turned it is one of the three) | **ROLE**: none, KICK SNARE HAT PERC BASS CHORD ARP, CLAP OPEN HAT RIDE SHAKER CONGA TOM RIM CRASH COWBELL RUMBLE SUB LOG DRUM STAB PAD PIANO LEAD VOX BALAFON (0.29) | **CHORD**: OFF, or one of 36 shapes (0.29; 32 until 0.28) (ARP page 2 has it too, with the KEY mode) | **KEY**: follows the slot that plays, or pinned to slot 1-16 |
 | 5 LOOPS | the notes' loop | the velocities' loop | the gates' loop | the program of the track's channel in the PERF cursor's scene |
 | 6 MIDI FX | effect shown: OFF HARM OCTAVE ECHO VEL (**0.16: READY, SEQ + white 6 starts it, with the values it had on the track; 0.19: the four in a chain, VEL > OCTAVE > HARM > ECHO: SEQ + white 6 adds the one shown, or takes it out if it plays; OFF: all stop**; **0.20: + CHANCE RANDOM NOTE FILTER GATE GLITCH; SEL + K1: the one shown earlier / later in the ORDER**; **0.29: + ROLL ACCENT**) | amount (of the one shown) | time (ECHO) / which steps (OCTAVE) / the new ones' K3 | how much each keeps (ECHO) / its velocity (HARM) / the new ones' K4 |
 | 7 TIMING | DELAY -30 .. +30 ms | CHAIN **OFF / P1+2 / LIST** (0.13) | **GROOVE** OFF HOUSE GARAGE DILLA AFRO SAMBA LAID BACK PUSH HUMAN TRAP (0.15) MALI DEMBOW BROKEN (0.29; a TAPE track: TAPE BARS 1-16) | **GROOVE AMT** 0-100 % (a TAPE track: TAPE QUANT 0-100 %) |
@@ -402,7 +440,7 @@ softest are dropped. **0.20**: nine effects (**0.29: eleven**, with ROLL and ACC
 | 4 EXPO | HITS 2-64 (SETTLE: RATE a beat) | CURVE -8 .. +8 (SETTLE: DEPTH) | SPAN STEP, BEAT, 2 BEATS, BAR, 2 BARS, 4 BARS | SHAPE OFF, RAMP, BOUNCE, SETTLE (**0.16: the one that starts it**; K1-K3 set it up while OFF) |
 | 5 EXPO 2 | VEL FLAT, FALL, RISE, BOUNCE, GRACE (the first hit at 75 %) | GATE 5-100 % | JITTER 0-50 % | NOTES CHORD, ARP, ARP +1 .. +3 OCT |
 | 6 TOOLS | random density 0-100 % | **WHEN**: NOW, BAR, 2, 4, 8, 16 BARS | **EVERY**: OFF, 1, 2, 4, 8, 16, 32 BARS | **GENRE**: FREE, ON, LIVE |
-| **7 BREAK** (0.12) | **CHOP**: the re-order written over the loop (16, one a white key: STRAIGHT .. BUILD; UNDO takes it back) | **ROLLS** 0-7: how many steps the dice rolls | **SWAP** 0-100 %: how much of the bar the dice re-orders | **SLICES** 8 / 16 / 32 |
+| **7 BREAK** (0.12; **0.37: there for a BREAK track only** - one of a project made before: the panel makes none) | **CHOP**: the re-order written over the loop (16, one a white key: STRAIGHT .. BUILD; UNDO takes it back) | **ROLLS** 0-7: how many steps the dice rolls | **SWAP** 0-100 %: how much of the bar the dice re-orders | **SLICES** 8 / 16 / 32 |
 | **8 THEORY** (**0.35**, every track: [THEORY](#theory-the-parts-bent-while-they-play)) | **DENSITY** -50 .. +50 (0: as written; **SEL + K1: the tracks the four act on** - ALL, DRUMS, BASS, MELODIC, two of them) | **LISTEN** 0-100: the parts leave room to the one they answer and answer it | **MUTATE** 0-100: the parts drift a bar at a time (**SEL + K3: the drift goes, at once**) | **TENSION** -50 .. +50: the notes to the chord or away from it |
 
 (The harmony, SEQ 4 and SEQ 8 until 0.11, is **ARP 3-6**.)
@@ -552,6 +590,10 @@ the twelve tracks (a tap: that track gets the value; SHIFT + a tap: the FM-1 goe
 
 ### BREAK: a drum break in slices
 
+**0.37: the panel makes no new BREAK track** (nor a TAPE): HOME 4 K1 chooses FREE, IN KEY, DRUM. What follows is for a
+BREAK track of a project made before, which plays as it did. Slices on a sampler are played by a DRUM track: its PEN
+note the first slice, the slices the notes from there up (the Pi's slicer says so in its LEGGIMI).
+
 A sampler (an M8, a Digitakt, Simpler ...) has the break on consecutive notes, a slice a note, from the track's **PEN**
 note (SEL + K4). A track in mode **BREAK** (HOME 4 K1) plays slices: every step is one (its number in the NOTE cell,
 and in the STEP page's SLICE cell), the gate how long it rings, the ratchet a roll, the BEND lane its pitch; the key never
@@ -666,7 +708,7 @@ What each generator makes of a track longer than a bar:
 | the THEORY engines | their own phrase: two bars a a', four bars a a' a b (the turn-around, the fill) |
 | DICE SEQ | the library: a variation as a PHRASE, every bar a light take of its own; the engines: a new seed's phrase; GENRE FREE: a bar of chance and its phrase (as RANDOM) |
 | RANDOM | (0.27: a roll of the dice, it waits for OCT+ or OCT-) a bar of chance, then its phrase: A A' on two bars, A A' A B on four. A' is the bar with its second half cooked (by the track's role, in the key), B the bar cooked harder but for its first beat; HEAT says how much. An answer the cook left as the question gets a pickup at its end (or loses one) |
-| COOK | at random: every bar by the role's rules, its beats kept - the bars drift apart. Towards the next variation: the variation as a phrase as long as the track, a few steps a press |
+| COOK | at random: every bar by the role's rules, its beats kept - the bars drift apart. Towards the next variation: the variation as a phrase as long as the track, a few steps a press (**0.37: past the FM-1's last, the Pi's - each as long as it is, again in what the track has more**) |
 | EVOLVE | cooks the whole loop: the bars evolve each their own way |
 | EUCLID (live, and the tool) | its pulses are spread over the loop: 5 over 32 steps is not 5 over 16 twice |
 | NUMERIC | a rhythm of one bar (0.25: the metre's bar, the rhythm fit to its steps), repeated; a loop shorter than a bar: the rhythm fit to the loop |
@@ -754,9 +796,11 @@ metre and the families of the parts.
 | **SEL + K1** | the tracks THEORY acts on: ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC (`THEORY ACTS ON: DRUMS`) |
 
 * **The MOSSE.** The ENERGY (GLO 3 K1, RISER, DROP, the grid's energy row, the remote) adds and takes hits in
-  DENSITY's order - from -40 to +30, never a kick's hit taken -, on every track, whatever SEL + K1 says; the FILL's
-  bar plays more (+25 at least), its second half the most (+50 at least), each part in the places of that bar. Until
-  0.34 both added and took hits at random, other ones every loop.
+  DENSITY's order, whatever SEL + K1 says: under 50 every part thinner (-40 at 0, never a kick's hit taken); **0.37:
+  over 50 only the hats and the percussion busier (+40 at 100) and the snare and the clap a little (+10)** - the kick,
+  the bass, the chords and the tunes as written (0.35-0.36: +30 on every part). The FILL's bar plays more (+25 at
+  least), its second half the most (+50 at least), **0.37: the drums only - the snare's, the hats', the percussion's
+  places** (0.35-0.36: every part). Until 0.34 both added and took hits at random, other ones every loop.
 * **WRITE LIVE** (SEQ + white 7) writes what DENSITY and MUTATE play into the patterns of the SCOPE's tracks (a hit
   THEORY added comes with the notes and the velocity it played); then DENSITY - one knob for all the tracks - is 0
   again and the written tracks' drift is gone: `LIVE WRITTEN TO 1 TRACK, DENSITY BACK TO 0`. TENSION and LISTEN are not
@@ -813,10 +857,10 @@ is muted). It follows the hands: a mute in PERF, a scene, a pattern changed, a r
 
 | black | move | at the boundary |
 |---|---|---|
-| 1 | FILL | the last bar of the phrase fills: the steps' FILL conditions play, and every track gets ghost hits, more in the bar's second half. Asked in the last bar itself: at once |
+| 1 | FILL | the last bar of the phrase fills: the steps' FILL conditions play, and the drums get ghost hits - the snare's, the hats', the percussion's (0.37; until 0.36 every track) -, more in the bar's second half. Asked in the last bar itself: at once |
 | 2 | BREAK | 1 bar with only the selected track; with SEL: 2 bars of silence, then everything back. A track that enters during a break waits for its end |
-| 3 | RISER | the last 4 bars of an 8- or 16-bar phrase climb to energy 100, then back to the target |
-| 4 | DROP | a fill in the last bar, then every track with notes IN and energy 100 at once |
+| 3 | RISER | the last 4 bars of an 8- or 16-bar phrase (**0.37: the last 2 of a phrase of 4**) climb to energy 100, then back to the target; **0.37: the snare rolls** - the first track IN that is a SNARE, else a CLAP, else a RIM (a drum of 1/16): quarters, eighths, 16ths, 16ths with the last beat in 32nds, soft to loud - and in the last half of the last bar the kick and the bass rest (the lift) |
+| 4 | DROP | a fill in the last bar, **0.37: the kick and the bass resting in its last half**; then **the tracks taken out come back** (not the proposals) and **energy 85** at once (until 0.36: every track with notes, energy 100) |
 | 5 / 6 | HALF / DOUBLE | every track at half / double speed for one phrase (the tempo and the tracks' divisions stay; every track restarts on the bar line at both ends) |
 | SEL + 5 / SEL + 6 | **SHORTER / LONGER** (0.24) | the LENGTH of every track, half or twice (not the speed): longer, each pattern goes round again in what its track has more; shorter, the tracks play their first half and the rest waits after the loop - LONGER brings it back as it was. A track that cannot (twice would pass 64 steps; an odd number of steps) stays as it is; not a TAPE track, not a track in a LOOP of the journey. Stopped: at once. The grid: SHIFT + the pads |
 | 7 | THIN | two tracks out: the two highest on the genre's ladder (never the last one); they fade in the last bar |
@@ -831,9 +875,11 @@ GLO 3 K3 / K4 and PRESETS on the MOSSE queue a new GENRE, KEY, PROGRESSION (stop
 HARMONY off is READY, ARP 3 K1 starts it).
 
 **The energy** (GLO 3 K1, the grid's row 5, remote CC 3 on channel 14): 0-100, 50 is neutral (0.17: at 50 nothing changes). It moves velocity (-20 ..
-+20), the FILTER macro (-40 .. +40), gate (-10 .. +10 %), density (60-130 %: fewer hits, or ghost notes; the kick
-stays whole; tracks with their own DENSITY algorithm keep it), the LFOs' depth (50-100 % up to 50, then 100 %), and from 70 the chords take
-their 7th. A new target glides there over the rest of the phrase, a step a bar; DROP jumps.
++12; 0.17-0.36: +20), the FILTER macro (-40 .. +40), gate (-10 % .. as written; 0.17-0.36: +10 %), density (THEORY's
+DENSITY: under 50 every part thinner, the kick whole; **0.37: over 50 the hats and the percussion busier, the snare a
+little, the rest as written**; tracks with their own DENSITY algorithm keep it), the LFOs' depth (50-100 % up to 50,
+then 100 %). (0.17-0.36: from 70 the chords took their 7th; 0.37: TENSION does that.) A new target glides there over
+the rest of the phrase, a step a bar; DROP jumps (to 85, or higher if it was).
 
 **The genres** (GLO 3 K3, SEQ + PRESETS, the BEAT view: one genre for the library, the progressions and the journey):
 each has a neighbour the dice may borrow from, a swing, and a ladder: the energy at which a role enters, in the order

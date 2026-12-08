@@ -4447,7 +4447,7 @@ static void test_v029_more(void)
     CHECK(n == 4u && out[1] == 65u && out[2] == 70u && out[3] == 75u);
     sq_project_init(&a);
     for (k = 0; k < SQ_MFX_ALLN; k++) CHECK(a.ext.mfxd[0].order[k] == SQ_MFX_ORDER_DEF[k]);
-    sq_mfx_get(&a.ext, 0u, SQ_MFX_ROLL, &amt, &tm, &fb); CHECK(amt == 3 && tm == SQ_ROLL_FLAT && fb == 100u);
+    sq_mfx_get(&a.ext, 0u, SQ_MFX_ROLL, &amt, &tm, &fb); CHECK(amt == 2 && tm == SQ_ROLL_UP && fb == 25u);   /* (0.37; 0.29-0.36: 3, FLAT, 100) */
     sq_mfx_get(&a.ext, 0u, SQ_MFX_ACCENT, &amt, &tm, &fb); CHECK(amt == 30 && tm == 3u && fb == 0u);
     /* a project of 0.29 effects: nothing new on - no chunk 5, the image what 0.28 writes, back whole */
     sq_mfx_set_on(&a.ext, 2u, SQ_MFX_GATE, 1u); sq_mfx_put(&a.ext, 2u, SQ_MFX_GATE, -1, 2u, 10u);

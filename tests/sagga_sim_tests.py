@@ -15070,6 +15070,66 @@ def t037_roll():
     check(rolled(n) == list(range(16)), "100 %%: every note (%s)" % rolled(n))
 
 
+
+def t037_pi_beat_cook():
+    group("0.37 BEAT AND COOK GO ON INTO THE PI'S PATTERNS: past the FM-1's last variation BEAT loads the Pi's first, and "
+          "after the Pi's last the FM-1's first; COOK walks from the FM-1's last towards the Pi's first (asked, a press's "
+          "steps when it comes), on to the Pi's next; no answer: COOK goes on with the FM-1's")
+    hexs = lambda b: " ".join("%02X" % x for x in b)
+    PI = ["X.......x.......X.......x..x....", "X..x....x.......X..x....x...x...", "X.......X.......X.......X......."]
+    def pi_answer(i):
+        return "7D 53 47 63 00 00 %02X 00 20 00 " % i + hexs(map(ord, PI[i]))
+    def beat(s, t):
+        s.press(t, SEQ); s.tap_key(t + 30, wk(9)); s.release(t + 100, SEQ)
+        return t + 150
+    def cook(s, t):
+        s.press(t, SEQ); s.tap_key(t + 30, wk(8)); s.release(t + 100, SEQ)
+        return t + 150
+    # BEAT: #11 (the count asked), #12, then the Pi's three, then the FM-1's #1
+    s = Script()
+    t = 100
+    s.press(t, SEQ); s.enc(t + 30, E_ALG, 10); s.release(t + 100, SEQ); t += 200                 # #11
+    t = beat(s, t)
+    s.at(t, "sx", "7D 53 47 61 00 00 03 00"); t += 100                                           # the Pi: 3 TECHNO KICKs
+    t = beat(s, t); s.at(t, "dump", 0); t += 50                                                   # #12
+    for i in range(3):
+        t = beat(s, t); s.at(t + 30, "sx", pi_answer(i)); s.at(t + 100, "dump", 0); t += 150      # the Pi's
+    t = beat(s, t); s.at(t, "dump", 0); t += 50                                                   # the FM-1's first again
+    log = run(s, t + 100, std=True)
+    msgs = [st["msg"] for st in log.states]
+    check(msgs == ["TECHNO KICK #12", "TECHNO KICK #13 (PI)", "TECHNO KICK #14 (PI)", "TECHNO KICK #15 (PI)", "TECHNO KICK #1"],
+          "BEAT: #12, the Pi's #13 #14 #15, then #1 (%s)" % msgs)
+    check(log.dumps[1]["on"] == PI[0].replace("X", "x") and log.dumps[3]["on"] == PI[2].replace("X", "x"), "the Pi's patterns play (%s %s)" % (log.dumps[1]["on"], log.dumps[3]["on"]))
+    # COOK from #12 towards the Pi's first: each press asks for it and walks a few steps when it comes; there: #13 REACHED,
+    # and the next press asks for the Pi's second
+    s = Script()
+    t = 100
+    s.press(t, SEQ); s.enc(t + 30, E_ALG, 11); s.release(t + 100, SEQ); t += 200                 # #12
+    t = beat(s, t)
+    s.at(t, "sx", "7D 53 47 61 00 00 03 00"); t += 100
+    for k in range(14):                                  # (the Pi answers for #13 and #14: the FM-1 takes the one it asked for)
+        t = cook(s, t); s.at(t + 30, "sx", pi_answer(0)); s.at(t + 50, "sx", pi_answer(1)); s.at(t + 100, "dump", 0); t += 150
+    log = run(s, t + 100, std=True)
+    msgs = [st["msg"] for st in log.states]
+    gets = [m[5:9] for tm, m in log.sysex if m[:5] == [0xF0, 0x7D, 0x53, 0x47, 0x62]]
+    reached = [i for i, m in enumerate(msgs) if m == "COOK KICK #13 (PI) REACHED"]
+    check(msgs[0].startswith("COOK KICK #13 (PI): ") and msgs[0].endswith(" TO GO"), "COOK from #12: towards the Pi's #13 (%r)" % msgs[0])
+    check(reached and log.dumps[reached[0]]["on"] == PI[0].replace("X", "x"), "... a few steps a press, then the track is the Pi's #13 (%s)" % msgs)
+    check(reached and len(msgs) > reached[0] + 1 and msgs[reached[0] + 1].startswith("COOK KICK #14 (PI)") and "COOK KICK #14 (PI) REACHED" in msgs
+          and [0, 0, 1, 0] in gets and [0, 0, 2, 0] in gets, "then COOK asks for the Pi's #14, walks to it, and on to #15 (%s)" % (msgs[reached[0] + 1:] if reached else msgs))
+    # no answer: after 1.5 s the screen says so, and the next COOK walks to the FM-1's #1
+    s = Script()
+    t = 100
+    s.press(t, SEQ); s.enc(t + 30, E_ALG, 11); s.release(t + 100, SEQ); t += 200
+    t = beat(s, t)
+    s.at(t, "sx", "7D 53 47 61 00 00 03 00"); t += 100
+    t = cook(s, t); t += 1700; s.at(t, "dump", 0); t += 50
+    t = cook(s, t); s.at(t + 50, "dump", 0)
+    log = run(s, t + 200, std=True)
+    msgs = [st["msg"] for st in log.states]
+    check(msgs[0] == "PI: NO ANSWER - COOK GOES ON WITH THE FM-1'S" and msgs[1].startswith("COOK KICK #1"), "no answer: said; COOK walks to the FM-1's #1 (%s)" % msgs)
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -15096,7 +15156,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
-    t037_modes, t037_moves, t037_roll]
+    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

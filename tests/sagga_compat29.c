@@ -124,7 +124,7 @@ int main(int argc, char **argv)
         return bad ? 1 : 0;
     }
     if (!strcmp(argv[1], "check")) {
-        uint32_t same = 0u;
+        uint32_t same = 0u, t;
         for (k = 0; k < PROJECTS; k++) {
             long m2;
             if ((m = get(argv[2], "e30", k, img, sizeof img)) < 0 || sq_deserialize(&a, img, (uint32_t)m)) return 1;
@@ -142,6 +142,8 @@ int main(int argc, char **argv)
             else { printf("compat: plain project %u is not saved byte for byte by 0.29 (%ld / %ld bytes)\n", k, m, m2); bad++; }
             if ((m = get(argv[2], "o29", k, img, sizeof img)) < 0 || sq_deserialize(&b, img, (uint32_t)m)) { printf("compat: 0.30 refuses 0.29's project %u\n", k); bad++; continue; }
             own29(&a, k);                                 /* (0.29's own, as 0.30 makes it: the same) */
+            for (t = 0; t < SQ_TRACKS; t++) sq_mfx_put(&a.ext, (uint8_t)t, SQ_MFX_ROLL, 3, SQ_ROLL_FLAT, 100u);   /* (0.37: a new ROLL is 2, RISING,
+                                                                       * 25 %; the ROLLs 0.29 made at 3, LEVEL, 100 % stay so) */
             if (memcmp(&a, &b, sizeof a)) { printf("compat: 0.29's project %u opens otherwise in 0.30\n", k); bad++; }
         }
         printf("compat 0.30 -> 0.29 -> 0.30: %u projects, %u not right; %u saved byte for byte by both; 0.29's own as they were (%s)\n",
