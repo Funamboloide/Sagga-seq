@@ -15006,8 +15006,31 @@ def t037_moves():
     vv = [x[1] for b in sn[1:5] for x in b]
     check(vv == sorted(vv) and vv[0] < 60 and vv[-1] >= 115, "the roll from soft to loud (%s .. %s)" % (vv[:3], vv[-3:]))
     check([x[0] for x in sn[5]] == [4.0, 12.0, 14.0], "bar 9: the snare's own pattern again (%s)" % sn[5])
+    ccs = [(tm, d1, d2) for tm, st, d1, d2 in log.msgs if st == 0xB4 and t0 + 4 * BAR_MS - 5 <= tm < t0 + 8 * BAR_MS - 5]
+    check(not ccs, "the roll's steps lock no lane: no CC on the snare's channel (%s)" % ccs[:4])
     k8, k9, b8 = bar_hits(log, t0, 7, 0), bar_hits(log, t0, 8, 0), bar_hits(log, t0, 7, 2)
     check([x[0] for x in k8] == [0.0, 4.0] and [x[0] for x in b8] == [2.0, 6.0] and len(k9) == 4, "the lift: bar 8's second half without the kick and the bass; bar 9 the kick (%s %s %s)" % (k8, b8, k9))
+    # ... the same with the kick and the snare 15 ms early (HOME 7 K1 DELAY -15: their steps decided a step ahead): the
+    # roll and the lift where their slots are, the next phrase's one played
+    s = Script()
+    t = home_page(s, 100, 6, [(K1, -15)])                    # T1 (the kick): DELAY -15 (in the studio: the blacks are the tracks)
+    s.tap_key(t, bk(4)); t += 100
+    t = home_page(s, t, 6, [(K1, -15)])                       # T5 (the snare)
+    s.tap_key(t, bk(0)); t += 100
+    t = vg_band4(s, t)
+    t = viaggio_knobs(s, t, [(K2, -1)])
+    s.tap_btn(t, PLAY); t0 = t
+    s.tap_key(t0 + 200, bk(2))                               # RISER
+    log = run(s, t0 + 9 * BAR_MS + 50)
+    ref = log.notes(ch=0, after=t0 + BAR_MS - 60, before=t0 + BAR_MS + 60)
+    early = (t0 + BAR_MS) - ref[0][0] if ref else 0          # (how early the kick's one of bar 2 came)
+    def early_hits(b, ch):                                   # (to the nearest 32nd: an early one, 15 ms, is its slot's)
+        return [round((tm - t0 - b * BAR_MS) / STEP_MS * 2) / 2 for tm, _, _ in log.notes(ch=ch, after=t0 + b * BAR_MS - 40, before=t0 + (b + 1) * BAR_MS - 40)]
+    sn = [early_hits(b, 4) for b in (4, 7, 8)]
+    k = [early_hits(b, 0) for b in (7, 8)]
+    check(sn[0] == [0.0, 4.0, 8.0, 12.0] and sn[1] == [float(i) for i in range(12)] + [12 + i / 2 for i in range(8)] and sn[2][:1] == [4.0],
+          "an early snare: the roll in its slots (bar 5 quarters, bar 8 16ths and 32nds), bar 9 its pattern (%s)" % sn)
+    check(early >= 10 and k[0] == [0.0, 4.0] and k[1] == [0.0, 4.0, 8.0, 12.0], "an early kick (%d ms): the lift in bar 8, the one of bar 9 played (%s)" % (early, k))
     # RISER on a phrase of 4: its last 2 bars - eighths, then 16ths and the 32nds
     s = Script()
     t = vg_band4(s, 100)
@@ -15068,6 +15091,18 @@ def t037_roll():
     check(rolled(n) == [2, 3, 6, 7, 10, 11, 14, 15], "50 %%: the eighths' offbeats too (%s)" % rolled(n))
     n = roll_run(15)
     check(rolled(n) == list(range(16)), "100 %%: every note (%s)" % rolled(n))
+    # a track 15 ms early (DELAY -15: its steps decided a step ahead): the rolls where its slots are
+    s = Script()
+    t = s.steps(100, tuple(range(16)))
+    t = home_page(s, t, 6, [(K1, -15)])
+    t = home_page(s, t, 5, [(K1, FX_ROLL)])
+    t = seq_page(s, t, 0, keys=[wk(5)])
+    p = t + 100
+    s.tap_btn(p, PLAY)
+    log = run(s, p + int(32 * STEP_MS) - 40)
+    n2 = sorted((round((tm + 15 - p) / STEP_MS * 4) / 4, d1, v) for tm, d1, v in log.notes(ch=0, after=p + int(16 * STEP_MS) - 40))
+    r2 = sorted({int(x[0]) - 16 for x in n2 if x[0] != int(x[0])})
+    check(r2 == [3, 7, 11, 15], "an early track: the rolls on its steps 4, 8, 12, 16 all the same (%s)" % r2)
 
 
 

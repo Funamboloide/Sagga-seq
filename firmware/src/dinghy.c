@@ -120,6 +120,7 @@ typedef struct {
     uint32_t arp_until_us;         /* 0.10: an arpeggio with a rate runs through the empty steps until here (HOLD: always) */
     uint8_t arp_going;             /* 0.10: the arpeggio was continued into an empty step (no lanes, no new chord) */
     uint8_t arp_wait;              /* 0.18: a slow RATE: the steps to go before the next note */
+    uint8_t pos16;                 /* 0.37: the 16th of the bar its slot begins on (the ROLL's places) */
 } track_event_t;
 
 /* a step that starts before its slot (nudge < 0): it is decided one step ahead and waits for its time */
@@ -321,7 +322,13 @@ static uint8_t bar_beat_at(uint32_t at)
     return (uint8_t)(in % 6u == 0u && ((bar_bt() >> (in / 6u)) & 1u));
 }
 static uint32_t bar_into(void) { return bar_into_at(global_clock); }   /* ticks since the bar's line */
+/* 0.37: the slot a step is decided for. A step that starts before its slot is decided a step ahead (prearm_make): what
+ * places it in the bar - the RISER's roll, the lift, the ROLL's rolls - looks at its slot's tick, not at now */
+static uint32_t dec_at = 0xFFFFFFFFu;               /* the slot's tick while a step is decided ahead (else: now) */
+static uint32_t dec_tick(void) { return dec_at != 0xFFFFFFFFu ? dec_at : global_clock; }
+static uint32_t dec_into(void) { return bar_into_at(dec_tick()); }
 static uint32_t bar_no(void) { return bar_no_at(global_clock); }       /* the bars since PLAY */
+static uint8_t dec_next_bar(void) { return (uint8_t)(bar_no_at(dec_tick()) != bar_no()); }   /* 0.37: the slot is in the next bar */
 static uint8_t bar_beat_now(void) { return bar_beat_at(global_clock); }   /* this tick is a beat's first (a bar line is one) */
 static uint8_t bar_beat_le(uint8_t s)      /* the first step of the beat step s of the bar is in (4/4: s & ~3) */
 {
@@ -1242,7 +1249,7 @@ static uint8_t mfx_roll_here(uint32_t t, int32_t pct)
     if (pct >= 100) return 1u;
     if (pct <= 0) return 0u;
     if (!sl) sl = 1u;
-    p = bar_into() / 6u;
+    p = ev[t].pos16;                                   /* (the step's slot: an early step's too) */
     if (p >= st) p = st - 1u;
     for (q = p % sl; q < st; q += sl) {                /* each step of the bar on the track's grid: how far to the next beat */
         uint32_t b = q + 1u, tier;
@@ -1476,6 +1483,7 @@ static void event_begin(uint32_t t, const sq_step_t *s, uint8_t idx, uint32_t fi
     uint8_t notes[SQ_POLY_OUT], n, i;
     ev[t].step_index = idx;                            /* (the notes below may depend on it: TURING) */
     ev[t].arp_going = 0u;
+    ev[t].pos16 = (uint8_t)(dec_into() / 6u);          /* 0.37 (its slot's: an early step's is the next one's) */
     tl_heard(t, s);                                    /* 0.35 THEORY: what it plays, for a tune that answers it */
     n = step_notes_x(t, s, notes, step_strong(t, s, idx), idx);
     ev[t].buf = *s;
@@ -1737,7 +1745,9 @@ static void pre_promote(uint32_t t)
     track_all_off(t);                        /* the step before ends where this one begins */
     pre_pc(t);                               /* 0.32.6 */
     if (pre[t].heard && !track_audible(t)) pre_heard |= (uint16_t)(1u << t);   /* 0.32.6: the scene that comes switches it on */
+    dec_at = pre[t].at;                      /* 0.37: the step's own slot (dec_tick) */
     event_begin(t, pre[t].step, pre[t].idx, pre[t].start_us, pre[t].dur_us);
+    dec_at = 0xFFFFFFFFu;
     pre[t].step = 0;                        /* (state stays 1 until its slot begins: arm_step finishes it) */
 }
 
@@ -1865,9 +1875,15 @@ static void prearm_make(uint32_t t, uint32_t at, uint32_t from, uint32_t slot_st
         }
         pre[t].heard = heard;
         pre[t].pc = pc;
+        dec_at = at;                         /* 0.37: decided for that slot (dec_tick) */
         prearm_decide(t, slot_start, dur);
+        dec_at = 0xFFFFFFFFu;
         tr[t] = keep;
-    } else prearm_decide(t, slot_start, dur);
+    } else {
+        dec_at = at;
+        prearm_decide(t, slot_start, dur);
+        dec_at = 0xFFFFFFFFu;
+    }
 }
 static void prearm_next(uint32_t t, uint32_t slot_start, uint32_t dur)
 {

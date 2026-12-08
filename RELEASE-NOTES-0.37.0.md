@@ -69,6 +69,10 @@ RISER (nero 3 nelle MOSSE) adesso fa una salita vera, nelle ultime battute della
 
 Lo schermo dice `RISER: T5 ROLLS, ENERGY UP` (oppure `RISER: ENERGY UP (NO SNARE IN TO ROLL)` se non c'è un rullante).
 
+Con un DELAY negativo (HOME 7 K1) sulla cassa o sul rullante, lo stacco e il rullo cadono comunque dove devono. Solo una
+cosa: i colpi del rullo che cadono su un passo vuoto del rullante escono a tempo di griglia, non in anticipo come quelli
+dei passi scritti (succede lo stesso ai colpi che aggiunge THEORY). Con un DELAY di qualche millisecondo non si sente.
+
 ## DROP: tornano quelli che erano usciti
 
 DROP (nero 4) adesso:
@@ -134,10 +138,11 @@ programmi che fanno finta di essere l'FM-1 e il Pi.
 * L'energia a 0, 50 e 100 con cassa, basso, percussioni e rullante: la cassa e il basso uguali, le percussioni più fitte
   a 100 e più vuote a 0, il rullante al massimo due colpi in più, il basso 12 più forte.
 * RISER su una frase da 8 e da 4: i colpi del rullante battuta per battuta (quarti, ottavi, sedicesimi, 32esimi), il
-  volume che sale, la cassa e il basso che tacciono nell'ultima mezza battuta, la frase dopo come prima.
+  volume che sale, la cassa e il basso che tacciono nell'ultima mezza battuta, la frase dopo come prima; nessun CC
+  in più sul canale del rullante; lo stesso con cassa e rullante 15 ms in anticipo (DELAY -15).
 * DROP dopo un THIN: le due tracce uscite tornano, la proposta resta fuori, l'energia a 85, lo stacco della cassa.
 * Il FILL su cassa, basso e percussioni: le percussioni più fitte, cassa e basso uguali.
-* ROLL a 5, 25, 50 e 100 %: i passi giusti, i due colpi che crescono.
+* ROLL a 5, 25, 50 e 100 %: i passi giusti, i due colpi che crescono; su una traccia in anticipo, gli stessi passi.
 * BEAT dal #11 al #12, poi i tre del Pi, poi il #1; COOK dal #12 verso il #13 del Pi, arrivato, poi verso il #14 e il
   #15; il Pi che non risponde.
 * L'editor nel browser senza schermo: i tre modi, una TAPE e una BREAK che mostrano il loro.

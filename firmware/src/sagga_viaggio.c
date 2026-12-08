@@ -242,9 +242,9 @@ static uint8_t vg_roll_pick(void)           /* the riser's snare: SNARE, CLAP, R
 /* the lift: the kick and the bass rest in the last half of the last bar before a RISER's or a DROP's boundary */
 static uint8_t vg_lift(uint32_t t)
 {
-    uint32_t i;
-    uint8_t f, last = (uint8_t)(vg_bar + 1u >= vg_bars()), due = 0u;
-    if (!vg_on() || !playing || !vg_bars() || bar_into() * 2u < bar_ticks()) return 0u;
+    uint32_t i, vb = (uint32_t)vg_bar + dec_next_bar();          /* the bar of the phrase the step's slot is in */
+    uint8_t f, last = (uint8_t)(vb + 1u >= vg_bars()), due = 0u;
+    if (!vg_on() || !playing || !vg_bars() || vb >= vg_bars() || dec_into() * 2u < bar_ticks()) return 0u;   /* (the next phrase: its one) */
     f = vg_family(t);
     if (f != SQ_FUNC_KICK && f != SQ_FUNC_BASS) return 0u;
     if (vg_riser && last) due = 1u;
@@ -255,19 +255,15 @@ static uint8_t vg_lift(uint32_t t)
 /* the riser's roll: the step track t plays now in its place (1: *buf is it, a hit; 0: a rest), or 2: not the roll's */
 static uint8_t vg_roll_step(uint32_t t, sq_step_t *buf)
 {
-    uint32_t rb = vg_riser_bars(), bars = vg_bars(), rbar, p, st = bar_st(), every, pos, span, n;
-    if (!vg_on() || !vg_riser || t != vg_roll_t || !playing || bars < rb || vg_bar + rb < bars) return 2u;
-    rbar = (uint32_t)vg_bar + rb - bars;                           /* 0 .. rb - 1 */
-    p = bar_into() / 6u;                                           /* the 16th of the bar */
+    uint32_t rb = vg_riser_bars(), bars = vg_bars(), rbar, p, st = bar_st(), every, pos, span, n, vb = (uint32_t)vg_bar + dec_next_bar();
+    if (!vg_on() || !vg_riser || t != vg_roll_t || !playing || bars < rb || vb + rb < bars || vb >= bars) return 2u;   /* (vb: the slot's bar) */
+    rbar = vb + rb - bars;                                         /* 0 .. rb - 1 */
+    p = dec_into() / 6u;                                           /* the 16th of the bar */
     n = (rbar + 1u) * 4u / rb - 1u;                                /* 0 quarters, 1 eighths, 2 16ths, 3 16ths and 32nds (of 2: 1, 3) */
     every = n == 0u ? 4u : n == 1u ? 2u : 1u;
     if (p % every) return 0u;
     pos = rbar * st + p; span = rb * st;
-    memset(buf, 0, sizeof *buf);
-    {
-        uint32_t k;
-        for (k = 0; k < SQ_POLY; k++) buf->note[k] = SQ_NOTE_NONE;
-    }
+    sq_step_default(buf);                                          /* (no lane locked: the track's lanes as they are) */
     buf->note[0] = PEN(t);
     buf->velocity = (uint8_t)(45u + 80u * pos / (span ? span : 1u));   /* 45 .. 125 */
     buf->length = 40u; buf->chance = 100u; buf->condition = SQ_COND_ALWAYS;
