@@ -302,7 +302,9 @@ class FakeBridge:
         while not self.stop:
             now = time.monotonic() - t0
             while self.inbox:
-                self.lib.fm1_sysex(self.inbox.pop(0), now)
+                m = self.inbox.pop(0)
+                if not self.ctl.fm1_sysex(m, now):           # (0.36: the answers to the patterns are Control's)
+                    self.lib.fm1_sysex(m, now)
             self.lib.tick(now)
             self.ctl.tick(now)
             time.sleep(0.005)
@@ -1520,10 +1522,124 @@ def t032_master_energy():
     j3 = read(os.path.join(pr, 'energia.sgq'))
     check(j3['live']['master_fn'] == 2 and j3['live']['morph_b'] == 20, 'in the file: FILTER, chosen on the page; MORPH still to scene 21 (%s)' % j3['live'])
 
+def t036_live():
+    group('0.36 DAL VIVO: a pattern of the tracks ticked into the project the FM-1 plays - the bytes the converter has -, '
+          'launched at its QUANTISE; the pattern a track plays left out, said; a TAPE track has none; no bridge: '
+          'sagga_grid_bridge.py --patterns; the page\'s box ticks the tracks with something in the pattern')
+    import sagga_editor as E
+    d = tempfile.mkdtemp()
+    lib, ctl = os.path.join(d, 'lib'), os.path.join(d, 'run')
+    os.makedirs(lib)
+    lines = ['step 0,4,%d flags - 3' % k for k in (2, 6)] + ['step 1,4,0 flags - 3', 'step 2,4,0 flags - 3', 'track 2 flags - 32']
+    r = apply('new', lines, os.path.join(lib, 'vivo.sgq'))
+    check(r.returncode == 0, 'a project: P5 of tracks 1 and 2 written, track 3 a TAPE (%s)' % r.stderr)
+    want = json.loads(tool('patterns', os.path.join(lib, 'vivo.sgq'), '0,4', '1,4').stdout)
+    ed = E.Editor(lib, DirWriter(), control=ctl)
+    fb = FakeBridge(lib, ctl, b'')
+    fb.fm.tape = {2}
+    th = threading.Thread(target=fb.run, daemon=True)
+    th.start()
+    time.sleep(0.3)
+    try:
+        out = ed.send_patterns('vivo.sgq', 4, [0, 1, 2], go=True)
+        check(fb.fm.pats == {(0, 4): bytes.fromhex(want['patterns'][0]['hex']), (1, 4): bytes.fromhex(want['patterns'][1]['hex'])}
+              and fb.fm.went == [(4, 3)] and out['went'] == 2 and out['results'] == [[0, 4, 0], [1, 4, 0]],
+              'T1 and T2 P5 into the FM-1 as the converter has them, launched on the two (%s)' % out)
+        check(out['msg'] == "nell'FM-1 il P5 di T1, T2; T3: è una traccia TAPE: non ha pattern; partono alla QUANTISE su 2 tracce",
+              'said for the page (%s)' % out['msg'])
+        check(not [x for x in os.listdir(ctl) if x.startswith('pats-')], 'the request file is gone (%s)' % os.listdir(ctl))
+        fb.fm.play = {0: 4}
+        out = ed.send_patterns('vivo.sgq', 4, [0, 1])
+        check(out['results'] == [[0, 4, 1], [1, 4, 0]] and fb.fm.went == [(4, 3)] and 'T1: il P5 sta suonando' in out['msg'] and out['went'] is None,
+              'the pattern track 1 plays: left out, said; no launch asked, none made (%s)' % out['msg'])
+        for bad in ((8, [0]), (4, []), (4, [12]), ('x', [0])):
+            try:
+                ed.send_patterns('vivo.sgq', *bad)
+                check(False, 'refused: %s' % (bad,))
+            except E.EditorError as e:
+                check(e.code == 400, 'refused: %s (%s)' % (bad, e))
+        try:
+            ed.send_patterns('vivo.sgq', 4, [2])
+            check(False, 'only a TAPE')
+        except E.EditorError as e:
+            check('TAPE' in str(e), 'only a TAPE track: nothing to send, said (%s)' % e)
+    finally:
+        fb.stop = True
+        th.join(1)
+    time.sleep(3.2)
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd[2:])
+        req = json.load(open(cmd[-1]))
+        calls.append(req)
+        out = dict(ok=True, msg='x', results=[[x['t'], x['p'], 0] for x in req['pats']], went=None)
+        return type('R', (), {'returncode': 0, 'stdout': 'noise\n' + json.dumps(out) + '\n', 'stderr': ''})()
+    ed2 = E.Editor(lib, DirWriter(), control=ctl, run=run, bridge='/opt/sagga/sagga_grid_bridge.py')
+    out = ed2.send_patterns('vivo.sgq', 4, [1])
+    check(calls[0][0] == '--patterns' and calls[1]['pats'][0]['t'] == 1 and calls[1]['go'] is None and not os.path.exists(calls[0][1])
+          and out['results'] == [[1, 4, 0]],
+          'no bridge: sagga_grid_bridge.py --patterns FILE, the file gone after (%s)' % calls[0])
+
+    def busy(cmd, **kw):
+        return type('R', (), {'returncode': 1, 'stdout': json.dumps(dict(ok=False, msg='busy', results=[], code=4)), 'stderr': 'patterns: busy'})()
+    try:
+        E.Editor(lib, DirWriter(), control=ctl, run=busy).send_patterns('vivo.sgq', 4, [1])
+        check(False, 'busy')
+    except E.EditorError as e:
+        check(e.code == 502 and 'occupato' in str(e), 'a busy FM-1: said in Italian (%s)' % e)
+    # the page
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        print('  (the page: skipped, no playwright)')
+        return
+    import sagga_fw as FW
+    fw, pr, ctl2 = os.path.join(d, 'fw'), os.path.join(d, 'pr'), os.path.join(d, 'run2')
+    for x in (fw, pr, ctl2):
+        os.makedirs(x)
+    shutil.copy(os.path.join(lib, 'vivo.sgq'), os.path.join(pr, 'vivo.sgq'))
+    state = FW.State(fw, pr, writer=FW.BootWriter(fw, mounts=lambda: [('/', ['rw'])]))
+    state.editor.control = ctl2
+    srv = FW.ThreadingHTTPServer(('127.0.0.1', 0), FW.make_handler(state))
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    fb = FakeBridge(pr, ctl2, b'')
+    fb.fm.tape = {2}
+    th = threading.Thread(target=fb.run, daemon=True)
+    th.start()
+    time.sleep(1.2)
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={'width': 1300, 'height': 900})
+            errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            pg.on('dialog', lambda dg: dg.accept())
+            pg.add_init_script("localStorage.clear()")
+            pg.goto('http://127.0.0.1:%d/edit/vivo.sgq' % port)
+            pg.wait_for_selector('.live')
+            pg.select_option('.row select', '4')                      # P5
+            pg.wait_for_selector('.live')
+            ticked = pg.eval_on_selector_all('.live input[type=checkbox]', 'els => els.map(e => (e.checked ? 1 : 0) + (e.disabled ? 2 : 0))')
+            check(ticked[:4] == [1, 1, 2, 0], 'P5: tracks 1 and 2 ticked (they have steps), track 3 (TAPE) not to tick, track 4 not (%s)' % ticked[:4])
+            pg.click('text=Manda e lancia')
+            pg.wait_for_function("document.getElementById('lvmsg') && document.getElementById('lvmsg').textContent.indexOf('partono') >= 0", timeout=8000)
+            msg = pg.text_content('#lvmsg')
+            check(fb.fm.went == [(4, 3)] and set(fb.fm.pats) == {(0, 4), (1, 4)} and "nell'FM-1 il P5 di T1, T2" in msg,
+                  'Manda e lancia: the two patterns into the FM-1, launched; the box says it (%s)' % msg)
+            check(not errs, 'no script errors (%s)' % errs[:2])
+            b.close()
+    finally:
+        fb.stop = True
+        th.join(1)
+        srv.shutdown()
+
+
 def main():
     build()
     for t in (t_converter, t_editor_backend, t_page_lists, t_fm1_in_out, t_page, t015_converter, t015_backend, t015_bridge, t015_page, t023_page, t0232_tape_link, t024_copies, t025_preview,
-              t025_metre, t025_melody, t026_files, t027_files, t028_files_page, t031_lfo_groups, t032_master_energy):
+              t025_metre, t025_melody, t026_files, t027_files, t028_files_page, t031_lfo_groups, t032_master_energy, t036_live):
         try:
             t()
         except Exception as e:

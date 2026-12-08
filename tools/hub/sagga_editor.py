@@ -14,6 +14,10 @@ notes it plays for the page (preview), both through the grid bridge.
                            CONTROL_DIR, sagga_grid_bridge.py's Control), else with sagga_grid_bridge.py --export / --import
   pos()                    0.15: where the FM-1 is (the bridge writes CONTROL_DIR/pos.json while a page asks: pos-want)
   preview(track, notes, vel, gate_ms, tape)   0.15: the FM-1 plays these notes on that track (the bridge sends them)
+  send_patterns(name, pat, tracks, go)        0.36: pattern `pat` of those tracks of a project of the library into the
+                           project the FM-1 plays - while it plays too: never into the pattern a track plays (the FM-1
+                           leaves it out and says so) -, launched there at the QUANTISE if go (the bridge's op
+                           "patterns", else sagga_grid_bridge.py --patterns; the bytes from sagga_sgqjson patterns)
 
 A change is [group, index, field, elem, value]: index "-" or an int or "t,p,s" (a step), elem "-" or an int (an array
 field), value an int - one line of sagga_sgqjson's patch. 0.15, a TAPE track's events: ["tape", "T", "clear", "-", 0]
@@ -273,8 +277,8 @@ class Editor:
         except OSError:
             return False
 
-    def _ask_bridge(self, op, path, timeout=20.0):
-        rid = '%d-%d' % (os.getpid(), int(time.time() * 1000))
+    def _ask_bridge(self, op, path, timeout=20.0, rid=None, full=False):
+        rid = rid or '%d-%d' % (os.getpid(), int(time.time() * 1000))
         req = os.path.join(self.control, 'bridge-req.json')
         ans = os.path.join(self.control, 'bridge-ans-%s.json' % rid)
         with open(req + '.part', 'w') as f:
@@ -289,6 +293,8 @@ class Editor:
                     os.unlink(ans)
                 except OSError:
                     pass
+                if full:                                # (0.36: the caller reads the answer itself)
+                    return a
                 if not a.get('ok'):
                     raise EditorError('FM-1: %s' % a.get('msg', 'non ha risposto'), 502)
                 return a.get('msg', '')
@@ -336,6 +342,80 @@ class Editor:
             self._keep_version(p)
         self.writer.write(p, data)
         return self.read(name)
+
+    # ---- 0.36: patterns into the project the FM-1 plays, while it plays
+    LP_CODE = {1: 'sta suonando: l\'FM-1 non lo scrive (manda un altro pattern, o lancialo dopo)',
+               2: 'è una traccia TAPE: non ha pattern'}
+    LP_FAIL = {3: 'un pezzo è arrivato rovinato più volte: riprova',
+               4: 'l\'FM-1 è occupato (sta caricando un progetto, o fa un RELOAD): riprova fra poco',
+               5: 'l\'FM-1 e il Pi non sono della stessa versione: aggiorna tutti e due'}
+
+    def send_patterns(self, name, pat, tracks, go=False):
+        """pattern `pat` (0-7) of `tracks` (0-11) of the library's project `name`, as saved, into the project the FM-1
+        plays; go: launched there at the QUANTISE (on the tracks it took). Returns msg (for the page), results [[t, p,
+        code]] (0: in; 1: it plays, left out; 2: TAPE), went (the tracks the launch queued, or None)"""
+        p = self._exists(name)
+        try:
+            pat = int(pat)
+            tracks = sorted(set(int(t) for t in tracks))
+        except (TypeError, ValueError):
+            raise EditorError('pattern o tracce non validi')
+        if not 0 <= pat < 8 or not tracks or any(not 0 <= t < 12 for t in tracks):
+            raise EditorError('scegli il pattern (P1-P8) e almeno una traccia')
+        d = json.loads(_tool(['patterns', p] + ['%d,%d' % (t, pat) for t in tracks]))
+        pats, mask, tape = [], 0, []
+        for x in d.get('patterns', []):
+            if x.get('tape'):
+                tape.append(int(x['t']))
+                continue
+            pats.append(dict(t=int(x['t']), p=int(x['p']), s=int(x['start']), l=int(x['length']), sz=int(d['step_size']), hex=x['hex']))
+            mask |= 1 << int(x['t'])
+        if not pats:
+            raise EditorError('nessuna traccia da mandare: le TAPE non hanno pattern')
+        req = dict(pats=pats, go=dict(p=pat, mask=mask) if go else None)
+        rid = '%d-%d' % (os.getpid(), int(time.time() * 1000))
+        if self.bridge_alive():
+            f = os.path.join(self.control, 'pats-%s.json' % rid)
+            with open(f + '.part', 'w') as fh:
+                json.dump(req, fh)
+            os.replace(f + '.part', f)
+            a = self._ask_bridge('patterns', f, timeout=10.0 + len(pats), rid=rid, full=True)
+        else:
+            fd, f = tempfile.mkstemp(prefix='sagga-pats-', suffix='.json')
+            try:
+                with os.fdopen(fd, 'w') as fh:
+                    json.dump(req, fh)
+                try:
+                    r = self.run([sys.executable, self.bridge, '--patterns', f], capture_output=True, text=True, timeout=30)
+                except Exception as e:
+                    raise EditorError('sagga_grid_bridge.py: %s' % e, 500)
+            finally:
+                try:
+                    os.unlink(f)
+                except OSError:
+                    pass
+            try:
+                a = json.loads((r.stdout or '').strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                raise EditorError('FM-1: %s' % ((r.stderr or r.stdout).strip() or 'non ha risposto'), 502)
+        results = [list(map(int, x)) for x in a.get('results') or []]
+        if not a.get('ok'):
+            why = self.LP_FAIL.get(a.get('code'), a.get('msg') or 'non ha risposto')
+            done = [x for x in results if x[2] == 0]
+            raise EditorError('FM-1: %s%s' % (why, ' (arrivati prima: %s)' % ', '.join('T%d' % (x[0] + 1) for x in done) if done else ''), 502)
+        went = a.get('went')
+        ok = [x for x in results if x[2] == 0]
+        parts = []
+        if ok:
+            parts.append('nell\'FM-1 il P%d di %s' % (pat + 1, ', '.join('T%d' % (x[0] + 1) for x in ok)))
+        for x in results:
+            if x[2]:
+                parts.append('T%d: il P%d %s' % (x[0] + 1, pat + 1, self.LP_CODE.get(x[2], 'codice %d' % x[2])))
+        for t in tape:
+            parts.append('T%d: %s' % (t + 1, self.LP_CODE[2]))
+        if go and went is not None:
+            parts.append('partono alla QUANTISE su %d tracc%s' % (went, 'ia' if went == 1 else 'e') if went else 'nessuna traccia lanciata')
+        return dict(msg='; '.join(parts) or 'niente da mandare', results=results, went=went)
 
     def send(self, name):
         """a project of the library into the FM-1 (it replaces the project there; SAVE on the FM-1 keeps it)"""

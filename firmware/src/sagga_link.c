@@ -131,15 +131,12 @@ static void lp_answer(uint8_t code, uint8_t t, uint8_t p, uint8_t idx)
     sysex_send(sx_out, (uint32_t)(q - sx_out));
 }
 
-/* the last piece is in: the steps put in their ranges, the copies made for the track as the FM-1 has it */
+/* the last piece is in (every piece is put in its ranges as it comes): the copies made for the track as the FM-1 has it */
 static void lp_done(uint8_t t, uint8_t p, uint8_t s0, uint8_t l0)
 {
     sq_step_t *row = project.step[t][p];
     const sq_track_cfg_t *c = &project.track[t];
-    uint32_t i;
     char *q = msg_buf;
-    for (i = 0; i < SQ_STEPS; i++) sq_step_sanitize(&row[i]);
-    sq_thpat_sanitize(&project.th.pat[t][p]);
     if (s0 == c->start && l0 >= 1u && l0 <= SQ_STEPS) sq_row_fit(row, c->start, l0, c->length);   /* (made for the Pi's loop) */
     else sq_row_keep(row);                                /* (another loop start: the copies are steps) */
     th_kept[t] &= (uint8_t)~(1u << p);                    /* (the engines look at it afresh) */
@@ -188,6 +185,9 @@ static void lp_piece(const uint8_t *p, uint32_t n)
         if (o < LP_STEPS_BYTES) ((uint8_t *)project.step[t][pt])[o] = buf[i];
         else ((uint8_t *)&project.th.pat[t][pt])[o - LP_STEPS_BYTES] = buf[i];
     }
+    for (i = 0; i < SQ_STEPS; i++) sq_step_sanitize(&project.step[t][pt][i]);   /* (in its ranges after every piece: a sending that
+                                                                                 *  stops halfway leaves a pattern that plays as any) */
+    if (off + k > LP_STEPS_BYTES) sq_thpat_sanitize(&project.th.pat[t][pt]);
     lp.next++;
     lp_last_ms = fm1_ms;
     if (lp.next == cnt) { lp.on = 0u; lp_fin_t = t; lp_fin_p = pt; lp_done(t, pt, p[5], p[6]); }

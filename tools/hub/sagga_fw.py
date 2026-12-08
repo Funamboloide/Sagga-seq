@@ -1187,6 +1187,12 @@ def make_handler(state):
                         except ValueError:
                             return self.send(400, 'JSON non valido', 'text/plain; charset=utf-8')
                         out = ed.preview(req.get('t'), req.get('notes') or [], req.get('vel', 100), req.get('gate', 250), req.get('tape'))
+                    elif u.path == '/api/fm1/patterns':          # 0.36: a pattern of some tracks into the project the FM-1 plays
+                        try:
+                            req = json.loads(body.decode('utf-8') or '{}')
+                        except ValueError:
+                            return self.send(400, 'JSON non valido', 'text/plain; charset=utf-8')
+                        out = ed.send_patterns(name, req.get('pat'), req.get('tracks') or [], bool(req.get('go')))
                     else:
                         return self.send(404, 'not found', 'text/plain')
                 except sagga_editor.EditorError as e:

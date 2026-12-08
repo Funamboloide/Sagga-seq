@@ -37,6 +37,7 @@ save a project as a new file or over one. With the FM-1 stopped, from the Pi (or
 
     python3 sagga_grid_bridge.py --export [SLOT]             # the current project (or saved slot 1-8) to a file
     python3 sagga_grid_bridge.py --import FILE.sgq           # a file back into the FM-1 (it replaces the project)
+    python3 sagga_grid_bridge.py --patterns FILE.json        # 0.36: patterns into the project that plays (the hub's editor)
 
 needs mido and python-rtmidi (apt install python3-mido python3-rtmidi, or pip install mido python-rtmidi).
 Launchpad Mini MK3 is what this was written for. --model mini drives the red / green Launchpad Mini (MK1, MK2)
@@ -629,6 +630,150 @@ class DumpSender:
     def progress(self): return "%d/%d" % (min(self.i + 1, len(self.frames)), len(self.frames))
 
 
+# ----------------------------------------------------------------------------------------------- 0.36: the editor's patterns
+# into the project the FM-1 plays, while it plays (firmware/src/sagga_link.c has the same description):
+#   33 T P IDX CNT SZ S L DATA... SUM   a piece of pattern P of track T (its 64 steps and the engines' record, raw as the
+#                                       core lays them out, LP_PIECE bytes a piece packed 8-to-7); S L the track's loop
+#   34 CODE T P IDX                     the FM-1's answer to each (T 127: to a launch, IDX the tracks it queued)
+#   35 P M M                            pattern P on the tracks of M (14 bits) at the QUANTISE
+SX_LP_PUT, SX_LP_ANS, SX_LP_GO = 0x33, 0x34, 0x35
+LP_PIECE = 256
+LP_TEXT = {0: "kept", 1: "the track plays that pattern: the FM-1 does not write it", 2: "a TAPE track: it has no patterns",
+           3: "a piece arrived damaged", 4: "the FM-1 is busy (a project coming in, a RELOAD)",
+           5: "this FM-1 and the Pi's software are not of the same version"}
+
+
+def lp_frames(t, p, data, start, length, step_size):
+    """the SysEx messages that carry pattern p of track t (data: its bytes as the core has them)"""
+    data = bytes(data)
+    pieces = [data[i:i + LP_PIECE] for i in range(0, len(data), LP_PIECE)]
+    out = []
+    for i, pc in enumerate(pieces):
+        body = pack7(pc)
+        out.append(SX_HEAD + [SX_LP_PUT, t & 0x7F, p & 0x7F, i, len(pieces), step_size & 0x7F, start & 0x7F, length & 0x7F]
+                   + body + [sum(body) & 0x7F, 0xF7])
+    return out
+
+
+def lp_go_frame(p, mask):
+    return SX_HEAD + [SX_LP_GO, p & 0x7F, mask & 0x7F, (mask >> 7) & 0x7F, 0xF7]
+
+
+class PatternSender:
+    """0.36: patterns into the project the FM-1 plays, piece by piece, each answered (SysEx 34). A damaged piece: the
+    pattern again from its first (up to `tries`); an unanswered one sent again. A pattern the FM-1 does not take (it
+    plays it, a TAPE track) is left out and said; then, if asked, the launch. pats: [(t, p, data, start, length,
+    step_size)]; go: (p, mask) or None. feed() the FM-1's messages, tick() the time; state 'sending', then 'done'
+    (results: [(t, p, code)], went: the tracks the launch queued, or None) or 'failed' (error says why)."""
+
+    def __init__(self, pats, send, go=None, timeout=1.5, tries=3):
+        self.jobs = [(t, p, lp_frames(t, p, data, s, l, sz)) for (t, p, data, s, l, sz) in pats]
+        self.send, self.go, self.timeout, self.tries = send, go, timeout, tries
+        self.j, self.i, self.again, self.deadline = 0, 0, 0, 0.0
+        self.state, self.error, self.results, self.went = "idle", None, [], None
+        self.code = None                         # (failed: the FM-1's answer that stopped it; None: no answer)
+        self.going = False
+
+    def start(self, now):
+        self.state = "sending"
+        self._next_job(now)
+
+    def _next_job(self, now):
+        self.i, self.again = 0, 0
+        if self.j < len(self.jobs):
+            return self._send(now)
+        if self.go is not None and not self.going:
+            self.going = True
+            self.send(lp_go_frame(*self.go))
+            self.deadline = now + self.timeout
+            return
+        self.state = "done"
+
+    def _send(self, now):
+        self.send(self.jobs[self.j][2][self.i])
+        self.deadline = now + self.timeout
+
+    def _again(self, now, why, restart=False):
+        if self.again >= self.tries:
+            self.state, self.error = "failed", why
+            return
+        self.again += 1
+        if restart:
+            self.i = 0
+        if self.going:
+            self.send(lp_go_frame(*self.go))
+            self.deadline = now + self.timeout
+        else:
+            self._send(now)
+
+    def feed(self, msg, now):
+        msg = list(msg)
+        if self.state != "sending" or sx_cmd(msg) != SX_LP_ANS or len(msg) < 10:
+            return
+        code, t, p, idx = msg[5:9]
+        if self.going:
+            if t == 127:
+                self.went = idx if code == 0 else 0
+                self.state = "done"
+            return
+        jt, jp, frames = self.jobs[self.j]
+        if (t, p) != (jt & 0x7F, jp & 0x7F) or idx != self.i:
+            return                                   # (an answer to an earlier try)
+        if code == 0:
+            if self.i + 1 < len(frames):
+                self.i += 1
+                self.again = 0
+                return self._send(now)
+            self.results.append((jt, jp, 0))
+            self.j += 1
+            return self._next_job(now)
+        if code == 3:
+            self.code = 3
+            return self._again(now, LP_TEXT[3], restart=True)
+        if code in (1, 2):                           # (that one is left out; the others go)
+            self.results.append((jt, jp, code))
+            self.j += 1
+            return self._next_job(now)
+        self.state, self.error, self.code = "failed", "the FM-1 says: " + LP_TEXT.get(code, "code %d" % code), code
+
+    def tick(self, now):
+        if self.state == "sending" and now >= self.deadline:
+            self._again(now, "the FM-1 does not answer (is it SAGGA SEQ 0.36 or later, and on?)")
+
+    def summary(self):
+        """what happened, for the hub's page: the patterns in, those left out (and why), the launch"""
+        ok = [(t, p) for t, p, c in self.results if c == 0]
+        out = []
+        if ok:
+            out.append("in the FM-1: " + ", ".join("T%d P%d" % (t + 1, p + 1) for t, p in ok))
+        for t, p, c in self.results:
+            if c:
+                out.append("T%d P%d left out: %s" % (t + 1, p + 1, LP_TEXT.get(c, "code %d" % c)))
+        if self.go is not None and self.went is not None:
+            out.append("P%d launched on %d track%s at the QUANTISE" % (self.go[0] + 1, self.went, "" if self.went == 1 else "s"))
+        return "; ".join(out) or "nothing sent"
+
+
+def lp_request(req):
+    """the hub's request (a dict: pats [{t, p, s, l, sz, hex}], go {p, mask} or None) as PatternSender's arguments;
+    ValueError if it is not one"""
+    pats = []
+    for x in req.get("pats") or []:
+        t, p, s, l, sz = (int(x[k]) for k in ("t", "p", "s", "l", "sz"))
+        data = bytes.fromhex(str(x["hex"]))
+        if not (0 <= t < 12 and 0 <= p < 8 and 0 <= s < 64 and 1 <= l <= 64 and 1 <= sz < 128 and 0 < len(data) <= 64 * sz + 64):
+            raise ValueError("pattern %r" % ({k: x.get(k) for k in ("t", "p", "s", "l", "sz")},))
+        pats.append((t, p, data, s, l, sz))
+    go = req.get("go")
+    if go is not None:
+        go = (int(go["p"]), int(go["mask"]))
+        if not (0 <= go[0] < 8 and 0 <= go[1] < (1 << 14)):
+            raise ValueError("launch %r" % (go,))
+    if not pats and go is None:
+        raise ValueError("nothing to send")
+    return pats, go
+
+
 def default_dump_dir():
     """where exports go: the boot partition (RaspiMIDIHub's Pi: mounted read-only, BootWriter opens it for a write),
     else ~/sagga-projects"""
@@ -913,7 +1058,9 @@ class Control:
     and touches bridge-alive every second (the hub uses the bridge only while that is fresh).
     0.15, the editor follows the music and plays what it touches: while CONTROL_DIR/pos-want is fresh (the page asks
     the hub for positions), the bridge asks the FM-1 for them (SysEx 30) and writes each one that comes (31) into
-    pos.json; bridge-preview.json ({"t", "notes", "vel", "gate", "tape"}) becomes a PREVIEW for the FM-1 (32)."""
+    pos.json; bridge-preview.json ({"t", "notes", "vel", "gate", "tape"}) becomes a PREVIEW for the FM-1 (32).
+    0.36, the patterns while it plays: op "patterns", file a .json of CONTROL_DIR (lp_request: the patterns, the
+    launch) - PatternSender sends them (SysEx 33-35); the answer has "results" [[t, p, code]] and "went" too."""
     TIMEOUT = 12.0
     POS_WANT = 5.0                               # 0.15: pos-want younger than this: the positions are asked for
     POS_RENEW = 2.0                              # ... again this often (the FM-1 stops after 6 s without)
@@ -924,6 +1071,7 @@ class Control:
         self.alive_at = self.poll_at = -1e9
         self.pos_on, self.pos_at, self.pos_check_at, self.prev_at = False, -1e9, -1e9, -1e9   # 0.15
         self.pos_n = self.preview_n = 0
+        self.lp = None                           # 0.36: the editor's patterns going to the FM-1 (PatternSender)
         try:
             os.makedirs(self.folder, exist_ok=True)
         except OSError as e:
@@ -941,17 +1089,19 @@ class Control:
         except (OSError, ValueError):
             return False
 
-    def _answer(self, rid, ok, msg):
+    def _answer(self, rid, ok, msg, **extra):
         try:
             p = os.path.join(self.folder, "bridge-ans-%s.json" % re.sub(r"[^0-9A-Za-z-]", "", str(rid))[:40])
             with open(p + ".part", "w") as f:
-                f.write(json.dumps(dict(id=rid, ok=ok, msg=msg)))
+                f.write(json.dumps(dict(id=rid, ok=ok, msg=msg, **extra)))
             os.replace(p + ".part", p)
         except OSError as e:
             self.log("control: cannot answer: %s" % e)
 
     def _start(self, req, now):
         rid, op, name = req.get("id", "0"), req.get("op"), os.path.basename(str(req.get("file", "")))
+        if op == "patterns":                     # 0.36: the editor's patterns into the project that plays
+            return self._start_patterns(rid, name, now)
         if not name.lower().endswith(".sgq"):
             return self._answer(rid, False, "not a .sgq file")
         if self.lib.sender is not None:
@@ -972,10 +1122,36 @@ class Control:
         else:
             self._answer(rid, False, "op %r" % op)
 
+    def _start_patterns(self, rid, name, now):
+        if self.lp is not None or self.lib.sender is not None:
+            return self._answer(rid, False, "something is already going to the FM-1")
+        if not name.lower().endswith(".json"):
+            return self._answer(rid, False, "not a .json request")
+        path = os.path.join(self.folder, name)
+        try:
+            with open(path) as f:
+                req = json.loads(f.read())
+            pats, go = lp_request(req)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return self._answer(rid, False, "not a request of patterns: %s" % e)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        self.lp = PatternSender(pats, self.lib.send, go)
+        self.lp.start(now)
+        self.job = (rid, "patterns", now + 4.0 + 0.5 * len(pats), 0)
+        self.log("control: %d pattern(s) -> the FM-1%s" % (len(pats), " and a launch" if go else ""))
+
     # ---- 0.15: positions and previews
     def fm1_sysex(self, raw, now):
-        """a position from the FM-1 (31) into pos.json; True if it was one"""
+        """a position from the FM-1 (31) into pos.json; True if it was one (0.36: or an answer to the patterns)"""
         raw = list(raw)
+        if raw[:5] == SX_HEAD + [SX_LP_ANS]:
+            if self.lp is not None:
+                self.lp.feed(raw, now)
+            return True
         if raw[:5] != SX_HEAD + [SX_POS] or len(raw) < 5 + 8 + 32 + 1:
             return False
         b = raw[5:-1]
@@ -1036,6 +1212,15 @@ class Control:
                     f.write("%.0f\n" % time.time())
             except OSError:
                 pass
+        if self.job and self.job[1] == "patterns":
+            rid, op, deadline, n0 = self.job
+            self.lp.tick(now)
+            if self.lp.state in ("done", "failed") or now > deadline:
+                lp, self.lp, self.job = self.lp, None, None
+                if lp.state == "done":
+                    return self._answer(rid, True, lp.summary(), results=[list(r) for r in lp.results], went=lp.went)
+                return self._answer(rid, False, lp.error or "no answer from the FM-1", results=[list(r) for r in lp.results], code=lp.code)
+            return
         if self.job:
             rid, op, deadline, n0 = self.job
             if op == "export":
@@ -2019,7 +2204,7 @@ def program(argv=None, leave=None):
 
 
 def one_shot(a, mido, ins, outs, leave=None):
-    """--export / --import: only the FM-1's ports, no Launchpads (the bridge may be running too: ALSA shares ports)"""
+    """--export / --import / --patterns: only the FM-1's ports, no Launchpads (the bridge may be running too: ALSA shares ports)"""
     names_in, names_out = fm1_ports(ins, a.fm1), fm1_ports(outs, a.fm1)
     if not names_in or not names_out:
         sys.exit("no port matches --fm1 %r; try --list" % a.fm1)
@@ -2038,6 +2223,27 @@ def one_shot(a, mido, ins, outs, leave=None):
         return raw if raw and raw[0] == 0xF0 else None
 
     def work():
+        if getattr(a, "patterns_file", None):    # 0.36: the editor's patterns into the project that plays
+            try:
+                with open(a.patterns_file) as f:
+                    pats, go = lp_request(json.loads(f.read()))
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                print("%s: not a request of patterns: %s" % (a.patterns_file, e), file=sys.stderr)
+                return 2
+            snd = PatternSender(pats, send, go)
+            snd.start(time.monotonic())
+            while snd.state == "sending":
+                raw = next_sysex(0.02)
+                now = time.monotonic()
+                if raw:
+                    snd.feed(raw, now)
+                snd.tick(now)
+            if snd.state != "done":
+                print("patterns: %s" % snd.error, file=sys.stderr)
+                print(json.dumps(dict(ok=False, msg=snd.error, results=[list(r) for r in snd.results], code=snd.code)))
+                return 1
+            print(json.dumps(dict(ok=True, msg=snd.summary(), results=[list(r) for r in snd.results], went=snd.went)))
+            return 0
         if a.import_file:
             with open(a.import_file, "rb") as f:
                 image = f.read()
@@ -2144,6 +2350,9 @@ def main(argv=None, leave=None):
     ap.add_argument("--out", help="with --export: the file to write (default: a new one in --dump-dir)")
     ap.add_argument("--import", dest="import_file", metavar="FILE",
                     help="send a .sgq project to the FM-1 (stopped): it replaces the project there (SAVE keeps it); then exit")
+    ap.add_argument("--patterns", dest="patterns_file", metavar="FILE.json",
+                    help="0.36: patterns into the project the FM-1 plays (while it plays too: never the pattern a track "
+                    "plays), and a launch at the QUANTISE - the hub's editor writes the file; then exit")
     ap.add_argument("--regista", action="store_true", help="0.9: print the FM-1's STATO frames (bar, scene, key, chord, "
                     "phrase, energy) and the tracks touched by hand; the REGIA LEDs start off")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -2175,7 +2384,7 @@ def main(argv=None, leave=None):
         print("outputs:"); [print("  ", n) for n in outs]
         return 0
 
-    if a.export is not None or a.import_file:
+    if a.export is not None or a.import_file or a.patterns_file:
         return one_shot(a, mido, ins, outs, leave)
 
     def fm1_there(i, o):

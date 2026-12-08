@@ -1723,7 +1723,7 @@ static void arm_step(uint32_t t, uint32_t now)
     if (lane_rec[t]) {                       /* 0.10: REC + an ENV knob: the knob's value is written on the steps as they play */
         if (!record_arm || (uint32_t)(fm1_ms - lane_rec_ms) > 400u) lane_rec[t] = 0u;
         else {
-            sq_step_t *w = &project.step[t][tr[t].pattern][tr[t].step];
+            sq_step_t *w = &project.step[t][pat_w(t)][tr[t].step];   /* (0.36: the pattern written - REC goes there) */
             uint32_t n;
             for (n = 0; n < SQ_LANES; n++) if (lane_rec[t] & (1u << n)) w->lane[n] = lane_rec_val[t][n];
             w->flags |= SQ_STEP_SET;

@@ -38,6 +38,8 @@
  *   sagga_sgqjson apply BASE.sgq|new PATCH OUT.sgq   BASE (or a new project) with the changes of PATCH, put through
  *                                                the firmware's sanitize, written as an image: what the FM-1 loads
  *   sagga_sgqjson new OUT.sgq                    a new project
+ *   sagga_sgqjson patterns IN.sgq T,P ...        0.36: patterns as the FM-1 holds them (raw, hex), for the editor to send
+ *                                                into the project that plays (cmd_patterns)
  *
  * A PATCH is text, a change a line:   GROUP INDEXES FIELD ELEM VALUE
  *   GROUP    project key track step scene lfo lfox chain song song_e live ext mfxc mfxd lfoe mod th thp metre (and tape, below)
@@ -492,12 +494,50 @@ static int cmd_apply(const char *base, const char *patch, const char *out)
     return write_image(out);
 }
 
+/* 0.36: patterns of a project as the FM-1 holds them in its memory - for the Pi's editor, which sends them into the
+ * project that plays (SysEx 33, firmware/src/sagga_link.c): each "T,P" (track 0-11, pattern 0-7) its 64 steps and the
+ * engines' record of it, raw (this program is built from the firmware's own core: the same layout), as hex, with the
+ * track's loop (start, length) and the size of a step. A TAPE track has no patterns: "tape":1 and no bytes */
+static int cmd_patterns(const char *in, int n, char **which)
+{
+    int r, k;
+    uint32_t first = 1u;
+    for (k = 0; k < n; k++) {                                /* (every one checked before anything is said) */
+        unsigned t, pt;
+        if (sscanf(which[k], "%u,%u", &t, &pt) != 2 || t >= SQ_TRACKS || pt >= SQ_PATTERNS) {
+            fprintf(stderr, "not a pattern: %s (TRACK,PATTERN from 0)\n", which[k]);
+            return 1;
+        }
+    }
+    r = read_image(in, &proj);
+    if (r) return r;
+    printf("{\"step_size\":%u,\"thp_size\":%u,\"patterns\":[", (unsigned)sizeof(sq_step_t), (unsigned)sizeof(sq_thpat_t));
+    for (k = 0; k < n; k++) {
+        unsigned t = 0u, pt = 0u, i;
+        const uint8_t *b;
+        if (sscanf(which[k], "%u,%u", &t, &pt) != 2) return 1;
+        printf("%s{\"t\":%u,\"p\":%u,\"start\":%u,\"length\":%u,\"tape\":%u,\"hex\":\"", first ? "" : ",", t, pt,
+               (unsigned)proj.track[t].start, (unsigned)proj.track[t].length, (unsigned)((proj.track[t].flags & SQ_TF_TAPE) != 0u));
+        first = 0u;
+        if (!(proj.track[t].flags & SQ_TF_TAPE)) {
+            b = (const uint8_t *)proj.step[t][pt];
+            for (i = 0; i < SQ_STEPS * sizeof(sq_step_t); i++) printf("%02x", b[i]);
+            b = (const uint8_t *)&proj.th.pat[t][pt];
+            for (i = 0; i < sizeof(sq_thpat_t); i++) printf("%02x", b[i]);
+        }
+        printf("\"}");
+    }
+    printf("]}\n");
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     sq_project_init(&blank);
     if (argc == 3 && !strcmp(argv[1], "read")) return cmd_read(argv[2]);
     if (argc == 5 && !strcmp(argv[1], "apply")) return cmd_apply(argv[2], argv[3], argv[4]);
     if (argc == 3 && !strcmp(argv[1], "new")) { sq_project_init(&proj); return write_image(argv[2]); }
-    fprintf(stderr, "usage: sagga_sgqjson read IN.sgq | apply BASE.sgq|new PATCH OUT.sgq | new OUT.sgq\n");
+    if (argc >= 4 && !strcmp(argv[1], "patterns")) return cmd_patterns(argv[2], argc - 3, argv + 3);
+    fprintf(stderr, "usage: sagga_sgqjson read IN.sgq | apply BASE.sgq|new PATCH OUT.sgq | new OUT.sgq | patterns IN.sgq T,P...\n");
     return 1;
 }

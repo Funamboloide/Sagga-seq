@@ -151,6 +151,14 @@ def make_script(seed, length_ms=60000):
                 body = [0x7D, 0x53, 0x47, 0x03] + [rnd.randrange(128) for _ in range(rnd.choice([0, 3, 8, 12]))]
             elif k < 0.85:                                        # 0.5: the library's list and answers
                 body = [0x7D, 0x53, 0x47, rnd.choice([0x21, 0x21, 0x24])] + [rnd.randrange(128) for _ in range(rnd.choice([0, 1, 2, 3, 9, 30]))]
+            elif k < 0.93:                                        # 0.36: the editor's patterns - pieces of random bytes, launches
+                if rnd.random() < 0.8:
+                    data = [rnd.randrange(128) for _ in range(rnd.choice([293, 293, 156, 40]))]
+                    body = [0x7D, 0x53, 0x47, 0x33, rnd.randrange(14), rnd.randrange(9), rnd.choice([0, 0, 1, 2, 3, 4, 5, 6]),
+                            rnd.choice([6, 6, 6, 5]), rnd.choice([22, 22, 22, 18]), rnd.randrange(64), rnd.randrange(1, 65)] + data
+                    body.append(sum(data) & 0x7F if rnd.random() < 0.9 else rnd.randrange(128))
+                else:
+                    body = [0x7D, 0x53, 0x47, 0x35, rnd.randrange(9), rnd.randrange(128), rnd.randrange(128)]
             else:
                 body = [rnd.choice([0x7D, 0x00, 0x7E])] + [rnd.randrange(128) for _ in range(rnd.randrange(12))]
             s.raw(t, "sx " + " ".join("%02X" % b for b in body))

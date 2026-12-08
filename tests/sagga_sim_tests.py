@@ -14775,6 +14775,30 @@ def t036_pi_copies():
     check(n[:4] == [0, 8, 16, 24], "... heard on steps 1 9 17 25 (%s)" % n[:4])
 
 
+def t036_pi_halfway():
+    group("0.36 THE PI'S PATTERNS: a sending that stops halfway - pieces of random bytes - leaves a pattern that plays as "
+          "any: every step in its ranges after every piece; launched, it plays")
+    import random
+    rnd = random.Random(36)
+    data = bytes(rnd.randrange(256) for _ in range(1416))
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + 200
+    for k, f in enumerate(t036_frames(0, 5, data)[:3]):                                # pieces 1-3 of 6, then nothing
+        s.at(t + 20 * k, "sx", f)
+    s.at(t + 100, "probe")
+    s.at(t + 150, "sx", "7D 53 47 35 05 01 00")                                          # P6 launched on track 1
+    log = run(s, t0 + int(4 * 16 * STEP_MS))
+    pr = probes(log)
+    ans = t036_answers(log)
+    check([a for _, a in ans] == [[0, 0, 5, 0], [0, 0, 5, 1], [0, 0, 5, 2], [0, 127, 5, 1]] and pr[0]["G"]["lpn"] == "0",
+          "three pieces kept, the pattern never finished; the launch queued (%s)" % [a for _, a in ans])
+    late = [x for x in log.notes(ch=0, after=t0 + int(2 * 16 * STEP_MS))]
+    check(all(1 <= v <= 127 and 0 <= n <= 127 for _, n, v in late), "... P6 plays from the next loop, its notes and velocities in range (%d notes)" % len(late))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -14800,7 +14824,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t032_panel, t032_grid, t032_grid2, t032_grid3, t032_maps, t0321_tablet_banks, t0321_chord_names, t0321_knobs_far, t0326_early_bound,
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
-    t036_write_silent, t036_rec_tools, t036_grid, t036_pi_patterns, t036_pi_copies]
+    t036_write_silent, t036_rec_tools, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 
