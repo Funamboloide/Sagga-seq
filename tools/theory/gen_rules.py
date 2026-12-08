@@ -9,6 +9,8 @@ every 16th), with the thinning of Mutable Instruments Grids (the hits that matte
   python3 tools/theory/gen_rules.py --check    exit 1 when those files are not what the library gives
   python3 tools/theory/gen_rules.py --stats    what was counted, a line a family
 
+0.34: "the library" here is the library of 0.33, kept as text in tools/theory/corpus-0.33.txt (see libdump below).
+
 WHAT IS COUNTED, a genre and a part at a time
   the families   the variations of a part that are the same pattern with other details (a hat in 8ths, a hat off the
                  beat): variations are put together while they differ by 3 16ths a bar or less. A seed picks one, by
@@ -58,7 +60,24 @@ FILL = {"KICK": "TH_F_PICK", "SNARE": "TH_F_ROLL", "CLAP": "TH_F_ROLL", "HAT": "
         "CONGA": "TH_F_BUSY", "TOM": "TH_F_BUSY"}
 
 
+CORPUS = os.path.join(ROOT, "tools", "theory", "corpus-0.33.txt")
+
+
 def libdump():
+    """0.34: the corpus the rules are counted from - the library as it was in 0.33, kept as text (tools/theory/
+    corpus-0.33.txt: what tools/theory/libdump.c wrote of that firmware). In 0.34 the library became phrases of two
+    bars (tools/beat_two.py); counted again from it, the engines would make another part from the same seed, and a
+    project keeps the seeds of its parts (the engines of 0.29: tests/sagga_theory_tests.c). So the corpus stays, until
+    the engines are made again. `--corpus-from-firmware` writes it anew from the firmware here (a choice: the engines
+    change with it)."""
+    if "--corpus-from-firmware" in sys.argv:
+        lines = libdump_firmware()
+        with open(CORPUS, "w") as f:
+            f.write("\n".join(lines) + "\n")
+    return open(CORPUS).read().splitlines()
+
+
+def libdump_firmware():
     """the firmware's library as lines of text (tools/theory/libdump.c, built here)"""
     build = os.path.join(ROOT, "build")
     os.makedirs(build, exist_ok=True)

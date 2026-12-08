@@ -437,28 +437,43 @@ static void t_counted(void)
 }
 
 /* ... and as music: what EVERY variation of the library plays in every bar - the snare of the dembow, the four kicks of
- * trance - the engine plays too, from the energy the whole pattern is in (the last bar apart: its fill) */
+ * trance - the engine plays too, from the energy the whole pattern is in (the last bar apart: its fill).
+ * 0.34: "the library" is the one the rules were counted from, the library of 0.33, kept as text (tools/theory/
+ * corpus-0.33.txt, a line a variation: V genre func name kind family variation hits notes). The firmware's own library
+ * became phrases of two bars in 0.34; the engines go on making what they made (tools/theory/gen_rules.py says why). */
 static void t_library(uint32_t seeds)
 {
-    uint32_t seed, i;
+    static uint16_t every[SQ_GENRES][SQ_FUNCS];
+    static uint8_t have[SQ_GENRES][SQ_FUNCS];
+    FILE *fp = fopen("tools/theory/corpus-0.33.txt", "r");
+    char line[512];
+    uint32_t seed, i, lines = 0u;
     uint8_t st, k, e;
+    memset(every, 0xFF, sizeof every);
+    while (fp && fgets(line, sizeof line, fp)) {
+        unsigned g, f, kind, fam, v;
+        char name[32], hits[SQ_STEPS + 16u];
+        size_t len, j;
+        if (sscanf(line, "V\t%u\t%u\t%31[^\t]\t%u\t%u\t%u\t%79[^\t\n]", &g, &f, name, &kind, &fam, &v, hits) != 7 || g >= SQ_GENRES || f >= SQ_FUNCS) continue;
+        len = strlen(hits);
+        lines++;
+        have[g][f] = 1u;
+        for (j = 0; j + 16u <= len; j += 16u) {
+            uint16_t m = 0u;
+            for (i = 0; i < 16u; i++) if (is_hit(hits[j + i])) m = (uint16_t)(m | (1u << i));
+            every[g][f] &= m;
+        }
+    }
+    if (fp) fclose(fp);
+    checks++;
+    if (lines < 2000u) { failed++; printf("FAIL the corpus (tools/theory/corpus-0.33.txt, read from the repository's root): %u variations read\n", (unsigned)lines); }
     for (st = 0; st < SQ_GENRES; st++) {
         uint8_t parts[SQ_PARTS_MAX], n = sq_genre_parts(st, parts);
         for (k = 0; k < n; k++) {
-            uint8_t f = parts[k], nv = sq_beat_variants(st, f), v;
-            uint16_t all = 0xFFFFu;
+            uint8_t f = parts[k];
+            uint16_t all = every[st][f];
             sq_th_t t0 = th(st, 1u, 60u, 0u, 0u);
-            if (f == SQ_FUNC_CRASH || !(th_rule(&t0, f)->kick & TH_K_LV) || th_rule(&t0, f)->style != st) continue;
-            for (v = 0; v < nv; v++) {
-                const char *nt = 0, *r = sq_beat_text(st, f, v, &nt);
-                size_t len = r ? strlen(r) : 0u, j;
-                if (!r) continue;
-                for (j = 0; j + 16u <= len; j += 16u) {
-                    uint16_t m = 0u;
-                    for (i = 0; i < 16u; i++) if (is_hit(r[j + i])) m = (uint16_t)(m | (1u << i));
-                    all &= m;
-                }
-            }
+            if (!have[st][f] || f == SQ_FUNC_CRASH || !(th_rule(&t0, f)->kick & TH_K_LV) || th_rule(&t0, f)->style != st) continue;
             if (!all) continue;
             for (seed = 1; seed <= seeds; seed++)
                 for (e = 2; e < 8u; e++) {

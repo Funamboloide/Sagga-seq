@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.33.0"
+#define SQ_VERSION "0.34.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -4964,7 +4964,11 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
                 set_track_mode(selected_track, change_u8(track_mode(selected_track), d1, 0u, TRACK_MODES - 1u));
                 status_msg(track_mode_name(selected_track));
             }
-            if (d2) { cfg->role = change_u8(cfg->role, d2, 0u, SQ_ROLE_COUNT - 1u); status_msg(sq_role_name(cfg->role)); }
+            if (d2) {
+                cfg->role = change_u8(cfg->role, d2, 0u, SQ_ROLE_COUNT - 1u); status_msg(sq_role_name(cfg->role));
+                beat_follow_track();                                            /* 0.34: BEAT's part is the track's instrument - the new one at once
+                                                                                 * (0.33: only when the track was selected again) */
+            }
             if (d3) { cfg->chord = change_u8(cfg->chord, d3, 0u, SQ_CH_COUNT - 1u); status_msg(cfg->chord ? sq_chord_shape_name(cfg->chord) : "CHORD OFF: THE NOTES AS WRITTEN"); }
             if (d4) {
                 int32_t v = cfg->key_slot == SQ_KEY_FOLLOW ? -1 : (int32_t)cfg->key_slot;

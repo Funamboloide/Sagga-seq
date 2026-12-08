@@ -467,7 +467,10 @@ for gn in GENRES:
             for alt in (note, 37, 75, 76, 67, 54, 63, 60):              # (two drums of a band never on the same note)
                 if alt not in used: note = alt; break
             used.add(note)
-        if part == 'KICK' and src and flash[0] != BP.split(D[gn]['KICK'][0])[0]: print('kick #1 moved', gn); ok = False
+        if not flash: print('no phrases', gn, part); ok = False; continue
+        if part == 'KICK' and src and flash[0][:16] != BP.split(D[gn]['KICK'][0])[0]: print('kick #1 moved', gn); ok = False
+        for e in flash + pi:                                                # 0.34: two bars, and no bar said twice
+            if not BP.ok2(part, e): print('not a phrase', gn, part, e); ok = False
         ents.append((part, main, inb, flash, pi, note))
     NEWLIB[gn] = ents
 for (gn, part) in list(BP.OWN) + list(BP.MOVED):
@@ -481,20 +484,40 @@ out = ['/* SPDX-License-Identifier: GPL-3.0-only */',
        '',
        'static const char *const GENRE_NAME[SQ_GENRES] = {%s};' % ', '.join(cstr(n) for n in SHOWN),
        '',
-       '/* 0.11: the parts of every genre (its BAND first, then the parts kept to browse) and their variations. A',
-       ' * variation is two offsets into POOL (its pattern and its notes; 0: none - POOL starts with an empty string). */']
-pool = ['']
-pool_at = {'': 0}
-pool_len = [1]
+       '/* 0.11: the parts of every genre (its BAND first, then the parts kept to browse) and their variations.',
+       ' * 0.34: every pattern is two bars (SQ_LIB_STEPS: 32 steps) and PACKED, a nibble a step, the first step the high',
+       ' * nibble: a rhythm\'s nibble is the character\'s place in ". x X o g 2 3 4 -", a note\'s the semitone above the',
+       ' * root (a line) or the place of the chord\'s kind in "m M n N 7 s 5" (chords), 0 where no note starts. A variation',
+       ' * is two places in POOL (its rhythm, its notes), in patterns (16 bytes each); notes 0xFFFF: a drum, it has none.',
+       ' * SQ_LIB_CRC: the CRC-32 of every variation\'s text as the generator wrote it, in VOFF\'s order - the rhythm, a',
+       ' * zero, the notes (nothing for a drum), a zero: tests/sagga_core_tests.c unpacks them all and counts the same. */']
+SYM = '.xXog234-'
+KINDS = 'mMnN7s5'
+pool = bytearray()
+pool_at = {}
+import zlib as _zlib
+crc = [0]
 
 
-def put(sv):
-    if sv is None: return 0
-    if sv not in pool_at:
-        pool_at[sv] = pool_len[0]
-        pool.append(sv)
-        pool_len[0] += len(sv) + 1
-    return pool_at[sv]
+def pack(sv, what):
+    """what: 'r' a rhythm, 'm' a line's notes, 'c' the kinds of chords"""
+    nib = []
+    for c in sv:
+        if what == 'r': nib.append(SYM.index(c))
+        elif c == '.': nib.append(0)
+        elif what == 'm': nib.append(int(c, 16))
+        else: nib.append(KINDS.index(c))
+    return bytes((nib[i] << 4) | nib[i + 1] for i in range(0, len(nib), 2))
+
+
+def put(sv, what):
+    if sv is None: return 0xFFFF
+    b = pack(sv, what)
+    if b not in pool_at:
+        pool_at[b] = len(pool) // 16
+        pool.extend(b)
+    assert pool_at[b] < 0xFFFF and len(sv) == 32
+    return pool_at[b]
 
 
 voff, gparts, gfirst, gband = [], [], [], []
@@ -505,22 +528,20 @@ for gn in GENRES:
         first = len(voff)
         for e in flash:
             r, n = BP.split(e)
-            voff.append((put(r), put(n)))
+            voff.append((put(r, 'r'), put(n, 'c' if part in BP.CHORDS else 'm')))
+            crc[0] = _zlib.crc32(r.encode() + b'\0' + (n.encode() if n else b'') + b'\0', crc[0])
         gparts.append((FUNC_ID[part], len(flash), note, main, first, gn, part))
 gfirst.append(len(gparts))
-out.append('#define SQ_LIB_POOL %d' % pool_len[0])
-out.append('static const char POOL[SQ_LIB_POOL] =')
-line = '    "'
-for sv in pool:
-    piece = sv + '\\000'   # (three octal digits: a pattern of notes starts with a digit)
-    if len(line) + len(piece) > 116:
-        out.append(line + '"'); line = '    "'
-    line += piece
-out.append(line + '";')
+out.append('#define SQ_LIB_POOL %d' % len(pool))
+out.append('#define SQ_LIB_CRC 0x%08Xu' % (crc[0] & 0xFFFFFFFF))
+out.append('static const uint8_t POOL[SQ_LIB_POOL] = {')
+for i in range(0, len(pool), 32):
+    out.append('    ' + ''.join('0x%02X,' % x for x in pool[i:i + 32]))
+out.append('};')
 out.append('')
-out.append('static const uint32_t VOFF[%d][2] = {' % len(voff))
-for i in range(0, len(voff), 6):
-    out.append('    ' + ' '.join('{%d, %d},' % v for v in voff[i:i + 6]))
+out.append('static const uint16_t VOFF[%d][2] = {' % len(voff))
+for i in range(0, len(voff), 8):
+    out.append('    ' + ' '.join('{0x%04X, 0x%04X},' % v for v in voff[i:i + 8]))
 out.append('};')
 out.append('')
 out.append('/* {part (SQ_FUNC_*), variations, note (a drum: its General MIDI note; a melodic part: its register), main, first VOFF} */')
@@ -582,5 +603,5 @@ for gn in GENRES:
             lines.append('%s\t%s\t%s' % (part, r, n or '-'))
             npi += 1
     open(os.path.join(PI_DIR, '%s.txt' % gn), 'w').write('\n'.join(lines) + '\n')
-print('ok: %d genres, %d parts, %d variations in flash (%d bytes of patterns), %d on the Pi, %d set genres' % (
-    len(GENRES), len(gparts), len(voff), pool_len[0], npi, len(GENRES)))
+print('ok: %d genres, %d parts, %d variations in flash (%d bytes of patterns, %d of offsets), %d on the Pi, %d set genres' % (
+    len(GENRES), len(gparts), len(voff), len(pool), 4 * len(voff), npi, len(GENRES)))

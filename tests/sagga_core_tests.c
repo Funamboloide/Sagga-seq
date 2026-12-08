@@ -1094,8 +1094,8 @@ static void test_generators(void)
         m = sq_tonic_chord(9u, SQ_SC_MAJOR, 60u, 4u, out);                /* A major, 4 notes: the 7th too */
         CHECK(m == 4u);
         for (j = 0; j < m; j++) CHECK(in_key(out[j], 9u, SQ_SC_MAJOR));
-        CHECK(sq_beat_chords(row, SQ_GENRE_HOUSE, 0u, 0u, SQ_SC_MINOR, 60u) == 16u);
-        for (i = 0; i < 16u; i++) if (row[i].flags & SQ_STEP_ON) {
+        CHECK(sq_beat_chords(row, SQ_GENRE_HOUSE, 0u, 0u, SQ_SC_MINOR, 60u) == SQ_LIB_STEPS);   /* (0.34: the piano's phrase of two bars) */
+        for (i = 0; i < SQ_LIB_STEPS; i++) if (row[i].flags & SQ_STEP_ON) {
             for (j = 0; j < SQ_POLY && row[i].note[j] != SQ_NOTE_NONE; j++) CHECK(in_key(row[i].note[j], 0u, SQ_SC_MINOR));
             CHECK(j == 4u);                                                    /* house: 7th chords */
         }
@@ -1106,12 +1106,44 @@ static void test_generators(void)
 }
 
 
-/* 0.11: which variation of a part has this pattern (255: none) */
+/* 0.11: which variation of a part has this pattern (255: none). 0.34, every pattern a phrase of two bars: a text of one
+ * bar (16 characters) finds the first variation that has it as a bar - var_at says where, 0 or 16 -, a phrase the
+ * variation that is it */
+static uint32_t var_at;
 static uint8_t var_of(uint8_t g, uint8_t f, const char *text)
 {
     uint8_t v, nv = sq_beat_variants(g, f);
-    for (v = 0; v < nv; v++) if (!strcmp(sq_beat_text(g, f, v, 0), text)) return v;
+    size_t n = strlen(text);
+    for (v = 0; v < nv; v++) {
+        const char *r = sq_beat_text(g, f, v, 0);
+        var_at = 0u;
+        if (n == 16u ? !strncmp(r, text, 16u) : !strcmp(r, text)) return v;
+        if (n == 16u && !strncmp(r + 16, text, 16u)) { var_at = 16u; return v; }
+    }
     return 255u;
+}
+
+/* 0.34: the CRC-32 the generator wrote of the library's texts (sagga_beats_data.h, SQ_LIB_CRC), and the same counted
+ * from what the firmware unpacks */
+static uint32_t crc32_add(uint32_t crc, const void *data, size_t n)
+{
+    const uint8_t *q = (const uint8_t *)data;
+    size_t i;
+    int k;
+    crc = ~crc;
+    for (i = 0; i < n; i++) { crc ^= q[i]; for (k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u))); }
+    return ~crc;
+}
+static uint32_t lib_crc_written(void)
+{
+    FILE *fp = fopen("firmware/src/sagga_beats_data.h", "r");
+    char line[1024];
+    unsigned long v = 0ul;
+    int got = 0;
+    if (!fp) return 0u;
+    while (!got && fgets(line, sizeof line, fp)) if (sscanf(line, "#define SQ_LIB_CRC 0x%lx", &v) == 1) got = 1;
+    fclose(fp);
+    return got ? (uint32_t)v : 0u;
 }
 
 static void test_beats(void)
@@ -1137,8 +1169,8 @@ static void test_beats(void)
         uint8_t parts[SQ_PARTS_MAX], n = sq_genre_parts(SQ_GENRE_MERENGUE, parts);
         sq_genre_bpm(SQ_GENRE_MERENGUE, &lo, &hi);
         sq_prog_name(SQ_GENRE_MERENGUE, 0u, SQ_SC_MAJOR, nm, sizeof nm);
-        CHECK(!strcmp(sq_beat_text(SQ_GENRE_MERENGUE, SQ_FUNC_KICK, 0u, &notes), "X...X...X...X..."));
-        CHECK(!strcmp(sq_beat_text(SQ_GENRE_MERENGUE, SQ_FUNC_HAT, 0u, &notes), "x.xxx.xxx.xxx.xx"));
+        CHECK(!strcmp(sq_beat_text(SQ_GENRE_MERENGUE, SQ_FUNC_KICK, 0u, &notes), "X...X...X...X...X...X...X...X..."));   /* (0.34: two bars) */
+        CHECK(!strncmp(sq_beat_text(SQ_GENRE_MERENGUE, SQ_FUNC_HAT, 0u, &notes), "x.xxx.xxx.xxx.xx", 16u));
         CHECK(lo == 128u && hi == 156u && sq_genre_scale(SQ_GENRE_MERENGUE, 0u) == SQ_SC_MAJOR && sq_genre_swing(SQ_GENRE_MERENGUE) == 50u);
         CHECK(!strcmp(nm, "I-V7") && sq_genre_band(SQ_GENRE_MERENGUE) == 9u && n >= 9u && parts[3] == SQ_FUNC_PERC && parts[4] == SQ_FUNC_CONGA);
         CHECK(sq_brk_genre_chops(SQ_GENRE_MERENGUE) == 4u && sq_beat_variants(SQ_GENRE_MERENGUE, SQ_FUNC_KICK) == 12u);
@@ -1213,15 +1245,29 @@ static void test_beats(void)
             }
             CHECK((nv != 0u) == sq_genre_has((uint8_t)g, (uint8_t)f));
             for (v = 0; v < SQ_BEAT_VARS + 1u; v++) {
-                const char *nt, *r = sq_beat_text((uint8_t)g, (uint8_t)f, (uint8_t)v, &nt);
+                const char *nt0, *r0 = sq_beat_text((uint8_t)g, (uint8_t)f, (uint8_t)v, &nt0), *nt = 0;
+                char r[SQ_LIB_STEPS + 1u], ntb[SQ_LIB_STEPS + 1u];
                 uint32_t hits = 0, n;
                 uint8_t len, kind = sq_func_kind((uint8_t)f);
-                CHECK((r != 0) == (v < nv));
-                if (!r) { CHECK(sq_beat_load(row, (uint8_t)g, (uint8_t)f, (uint8_t)v, 60u) == 0u); continue; }
+                CHECK((r0 != 0) == (v < nv));
+                if (!r0) { CHECK(sq_beat_load(row, (uint8_t)g, (uint8_t)f, (uint8_t)v, 60u) == 0u); continue; }
+                CHECK(strlen(r0) == SQ_LIB_STEPS && (!nt0 || strlen(nt0) == SQ_LIB_STEPS));   /* 0.34: every pattern a phrase of two bars */
+                if (strlen(r0) != SQ_LIB_STEPS || (nt0 && strlen(nt0) != SQ_LIB_STEPS)) continue;
+                strcpy(r, r0);                                           /* (unpacked into a buffer the call after the next writes over) */
+                if (nt0) { strcpy(ntb, nt0); nt = ntb; }
                 for (n = 0; r[n]; n++) if (r[n] != '.' && r[n] != '-') hits++;
-                CHECK((n == 16u || n == 32u || n == 64u) && hits >= 1u && hits <= n && r[0] != '-');
+                CHECK(hits >= 1u && hits <= n && r[0] != '-');
+                for (i = 0; i < n; i++) CHECK(strchr(".xXog234-", r[i]) != 0);
                 if (f == SQ_FUNC_KICK) CHECK(r[0] == 'X' || r[0] == 'x');
-                if (kind != SQ_KIND_DRUM) { CHECK(nt != 0); { uint32_t k = 0; while (nt[k]) k++; CHECK(k == n); } }
+                if (!memcmp(r, r + 16, 16u) && (!nt || !memcmp(nt, nt + 16, 16u)))  /* 0.34: no bar said twice - but a kick on every beat */
+                    CHECK(f == SQ_FUNC_KICK && r[0] != '.' && r[4] != '.' && r[8] != '.' && r[12] != '.');
+                if (kind != SQ_KIND_DRUM) {
+                    CHECK(nt != 0);
+                    for (i = 0; nt && i < n; i++) {                      /* a note under every hit and only there, of the part's kind */
+                        CHECK((nt[i] == '.') == (r[i] == '.' || r[i] == '-'));
+                        if (nt[i] != '.') CHECK(strchr(kind == SQ_KIND_CHORD ? "mMnN7s5" : "0123456789abcdef", nt[i]) != 0);
+                    }
+                }
                 else CHECK(nt == 0);
                 {   uint32_t k;                                                      /* no two variations of a part alike */
                     for (k = 0; k < v; k++) {
@@ -1258,59 +1304,99 @@ static void test_beats(void)
                 if (n < SQ_STEPS) CHECK(row[n].note[0] == 0xEEu);                 /* nothing written past the pattern */
             }
         }
-        /* 0.10: every genre has a two-bar kick and a two-bar hat or perc of its own */
-        {   uint32_t long_kick = 0, long_hp = 0;
-            for (v = 0; v < SQ_BEAT_VARS; v++) {
-                const char *r = sq_beat_text((uint8_t)g, SQ_FUNC_KICK, (uint8_t)v, 0);
-                if (r && strlen(r) >= 32u) long_kick++;
-                r = sq_beat_text((uint8_t)g, SQ_FUNC_HAT, (uint8_t)v, 0); if (r && strlen(r) >= 32u) long_hp++;
-                r = sq_beat_text((uint8_t)g, SQ_FUNC_PERC, (uint8_t)v, 0); if (r && strlen(r) >= 32u) long_hp++;
-            }
-            CHECK(long_kick >= 1u && long_hp >= 1u);
-        }
     }
-    /* 0.10: four-bar kicks where the genre lives on four-bar phrases */
-    {   static const uint8_t FOUR[7] = {SQ_GENRE_TECHNO, SQ_GENRE_HOUSE, SQ_GENRE_UKG, SQ_GENRE_JUNGLE, SQ_GENRE_DNB, SQ_GENRE_UKDRILL, SQ_GENRE_HARDCORE};
-        for (i = 0; i < 7u; i++) {
-            uint32_t n64 = 0;
-            for (v = 0; v < SQ_BEAT_VARS; v++) { const char *r = sq_beat_text(FOUR[i], SQ_FUNC_KICK, (uint8_t)v, 0); if (r && strlen(r) == 64u) n64++; }
-            CHECK(n64 >= 1u);
+    {   /* 0.34: the firmware unpacks every variation to the text the generator wrote: the CRC-32 of them all, in the
+         * library's own order (a genre's parts as sq_genre_parts gives them), is the one in sagga_beats_data.h */
+        uint32_t crc = 0u, want = lib_crc_written();
+        for (g = 0; g < SQ_GENRES; g++) {
+            uint8_t parts[SQ_PARTS_MAX], np = sq_genre_parts((uint8_t)g, parts), k;
+            for (k = 0; k < np; k++) for (v = 0; v < sq_beat_variants((uint8_t)g, parts[k]); v++) {
+                const char *nt, *r = sq_beat_text((uint8_t)g, parts[k], (uint8_t)v, &nt);
+                crc = crc32_add(crc, r, strlen(r) + 1u);
+                crc = crc32_add(crc, nt ? nt : "", (nt ? strlen(nt) : 0u) + 1u);
+            }
         }
+        if (!want) printf("  (the library's CRC: firmware/src/sagga_beats_data.h not found from here - run from the repository's root)\n");
+        CHECK(want != 0u && crc == want);
+    }
+    {   /* 0.34: BEAT's next variation: the next - but on a track of one bar, the next whose first bar is another */
+        uint8_t parts[SQ_PARTS_MAX], np, k;
+        for (g = 0; g < SQ_GENRES; g++) {
+            np = sq_genre_parts((uint8_t)g, parts);
+            for (k = 0; k < np; k++) {
+                uint8_t nv = sq_beat_variants((uint8_t)g, parts[k]);
+                for (v = 0; v < nv; v++) {
+                    char one[17];
+                    const char *nt, *r = sq_beat_text((uint8_t)g, parts[k], (uint8_t)v, &nt);
+                    char n1[17];
+                    uint8_t nx;
+                    memcpy(one, r, 16u); one[16] = 0;
+                    memcpy(n1, nt ? nt : "................", 16u); n1[16] = 0;
+                    CHECK(sq_beat_next((uint8_t)g, parts[k], (uint8_t)v, 32u) == (v + 1u) % nv && sq_beat_next((uint8_t)g, parts[k], (uint8_t)v, 64u) == (v + 1u) % nv);
+                    nx = sq_beat_next((uint8_t)g, parts[k], (uint8_t)v, 16u);
+                    CHECK(nx < nv && nx != v);
+                    r = sq_beat_text((uint8_t)g, parts[k], nx, &nt);
+                    if (strncmp(one, r, 16u) || (nt && strncmp(n1, nt, 16u))) {     /* another bar: and none skipped that was another */
+                        uint32_t j;
+                        for (j = (v + 1u) % nv; j != nx; j = (j + 1u) % nv) {
+                            r = sq_beat_text((uint8_t)g, parts[k], (uint8_t)j, &nt);
+                            CHECK(!strncmp(one, r, 16u) && (!nt || !strncmp(n1, nt, 16u)));
+                        }
+                    } else CHECK(nx == (v + 1u) % nv);                                 /* (every variation begins with that bar: the next) */
+                }
+            }
+        }
+        CHECK(sq_beat_next(99u, 0u, 0u, 16u) == 0u && sq_beat_next(0u, 99u, 0u, 16u) == 0u);
     }
     /* 0.11: the variations are in order of likeness, so the 0.10 patterns are found by their text (each kept in flash) */
-    CHECK(var_of(SQ_GENRE_HARDTECHNO, SQ_FUNC_CLAP, "....x...x...x..2") < 12u);     /* (0.10's HARDTECHNO SNARE) */
-    sq_beat_load(row, SQ_GENRE_HARDTECHNO, SQ_FUNC_CLAP, var_of(SQ_GENRE_HARDTECHNO, SQ_FUNC_CLAP, "....x...x...x..2"), 39u);
-    CHECK(row[15].ratchet == 2u && row[4].ratchet == 1u);
-    sq_beat_load(row, SQ_GENRE_TECHNO, SQ_FUNC_HAT, var_of(SQ_GENRE_TECHNO, SQ_FUNC_HAT, "oxXxoxXxoxXxoxXx"), 42u);
-    CHECK(row[0].velocity == 75u && row[2].velocity == 124u && row[1].velocity == 100u);
+    v = var_of(SQ_GENRE_HARDTECHNO, SQ_FUNC_CLAP, "....x...x...x..2");                /* (0.10's HARDTECHNO SNARE: a bar of a phrase now) */
+    CHECK(v < 12u);
+    sq_beat_load(row, SQ_GENRE_HARDTECHNO, SQ_FUNC_CLAP, (uint8_t)v, 39u);
+    CHECK(row[var_at + 15u].ratchet == 2u && row[var_at + 4u].ratchet == 1u);
+    v = var_of(SQ_GENRE_TECHNO, SQ_FUNC_HAT, "oxXxoxXxoxXxoxXx");
+    CHECK(v < 12u);
+    sq_beat_load(row, SQ_GENRE_TECHNO, SQ_FUNC_HAT, (uint8_t)v, 42u);
+    CHECK(row[var_at].velocity == 75u && row[var_at + 2u].velocity == 124u && row[var_at + 1u].velocity == 100u);
     sq_beat_load(row, SQ_GENRE_HOUSE, SQ_FUNC_BASS, 0u, 60u);                     /* the default note 60, a bass: C2 */
     CHECK(row[2].note[0] == 36u && row[14].note[0] == 43u);
     CHECK(sq_beat_load(row, 99u, 0u, 0u, 60u) == 0u && sq_beat_load(row, 0u, 99u, 0u, 60u) == 0u && sq_beat_load(row, 0u, 0u, 12u, 60u) == 0u);
     CHECK(sq_beat_variants(99u, 0u) == 0u && sq_beat_variants(0u, 99u) == 0u);
     CHECK(sq_beat_load(row, SQ_GENRE_DUBSTEP, SQ_FUNC_KICK, var_of(SQ_GENRE_DUBSTEP, SQ_FUNC_KICK, "X.......x.......X.........x.x..."), 36u) == 32u);   /* two bars */
-    CHECK(sq_beat_load(row, SQ_GENRE_GQOM, SQ_FUNC_KICK, 0u, 36u) == 16u && (row[6].flags & SQ_STEP_ON) && !(row[4].flags & SQ_STEP_ON));   /* broken: 1, 7, 13 */
-    /* the first variation of every 0.10 part is 0.10's first: the most typical stays where it was */
-    CHECK(!strcmp(sq_beat_text(SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 0), "X...X...X...X...") && !strcmp(sq_beat_text(SQ_GENRE_TECHNO, SQ_FUNC_CLAP, 0u, 0), "....X.......X..."));
-    CHECK(!strcmp(sq_beat_text(SQ_GENRE_HOUSE, SQ_FUNC_PIANO, 0u, 0), "..x...x...x...x.") && sq_genre_has(SQ_GENRE_HOUSE, SQ_FUNC_ARP) && !sq_genre_has(SQ_GENRE_HOUSE, SQ_FUNC_SNARE));
+    CHECK(sq_beat_load(row, SQ_GENRE_GQOM, SQ_FUNC_KICK, 0u, 36u) == 32u && (row[6].flags & SQ_STEP_ON) && !(row[4].flags & SQ_STEP_ON));   /* broken: 1, 7, 13 */
+    /* the first variation of a 0.10 part begins with 0.10's first, its most typical bar; 0.34: and goes on - the kick on
+     * every beat the same in both bars, the clap with a ghost at the end of the second, the stab leaving the second bar
+     * to its echo, the house piano the riff of two bars (the offbeat chords of 0.10 are a later variation) */
+    CHECK(!strcmp(sq_beat_text(SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 0), "X...X...X...X...X...X...X...X...") && !strcmp(sq_beat_text(SQ_GENRE_TECHNO, SQ_FUNC_CLAP, 0u, 0), "....X.......X.......X.......X..g"));
+    CHECK(!strcmp(sq_beat_text(SQ_GENRE_TECHNO, SQ_FUNC_STAB, 0u, 0), "...x.......x.......x............") && !strcmp(sq_beat_text(SQ_GENRE_DUBTECHNO, SQ_FUNC_CHORD, 0u, 0), "...x.......x.......x............"));
+    CHECK(!strcmp(sq_beat_text(SQ_GENRE_TECHNO, SQ_FUNC_PAD, 0u, 0), "x-------------------------------") && !strcmp(sq_beat_text(SQ_GENRE_UKG, SQ_FUNC_KICK, 0u, 0), "X.........X.....X......x..X....."));
+    CHECK(!strcmp(sq_beat_text(SQ_GENRE_HOUSE, SQ_FUNC_PIANO, 0u, 0), "x..x..x...x..x..x..x..x...x.x...") && var_of(SQ_GENRE_HOUSE, SQ_FUNC_PIANO, "..x...x...x...x.") < 12u && sq_genre_has(SQ_GENRE_HOUSE, SQ_FUNC_ARP) && !sq_genre_has(SQ_GENRE_HOUSE, SQ_FUNC_SNARE));
+    {   /* 0.34: a tom closes the phrase (nothing in its first bar), a crash opens it (nothing in its second) */
+        const char *r = sq_beat_text(SQ_GENRE_UKFUNKY, SQ_FUNC_TOM, 0u, 0);
+        CHECK(r && !strncmp(r, "................", 16u) && strncmp(r + 16, "................", 16u));
+        r = sq_beat_text(SQ_GENRE_DUBSTEP, SQ_FUNC_CRASH, 0u, 0);
+        CHECK(r && !strcmp(r, "x..............................."));
+        r = sq_beat_text(SQ_GENRE_GQOM, SQ_FUNC_TOM, 0u, 0);                    /* (but the gqom's toms are its groove: in the first bar too) */
+        CHECK(r && !strncmp(r, "x..x..x...x..x..", 16u));
+    }
     CHECK(sq_genre_part_for(SQ_GENRE_HOUSE, SQ_FUNC_SNARE) == SQ_FUNC_CLAP && sq_genre_part_for(SQ_GENRE_TECHNO, SQ_FUNC_CHORD) == SQ_FUNC_STAB);
     CHECK(sq_genre_part_for(SQ_GENRE_REGGAETON, SQ_FUNC_LOGDRUM) == SQ_FUNC_LOGDRUM && sq_genre_part_for(SQ_GENRE_TECHNO, SQ_FUNC_LOGDRUM) == SQ_FUNC_BASS);
     CHECK(sq_genre_band(SQ_GENRE_TECHNO) == 10u && sq_genre_band(SQ_GENRE_REGGAETON) == 11u && sq_genre_band(SQ_GENRE_TRANCE) == 11u && sq_genre_band(SQ_GENRE_GQOM) == 10u);
     {   /* 0.29: where the four genres went - each target keeps its most typical first and has the best of the one it took in */
         const char *nt = 0;
         CHECK(!strcmp(sq_beat_text(SQ_GENRE_REGGAETON, SQ_FUNC_LOGDRUM, 0u, &nt), "x.....x...x.....x.....x..x......") && sq_beat_variants(SQ_GENRE_REGGAETON, SQ_FUNC_LOGDRUM) == 12u);
-        CHECK(!strcmp(sq_beat_text(SQ_GENRE_REGGAETON, SQ_FUNC_KICK, 0u, 0), "X...X...X...X...") && var_of(SQ_GENRE_REGGAETON, SQ_FUNC_KICK, "X..x....X..x....X.......X..x..x.") < 12u);
+        CHECK(!strncmp(sq_beat_text(SQ_GENRE_REGGAETON, SQ_FUNC_KICK, 0u, 0), "X...X...X...X...", 16u) && var_of(SQ_GENRE_REGGAETON, SQ_FUNC_KICK, "X..x....X..x....X.......X..x..x.") < 12u);
         CHECK(var_of(SQ_GENRE_UKG, SQ_FUNC_BASS, "x.x.x.x.x.x.x.x.") < 12u && sq_genre_has(SQ_GENRE_UKG, SQ_FUNC_SUB) && sq_genre_has(SQ_GENRE_UKG, SQ_FUNC_STAB));
-        CHECK(!strcmp(sq_beat_text(SQ_GENRE_UKG, SQ_FUNC_KICK, 0u, 0), "X.........X.....") && var_of(SQ_GENRE_UKG, SQ_FUNC_KICK, "X......xX...X...") < 12u);
-        CHECK(var_of(SQ_GENRE_DUBSTEP, SQ_FUNC_LEAD, "xxxxxxxxxxxxxxxx") < 12u && sq_genre_has(SQ_GENRE_DUBSTEP, SQ_FUNC_STAB));
+        CHECK(!strncmp(sq_beat_text(SQ_GENRE_UKG, SQ_FUNC_KICK, 0u, 0), "X.........X.....", 16u) && var_of(SQ_GENRE_UKG, SQ_FUNC_KICK, "X......xX...X...") < 12u);
+        CHECK(var_of(SQ_GENRE_DUBSTEP, SQ_FUNC_STAB, "x..x..x.........") == 0u && sq_genre_has(SQ_GENRE_DUBSTEP, SQ_FUNC_STAB));   /* (the grime's three stabs: the dubstep's first) */
         CHECK(sq_genre_has(SQ_GENRE_GQOM, SQ_FUNC_CONGA) && sq_genre_has(SQ_GENRE_GQOM, SQ_FUNC_SHAKER) && sq_genre_has(SQ_GENRE_BATIDA, SQ_FUNC_RIM));
-        CHECK(!strcmp(sq_beat_text(SQ_GENRE_GQOM, SQ_FUNC_CONGA, 0u, 0), "x..x..x.o.x.x..o"));          /* the afro house's congas */
+        CHECK(!strncmp(sq_beat_text(SQ_GENRE_GQOM, SQ_FUNC_CONGA, 0u, 0), "x..x..x.o.x.x..o", 16u));    /* the afro house's congas */
         {   uint16_t lo, hi;
             sq_genre_bpm(SQ_GENRE_REGGAETON, &lo, &hi); CHECK(lo == 90u && hi == 112u);
             sq_genre_bpm(SQ_GENRE_UKG, &lo, &hi); CHECK(lo == 130u && hi == 140u);
             sq_genre_bpm(SQ_GENRE_BALANI, &lo, &hi); CHECK(lo == 160u && hi == 180u);
         }
-        CHECK(sq_beat_text(SQ_GENRE_BALANI, SQ_FUNC_BALAFON, 0u, &nt) && !strcmp(sq_beat_text(SQ_GENRE_BALANI, SQ_FUNC_BALAFON, 0u, &nt), "xxxxxxxxxxxxxxxx") &&
-              !strcmp(nt, "c7c9c7c4c7c9c742") && !sq_beat_text(SQ_GENRE_BALANI, SQ_FUNC_LEAD, 0u, &nt));   /* the balafon, its own part (0.29) */
+        CHECK(sq_beat_text(SQ_GENRE_BALANI, SQ_FUNC_BALAFON, 0u, &nt) && !strcmp(sq_beat_text(SQ_GENRE_BALANI, SQ_FUNC_BALAFON, 0u, &nt), "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") &&
+              !strcmp(nt, "c7c9c7c4c7c9c742c7c9c7c4c9c7c247") && !sq_beat_text(SQ_GENRE_BALANI, SQ_FUNC_LEAD, 0u, &nt));   /* the balafon, its own part (0.29); 0.34: its ostinato turns in the second bar */
         CHECK(sq_genre_band(SQ_GENRE_BALANI) == 10u && sq_genre_scale(SQ_GENRE_BALANI, 1u) == SQ_SC_PENT_MAJOR && sq_brk_genre_chops(SQ_GENRE_BALANI) == 5u);
     }
     {   uint8_t parts[SQ_PARTS_MAX], n = sq_genre_parts(SQ_GENRE_TECHNO, parts);
@@ -1333,54 +1419,55 @@ static void test_beats(void)
         CHECK(sq_beat_load_text(row, "x...", 0, SQ_FUNC_PROG, 36u) == 0u && sq_beat_load_text(row, "x...", 0, SQ_FUNC_RIM, 37u) == 4u);
     }
 
-    /* 0.10 sq_beat_load_len: a 64-step load of TECHNO KICK #1 ("X...X...X...X...") is four bars; the first three are the
-     * pattern, the fourth is the next variant with the fill: its last 16th rolls */
-    {   static sq_step_t one[SQ_STEPS];
-        uint32_t same = 0, diff = 0;
-        uint8_t v2;
-        CHECK(sq_beat_load(one, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 36u) == 16u);
+    /* 0.10 sq_beat_load_len. 0.34, every pattern a phrase of two bars: 16 steps are its first bar, 32 the phrase as it is
+     * written, 64 the phrase and the NEXT variation's after it - whole - with the genre's fill at the very end (drums) */
+    {   static sq_step_t one[SQ_STEPS], two[SQ_STEPS];
+        uint32_t diff = 0;
+        uint8_t v2, nv2;
+        CHECK(sq_beat_load(one, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 36u) == 32u);
+        CHECK(sq_beat_load(two, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 1u, 36u) == 32u);
         memset(row, 0xEE, sizeof row);
         CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 36u, 64u) == 64u);
-        for (i = 0; i < 48u; i++) CHECK(!memcmp(&row[i], &one[i % 16u], sizeof one[0]));
-        for (i = 48u; i < 64u; i++) { if (memcmp(&row[i], &one[i % 16u], sizeof one[0])) diff++; else same++; }
-        CHECK(diff >= 1u && same >= 8u);                                           /* the fourth bar differs, but is kin */
-        CHECK((row[63].flags & SQ_STEP_ON) && row[63].note[0] == 36u && (row[63].ratchet >= 2u || ((row[62].flags & SQ_STEP_ON) && row[62].ratchet >= 2u) || !(row[62].flags & SQ_STEP_ON)));   /* the fill: a pick-up into the one, a roll where it hit */
-        /* 32 steps: one bar of the variant, then the next variant with the fill */
-        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 36u, 32u) == 32u);
+        for (i = 0; i < 32u; i++) CHECK(!memcmp(&row[i], &one[i], sizeof one[0]));            /* the phrase ... */
+        for (i = 32u; i < 62u; i++) CHECK(!memcmp(&row[i], &two[i - 32u], sizeof one[0]));    /* ... and the next variation's ... */
+        for (i = 62u; i < 64u; i++) if (memcmp(&row[i], &two[i - 32u], sizeof one[0])) diff++;
+        CHECK(diff >= 1u);                                                                   /* ... but for the fill: */
+        CHECK((row[63].flags & SQ_STEP_ON) && row[63].note[0] == 36u && (row[63].ratchet >= 2u || !(two[31].flags & SQ_STEP_ON)));   /* a pick-up into the one, a roll where it hit */
+        memset(row, 0xEE, sizeof row);
+        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 36u, 32u) == 32u);     /* two bars: as written, no fill */
+        for (i = 0; i < 32u; i++) CHECK(!memcmp(&row[i], &one[i], sizeof one[0]));
+        CHECK(row[32].note[0] == 0xEEu);
+        memset(row, 0xEE, sizeof row);
+        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 0u, 36u, 16u) == 16u);     /* one bar: its first */
         for (i = 0; i < 16u; i++) CHECK(!memcmp(&row[i], &one[i], sizeof one[0]));
-        CHECK((row[31].flags & SQ_STEP_ON) && (row[31].ratchet >= 2u || (row[30].flags & SQ_STEP_ON) ? row[30].ratchet >= 2u || row[31].ratchet >= 2u : 1));
+        CHECK(row[16].note[0] == 0xEEu);
         /* the last variant wraps round to the first; len 0 is the pattern's own length; an odd len is 16 */
-        v2 = (uint8_t)(sq_beat_variants(SQ_GENRE_GQOM, SQ_FUNC_KICK) - 1u);
-        CHECK(sq_beat_load_len(row, SQ_GENRE_GQOM, SQ_FUNC_KICK, v2, 36u, 0u) == strlen(sq_beat_text(SQ_GENRE_GQOM, SQ_FUNC_KICK, v2, 0)));
+        nv2 = sq_beat_variants(SQ_GENRE_GQOM, SQ_FUNC_SNARE);
+        v2 = (uint8_t)(nv2 - 1u);
+        CHECK(sq_beat_load_len(row, SQ_GENRE_GQOM, SQ_FUNC_KICK, (uint8_t)(sq_beat_variants(SQ_GENRE_GQOM, SQ_FUNC_KICK) - 1u), 36u, 0u) == SQ_LIB_STEPS);
         CHECK(sq_beat_load_len(row, SQ_GENRE_GQOM, SQ_FUNC_KICK, 0u, 36u, 24u) == 16u && (row[6].flags & SQ_STEP_ON));
-        v2 = (uint8_t)(sq_beat_variants(SQ_GENRE_GQOM, SQ_FUNC_SNARE) - 1u);
-        if (strlen(sq_beat_text(SQ_GENRE_GQOM, SQ_FUNC_SNARE, v2, 0)) == 16u) {
-            CHECK(sq_beat_load_len(row, SQ_GENRE_GQOM, SQ_FUNC_SNARE, v2, 38u, 32u) == 32u);
-            CHECK(sq_beat_load(one, SQ_GENRE_GQOM, SQ_FUNC_SNARE, 0u, 38u) == 16u);
-            for (i = 16u; i < 30u; i++) CHECK(!memcmp(&row[i], &one[i - 16u], sizeof one[0]));   /* bar 2 = variant 1 ... */
-            CHECK((row[30].flags & SQ_STEP_ON) && row[30].ratchet == 2u && (row[31].flags & SQ_STEP_ON) && row[31].ratchet == 2u);   /* ... with a snare roll */
-        }
-        /* a longer pattern than asked: its first bars (DUBSTEP's two-bar kick), nothing written past them */
+        CHECK(sq_beat_load_len(row, SQ_GENRE_GQOM, SQ_FUNC_SNARE, v2, 38u, 64u) == 64u);
+        CHECK(sq_beat_load(one, SQ_GENRE_GQOM, SQ_FUNC_SNARE, 0u, 38u) == 32u);
+        for (i = 32u; i < 62u; i++) CHECK(!memcmp(&row[i], &one[i - 32u], sizeof one[0]));    /* its answer: variant 1 ... */
+        CHECK((row[62].flags & SQ_STEP_ON) && row[62].ratchet == 2u && (row[63].flags & SQ_STEP_ON) && row[63].ratchet == 2u);   /* ... with a snare roll */
+        /* a phrase written as one in 0.10 (DUBSTEP's two-bar kick) is still there; one bar of it: nothing written past it */
         v2 = var_of(SQ_GENRE_DUBSTEP, SQ_FUNC_KICK, "X.......x.......X.........x.x...");
+        CHECK(v2 < 12u);
         memset(row, 0xEE, sizeof row);
         CHECK(sq_beat_load_len(row, SQ_GENRE_DUBSTEP, SQ_FUNC_KICK, v2, 36u, 16u) == 16u && (row[8].flags & SQ_STEP_ON) && row[16].note[0] == 0xEEu);
-        /* a two-bar variant tiled to four: bars A B A, then the next variant's */
-        CHECK(sq_beat_load_len(row, SQ_GENRE_DUBSTEP, SQ_FUNC_KICK, v2, 36u, 64u) == 64u);
-        CHECK(sq_beat_load(one, SQ_GENRE_DUBSTEP, SQ_FUNC_KICK, v2, 36u) == 32u);
-        for (i = 0; i < 32u; i++) CHECK(!memcmp(&row[i], &one[i], sizeof one[0]));
-        for (i = 32u; i < 48u; i++) CHECK(!memcmp(&row[i], &one[i - 32u], sizeof one[0]));
-        /* the pitched parts: the last bar is the next variant's notes (a turnaround), no fill */
-        CHECK(sq_beat_load_len(row, SQ_GENRE_HOUSE, SQ_FUNC_BASS, 0u, 60u, 32u) == 32u);
-        if (strlen(sq_beat_text(SQ_GENRE_HOUSE, SQ_FUNC_BASS, 1u, 0)) == 16u) {
-            CHECK(sq_beat_load(one, SQ_GENRE_HOUSE, SQ_FUNC_BASS, 1u, 60u) == 16u);
-            for (i = 16u; i < 32u; i++) CHECK(!memcmp(&row[i], &one[i - 16u], sizeof one[0]));
-        }
-        CHECK(row[2].note[0] == 36u && row[16].note[0] >= 24u && row[16].note[0] < 64u);
-        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_STAB, 0u, 60u, 64u) == 64u && (row[48 + 3].flags & SQ_STEP_ON) == 0u ? 1 : row[48 + 3].note[2] != SQ_NOTE_NONE);
+        /* the pitched parts: the answer is the next variation's phrase with its notes, no fill; a note held over the bar
+         * line is held in both halves (TECHNO PAD #1: one chord for the two bars) */
+        CHECK(sq_beat_load_len(row, SQ_GENRE_HOUSE, SQ_FUNC_BASS, 0u, 60u, 64u) == 64u);
+        CHECK(sq_beat_load(one, SQ_GENRE_HOUSE, SQ_FUNC_BASS, 0u, 60u) == 32u && sq_beat_load(two, SQ_GENRE_HOUSE, SQ_FUNC_BASS, 1u, 60u) == 32u);
+        for (i = 0; i < 64u; i++) CHECK(!memcmp(&row[i], i < 32u ? &one[i] : &two[i - 32u], sizeof one[0]));
+        CHECK(row[2].note[0] == 36u && row[14].note[0] == 43u);
+        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_PAD, 0u, 60u, 64u) == 64u && sq_gate_span(row[0].length) == 32u && (row[0].flags & SQ_STEP_ON) && !(row[16].flags & SQ_STEP_ON));
+        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_PAD, 0u, 60u, 16u) == 16u && sq_gate_span(row[0].length) == 16u);   /* (one bar of it: held to the bar's end) */
+        CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_STAB, 0u, 60u, 64u) == 64u && (row[3].flags & SQ_STEP_ON) && row[3].note[2] != SQ_NOTE_NONE);
         CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_PROG, 0u, 60u, 32u) == 0u && sq_beat_load_len(row, 99u, 0u, 0u, 36u, 32u) == 0u);
         CHECK(sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_KICK, 12u, 36u, 32u) == 0u && sq_beat_load_len(row, SQ_GENRE_TECHNO, SQ_FUNC_SNARE, 0u, 36u, 32u) == 0u);   /* (TECHNO has a CLAP, no SNARE) */
         /* UK drill rolls in triplets: its fill is a 3 */
-        CHECK(sq_beat_load_len(row, SQ_GENRE_UKDRILL, SQ_FUNC_HAT, 0u, 42u, 32u) == 32u && row[31].ratchet == 3u && row[30].ratchet == 3u);
+        CHECK(sq_beat_load_len(row, SQ_GENRE_UKDRILL, SQ_FUNC_HAT, 0u, 42u, 64u) == 64u && row[63].ratchet == 3u && row[62].ratchet == 3u);
     }
     /* 0.10: UK drill and hardcore load for every part and variant, and sound like themselves */
     {   static const uint8_t NEW[2] = {SQ_GENRE_UKDRILL, SQ_GENRE_HARDCORE};
@@ -1391,7 +1478,7 @@ static void test_beats(void)
                 uint8_t nv = sq_beat_variants(NEW[i], parts[k]);
                 for (v = 0; v < nv; v++) {
                     uint8_t n = sq_beat_load(row, NEW[i], parts[k], (uint8_t)v, 60u);
-                    CHECK(n == 16u || n == 32u || n == 64u);
+                    CHECK(n == SQ_LIB_STEPS);
                     CHECK(sq_beat_load_len(row, NEW[i], parts[k], (uint8_t)v, 60u, 64u) == 64u);
                 }
             }
@@ -1400,11 +1487,12 @@ static void test_beats(void)
         }
         sq_genre_bpm(SQ_GENRE_UKDRILL, &lo, &hi); CHECK(lo == 140u && hi == 145u);
         sq_genre_bpm(SQ_GENRE_HARDCORE, &lo, &hi); CHECK(lo == 160u && hi == 200u);
-        CHECK(sq_beat_load(row, SQ_GENRE_UKDRILL, SQ_FUNC_SNARE, 0u, 38u) == 16u && (row[8].flags & SQ_STEP_ON) && (row[14].flags & SQ_STEP_ON) && !(row[4].flags & SQ_STEP_ON) && !(row[12].flags & SQ_STEP_ON));
+        CHECK(sq_beat_load(row, SQ_GENRE_UKDRILL, SQ_FUNC_SNARE, 0u, 38u) == 32u && (row[8].flags & SQ_STEP_ON) && (row[14].flags & SQ_STEP_ON) && !(row[4].flags & SQ_STEP_ON) && !(row[12].flags & SQ_STEP_ON));
+        CHECK((row[24].flags & SQ_STEP_ON) && (row[30].flags & SQ_STEP_ON) && !(row[20].flags & SQ_STEP_ON));       /* (0.34: the second bar too: on the 3 and the "and" of 4) */
         v = var_of(SQ_GENRE_UKDRILL, SQ_FUNC_SUB, "X......x..x....x");
-        CHECK(v < 12u && sq_beat_load(row, SQ_GENRE_UKDRILL, SQ_FUNC_SUB, (uint8_t)v, 60u) == 16u && row[0].note[0] == 36u && row[7].note[0] == 44u && row[15].note[0] == 37u);   /* the 808 slides to the flat 6th and the flat 2nd */
-        CHECK(sq_beat_load(row, SQ_GENRE_HARDCORE, SQ_FUNC_KICK, 0u, 36u) == 16u && (row[0].flags & SQ_STEP_ON) && (row[4].flags & SQ_STEP_ON) && (row[8].flags & SQ_STEP_ON) && (row[12].flags & SQ_STEP_ON));
-        CHECK(sq_beat_load(row, SQ_GENRE_HARDCORE, SQ_FUNC_STAB, 0u, 60u) == 16u && row[0].note[1] == row[0].note[0] + 7u && row[0].note[2] == row[0].note[0] + 12u);   /* a power chord */
+        CHECK(v < 12u && sq_beat_load(row, SQ_GENRE_UKDRILL, SQ_FUNC_SUB, (uint8_t)v, 60u) == 32u && row[var_at].note[0] == 36u && row[var_at + 7u].note[0] == 44u && row[var_at + 15u].note[0] == 37u);   /* the 808 slides to the flat 6th and the flat 2nd */
+        CHECK(sq_beat_load(row, SQ_GENRE_HARDCORE, SQ_FUNC_KICK, 0u, 36u) == 32u && (row[0].flags & SQ_STEP_ON) && (row[4].flags & SQ_STEP_ON) && (row[8].flags & SQ_STEP_ON) && (row[12].flags & SQ_STEP_ON) && (row[28].flags & SQ_STEP_ON));
+        CHECK(sq_beat_load(row, SQ_GENRE_HARDCORE, SQ_FUNC_STAB, 0u, 60u) == 32u && row[0].note[1] == row[0].note[0] + 7u && row[0].note[2] == row[0].note[0] + 12u);   /* a power chord */
     }
     /* 0.10: VIAGGIO's set genres, generated with the library: one per genre, in its order (the header itself; the core
      * includes it as its SET_GENRE) */
@@ -2427,29 +2515,36 @@ static void test_v024_image(void)
     /* THE LIBRARY FOR A TRACK'S LENGTH. sq_len_made: 64, 32, 16 */
     CHECK(sq_len_made(1u) == 16u && sq_len_made(16u) == 16u && sq_len_made(31u) == 16u && sq_len_made(32u) == 32u && sq_len_made(63u) == 32u && sq_len_made(64u) == 64u);
     {
-        static sq_step_t a[SQ_STEPS], b[SQ_STEPS];
-        uint8_t g, f, v, nv, native, seen16 = 0u, seen32 = 0u, seen64 = 0u;
+        static sq_step_t a[SQ_STEPS], b[SQ_STEPS], c[SQ_STEPS];
+        uint8_t g, f, v, nv, native;
         for (g = 0; g < SQ_GENRES; g++) for (f = 0; f < SQ_FUNCS; f++) {
             if (f == SQ_FUNC_PROG || f == SQ_FUNC_KIT) continue;
             nv = sq_beat_variants(g, f);
             for (v = 0; v < nv; v++) {
                 uint8_t len;
                 native = sq_beat_load(a, g, f, v, 60u);
-                if (native != 16u && native != 32u && native != 64u) { CHECK(native == 16u); continue; }
-                if (native == 16u) seen16++; else if (native == 32u) seen32++; else seen64++;
+                CHECK(native == SQ_LIB_STEPS);                                       /* 0.34: every pattern a phrase of two bars */
+                if (native != SQ_LIB_STEPS) continue;
+                CHECK(sq_beat_load(c, g, f, (uint8_t)((v + 1u) % nv), 60u) == SQ_LIB_STEPS);
                 for (len = 1u; len <= 64u; len = (uint8_t)(len + (len < 14u ? 13u : len == 31u || len == 63u || len == 15u ? 1u : 15u))) {
-                    uint8_t made = sq_len_made(len), want = native < made ? native : made, got, k;
-                    for (k = 0; k < SQ_STEPS; k++) sq_step_default(&b[k]);
-                    got = sq_beat_load_for(b, g, f, v, 60u, len, 0u);              /* COPY: as it is written, its first bars when it is longer */
-                    CHECK(got == want);
-                    for (k = 0; k < got; k++) if (memcmp(&a[k], &b[k], sizeof d)) { CHECK(0); break; }
-                    got = sq_beat_load_for(b, g, f, v, 60u, len, 1u);              /* PHRASE: always as long as the track asks */
-                    CHECK(got == made);
-                    if (native >= made) for (k = 0; k < made; k++) if (memcmp(&a[k], &b[k], sizeof d)) { CHECK(0); break; }
+                    uint8_t made = sq_len_made(len), want = native < made ? native : made, got, k, way;
+                    for (way = 0u; way < 2u; way++) {                               /* COPY (as it is written), PHRASE (as long as the track asks) */
+                        for (k = 0; k < SQ_STEPS; k++) sq_step_default(&b[k]);
+                        got = sq_beat_load_for(b, g, f, v, 60u, len, way);
+                        CHECK(got == (way ? made : want));
+                        for (k = 0; k < got && k < native; k++) {                   /* the phrase itself - on a track of one bar its first bar, */
+                            sq_step_t x = a[k], y = b[k];                           /* a note held over the bar line held to the bar's end */
+                            if (got == 16u && (x.flags & SQ_STEP_ON) && k + sq_gate_span(x.length) > 16u) {
+                                CHECK(sq_gate_span(y.length) == (16u - k >= 2u ? 16u - k : 1u));
+                                x.length = y.length = 0u;
+                            }
+                            if (memcmp(&x, &y, sizeof d)) { CHECK(0); break; }
+                        }
+                        if (got == 64u) for (k = 32u; k < 62u; k++) if (memcmp(&c[k - 32u], &b[k], sizeof d)) { CHECK(0); break; }   /* ... then the next variation's (but for a drum's fill at its end) */
+                    }
                 }
             }
         }
-        CHECK(seen16 && seen32 && seen64);                                          /* (the library has variations of one, two and four bars) */
         CHECK(sq_beat_load_for(a, 0u, SQ_FUNC_PROG, 0u, 60u, 32u, 0u) == 0u && sq_beat_load_for(a, 0u, SQ_FUNC_KICK, 250u, 60u, 32u, 0u) == 0u);
     }
 }
@@ -2460,7 +2555,7 @@ static void test_v011_cook(void)
     static sq_step_t row[SQ_STEPS], target[SQ_STEPS];
     uint32_t rng = 7u, i, presses = 0u;
     uint8_t left, prev = 255u, beat_last = 1u;
-    CHECK(sq_beat_load(row, SQ_GENRE_TECHNO, SQ_FUNC_HAT, 0u, 42u) == 16u);
+    CHECK(sq_beat_load(row, SQ_GENRE_TECHNO, SQ_FUNC_HAT, 0u, 42u) == SQ_LIB_STEPS);   /* (0.34: two bars; the walk here is on the first) */
     CHECK(sq_beat_load(target, SQ_GENRE_TECHNO, SQ_FUNC_HAT, 5u, 42u) > 0u);
     row[5].lane[2] = 77u;                                       /* a CC lock of the player's */
     row[9].flags |= SQ_STEP_LOCK;                               /* a locked step */

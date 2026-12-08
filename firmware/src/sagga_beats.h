@@ -6,8 +6,9 @@
 
 /* The BEAT library: ready-made patterns by genre and by function, and chord progressions in the key. A pattern is a
  * string with one character per 16th: '.' rest, 'x' hit, 'X' accent, 'o' soft, 'g' ghost, '2' '3' '4' a hit that
- * repeats 2-4 times, 0.11 '-' the note before held through this step; 16, 32 or 64 steps (one, two or four bars).
- * Pitched functions carry a second string with one
+ * repeats 2-4 times, 0.11 '-' the note before held through this step. 0.34: every pattern of the library is a phrase
+ * of two bars, SQ_LIB_STEPS (until 0.33: 16, 32 or 64 steps; a text given to sq_beat_load_text - the Pi's - still may
+ * be). Pitched functions carry a second string with one
  * character per step: a semitone above the root (hex digit, 0-f), or for CHORD the kind of chord (m minor, M major,
  * n minor 7th, N major 7th, 7 dominant, s sus4, 5 power chord). The data is tools/gen_beats.py's (sagga_beats_data.h;
  * the same script writes VIAGGIO's set genres, sagga_setgenre_data.h, one per genre in this order). */
@@ -16,6 +17,7 @@
 #define SQ_FUNCS  27u        /* KICK SNARE HAT PERC BASS CHORD ARP from the patterns, PROG the tonic chord, KIT the drums of
                               * the band; 0.11: the parts of the bands (CLAP .. VOX); 0.29: the BALAFON */
 #define SQ_FUNCS28 26u       /* (0.28's: every part but the balafon) */
+#define SQ_LIB_STEPS 32u     /* 0.34: the library's measure - every pattern is a phrase of two bars (until 0.33: 16, 32 or 64) */
 #define SQ_BEAT_VARS 12u     /* 0.11: the variations of a part in flash, at most (a main part 12, the others 6); the Pi has more */
 #define SQ_PROGS 8u          /* progressions per genre (0.29: 8; 0.8-0.28: 6 - sagga_seq_core.h SQ_LIB_PROGS) */
 #define SQ_BAND_MAX 11u      /* 0.11: the parts of a genre's band, at most */
@@ -65,25 +67,28 @@ const char *sq_func_name(uint8_t func);
 /* how many variations a (genre, function) has; KIT as many as the kick, PROG one per progression */
 uint8_t sq_beat_variants(uint8_t genre, uint8_t func);
 /* The pattern as written, or 0 if there is none (and the chord / offset string in *notes, may be 0). PROG and KIT:
- * the CHORD / KICK pattern. */
+ * the CHORD / KICK pattern. 0.34: every pattern is SQ_LIB_STEPS long (two bars), kept packed; the text is unpacked
+ * into one of two buffers used in turn - it holds until the call after the next (copy it to keep it longer). */
 const char *sq_beat_text(uint8_t genre, uint8_t func, uint8_t var, const char **notes);
-/* Writes the pattern into row[0..n-1] (the steps are replaced) and returns n (16, 32 or 64: the pattern's own length),
- * 0 if there is no such pattern. `note` is the track's own note: what a drum plays, or the root of BASS / CHORD / ARP
- * (moved into a sensible range). */
+/* 0.34: the variation after `var` for a track of `len` steps: the next one; on a track of one bar the next whose
+ * first bar is another (only the first bar of a phrase is heard there). Wraps round. */
+uint8_t sq_beat_next(uint8_t genre, uint8_t func, uint8_t var, uint8_t len);
+/* Writes the pattern into row[0..n-1] (the steps are replaced) and returns n (0.34: SQ_LIB_STEPS, the two bars it is
+ * written on), 0 if there is no such pattern. `note` is the track's own note: what a drum plays, or the root of BASS /
+ * CHORD / ARP (moved into a sensible range). */
 uint8_t sq_beat_load(sq_step_t *row, uint8_t genre, uint8_t func, uint8_t var, uint8_t note);
-/* 0.10: the same, `len` steps long (16, 32 or 64; 0 = the pattern's own length; anything else 16). A pattern as long
- * as `len` goes in as written, a longer one its first bars; a shorter one is tiled from the library: the bars before
- * the last repeat the variant's own (a two-bar variant gives two), the last bar is the NEXT variant's (wrapping round),
- * which for BASS / CHORD / ARP brings its notes as a turnaround, and for the drums gets the genre's fill: its final two
- * 16ths roll (a ratchet of 2, or 3 where the genre rolls in triplets) or gain a hit. Deterministic. */
+/* 0.10: the same, `len` steps long (16, 32 or 64; 0 = the pattern's own length; anything else 16). 0.34, every pattern
+ * a phrase of two bars: 16 is its first bar, 32 the phrase as written, 64 the phrase and the NEXT variation's as its
+ * answer (wrapping round), which for the drums ends in the genre's fill: its final two 16ths roll (a ratchet of 2, or
+ * 3 where the genre rolls in triplets) or gain a hit. Deterministic. */
 uint8_t sq_beat_load_len(sq_step_t *row, uint8_t genre, uint8_t func, uint8_t var, uint8_t note, uint8_t len);
 /* 0.9: the same from a pattern's text (at most SQ_STEPS characters; `notes` 0 for a drum): the AFRO / LATIN family */
 /* 0.24: the variation as the pattern of a track `len` steps long (1..64): the track's length is the player's, the
- * pattern is made for it. A track of 64 gets 64 steps, one of 32..63 gets 32, a shorter one 16: the variation as it is
- * written when it is written that long (many are, over two or four bars: the answers, the fills), or its first bars
- * when it is longer; one written shorter is given as it is (`phrase` 0: the track repeats it - COPY) or in the long
- * form of 0.10 (`phrase` 1: the bars after the first are the next variation's, the genre's fill in the last). Returns
- * the steps of the pattern, 16, 32 or 64 (0: none); what the track has more is the pattern again (sq_row_made) */
+ * pattern is made for it. A track of 64 gets 64 steps, one of 32..63 gets 32, a shorter one 16. 0.34, every pattern a
+ * phrase of two bars: a track of one bar gets its first bar, one of two the phrase as it is written; one of four the
+ * phrase as it is (`phrase` 0: the track repeats it - COPY) or with the next variation's after it and the genre's fill
+ * at the end (`phrase` 1: sq_beat_load_len at 64). Returns the steps of the pattern, 16, 32 or 64 (0: none); what the
+ * track has more is the pattern again (sq_row_made) */
 uint8_t sq_beat_load_for(sq_step_t *row, uint8_t genre, uint8_t func, uint8_t var, uint8_t note, uint8_t len, uint8_t phrase);
 uint8_t sq_len_made(uint8_t len);        /* 64, 32 or 16: the steps a pattern is made in for a track of len steps */
 uint8_t sq_beat_load_text(sq_step_t *row, const char *text, const char *notes, uint8_t func, uint8_t note);
@@ -113,8 +118,8 @@ void sq_prog_name(uint8_t genre, uint8_t i, uint8_t scale, char *out, uint32_t c
 uint8_t sq_prog_at(uint8_t genre, uint8_t i, uint32_t bar, uint8_t bars_override, int8_t *deg, uint8_t *col);
 /* the tonic chord of the key: `size` notes (3 or 4), close around `center`; returns how many */
 uint8_t sq_tonic_chord(uint8_t root, uint8_t scale, uint8_t center, uint8_t size, uint8_t *out);
-/* PROG: the tonic chord on the rhythm of the genre's first chord part, variation `var` (16, 32 or 64 steps; 0.11: its
- * held notes held); the HARMONY moves it */
+/* PROG: the tonic chord on the rhythm of the genre's first chord part, variation `var` (0.34: SQ_LIB_STEPS, its two
+ * bars; 0.11: its held notes held); the HARMONY moves it */
 uint8_t sq_beat_chords(sq_step_t *row, uint8_t genre, uint8_t var, uint8_t root, uint8_t scale, uint8_t center);
 /* the part a track gets when BEAT goes onto several: a drum by its General MIDI note (35-36 kick, 37-40 snare / clap,
  * 42 44 46 hats, else perc), any other by its register (under C3 bass, C3-B3 chords, from C4 arp). Only the seven
