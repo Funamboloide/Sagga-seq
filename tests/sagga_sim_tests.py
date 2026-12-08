@@ -8882,6 +8882,41 @@ def set_tracks(parts, genre=None):
     return dest
 
 
+def place_parts(parts, genre, roles):
+    """0.34: where BAND puts each part in a project whose tracks have `roles` (twelve names as the FM-1 shows them, None:
+    no role), nothing written: 1. the track with the part's very role; 2. the home of its class - a track whose role is
+    of that class, else the class's place in the set while that track has no role; 3. a free home of its kind. The main
+    parts choose first in 2 and 3; never track 12. -> the track (0-based) of each part, None: no room"""
+    mains = lib_mains(genre) if genre else set()
+    order = [i for i, q in enumerate(parts) if q in mains] + [i for i, q in enumerate(parts) if q not in mains]
+    dest, used = [None] * len(parts), set()
+    def home(cl):
+        for k in range(11):
+            if k not in used and roles[k] is not None and SET_HOME[roles[k]] == cl:
+                return k
+        return cl if cl not in used and roles[cl] is None else None
+    for i, q in enumerate(parts):
+        for k in range(11):
+            if k not in used and roles[k] == q:
+                dest[i] = k
+                used.add(k)
+                break
+    for i in order:
+        if dest[i] is None:
+            dest[i] = home(SET_HOME[parts[i]])
+            if dest[i] is not None:
+                used.add(dest[i])
+    for i in order:
+        if dest[i] is None:
+            for cl in ([10, 9, 8, 7, 6, 5] if parts[i] in SET_KEYS else [4, 3, 1, 2]):
+                h = home(cl)
+                if h is not None:
+                    dest[i] = h
+                    used.add(h)
+                    break
+    return dest
+
+
 def th_dumps(log):
     """0.23: the 'theory' lines of the dumps: what the engines know of the pattern a track plays, the source, the next seed"""
     keys = ("t", "track", "pat", "style", "len", "func", "seed", "var", "vary", "energy", "src", "next", "now")
@@ -13885,6 +13920,94 @@ def t033_set():
 
 
 
+def t034_old_layout():
+    group("0.34 A PROJECT WITH THE TRACKS OF 0.33 (kick 1, bass 2, second bass 3, snare 4, hat 5, percussion 6, top 7 ...): BAND in "
+          "every genre - a part goes to the track that IS its instrument, by the track's role and not by its number: a clap to the "
+          "snare's track 4 (not to track 2, where the set of 0.34 has the snare and this project its bass), a rumble to the sub's track 3")
+    def look(s, t):
+        for k in range(12): s.at(t + 10 * k, "dump", k)
+        return t + 140
+    def seqkey(s, t, key, hold=40): s.press(t, SEQ); s.tap_key(t + 30, key, hold=hold); s.release(t + 60 + hold, SEQ); return t + 160 + hold
+    def genre(s, t, g): s.press(t, SEQ); s.enc(t + 30, E_PRE, g); s.release(t + 100, SEQ); return t + 200
+    OLD = [("KICK", 1), ("BASS", 5), ("SUB", 18), ("SNARE", 2), ("HAT", 3), ("PERC", 4), ("OPEN HAT", 9), ("LEAD", 23), ("CHORD", 6), ("PAD", 21), ("ARP", 7)]
+    DRUMS, TUNES = {0, 3, 4, 5, 6}, {1, 2, 7, 8, 9, 10}        # the tracks of 0.33 a drum machine is on, and a synth
+    def layout(s, t):
+        for name, rid in OLD:                                                 # HOME 4 K2: the role, track by track
+            t = home_page(s, t, 3, [(K2, rid)])
+            t = home_page(s, t, 0, [], cur=3)
+            s.enc(t, E_SEL, 1); t += 100
+        s.enc(t, E_SEL, -11)
+        return t + 100
+    src = open(os.path.join(ROOT, "firmware", "src", "sagga_beats_data.h")).read()
+    shown = [x.strip().strip('"') for x in re.search(r'GENRE_NAME\[SQ_GENRES\] = \{([^}]*)\}', src).group(1).split(",")]
+    gband = [int(x) for x in re.search(r"GBAND\[SQ_GENRES\] = \{([^}]*)\}", src).group(1).split(",")]
+    show = lambda q: {"OHAT": "OPEN HAT", "LOGDRUM": "LOG DRUM"}.get(q, q)
+    new_roles = [None] * 12
+    for q, k in (("KICK", 0), ("SNARE", 1), ("HAT", 2), ("PERC", 3), ("OPEN HAT", 4), ("BASS", 5), ("SUB", 6), ("LEAD", 7), ("CHORD", 8), ("PAD", 9), ("ARP", 10)):
+        new_roles[k] = q
+    bad, wrong_kind, model, placed, seen = [], [], [], 0, {}
+    for gi, key in enumerate(library()):
+        if key == "EXPERIMENTAL":
+            continue
+        band = library()[key][:gband[gi]]
+        names = [show(q) for q, _ in band]
+        s = Script()
+        t = layout(s, 300)
+        t = genre(s, t, gi - (gi > 11)) if gi else t
+        t = look(s, t)                                                        # (the roles the band finds: the genre renamed the empty homes)
+        t = seqkey(s, t, bk(6), hold=700)                                     # BAND
+        t = look(s, t)
+        log = run(s, t + 100)
+        before = {d["track"]: d for d in log.dumps[:12]}
+        r = {d["track"]: d for d in log.dumps[12:24]}
+        roles = [None if before[k + 1]["role"] == "NONE" else before[k + 1]["role"] for k in range(12)]
+        if not gi and roles[:11] != [q for q, _ in OLD]:
+            bad.append("the layout was not set: %s" % roles)
+        if any(SET_HOME[roles[k]] != SET_HOME[OLD[k][0]] for k in range(11)):
+            bad.append("%s: a home changed its kind of instrument when the genre came: %s" % (shown[gi], roles))
+        tk = place_parts(names, shown[gi], roles)
+        seen[shown[gi]] = (roles, dict(zip(names, tk)))
+        out = [names[k] for k in range(len(names)) if tk[k] is None]
+        msg = log.states[-1]["msg"] if log.states else ""
+        if not msg.startswith("%s BAND #1: %d TRACKS" % (shown[gi], len(names) - len(out))) or (out and ", NO ROOM: " + out[0] not in msg):
+            bad.append("%s: %s (the model: %d out, %s)" % (shown[gi], msg, len(out), out))
+        for k, (q, vs) in enumerate(band):
+            if tk[k] is None:
+                continue
+            d = r[tk[k] + 1]
+            if d["role"] != names[k] or d["on"] != on_of(vs[0][0])[:16]:
+                bad.append("%s %s on track %d: %s %s" % (shown[gi], names[k], tk[k] + 1, d["role"], d["on"]))
+            else:
+                placed += 1
+            if tk[k] not in (TUNES if names[k] in SET_KEYS else DRUMS):
+                wrong_kind.append("%s %s on track %d" % (shown[gi], names[k], tk[k] + 1))
+        used = {tk[k] + 1 for k in range(len(names)) if tk[k] is not None}
+        if any(r[k]["on"].count("x") for k in range(1, 13) if k not in used):
+            bad.append("%s: a pattern on a track no part went to" % shown[gi])
+        allp, mains, nr = [show(q) for q, _ in library()[key]], lib_mains(shown[gi]), list(new_roles)
+        for cl in range(11):                                                  # (a new project: the genre names its homes - std_genre_roles)
+            c = [q for q in allp if SET_HOME[q] == cl]
+            if c:
+                nr[cl] = next((q for q in c if q in mains), c[0])
+        if place_parts(names, shown[gi], nr) != set_tracks(names, shown[gi]):
+            model.append(shown[gi])
+    check(not bad and placed >= 170, "BAND in each of the 21 genres on the tracks of 0.33: every part on the track the roles say, with its "
+          "pattern (the first bar: these tracks are 16 steps); the screen says how many and names the ones with no track; nothing on "
+          "track 12 (%d parts; %s)" % (placed, bad[:3]))
+    check(not wrong_kind, "... a drum never on the bass's, the sub's or a synth's track, a tune never on a drum's: each machine gets what it "
+          "plays (%s)" % wrong_kind[:4])
+    tc = seen.get("TECHNO", ([], {}))[1]
+    check(tc.get("CLAP") == 3 and tc.get("RUMBLE") == 2 and tc.get("STAB") == 8 and tc.get("BASS") == 1 and tc.get("RIDE") is None,
+          "TECHNO there: the clap on track 4 (the snare's), the rumble on 3 (the sub's), the stab on 9 (the chords'), the bass on 2; the "
+          "ride has no track (%s)" % tc)
+    rg = seen.get("REGGAETON", ([], {}))
+    check(rg[0][:7] == ["KICK", "BASS", "LOG DRUM", "SNARE", "HAT", "CONGA", "OPEN HAT"] and rg[1].get("LOG DRUM") == 2 and rg[1].get("CONGA") == 5
+          and rg[1].get("SHAKER") == 6,
+          "REGGAETON there: the genre names the empty homes where they are - the sub's track 3 is the LOG DRUM, the percussion's 6 the "
+          "CONGA - and the shaker takes the top's track 7, which the genre leaves free (%s)" % (rg,))
+    check(not model, "... and with the roles of a new project this rule is the set's: the same tracks as t034_set_phrases (%s)" % model)
+
+
 def t034_set_phrases():
     group("0.34 THE SET IN ITS NEW ORDER, THE LIBRARY IN PHRASES OF TWO BARS: BAND in every genre - each part on its home, the homes the "
           "genre's main parts', every pattern the phrase of two bars as it is written, nothing on track 12 (not even when it has a part's "
@@ -14121,7 +14244,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t026_smooth, t026_live_chords, t026_scene_metre, t026_click, t026_expression, t029_more,
     t029_viaggio_progs, t030_banks, t030_tape, t031_panel, t031_lfo_group, t031_grid, t031_group_retrig,
     t032_panel, t032_grid, t032_grid2, t032_grid3, t032_maps, t0321_tablet_banks, t0321_chord_names, t0321_knobs_far, t0326_early_bound,
-    t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases]
+    t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

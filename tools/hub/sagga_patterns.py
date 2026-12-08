@@ -32,6 +32,10 @@ FAMILY = dict(KICK='KICK', SNARE='SNARE', HAT='HAT', PERC='PERC', BASS='BASS', C
 MAX_STEPS = 64
 STOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patterns')
 RETIRED_MARK = '# 0.29: the patterns you kept in %s (a genre that left the library) are here, after these'
+# 0.34: the library became phrases of two bars (tools/beat_two.py), and the stock patterns with it. BEFORE_034: the stock
+# files as they were until 0.33 (a line of a file of yours that is not there is one you kept yourself)
+BEFORE_034 = 'before-0.34'
+RESTOCK_MARK = '# 0.34: the stock patterns above are the phrases of two bars of 0.34; the ones you kept yourself are here, after them'
 
 
 def kind(part):
@@ -167,6 +171,44 @@ class Patterns:
                 moved += 1
             self._write(new, lines)
         return moved
+
+    def restock(self):
+        """0.34: a genre's file of yours began as a copy of the stock of its day (the first pattern you kept in it), and
+        still holds those stock patterns - bars of sixteen steps. They give way to the stock of 0.34, the phrases of two
+        bars; the patterns you kept yourself (every line that is not of the stock before 0.34) follow them, in their
+        order: their numbers on the FM-1 are the ones they had (after the stock's). Once: the file says so. A stock
+        pattern you deleted comes back as its phrase (the page deletes it again). -> how many files were made again"""
+        made = 0
+        if not self.stock:
+            return 0
+        before = os.path.join(self.stock, BEFORE_034)
+        for g in GENRES:
+            mine, new = os.path.join(self.folder, '%s.txt' % g), os.path.join(self.stock, '%s.txt' % g)
+            if not os.path.isfile(mine) or not os.path.isfile(new):
+                continue
+            lines = self.lines(g)
+            if any(ln.startswith(RESTOCK_MARK) for ln in lines):
+                continue
+            key = lambda e: (e[1], e[2], e[3])
+            old = {key(e) for e in Patterns(before, stock=None).entries(g)} if os.path.isdir(before) else set()
+            now = {key(e) for e in Patterns(self.stock, stock=None).entries(g)}
+            yours, seen = [], set()
+            for e in Patterns(self.folder, stock=None).entries(g):
+                k = key(e)
+                if k in old or k in now or k in seen:
+                    continue
+                seen.add(k)
+                yours.append(k)
+            with open(new, encoding='utf-8') as f:
+                out = f.read().splitlines()
+            out.append(RESTOCK_MARK)
+            keep = [ln for ln in lines if ln.startswith(RETIRED_MARK.split('%s')[0])]       # (0.29's note stays: it is read at every start)
+            out += keep
+            for part, text, notes in yours:
+                out.append('%s\t%s\t%s' % (part, text, notes if kind(part) != 'drum' else '-'))
+            self._write(g, out)
+            made += 1
+        return made
 
     def delete(self, genre, part, k):
         """takes pattern k of a part away; True if there was one"""

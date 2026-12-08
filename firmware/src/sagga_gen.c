@@ -431,17 +431,38 @@ static uint8_t std_part_for(uint8_t genre, uint8_t role)
     return q != 255u ? q : sq_genre_part_for(genre, f);
 }
 static uint8_t row_written(uint32_t t);
+/* 0.34: the HOME of class `cl` in THIS project, among the tracks `used` has not taken. It is the track whose ROLE is of
+ * that class - the first one: in a new project track cl + 1 (STD_ROLE); in a project of 0.33, or one laid out by the
+ * player, the track that IS that instrument wherever it sits (the snare's track takes a genre's clap, the sub's track
+ * its rumble: what is plugged there is alike, and the channel is the instrument's). With no such track, the class's
+ * place in the set, while that track has no role and nothing written (a blank project of 0.32: the set's order). 255:
+ * none. Never the spare track, a TAPE or a BREAK. (0.33 and the first 0.34 took the place by its NUMBER alone: in a
+ * project with the tracks of 0.33 a clap went to track 2, the bass's.) */
+static uint8_t std_home(uint8_t cl, uint16_t used)
+{
+    uint32_t k;
+    if (cl >= STD_CLASSES) return 255u;
+    for (k = 0; k < SQ_TRACKS; k++) {
+        if (k == STD_SPARE || (used & (1u << k)) || track_tape(k) || track_break(k)) continue;
+        if (project.track[k].role && std_class(project.track[k].role) == cl) return (uint8_t)k;
+    }
+    if (cl < SQ_TRACKS && !(used & (1u << cl)) && !project.track[cl].role && !row_written(cl) && !track_tape(cl) && !track_break(cl)) return cl;
+    return 255u;
+}
 /* the genre is another one: a home track with nothing written takes the name of what the genre plays there (track 7 is
- * the RUMBLE in techno, the SUB in dubstep, the LOG DRUM in reggaeton) - a track that plays keeps its own */
+ * the RUMBLE in techno, the SUB in dubstep, the LOG DRUM in reggaeton) - a track that plays keeps its own. 0.34: the
+ * home is the class's in this project (std_home: by its role, not by its number) */
 static void std_genre_roles(void)
 {
-    uint32_t t;
-    for (t = 0; t < STD_CLASSES && t < SQ_TRACKS; t++) {
-        sq_track_cfg_t *c = &project.track[t];
-        uint8_t q;
-        if (!c->role || std_class(c->role) != t || row_written(t) || track_tape(t) || track_break(t)) continue;
-        q = std_class_part(beat_genre, (uint8_t)t);       /* (the one a BAND puts here) */
-        c->role = q != 255u ? sq_func_role(q) : STD_ROLE[t];   /* (the genre has none of them: the class's own name) */
+    uint8_t cl;
+    for (cl = 0; cl < STD_CLASSES; cl++) {
+        uint8_t t = std_home(cl, 0u), q;
+        sq_track_cfg_t *c;
+        if (t >= SQ_TRACKS) continue;
+        c = &project.track[t];
+        if (!c->role || row_written(t)) continue;         /* (no role: not a home yet; written: it plays, and keeps its name) */
+        q = std_class_part(beat_genre, cl);               /* (the one a BAND puts here) */
+        c->role = q != 255u ? sq_func_role(q) : STD_ROLE[cl];   /* (the genre has none of them: the class's own name) */
     }
 }
 /* the BEAT part is the selected track's instrument (SEQ + SELECT: another one, until another track is selected). Until
@@ -2184,7 +2205,9 @@ static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
 /* 0.11 BAND (SEQ + black 7 held) and KIT (SEQ + black 7): the genre's band - KIT: its drums - on the tracks; 0.33: KIT +
  * BASS (the drums and the bass) and IN KEY (the band with no drums) too, from the BEAT list. WHERE A PART GOES (0.33,
  * the set: std_class): 1. to the track that has its very role (HOME 4 K2: the player decides, and where it went the
- * time before); 2. to the home of its class (the hat on track 3 in every genre); 3. a part with no place of its own (a
+ * time before); 2. to the home of its class (the hat on track 3 in every genre of a new project. 0.34, std_home: in any
+ * project it is the track whose ROLE is of that class - a project of 0.33 has its snare on track 4, and a clap goes
+ * there, not to track 2 because the set has the snare there now); 3. a part with no place of its own (a
  * genre with three percussions has one home for them) to a home of its kind the genre leaves free - a drum to a drum's,
  * a tune to a tune's: what is plugged there is alike; never over a track with no role and something written (the
  * player's own), never a TAPE or a BREAK, and 0.34: never track 12 (STD_SPARE: the player's, whatever role it has -
@@ -2217,7 +2240,7 @@ static void start_pen(uint8_t t, uint8_t fn)
 }
 static void band_load(uint8_t mode)
 {
-    static const uint8_t SPILL_DRUM[] = {4u, 3u, 1u, 2u}, SPILL_KEYS[] = {10u, 9u, 8u, 7u, 6u, 5u};   /* (0.34: the homes' new places; no 12) */
+    static const uint8_t SPILL_DRUM[] = {4u, 3u, 1u, 2u}, SPILL_KEYS[] = {10u, 9u, 8u, 7u, 6u, 5u};   /* (the CLASSES whose homes take a part with none: the cymbals', the percussions', the snare's, the hat's; the arp's .. the bass's. No track 12) */
     static const char *const WHAT[] = {" BAND", " KIT", " KIT+BASS", " IN KEY"};
     char *p = msg_buf;
     uint8_t parts[SQ_PARTS_MAX], dest[SQ_PARTS_MAX], nb = sq_genre_band(beat_genre), i, v = beat_var, done = 0u, skipped = 0u, k;
@@ -2239,12 +2262,12 @@ static void band_load(uint8_t mode)
     }
     /* 0.34: in 2 and 3 the genre's MAIN parts choose first (pass 0), then the others: with no spare track to take what is
      * left, a home goes to the part the genre lives on (gqom's toms before its shaker) */
-    for (pass = 0u; pass < 2u; pass++) for (i = 0; i < nb; i++) {        /* 2: the home of its class */
-        uint8_t h = std_class(sq_func_role(parts[i]));
-        if (dest[i] != 255u || !band_takes(mode, parts[i]) || h >= SQ_TRACKS) continue;
+    for (pass = 0u; pass < 2u; pass++) for (i = 0; i < nb; i++) {        /* 2: the home of its class (std_home: the track that is that instrument) */
+        uint8_t h;
+        if (dest[i] != 255u || !band_takes(mode, parts[i])) continue;
         if ((sq_part_main(beat_genre, parts[i]) ? 0u : 1u) != pass) continue;
-        if ((used & (1u << h)) || track_tape(h) || track_break(h)) continue;
-        if (!project.track[h].role && row_written(h)) continue;         /* (no role and written: the player's own) */
+        h = std_home(std_class(sq_func_role(parts[i])), used);
+        if (h >= SQ_TRACKS) continue;
         dest[i] = h; used |= (uint16_t)(1u << h);
     }
     for (pass = 0u; pass < 2u; pass++) for (i = 0; i < nb; i++) {        /* 3: a free home of its kind (0.34: no spare track after them) */
@@ -2253,9 +2276,8 @@ static void band_load(uint8_t mode)
         if (dest[i] != 255u || !band_takes(mode, parts[i])) continue;
         if ((sq_part_main(beat_genre, parts[i]) ? 0u : 1u) != pass) continue;
         for (k = 0; k < n; k++) {
-            uint8_t tt = sp[k];
-            if (tt >= SQ_TRACKS || (used & (1u << tt)) || track_tape(tt) || track_break(tt)) continue;
-            if (!project.track[tt].role && row_written(tt)) continue;
+            uint8_t tt = std_home(sp[k], used);              /* (the home of that class in this project, if it is free) */
+            if (tt >= SQ_TRACKS) continue;
             dest[i] = tt; used |= (uint16_t)(1u << tt); break;
         }
     }

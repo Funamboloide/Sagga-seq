@@ -947,7 +947,7 @@ SITUAZIONI = [
     Situazione("0.25 la melodia conosce l'accordo: band FREE dei motori, armonia USER 3+3+2, il LEAD (traccia 8) in MELODY, in play", sit_025_melody,
                want={8: {"fm": 3, "follow": 1}, "G": {"harm": 1, "hlock": 0}}),
     Situazione("0.26 i motori nella battuta: 5/4, band FREE nata in cinque, il CLICK su un canale MIDI, KEYBOARD CHORDS, le scene portano il metro, in play", sit_026,
-               lens={1: (20, 20), 5: (20, 20)}, want={8: {"fm": 3, "thv": 3}, 5: {"thv": 3}, "G": {"harm": 1}}),
+               lens={1: (20, 20), 3: (20, 20)}, want={8: {"fm": 3, "thv": 3}, 3: {"thv": 3}, "G": {"harm": 1}}),      # (0.34: the hat is track 3 - the 5, the cymbals', is empty in FREE's band)
     Situazione("0.27 il profilo SEMPLICE: band dei motori senza tonalita', EVOLVE ogni 16 battute con RITORNO 50 sul banco, in play", sit_027,
                want={"G": {"prof": 2, "evo": 1, "ret": 50}}),
     Situazione("0.28 dodici tracce: la traccia 12 (la banca 9-12), un accordo di sei note, i lock delle lane 7 e 8, band in play", sit_028,
@@ -957,7 +957,7 @@ SITUAZIONI = [
     Situazione("0.30 32 scene e 16 snapshot: le scene 17 e 32, la song di 70 entrate dalla 65, le snapshot 9 e 16 nella banca 9-16, tablet e grid, band in play", sit_030,
                grid=True, tablet=True, want={"G": {"scene": 31, "sbank": 8, "son": 1, "spos": 64, "slen": 70}}),
     Situazione("0.31 i gruppi e la banca 9-12: la traccia 10, la T9 muta dal bottone 12, un LFO VEL sul gruppo BASS, il LOOP senza la batteria, tablet e grid, band in play", sit_031,
-               grid=True, tablet=True, want={"G": {"sel": 10, "mute": "0100", "lfot": 17, "lfod": 1, "lmask": "0786"}}),      # (0.33: the set's tunes - tracks 2, 3, 8-11)
+               grid=True, tablet=True, want={"G": {"sel": 10, "mute": "0100", "lfot": 17, "lfod": 1, "lmask": "0FE0"}}),      # (0.34: the set's tunes - tracks 6 to 11 - and the 12, which no band writes on: not a drum)
     Situazione("0.32 i tasti che non facevano niente: la manopola MASTER sull'ENERGIA, l'LFO 1 copiato sul 2, la lane 2 in rampa e SLIDE, la frase di 8, le MOSSE alla battuta, tempo 140, tablet e grid, band in play", sit_032,
                grid=True, tablet=True, want={"G": {"bpm": 140, "lfosel": 1, "lfod": 1}}),
     Situazione("0.32.1 le 32 scene e le 16 snapshot dal tablet: SCENES e SNAPS su 9-16, la scena 11 e la snapshot 10 dalla pagina Remote, tablet e grid, band in play", sit_0321,

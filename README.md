@@ -1,6 +1,6 @@
-# SAGGA SEQ 0.33.0
+# SAGGA SEQ 0.34.0
 
-(The FM-1's firmware and the Pi's side - the hub's page, the banco, the grid's bridge, SAGGA Mutes - are 0.33.0. 0.32.2
+(The FM-1's firmware and the Pi's side - the hub's page, the banco, the grid's bridge, SAGGA Mutes - are 0.34.0. 0.32.2
 and 0.32.3 changed only the Pi; 0.32.4 and 0.32.5 only the live effects: FIGO on norns (0.32.4), and on the Gills
 VARIAZIONI, FIGO and SCENA in one object, alone or beside Microcosm or Chroma Console (0.32.5).)
 
@@ -8,7 +8,7 @@ VARIAZIONI, FIGO and SCENA in one object, alone or beside Microcosm or Chroma Co
 
 SAGGA SEQ turns the M-VAVE FM-1 into a MIDI-only performance sequencer: 12 tracks on 16 MIDI channels (0.28: chords of
 six notes a step, eight CC lanes a track), 8 patterns of up to 64 steps per track (0.24: the length is the track's - a pattern goes round again in a longer track, a length changed while it plays lands on the bar line), a bar in any metre and tracks in five or seven against four (0.25: 7/8, 5/4, 15/16 ...; the polyrhythms' steps played between the clock's ticks; 0.26: the engines make a part IN that bar, a click on its beats, the scenes bring their metre; 0.27: the profile SEMPLICE hides the lab's pages), 32 scenes, 16 snapshots, a song of 128 entries (0.30), the tracks in four groups - drums, bass, melodic, all - on the keys and pads that were tracks 13-16 (0.31), every key and pad with a job (0.32: a step's force and place, the lanes' ramps and tools, the LFOs copied, the Pi's setlist on the panel, the MASTER knob on the ENERGY), 16 LFOs, 16 keys, a library of 22 genres (0.29: BALANI is new, four went into others; a band of 8 to 11 parts each, 12
-variations a part in order of likeness, notes of their own length), the THEORY engines (0.23: a band MADE from the rules
+variations a part in order of likeness, notes of their own length; 0.34: every variation a phrase of two bars), the THEORY engines (0.23: a band MADE from the rules
 of a genre and a seed, in all 22 genres and in none, that the ENERGY fills and empties), live Euclidean rhythms and four algorithm slots per
 track, a harmony that the tracks follow (the genre's progressions or yours, on any root, with lengths in 16ths, pushes,
 the genres' harmonic rhythms and ten moods; more of them, and more variations, kept by the Pi), chords and arpeggios from one note, eleven MIDI effects in a chain on every track, in the order you choose (velocity curve, octave, harmony, echo, chance, random, note filter, gate, glitch; 0.29: roll, accent), envelopes and a MOD MATRIX, eight CC lanes with slides and NRPN, tools that wait for the bar or repeat
@@ -33,7 +33,7 @@ over USB MIDI (and listens on the TRS input). It cannot read the projects or sam
 * To leave SAGGA SEQ, install another firmware the same way. If anything goes wrong, hold **OCT-** while switching
   the FM-1 on: the USB rescue always takes a new firmware.
 
-The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 0.10 is `FM-1_960`, 0.11 is `FM-1_961`, 0.12 is `FM-1_962` ... 0.18 and 0.18.1 are `FM-1_968`, 0.19 is `FM-1_969`, 0.20 is `FM-1_970`, 0.21 is `FM-1_971`, 0.22 is `FM-1_972`, 0.23, 0.23.1 and 0.23.2 are `FM-1_973`, 0.24 is `FM-1_974`, 0.25 is `FM-1_975`, 0.26 is `FM-1_976`, 0.27 is `FM-1_977`, 0.28 and 0.28.1 are `FM-1_978`, 0.29 is `FM-1_979`, 0.30 is `FM-1_980`, 0.31 is `FM-1_981`, 0.32, 0.32.1 and 0.32.6 are `FM-1_982`, 0.33 is `FM-1_983`.
+The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 0.10 is `FM-1_960`, 0.11 is `FM-1_961`, 0.12 is `FM-1_962` ... 0.18 and 0.18.1 are `FM-1_968`, 0.19 is `FM-1_969`, 0.20 is `FM-1_970`, 0.21 is `FM-1_971`, 0.22 is `FM-1_972`, 0.23, 0.23.1 and 0.23.2 are `FM-1_973`, 0.24 is `FM-1_974`, 0.25 is `FM-1_975`, 0.26 is `FM-1_976`, 0.27 is `FM-1_977`, 0.28 and 0.28.1 are `FM-1_978`, 0.29 is `FM-1_979`, 0.30 is `FM-1_980`, 0.31 is `FM-1_981`, 0.32, 0.32.1 and 0.32.6 are `FM-1_982`, 0.33 is `FM-1_983`, 0.34 is `FM-1_984`.
 
 ## Docs
 
@@ -42,7 +42,7 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.33.0.md](RELEASE-NOTES-0.33.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**, after a day of playing it: the grid after a Launchpad is plugged in again (no false GRID ATTACHED, looks repeated, left and right by USB socket, IL GRID on the hub's page); a knob never lights a step; SAVE asks within one second; GLO alone is PERF on its scenes; THE SET - a new project has every instrument on its track (32 steps), BEAT is the selected track's instrument, KIT / KIT+BASS / IN KEY / BAND load on the same tracks in every genre, a drum's note stays C4; HOME held is the track and the pattern in every window; the MIDI FX on FX's second page; SAGGA Mutes has the solos; EXPERIMENT is no genre to choose. And what is not in it yet. (0.32.6's: [docs/storia](docs/storia/RELEASE-NOTES-0.32.6.md).)
+* [RELEASE-NOTES-0.34.0.md](RELEASE-NOTES-0.34.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE LIBRARY IN TWO BARS - every variation of every part in the 22 genres is a phrase of 32 steps written as two bars (a chord every two bars, a bass that answers itself, a fill at the end of the second), never one bar twice but a four-on-the-floor kick; a track of one bar takes its first bar, one of four the phrase and the next one's (PHRASE) or the phrase twice (COPY). THE SET IN A NEW ORDER - drums on tracks 1 to 5, basses on 6 and 7, the rest on 8 to 11, each instrument on the MIDI channel it had in 0.33; KIT and BAND never write on track 12; the genre's main parts find a track first. The Pi's pattern files made again for the new library (yours kept). And what is not in it yet. (0.33's: [docs/storia](docs/storia/RELEASE-NOTES-0.33.0.md).)
 * [docs/MAPPA-GENERATORI.md](docs/MAPPA-GENERATORI.md): the map of the generators (Italian) - who makes a pattern, who changes it, who moves it while it plays; where two ways do the same thing; what was joined and hidden in 0.27 (RANDOM a roll of the dice, DRIFT inside EVOLVE, who is acting, the profile SEMPLICE).
 * [docs/TEORIA.md](docs/TEORIA.md): the THEORY engines - what each does, why, which instrument it is like - and
   [docs/TEORIA-GENERI.md](docs/TEORIA-GENERI.md): the rules of 16 genres, counted from the library (Italian).
@@ -72,7 +72,7 @@ Everything on the Pi and the Bricks is optional: the FM-1 alone is a complete se
 ## Build
 
 ```sh
-./build.sh --release 0.33.0       # identity FM-1_983
+./build.sh --release 0.34.0       # identity FM-1_984
 ```
 
 Needs the JieLi toolchain and the AC79 SDK (`tools/get_toolchain.sh`; `build.sh` says what is missing). Install with

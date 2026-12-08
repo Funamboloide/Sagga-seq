@@ -152,6 +152,19 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
+## PATTERN SUL PI (0.11; le frasi di due battute: 0.34)
+
+Il Pi tiene, per ogni genere, le variazioni **in più** di ogni parte: quelle che sull'FM-1 trovi con SEQ + ALG dopo
+l'ultima dell'FM-1 (`#13/12+PI`), e quelle che salvi tu dall'FM-1 con SEQ + SAVE. Sulla pagina, **PATTERN SUL PI**: scegli
+il genere, vedi ogni parte con i suoi pattern, e puoi cancellarne uno. I file sono testo, uno per genere, in
+`/boot/firmware/sagga/patterns/` (`TECHNO.txt` ...): una riga per pattern.
+
+**Dalla 0.34** ogni pattern di serie è una **frase di due battute** (32 passi), come quelli dell'FM-1. Al primo avvio
+della 0.34 il Pi rifà da solo, una volta, i file dei generi che avevi già toccato: le righe di serie di prima lasciano
+il posto alle frasi nuove, e **le righe che avevi salvato tu restano**, in fondo al file, dopo una riga che comincia con
+`# 0.34:`. Un pattern di serie che avevi cancellato torna, perché le frasi di serie sono tutte nuove. I tuoi pattern di
+16 passi si caricano come prima.
+
 ## IL PI NON DISTURBA LA MUSICA (0.23.2)
 
 RaspiMIDIHub rifà tutta la sua matrice ogni volta che sul Pi un programma apre o chiude una porta MIDI (per ALSA: un

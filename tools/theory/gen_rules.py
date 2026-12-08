@@ -686,7 +686,9 @@ def generate(lines):
 DOC_HEAD = """# SAGGA SEQ 0.23 - i motori THEORY, genere per genere
 
 Questo foglio lo scrive `tools/theory/gen_rules.py` **contando la libreria dell'FM-1**: non si corregge a mano (la
-suite dei test controlla che sia quello che la libreria dà). Dice cosa suonano i motori nei 16 generi le cui regole
+suite dei test controlla che sia quello che la libreria dà). Dalla 0.34 la libreria contata è **quella della 0.33**
+(`tools/theory/corpus-0.33.txt`): nella 0.34 i pattern sono diventati frasi di due battute, e i motori restano com'erano
+finché non vengono rifatti. Dice cosa suonano i motori nei 16 generi le cui regole
 sono contate. TECHNO, HOUSE, DUBSTEP, REGGAETON, DRUM+BASS e BALANI hanno regole scritte a mano: sono in
 `TEORIA.md`, che spiega anche cosa sono i motori e come si usano.
 

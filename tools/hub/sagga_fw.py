@@ -268,6 +268,12 @@ class State:
                 lib.retire()
             except Exception as e:                                       # (a folder that cannot be written now: next start)
                 print('sagga hub: the genres of 0.28 not moved yet: %s' % e, file=sys.stderr)
+        try:                                                             # 0.34: the stock patterns in your files: the phrases of two bars
+            n = self.patterns.restock()
+            if n:
+                print('sagga hub: 0.34, the stock patterns of %d genre files of yours are the phrases of two bars now (yours kept after them)' % n, file=sys.stderr)
+        except Exception as e:
+            print('sagga hub: the stock patterns of 0.34 not in your files yet: %s' % e, file=sys.stderr)
         self.editor = sagga_editor.Editor(proj_dir, self.writer)       # 0.14: the projects' web editor
         self.lock = threading.Lock()
         self.proc = None                                    # the install running
