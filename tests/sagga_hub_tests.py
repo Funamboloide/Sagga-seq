@@ -473,6 +473,47 @@ def t_patterns():
           and lib.of('REGGAETON', 'CHORD')[1] == ('..x...x.', '..N...N.') and any(ln.startswith('# 0.29') for ln in rg),
           '0.29: yours of AMAPIANO into REGGAETON - the kick, the clap as a SNARE, the piano as a CHORD; 0.28\'s own and a part of no family it has stay (%d %s)' % (n, rg[-4:]))
     check(lib.retire() == 0 and len(lib.lines('REGGAETON')) == len(rg) and os.path.isfile(os.path.join(mine, 'AMAPIANO.txt')), '... once; the old file left as it was')
+    # 0.34: the stock became phrases of two bars. A genre's file of yours holds the stock of its day: those lines give way to
+    # the new stock, yours follow it in their order; a genre you never touched has no file of yours and is the stock's
+    os.makedirs(os.path.join(stock, P.BEFORE_034))
+    open(os.path.join(stock, P.BEFORE_034, 'HOUSE.txt'), 'w').write('# 0.33\nKICK\tX...X...X...X..x\t-\nBASS\t..x...x...x...x.\t..0...0...0...7.\n')
+    open(os.path.join(stock, 'HOUSE.txt'), 'w').write('# house, 0.34\nKICK\tX...X...X...X...X...X...X...X..x\t-\nBASS\t..x...x...x...x...x...x...x..x.x\t..0...0...0...7...0...0...0..5.7\n')
+    open(os.path.join(mine, 'HOUSE.txt'), 'w').write('# 0.33 and mine\nKICK\tX...X...X...X..x\t-\nBASS\t..x...x...x...x.\t..0...0...0...7.\n'
+                                                     'KICK\tX..x..x.X.......\t-\nBASS\tx-------x---x---\t0.......3...5...\n')
+    n = lib.restock()
+    hs = lib.lines('HOUSE')
+    check(n >= 1 and lib.of('HOUSE', 'KICK') == [('X...X...X...X...X...X...X...X..x', None), ('X..x..x.X.......', None)]
+          and lib.of('HOUSE', 'BASS') == [('..x...x...x...x...x...x...x..x.x', '..0...0...0...7...0...0...0..5.7'), ('x-------x---x---', '0.......3...5...')]
+          and any(ln.startswith('# 0.34') for ln in hs),
+          '0.34: a genre\'s file of yours - the stock of 0.33 in it gives way to the phrases of two bars, the patterns you kept follow them (%d, %s)' % (n, hs[-3:]))
+    check(lib.restock() == 0 and lib.lines('HOUSE') == hs, '... once')
+    check(not os.path.isfile(os.path.join(mine, 'JUNGLE.txt')), '... a genre with no file of yours gets none: it reads the stock')
+    rg2 = lib.lines('REGGAETON')
+    check(any(ln.startswith('# 0.29') for ln in rg2) and lib.of('REGGAETON', 'KICK')[-1] == ('X..x....X.......', None) and lib.retire() == 0,
+          '... and what 0.29 moved into a genre is still there, with its note: nothing is moved twice (%s)' % rg2[-5:])
+    # ... and with the files the hub is installed with: a file of yours started from the stock of 0.33, or from the one of
+    # 0.14 .. 0.28 where it was another, plus one pattern of yours - after it, the stock of 0.34 and that one pattern
+    real = os.path.join(HERE, '..', 'tools', 'hub', 'patterns')
+    bad = []
+    for era in (0, 1):
+        m2 = os.path.join(d, 'mine%d' % era)
+        os.makedirs(m2)
+        for g in P.GENRES:
+            src = open(os.path.join(real, P.BEFORE_034, '%s.txt' % g)).read().split('# (the stock of the versions before')
+            if era and len(src) < 2:
+                continue
+            body = src[era] if not era else '# older\n' + src[1].split('\n', 1)[1]
+            open(os.path.join(m2, '%s.txt' % g), 'w').write(body + 'KICK\tX..x..x.X.....x.\t-\n')
+        l2 = P.Patterns(m2, stock=real)
+        l2.restock()
+        for g in P.GENRES:
+            if not os.path.isfile(os.path.join(m2, '%s.txt' % g)):
+                continue
+            want = [(q, t, n) for _, q, t, n in P.Patterns(real, stock=None).entries(g)] + [('KICK', 'X..x..x.X.....x.', None)]
+            got = [(q, t, n) for _, q, t, n in l2.entries(g)]
+            if got != want:
+                bad.append((era, g, len(got), len(want)))
+    check(not bad, '0.34: every genre\'s file as the hub ships it - the stock of 0.33 (and of 0.14 .. 0.28 in the six genres where it was another) all gives way, your one pattern is the only one kept (%s)' % bad[:4])
     # the page
     fw, pr = os.path.join(d, 'fw'), os.path.join(d, 'projects')
     os.makedirs(fw)
@@ -483,8 +524,9 @@ def t_patterns():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = 'http://127.0.0.1:%d' % srv.server_address[1]
     j = json.loads(urllib.request.urlopen(base + '/api/patterns?genre=techno', timeout=5).read())
-    check(j['genre'] == 'TECHNO' and len(j['genres']) == 22 and [p['part'] for p in j['parts']] == ['KICK', 'BASS'] and len(j['parts'][0]['list']) == 2,
-          'GET /api/patterns: the genre part by part (%s)' % [(p['part'], len(p['list'])) for p in j['parts']])
+    check(j['genre'] == 'TECHNO' and len(j['genres']) == 22 and [p['part'] for p in j['parts']] == ['KICK', 'BASS'] and len(j['parts'][0]['list']) == 3,
+          'GET /api/patterns: the genre part by part - the stock\'s two kicks (0.34: the one deleted above came back with the stock made new) and '
+          'the one kept (%s)' % [(p['part'], len(p['list'])) for p in j['parts']])
     req = urllib.request.Request(base + '/api/patterns/delete?genre=TECHNO&part=BASS&i=0', method='POST')
     check(json.loads(urllib.request.urlopen(req, timeout=5).read())['ok'] and not lib.of('TECHNO', 'BASS'), 'POST delete: the bass is gone')
     check(b'PATTERN SUL PI' in urllib.request.urlopen(base + '/', timeout=5).read(), 'the page has the patterns')

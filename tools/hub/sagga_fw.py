@@ -268,6 +268,12 @@ class State:
                 lib.retire()
             except Exception as e:                                       # (a folder that cannot be written now: next start)
                 print('sagga hub: the genres of 0.28 not moved yet: %s' % e, file=sys.stderr)
+        try:                                                             # 0.34: the stock patterns in your files: the phrases of two bars
+            n = self.patterns.restock()
+            if n:
+                print('sagga hub: 0.34, the stock patterns of %d genre files of yours are the phrases of two bars now (yours kept after them)' % n, file=sys.stderr)
+        except Exception as e:
+            print('sagga hub: the stock patterns of 0.34 not in your files yet: %s' % e, file=sys.stderr)
         self.editor = sagga_editor.Editor(proj_dir, self.writer)       # 0.14: the projects' web editor
         self.lock = threading.Lock()
         self.proc = None                                    # the install running
@@ -731,7 +737,7 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <form method="post" action="/api/upload" enctype="multipart/form-data" class="row"><span><small>un .sgq (torna nella libreria) o un .mid (diventa un progetto di tracce TAPE)</small></span><input type="file" name="f" accept=".sgq,.mid,.midi" required><button>Carica</button></form>
 <h2>DA ABLETON</h2>
 <form method="post" action="/api/ableton" enctype="multipart/form-data" class="row" style="flex-wrap:wrap"><input name="nome" placeholder="nome del progetto" size="16" required><input type="file" name="f" accept=".mid,.midi" multiple required><label><small>BPM</small> <input name="bpm" size="5" placeholder="dai clip"></label><button>Fai il progetto</button></form>
-<small>I clip MIDI esportati da Ableton (tasto destro sul clip, <b>Export MIDI Clip</b>), anche tutti insieme: diventano un progetto <b>a passi</b> nella libreria, una traccia per parte, un pattern per clip; la scena N suona il clip N di ogni parte. Il nome del file dice la parte e il pattern: <b>A-basso-2.mid</b> &egrave; il basso, pattern 2. Un clip di tutta la batteria (drums, batteria, beat) si divide da solo. Lo swing del clip resta (il NUDGE dei passi). Le parti, la macchina che le suona e il canale MIDI (cambialo e salva):</small>
+<small>I clip MIDI esportati da Ableton (tasto destro sul clip, <b>Export MIDI Clip</b>), anche tutti insieme: diventano un progetto <b>a passi</b> nella libreria, una traccia per parte, un pattern per clip; la scena N suona il clip N di ogni parte. Il nome del file dice la parte e il pattern: <b>A-basso-2.mid</b> &egrave; il basso, pattern 2. Un clip di tutta la batteria (drums, batteria, beat) si divide da solo. Lo swing del clip resta (il NUDGE dei passi). Dalla 0.34 le tracce sono nell'ordine del set dell'FM-1: le batterie da 1 a 5, i bassi su 6 e 7, poi il resto; i canali sono quelli di prima. Le parti con la loro traccia, la macchina che le suona e il canale MIDI (cambialo e salva):</small>
 <div id="abl"></div>
 <div class="row"><label><small>nota M8 (N)</small> <input id="abln" type="number" min="0" max="127" style="width:5em" placeholder="vuota" oninput="ablnote()"></label><small id="ablnn"></small></div>
 <small>La <b>nota M8</b> &egrave; il numero della nota che l'M8 chiama C-4: l&igrave; suona i campioni alla loro altezza (la prova per trovarla &egrave; nel manuale, &laquo;La nota giusta&raquo;). Con N, le batterie che vanno a un M8 (canali 1-7 e 13-16) arrivano su N: la nota pi&ugrave; usata di ogni parte diventa N, le altre si spostano con lei, e la PEN della traccia &egrave; N. Vuota: le note del clip.</small>

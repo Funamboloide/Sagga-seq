@@ -362,6 +362,12 @@ suona le note. È il modo più semplice di far sentire che due parti parlano fra
 
 Se cambi la libreria, le regole contate si possono rifare con un comando.
 
+**0.34.** La libreria dell'FM-1 è diventata frasi di due battute. I motori non sono cambiati: le regole contate restano
+quelle contate sulla libreria della 0.33, che è tenuta come testo in `tools/theory/corpus-0.33.txt`. Così un progetto
+salvato con i suoi semi suona come prima. Contarle di nuovo sulla libreria nuova è un comando
+(`python3 tools/theory/gen_rules.py --corpus-from-firmware`), ma cambia quello che ogni seme suona: è una scelta da fare
+quando i motori si rifanno.
+
 ## Quanto somigliano alla libreria
 
 Misurato dal programma `tools/theory/compare.py`, 60 semi per genere, energia 50:
@@ -1304,7 +1310,7 @@ cc -std=c11 -O2 -Ifirmware/src tools/theory/sagga_theory.c firmware/src/sagga_se
 build/sagga_theory REGGAETON 6                  # lo stile: il nome di un genere dell'FM-1, il suo numero, o FREE
 build/sagga_theory "UK GARAGE" 1 2 60 80 64 BASS VOX   # la variazione 2 al 60 %, energia 80, quattro battute
 
-python3 tools/theory/gen_rules.py               # rifà le regole contate dalla libreria (e TEORIA-GENERI.md)
+python3 tools/theory/gen_rules.py               # rifà le regole contate (dalla libreria della 0.33: corpus-0.33.txt) e TEORIA-GENERI.md
 python3 tools/theory/compare.py 100 TRANCE      # i motori contro la libreria, parte per parte
 python3 tools/theory/regole.py --write docs/TEORIA.md   # i blocchi "le regole" di questo foglio
 python3 tools/theory/render.py build/teoria --styles all --seeds 1   # un MIDI e un progetto per genere, da ascoltare

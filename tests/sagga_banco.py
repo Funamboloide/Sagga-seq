@@ -794,6 +794,13 @@ def prova_tempo(seed):
             r["fm1"]["sentiti"] = said
             r["fm1"]["sonde"] = {str(k): v for k, v in sim["sonde"].items()}
             r["fm1"]["midi"] = [[m[0] - hw["go_ms"]] + list(m[1:]) for m in sim["midi"] if m[0] - hw["go_ms"] <= hw["midi"][-1][0]]
+            # (0.34: the bridge's snapshots of the lights are of THIS FM-1's own messages. The record's were the first
+            #  run's, and a replay is a ms apart from it: a SHIFT that gets a draw of its own before the view's button -
+            #  one row of the STEP view - is 24 messages more, and every snapshot counted after them was cut short)
+            grid = [m for m in r["fm1"]["midi"] if m[1] in GRID_ST and (len(m) < 5 or m[4] == 2)]
+            for snap in r["fm1"]["luci"].values():
+                snap["n"] = sum(1 for m in grid if m[0] <= snap["t"])
+                snap["ruoli"] = roles_of(grid[:snap["n"]])
             return r, sim
         r10, sim10 = rolled(1)
         simk, _ = H.session_replay(rd, rp0, said)

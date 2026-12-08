@@ -1,31 +1,101 @@
-# SAGGA SEQ 0.33
+# SAGGA SEQ 0.34
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
 tracks** on sixteen MIDI channels, eight patterns of up to 64 steps per track (a step: up to **six notes**, **eight CC
 lanes** a track), **32 scenes**, **sixteen snapshots**, a song of **128
-entries**, sixteen LFOs, **sixteen keys**, eight project slots, a library of **22 genres** (patterns of 16, 32 and 64
-steps), the **THEORY engines** that make a band from a seed in each of them, in the bar of its metre, a bar in **any
+entries**, sixteen LFOs, **sixteen keys**, eight project slots, a library of **22 genres** (0.34: every pattern a phrase
+of two bars), the **THEORY engines** that make a band from a seed in each of them, in the bar of its metre, a bar in **any
 metre** and tracks in **five or seven against four**, a **click** with a count-in, the keyboard's chords as the harmony,
 its pedal and wheels recorded, and **the journey**: every set is cut into phrases, the **MOSSE** (PERF's third page)
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.33.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.34.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.34
+
+0.34 is the player's two answers to 0.33 ([RELEASE-NOTES-0.34.0.md](../RELEASE-NOTES-0.34.0.md), Italian): the tracks of
+the set in another order, and a library that thinks in two bars. Projects are as they were: the image has not changed,
+0.33 opens what 0.34 saves.
+
+**THE LIBRARY THINKS IN TWO BARS.** Every pattern of the library is a phrase of **32 steps**, written as one. Until
+0.33 most were a bar of 16, and a track of 32 steps (the set's) played it twice - the second time as the next
+variation's bar with a fill: a mirror with a turn. A chord in a loop of one bar is frantic, a tom every bar a machine
+gun. Now:
+
+* **A phrase, by instrument.** A kick on every beat is the same in both bars (the only pattern that is one bar twice);
+  a broken kick is the bar and its sibling (UK garage: `X.........X.....|X......x..X.....`). A snare or a clap turns at
+  the end of the second bar (a ghost, a pick-up); a hat gets its 16th into the one there. Percussion calls and
+  answers. A **tom** closes the phrase (nothing in its first bar - but the toms that are a genre's groove: gqom, baile
+  funk, footwork), a **crash** opens it. A bass is the riff and its turnaround; a sub follows the kick's two bars.
+  **Chords** leave room: dub techno's first is two stabs in bar one, one in bar two, and the rest is the echo's
+  (`...x.......x....|...x............`); a **pad** is one chord for the two bars, or one a bar; a lead says its line
+  and holds the last note; a vocal chop says its word and leaves the second bar free.
+* **Written, not copied.** The phrases of the pitched parts and of the cymbals and toms are written by hand, genre
+  by genre (tools/beat_two.py); the other drums are the genre's one-bar patterns - still its vocabulary - made into
+  phrases by rule (tools/beat_parts.py: a pattern and its nearest sibling as the answer, else the bar with its turn).
+  The variations are then small changes on the 32 steps, in order of likeness as before: BEAT again and COOK take
+  small steps.
+* **On a track.** 32 steps (the set's): the phrase as it is written, whatever LONG PATTERNS says. 64 steps: LONG
+  PATTERNS PHRASE - the phrase, then **the next variation's** after it, the genre's fill at the very end (drums);
+  COPY - the phrase twice. One bar (16 steps or less): the phrase's first bar - and since many phrases of a part begin
+  with the same bar, **BEAT again and COOK go on to the next variation that begins with another bar** there (the
+  screen says its number: `TECHNO KICK #8` after `#1`).
+* **As many as before**: 12 variations of a main part and 6 of the others in the FM-1, the next 12 / 6 on the Pi (its
+  pattern files are phrases of 32 steps too; a pattern saved from the FM-1 is as long as its track).
+* The grid's BEAT view with SHIFT shows the whole phrase, a bar a row.
+* In the firmware the patterns are kept packed (a nibble a step): the library of phrases takes less flash than 0.33's
+  of bars.
+* **Not changed: THEORY.** The engines' rules stay counted from the library of 0.33 (kept as text:
+  tools/theory/corpus-0.33.txt), so a seed makes the part it made and a project's THEORY tracks are what they were.
+  Their chords and pads still say the bar twice; the engines are to be made again.
+
+**THE SET IN ANOTHER ORDER: the drums, then the basses, then the rest.** A new project:
+
+| track | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| its class | KICK | SNARE, CLAP, RIM | HAT | PERC, SHAKER, CONGA, TOM, COWBELL | OPEN HAT, RIDE, CRASH | BASS | SUB, RUMBLE, LOG DRUM | LEAD, VOX, BALAFON | CHORD, STAB, PIANO | PAD | ARP | spare |
+| its channel | 1 | 4 | 5 | 6 | 7 | 2 | 3 | 8 | 9 | 10 | 11 | 12 |
+| 0.33's track | 1 | 4 | 5 | 6 | 7 | 2 | 3 | 8 | 9 | 10 | 11 | 12 |
+
+* **The channels did not move with the tracks.** In 0.33 track N was channel N; in 0.34 each instrument keeps *that*
+  channel (the kick 1, the bass 2, the second bass 3, the snare 4, the hat 5, the percussion 6, the top 7): what is
+  plugged in plays what it played, only the FM-1's tracks changed places. To have every track on the channel of its
+  number instead: the grid's PROJ view, row 4 pad 13, twice (`EVERY TRACK ON ITS OWN CHANNEL`), or HOME 1 K1 a track.
+* **Track 12 is the player's.** KIT, KIT+BASS, IN KEY and BAND never write there, whatever role it has (in 0.33 a part
+  with no home went there last: the sixth drum of 16 genres). BEAT on track 12 itself still loads its part.
+* **The homes are the main parts'.** Five drum tracks, and many genres have six drums or more: in (b) and (c) of 0.33's
+  placement the genre's **main parts** (the ones with 12 variations) now choose first, so what finds no track is never
+  a main part. UK garage's percussion has track 4 and its shaker waits (0.33: the other way round); gqom's toms have
+  track 5. The free homes a part may take: a drum a drum's (5, 4, 2, 3), a tune a tune's (11, 10, 9, 8, 7, 6). The
+  screen names what was left out: `TECHNO BAND #1: 9 TRACKS, NO ROOM: RIDE`.
+* **A home is the track that is that instrument, not a number.** A project made with 0.33 (or laid out by the
+  player: a stencil with the roles and channels of one's own machines) keeps its tracks, and KIT and BAND read
+  them by their **roles**: a part goes first where its very role is (the bass on track 2 there); a part of the same
+  class goes to that class's track wherever it sits - a clap to the snare's track 4, a rumble to the sub's track
+  3 - and a part with no place takes a free track of its kind by role too (a drum never the bass's or a synth's
+  track). The set's numbers (track 2 the snare ...) count only where a track has no role and nothing written. A
+  genre that comes names the empty homes the same way: the sub's track becomes the LOG DRUM in reggaeton wherever
+  it is.
+* BEAT's part follows a track's role as soon as HOME 4 K2 changes it (0.33: when the track was selected again).
+* The Pi's **DA ABLETON** makes its projects in the same order (the kick 1, the snare 2, the hat 3, the percussion 4,
+  the top 5, the basses 6 and 7 ...), each part on its channel of before; a project imported earlier is as it was.
+
 ## What is new in 0.33
 
-0.33 is what a day of playing 0.32.6 asked for (the list is in [RELEASE-NOTES-0.33.0.md](../RELEASE-NOTES-0.33.0.md),
+0.33 is what a day of playing 0.32.6 asked for (the list is in [RELEASE-NOTES-0.33.0.md](storia/RELEASE-NOTES-0.33.0.md),
 Italian, with what is NOT done yet). Projects are as they were: the image has not changed, 0.32 opens what 0.33 saves.
 
 **THE SET: every instrument has its track.** A new project (power-on with nothing saved, NEW PROJECT, an empty slot
 loaded) is no longer blank. Track 1 the KICK, 2 the BASS, 3 the second bass (SUB, RUMBLE, LOG DRUM), 4 the SNARE (CLAP,
 RIM), 5 the HAT, 6 the percussion (PERC, SHAKER, CONGA, TOM, COWBELL), 7 the top (OPEN HAT, RIDE, CRASH), 8 the LEAD
-(VOX, BALAFON), 9 the chords (CHORD, STAB, PIANO), 10 the PAD, 11 the ARP, 12 spare. Each has its role (HOME 4 K2), the
+(VOX, BALAFON), 9 the chords (CHORD, STAB, PIANO), 10 the PAD, 11 the ARP, 12 spare (**0.34: another order - above**).
+Each has its role (HOME 4 K2), the
 drums are DRUM tracks, the others IN KEY + FOLLOW; every track is **32 steps** on the channel of its number, its note
 C4; LONG PATTERNS (SAVE 2 K4) is PHRASE. A track's place is its *class* (the list above):
 
@@ -380,7 +450,7 @@ the bar's steps (white 1 = 3 steps), or the ways it divides.
 | page | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
 | 1 | MASTER knob function (TEMPO, MORPH, FILTER, **ENERGY**: 0.32) | the remote OFF / CH 14 / 13 + 14 | snapshots bring their tempo | the PROFILE: FULL, SEMPLICE, PALCO |
-| 2 | **CC LEAD** 0-30 ms | **SONG TEMPO** | **DEVICE** of the track's channel (GENERIC, ELEKTRON) | **LONG PATTERNS** (0.24; LIBRARY LEN until 0.23): COPY (a library pattern of one bar repeats in a longer track) / PHRASE (the long form: the next variation in the last bar, the genre's fill) |
+| 2 | **CC LEAD** 0-30 ms | **SONG TEMPO** | **DEVICE** of the track's channel (GENERIC, ELEKTRON) | **LONG PATTERNS** (0.24; LIBRARY LEN until 0.23): on a track of four bars, COPY (the library's phrase of two bars, twice) / PHRASE (the phrase and the next variation's after it, the genre's fill at the end). **0.34**: a track of two bars gets the phrase as written either way |
 | 3 SYSTEM (0.12) | **USB PORTS** 1 / 2 (SEL + K1 twice: reconnect) | the button lights | | |
 | **4 LIVE IN** (0.13) | **MOTION** OFF / 1 / 2 / 4 BARS (REC + FX K: written) | **KEYBOARD** OFF / TRANSPOSE / TRANS <C3 (the MIDI IN transposes), **0.26: CHORDS / CHORD <C3** (its chords are the harmony) | **KEYB CH** ANY / 1-16 | **MIDI IN** REC ONLY / ALWAYS |
 | **5 THE CLICK** (0.26) | **CLICK** OFF / REC / PLAY | **COUNT IN** OFF / 1 BAR / 2 BARS | **CLICK OUT** FM-1 / CH 1-16 | **LEVEL** 1-10 (SEL + K4: the MIDI note) |
@@ -518,7 +588,7 @@ plays is steps START .. LENGTH of the pattern.
 | a loop between two steps | (two keys, the grid's row) holds the track for a while: the copies wait as they are, EXIT brings the loop back |
 | the loop's START moves | (HOME + ALG, the grid, a pattern that comes and puts it back on step 1, a snapshot): no copy stands for the step it stood for any more - the copies of the track's patterns are kept as steps, as they sound |
 | a pattern that comes | **keeps the track's length**: the library, the engines, the Pi's patterns, the dice, the proposals, GENRE LIVE. It is made for the track - 64 steps for a track of 64, 32 for one of 32 .. 63, 16 for a shorter one - and what the track has more is its copies, what it has less waits after the loop. Only a pattern that does not fit a bar (the bembé's twelve steps, a Pi pattern of 12 or 24) makes the track as long as itself; the Pi's regia brings its own bars |
-| LONG PATTERNS (SAVE 2 K4) | a library variation of one bar on a longer track: COPY, it repeats (its copies); PHRASE, the long form of 0.10 - the bars before the last are the variation, the last is the next variation with the genre's fill. A variation written over two or four bars comes as written. An old project's LIBRARY LEN 16 reads as COPY, 32 and 64 as PHRASE |
+| LONG PATTERNS (SAVE 2 K4) | **0.34**: every library variation is a phrase of two bars. On a track of two bars it comes as written; on one of four: COPY, it repeats (its copies); PHRASE, the phrase and then the next variation's, the genre's fill at the end of the fourth bar. (Until 0.33 a variation of one bar repeated, or - PHRASE - took the next variation's bar with the fill as its last.) An old project's LIBRARY LEN 16 reads as COPY, 32 and 64 as PHRASE |
 | LONGER / SHORTER | the MOSSE's SEL + black 6 / SEL + black 5: every track twice / half as long, at the phrase's end. **0.25: the tablet's LONGER / SHORTER** (SAGGA Live, channel 12 CC 61 / 60): the same, at the next bar |
 | saved | the copies and the mark are saved (a list of which steps are copies: a copied rest takes no room). Steps kept after a loop take room in the project as any step |
 
@@ -526,7 +596,7 @@ What each generator makes of a track longer than a bar:
 
 | | on 32 or 64 steps |
 |---|---|
-| the library (BEAT, KIT, BAND, GENRE LIVE) | the variation as written when it is two or four bars long; a one-bar one: COPY or PHRASE (LONG PATTERNS) |
+| the library (BEAT, KIT, BAND, GENRE LIVE) | 0.34: on 32 the variation's phrase of two bars as written; on 64 COPY (twice) or PHRASE (then the next variation's, a fill at the end): LONG PATTERNS |
 | the THEORY engines | their own phrase: two bars a a', four bars a a' a b (the turn-around, the fill) |
 | DICE SEQ | the library: a variation as a PHRASE, every bar a light take of its own; the engines: a new seed's phrase; GENRE FREE: a bar of chance and its phrase (as RANDOM) |
 | RANDOM | (0.27: a roll of the dice, it waits for OCT+ or OCT-) a bar of chance, then its phrase: A A' on two bars, A A' A B on four. A' is the bar with its second half cooked (by the track's role, in the key), B the bar cooked harder but for its first beat; HEAT says how much. An answer the cook left as the question gets a pickup at its end (or loses one) |

@@ -1,0 +1,2373 @@
+S	0	CHROMA	4095	2
+S	1	MAJOR	2741	1
+S	2	MINOR	1453	2
+S	3	DORIAN	1709	3
+S	4	PHRYG	1451	4
+S	5	LYDIAN	2773	5
+S	6	MIXOLY	1717	6
+S	7	LOCRIAN	1387	7
+S	8	H.MINOR	2477	8
+S	9	M.MINOR	2733	9
+S	10	PENT.+	661	1
+S	11	PENT.-	1193	2
+S	12	BLUES	1257	2
+S	13	WHOLE	1365	5
+S	14	PHR.DOM	1459	14
+S	15	HIRAJO	397	2
+S	16	HUN.MIN	2509	16
+S	17	DBL.HAR	2483	17
+S	18	LYD.DOM	1749	18
+S	19	BLUES+	669	1
+S	20	IN SEN	1187	4
+G	0	TECHNO	128	135	2,4,3	0	50	0	10
+V	0	0	KICK	0	0	0	X...X...X...X...	-
+V	0	0	KICK	0	0	1	X...X...X...X..x	-
+V	0	0	KICK	0	0	2	X...X...X...X...X...X...X...X..xX...X...X...X...X...X...X...Xx.2	-
+V	0	0	KICK	0	0	3	X...X...X..xX...X...X...X...X..xX...X...X...Xo..X..xX...X...X.x.	-
+V	0	0	KICK	0	0	4	X...X...X...X...X...X...X...X..xX...X...X...X...X..xX...X...X.x2	-
+V	0	0	KICK	0	0	5	X...X...X..xX...X...X...X...X.x.	-
+V	0	0	KICK	0	0	6	X...X...X...X...X...X...X...X.x.X...X...X...X...X..xX...X...X.x.	-
+V	0	0	KICK	0	0	7	X...X...X..xX...X...Xo..X..oX.2.	-
+V	0	0	KICK	0	0	8	X...X...Xo.xX...X...X...Xo..X.2.	-
+V	0	0	KICK	0	0	9	X...X...X...X...X...X...X...X...X...Xx..X...X...X...X...X...X.x2	-
+V	0	0	KICK	0	0	10	X...X...X...X...X...X...X...X..xX...X...X...X...X.xxX...X.o.X.x.	-
+V	0	0	KICK	0	0	11	X...X...X...X...X...X...X...X..xX...X...X..oX..xX..xX...X...X.x.	-
+V	0	9	CLAP	0	1	0	....X.......X...	-
+V	0	9	CLAP	0	1	1	....X.......X..g	-
+V	0	9	CLAP	0	1	2	....X.......X..x	-
+V	0	9	CLAP	0	1	3	o...X.......X..o	-
+V	0	9	CLAP	0	1	4	....X....g..X..2	-
+V	0	9	CLAP	0	1	5	....X..x....X...	-
+V	0	9	CLAP	0	1	6	....X..g....X.x.	-
+V	0	9	CLAP	0	1	7	....X.......X.X.	-
+V	0	9	CLAP	0	1	8	....Xg.g....X.2.	-
+V	0	9	CLAP	0	1	9	....X..o.o..X.x.	-
+V	0	9	CLAP	0	1	10	...oX..o....X.x.	-
+V	0	9	CLAP	0	1	11	............X...	-
+V	0	2	HAT	0	2	0	..x...x...x...x.	-
+V	0	2	HAT	0	2	1	..x...x...x...xx	-
+V	0	2	HAT	0	2	2	..x...x...x..xx.	-
+V	0	2	HAT	0	2	3	......x...x...x.	-
+V	0	2	HAT	0	2	4	..x..xx...x..xx...x..xx...x.xxxx	-
+V	0	2	HAT	0	2	5	..x..x....x..xxo..x..xx...x.xxxx	-
+V	0	2	HAT	0	2	6	.....xx..xx..xx...x..xx...x.xxxx	-
+V	0	2	HAT	0	2	7	...x.xx...x..xx...x..xx...x.xxxx	-
+V	0	2	HAT	0	2	8	x.x.x.x.x.x.x.x.	-
+V	0	2	HAT	0	2	9	x.x.x.x.x.X.x.xo	-
+V	0	2	HAT	0	2	10	x.xox.x.x.X.x.x.	-
+V	0	2	HAT	0	2	11	oxXxoxXxoxXxoxXx	-
+V	0	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	0	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	0	10	OPEN HAT	0	2	2	..Xg..x...X...2.	-
+V	0	10	OPEN HAT	0	2	3	..x...x...x...xx	-
+V	0	10	OPEN HAT	0	2	4	......x.......x.	-
+V	0	10	OPEN HAT	0	2	5	......xg......2.	-
+V	0	11	RIDE	0	2	0	x.o.x.o.x.o.x.o.	-
+V	0	11	RIDE	0	2	1	x.x.x.x.x.x.x.x.	-
+V	0	11	RIDE	0	2	2	x.oxx.oxx.oxx.ox	-
+V	0	11	RIDE	0	2	3	x.oxx.oxxgoxx.o2	-
+V	0	11	RIDE	0	2	4	x.oxxgoxx.oxx.o2	-
+V	0	11	RIDE	0	2	5	..x...x...x...x.	-
+V	0	3	PERC	0	3	0	...x..x....x..x.	-
+V	0	3	PERC	0	3	1	...x..xg...x..2.	-
+V	0	3	PERC	0	3	2	......x....g..2.	-
+V	0	3	PERC	0	3	3	......x....g..xg	-
+V	0	3	PERC	0	3	4	......x.......2g	-
+V	0	3	PERC	0	3	5	...g..x.......2.	-
+V	0	3	PERC	0	3	6	......x.......x.	-
+V	0	3	PERC	0	3	7	x..x..x...x..x..	-
+V	0	3	PERC	0	3	8	.x.gx..x.x..x..2	-
+V	0	3	PERC	0	3	9	.x..x..x.x..x..x	-
+V	0	3	PERC	0	3	10	.x..x..x.x..xg.2	-
+V	0	3	PERC	0	3	11	.Xo.x..x.x..x..x	-
+V	0	18	RUMBLE	1	4	0	.xxx.xxx.xxx.xxx	.000.000.000.000
+V	0	18	RUMBLE	1	4	1	.oxo.oxo.oxo.oxo	.000.000.000.000
+V	0	18	RUMBLE	1	4	2	.oxo.oxo-oxoooxo	.000.000.0000000
+V	0	18	RUMBLE	1	4	3	.oxoooxo-oxo.oxo	.0007000.000.000
+V	0	18	RUMBLE	1	4	4	.ox..oxo-oxo.oxo	.00..000.000.000
+V	0	18	RUMBLE	1	4	5	..xx.oxx..xx..Xx	..00.000..00..00
+V	0	18	RUMBLE	1	4	6	..xx..xx..xx..xx	..00..00..00..00
+V	0	18	RUMBLE	1	4	7	..xx..xx..xx--xx	..00..07..00..00
+V	0	18	RUMBLE	1	4	8	.x.x-xox.x.x.x.x	.0.0.000.0.0.0.0
+V	0	18	RUMBLE	1	4	9	.x.x.x.x.x.x.x.x	.0.0.0.0.0.0.0.0
+V	0	18	RUMBLE	1	4	10	.x.x.X.x.x.x.xox	.0.0.0.0.0.0.000
+V	0	18	RUMBLE	1	4	11	.x.x.X.x.x.xox.x	.0.0.0.0.0.000.0
+V	0	4	BASS	1	4	0	..x...x...x...x.	..0...0...0...0.
+V	0	4	BASS	1	4	1	..x-..x...X...x.	..c...0...0...0.
+V	0	4	BASS	1	4	2	..x--.x...X...x-	..0...0...0...0.
+V	0	4	BASS	1	4	3	..x--.X...x-..x.	..0...0...0...0.
+V	0	4	BASS	1	4	4	..x-..x...x...2.	..0...a...0...0.
+V	0	4	BASS	1	4	5	..x...x...x...2-	..0...0...7...0.
+V	0	4	BASS	1	4	6	..x...x--.x...X-	..0...0...0...0.
+V	0	4	BASS	1	4	7	..x...x--.X-..x.	..0...0...0...0.
+V	0	4	BASS	1	4	8	..xx..xx..xx..xx	..0c..0c..07..05
+V	0	4	BASS	1	4	9	..xx..xx--xx..xx	..05..0c..07..05
+V	0	4	BASS	1	4	10	..xx..xx..xx--xx	..05..0c..07..05
+V	0	4	BASS	1	4	11	xxx.xxx.xxx.xxx.	000.000.000.000.
+V	0	21	STAB	2	5	0	...x.......x....	...m.......m....
+V	0	21	STAB	2	5	1	..x..x....x.....	..n..n....n.....
+V	0	21	STAB	2	5	2	x.....x.....x...	m.....m.....m...
+V	0	21	STAB	2	5	3	x.....x.....x...	n.....n.....n...
+V	0	21	STAB	2	5	4	x.....x.....Xo..	n.....n.....nn..
+V	0	21	STAB	2	5	5	X.....xo....x...	m.....mm....m...
+V	0	22	PAD	2	5	0	x---------------x---------------	n...............n...............
+V	0	22	PAD	2	5	1	x------------x..x---------------	N............N..n...............
+V	0	22	PAD	2	5	2	x---------------	n...............
+V	0	22	PAD	2	5	3	x-------x-------	n.......n.......
+V	0	22	PAD	2	5	4	x---------------x---------------	n...............N...............
+V	0	22	PAD	2	5	5	x-----x---------	n.....s.........
+V	0	6	ARP	1	6	0	xxxxxxxxxxxxxxxx	0370c7030370c703
+V	0	6	ARP	1	6	1	xxxxxxxxxxxxxxxo	0370c70303a0c703
+V	0	6	ARP	1	6	2	xXxxxxxxxxxxxxx2	0370c70303a0c703
+V	0	6	ARP	1	6	3	x.x.x.x.x.x.x.x.	0.7.c.3.0.7.c.a.
+V	0	6	ARP	1	6	4	x.X.x.x.x.x.x.2.	0.7.c.f.0.7.c.a.
+V	0	6	ARP	1	6	5	x.x.X.x.x.x.x.2.	0.0.c.3.0.7.c.a.
+P	0	1	4	0	0
+P	0	2	2	0,5	0,0
+P	0	2	2	0,3	0,0
+P	0	4	1	0,6,5,6	0,0,0,0
+P	0	2	2	0,3	1,1
+P	0	2	2	0,0	3,0
+P	0	2	2	0,2	0,0
+P	0	2	2	0,5	2,1
+G	1	HARDTECHNO	145	155	4,2,7	0	50	0	9
+V	1	0	KICK	0	0	0	X...X...X...X...	-
+V	1	0	KICK	0	0	1	X...X...X...x..o	-
+V	1	0	KICK	0	0	2	X...X...x...x.o.	-
+V	1	0	KICK	0	0	3	X...X...X...X.x.	-
+V	1	0	KICK	0	0	4	X...X...X.o.X.X.	-
+V	1	0	KICK	0	0	5	X...X...Xo..X.X.	-
+V	1	0	KICK	0	0	6	x...X...X...Xo..	-
+V	1	0	KICK	0	0	7	X..xX...X..xX..x	-
+V	1	0	KICK	0	0	8	X.oxX...X..xX..X	-
+V	1	0	KICK	0	0	9	Xo.xX...x..xX..x	-
+V	1	0	KICK	0	0	10	X..xX..xX..xX..xX..xX..xX..xX.2.	-
+V	1	0	KICK	0	0	11	X..xX..xX.xoX..2X..xX..xX..xX.2.	-
+V	1	18	RUMBLE	1	4	0	..xx..xx..xx..xx	..00..00..00..00
+V	1	18	RUMBLE	1	4	1	..xx..xx..xx--xx	..00..0c..00..00
+V	1	18	RUMBLE	1	4	2	..xx--xx--xx..xx	..00..00..00..00
+V	1	18	RUMBLE	1	4	3	.oxo-.xo.oxo.oxo	.000..00.000.000
+V	1	18	RUMBLE	1	4	4	.oxo.oxo.oxo.oxo	.000.000.000.000
+V	1	18	RUMBLE	1	4	5	.oxo.oxo.oxo.oxx	.000.c00.000.000
+V	1	18	RUMBLE	1	4	6	.xxx.xxx.xxx.xxx	.000.000.000.000
+V	1	18	RUMBLE	1	4	7	.xxx.xxxoxxx-xxx	.000.0000000.000
+V	1	18	RUMBLE	1	4	8	.xxxoxxx-xxx.xxx	.0005000.000.000
+V	1	18	RUMBLE	1	4	9	.x-x.xox.x.x.x.x	.0.0.000.0.0.0.0
+V	1	18	RUMBLE	1	4	10	.x.x.x.x.x.x.x.x	.0.0.0.0.0.0.0.0
+V	1	18	RUMBLE	1	4	11	..x...x...x...x.	..0...0...1...0.
+V	1	9	CLAP	0	1	0	....X.......X...	-
+V	1	9	CLAP	0	1	1	....X.......X..x	-
+V	1	9	CLAP	0	1	2	....X.......X.g2	-
+V	1	9	CLAP	0	1	3	....X.......Xg.2	-
+V	1	9	CLAP	0	1	4	....X....g..X..2	-
+V	1	9	CLAP	0	1	5	....X..x.g..X..2	-
+V	1	9	CLAP	0	1	6	....X..x....X..x	-
+V	1	9	CLAP	0	1	7	....X..x....X...	-
+V	1	9	CLAP	0	1	8	....X.......X.X.	-
+V	1	9	CLAP	0	1	9	....x...x...x..2	-
+V	1	9	CLAP	0	1	10	..g.X..x....X..2	-
+V	1	9	CLAP	0	1	11	........X.......	-
+V	1	2	HAT	0	2	0	..X...X...X...X.	-
+V	1	2	HAT	0	2	1	x.x.x.x.x.x.x.x.	-
+V	1	2	HAT	0	2	2	x.x.x.x.x.x.x.2g	-
+V	1	2	HAT	0	2	3	x.x.x.x.x.x.xg2.	-
+V	1	2	HAT	0	2	4	x.x.x.xgx.x.x.2.	-
+V	1	2	HAT	0	2	5	..xx..xx..xx..xx..xx.gx...xxxxxx	-
+V	1	2	HAT	0	2	6	..xx..xx..xxo.xx..xx.oxx..xxxxx2	-
+V	1	2	HAT	0	2	7	..xx..xx..xx..xx..xx..xx..xxxxxx	-
+V	1	2	HAT	0	2	8	..xx..xx.gxx...x..xx..xx..xxxxxx	-
+V	1	2	HAT	0	2	9	..xx..xx..xx..xx..xx.g.x..xxxxxx	-
+V	1	2	HAT	0	2	10	..xx..xx..xxoox2..xx..xx..xxxxxx	-
+V	1	2	HAT	0	2	11	xxxxxxxxxxxxxxxx	-
+V	1	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	1	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	1	10	OPEN HAT	0	2	2	..x...x...xg..2.	-
+V	1	10	OPEN HAT	0	2	3	.gx...x...x...2.	-
+V	1	10	OPEN HAT	0	2	4	..x...x...x...xx	-
+V	1	10	OPEN HAT	0	2	5	......x.......x.	-
+V	1	11	RIDE	0	2	0	x.o.x.o.x.o.x.o.	-
+V	1	11	RIDE	0	2	1	x.x.x.x.x.x.x.x.	-
+V	1	11	RIDE	0	2	2	x.oxx.oxx.oxx.ox	-
+V	1	11	RIDE	0	2	3	x.oxx.oxxgoxx.o2	-
+V	1	11	RIDE	0	2	4	..x...x...x...x.	-
+V	1	11	RIDE	0	2	5	..x..gx...x...2.	-
+V	1	3	PERC	0	3	0	..x...x...x...x.	-
+V	1	3	PERC	0	3	1	..x...Xo..x...x.	-
+V	1	3	PERC	0	3	2	..x...x...X...xo	-
+V	1	3	PERC	0	3	3	.gx...x...xg..x.	-
+V	1	3	PERC	0	3	4	.gx..gx...x...x.	-
+V	1	3	PERC	0	3	5	...x...x...x..x.	-
+V	1	3	PERC	0	3	6	...x...x...x..xx	-
+V	1	3	PERC	0	3	7	...x...x.o.x..x2	-
+V	1	3	PERC	0	3	8	...x...x...x.xxx	-
+V	1	3	PERC	0	3	9	.x.x.x.x.x.x.x.x	-
+V	1	3	PERC	0	3	10	x..x.ox..x..x..2	-
+V	1	3	PERC	0	3	11	x..x..x..x..x..x	-
+V	1	21	STAB	2	5	0	x.......x.......	m.......m.......
+V	1	21	STAB	2	5	1	x.....x.....x...	m.....m.....m...
+V	1	21	STAB	2	5	2	x..o..x.....2...	m..m..m.....m...
+V	1	21	STAB	2	5	3	...x.......x....	...m.......m....
+V	1	21	STAB	2	5	4	..x.....x.....x.	..5.....5.....5.
+V	1	21	STAB	2	5	5	..x..x....x.....	..n..n....n.....
+V	1	24	LEAD	1	6	0	xxxxxxxxxxxxxxxx	0c0c0c0c0c0c0c0c
+V	1	24	LEAD	1	6	1	X.xx.xx.x.xx.xxo	0.17.c7.0.17.c77
+V	1	24	LEAD	1	6	2	x.xx.xx.x.xx.xx.	0.17.c7.0.17.c7.
+V	1	24	LEAD	1	6	3	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	1	24	LEAD	1	6	4	x-.x-.x.x---....	0..3..7.5.......
+V	1	24	LEAD	1	6	5	x---x-x-x-------	7...5.3.0.......
+P	1	1	4	0	0
+P	1	2	2	0,1	0,0
+P	1	2	2	0,5	0,0
+P	1	2	2	0,6	0,0
+P	1	4	1	0,1,0,6	0,0,0,0
+P	1	2	2	0,0	4,0
+P	1	4	1	0,5,6,0	0,0,0,0
+P	1	2	2	0,3	0,0
+G	2	DUB TECHNO	118	125	2,3,4	8	54	0	8
+V	2	0	KICK	0	0	0	X...X...X...X...	-
+V	2	0	KICK	0	0	1	X...Xo..x...X...	-
+V	2	0	KICK	0	0	2	X...X...X...X..x	-
+V	2	0	KICK	0	0	3	X...X..oX...x..x	-
+V	2	0	KICK	0	0	4	X...X...X..xX...X.......X...X..x	-
+V	2	0	KICK	0	0	5	X...X...X..XX...X.x.....X...X..2	-
+V	2	0	KICK	0	0	6	X...X...Xx.xX...X.......X...x..2	-
+V	2	0	KICK	0	0	7	X...X...x..xX...X....x..X...X..2	-
+V	2	0	KICK	0	0	8	X...X..XX..xX...X.......X...X..2	-
+V	2	0	KICK	0	0	9	X..xx...X..xX...X.......X...X..2	-
+V	2	0	KICK	0	0	10	X.......X.......	-
+V	2	0	KICK	0	0	11	X.o.....x.......	-
+V	2	15	RIM	0	1	0	....x.......x...	-
+V	2	15	RIM	0	1	1	....o.......x..g	-
+V	2	15	RIM	0	1	2	............x...	-
+V	2	15	RIM	0	1	3	.........g..2...	-
+V	2	15	RIM	0	1	4	......x..g..2...	-
+V	2	15	RIM	0	1	5	......x.....x...	-
+V	2	15	RIM	0	1	6	...........g.x..	-
+V	2	15	RIM	0	1	7	.............2..	-
+V	2	15	RIM	0	1	8	.......g...g.2..	-
+V	2	15	RIM	0	1	9	..x..x....x..x..	-
+V	2	15	RIM	0	1	10	...x..x.......x.	-
+V	2	15	RIM	0	1	11	...x...x...x..x.	-
+V	2	2	HAT	0	2	0	..x...x...x...x.	-
+V	2	2	HAT	0	2	1	..x...x...xg..xg	-
+V	2	2	HAT	0	2	2	.gx...x...x...xg	-
+V	2	2	HAT	0	2	3	..x...x...x..o2.	-
+V	2	2	HAT	0	2	4	..x..ox...x..ox.	-
+V	2	2	HAT	0	2	5	..x..oxg..x..o2.	-
+V	2	2	HAT	0	2	6	.gx..oxg..x..ox.	-
+V	2	2	HAT	0	2	7	..x..oxg..xg.ox.	-
+V	2	2	HAT	0	2	8	..xo.ox...x..o2.	-
+V	2	2	HAT	0	2	9	..xo..xo..xo..xo	-
+V	2	2	HAT	0	2	10	..xo..Xo..xo..x2	-
+V	2	2	HAT	0	2	11	x.x.x.x.x.x.x.x.	-
+V	2	12	SHAKER	0	2	0	xoxoxoxoxoxoxoxo	-
+V	2	12	SHAKER	0	2	1	xoxo.oxoxoxo.oxo	-
+V	2	12	SHAKER	0	2	2	xoxx.xxoxoxo.oxo	-
+V	2	12	SHAKER	0	2	3	xoxo.oXoxox..oxo	-
+V	2	12	SHAKER	0	2	4	oxoxoxoxoxoxoxox	-
+V	2	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	2	3	PERC	0	3	0	..o.......o.....	-
+V	2	3	PERC	0	3	1	.g...g...g...g..	-
+V	2	3	PERC	0	3	2	...o...o...o...o...o...o.o.o...o	-
+V	2	3	PERC	0	3	3	...o...o.g.o...o...o...o.o.o..xo	-
+V	2	3	PERC	0	3	4	......x....g..2.	-
+V	2	3	PERC	0	3	5	......x.......x.	-
+V	2	4	BASS	1	4	0	x.....x.x.......	0.....0.0.......
+V	2	4	BASS	1	4	1	X.....x.xo......	0.....0.00......
+V	2	4	BASS	1	4	2	x..x....x--x....	0..0....0..0....
+V	2	4	BASS	1	4	3	x..x....x..x....	0..0....3..0....
+V	2	4	BASS	1	4	4	X..x....x..x---.	0..0....3..0....
+V	2	4	BASS	1	4	5	x..x....x--x--..	0..0....3..0....
+V	2	4	BASS	1	4	6	x..x....X..x.o..	0..0....3..0.a..
+V	2	4	BASS	1	4	7	x..x....X..xo...	0..0....3..00...
+V	2	4	BASS	1	4	8	..x...x...x...x.	..0...0...0...0.
+V	2	4	BASS	1	4	9	..x...x...x--.x.	..0...c...0...0.
+V	2	4	BASS	1	4	10	..x...x...x---X.	..0...0...0...0.
+V	2	4	BASS	1	4	11	.ox...x...X...x.	.00...0...0...0.
+V	2	5	CHORD	2	5	0	...x.......x....	...n.......n....
+V	2	5	CHORD	2	5	1	...x.......x--..	...m.......n....
+V	2	5	CHORD	2	5	2	...x.......x----	...n.......n....
+V	2	5	CHORD	2	5	3	..ox.......x-...	..nn.......n....
+V	2	5	CHORD	2	5	4	.o.x.......x-...	.n.n.......n....
+V	2	5	CHORD	2	5	5	...x.....o.x....	...N.....m.n....
+V	2	5	CHORD	2	5	6	...x-......x....	...m.......s....
+V	2	5	CHORD	2	5	7	..x..x....xo.x-.	..n..n....nn.n..
+V	2	5	CHORD	2	5	8	..x..x....x..x..	..n..n....n..n..
+V	2	5	CHORD	2	5	9	..x..x....x..x--	..n..m....n..n..
+V	2	5	CHORD	2	5	10	..x..x....x..2-.	..n..N....n..n..
+V	2	5	CHORD	2	5	11	..x..xo...X..x..	..n..nm...n..n..
+V	2	22	PAD	2	5	0	x---------------x---------------	n...............n...............
+V	2	22	PAD	2	5	1	x-------x-------	n.......n.......
+V	2	22	PAD	2	5	2	x---------------	n...............
+V	2	22	PAD	2	5	3	x-----x---------	n.....s.........
+V	2	22	PAD	2	5	4	x---------------x---------------	n...............N...............
+V	2	22	PAD	2	5	5	x-------........	n...............
+V	2	6	ARP	1	6	0	x...x...x...x...	0...3...7...a...
+V	2	6	ARP	1	6	1	x...x..ox...2...	0...3..a7...a...
+V	2	6	ARP	1	6	2	..x...x...x...x.	..7...c...a...7.
+V	2	6	ARP	1	6	3	..x...x...xo..x.	..7...c...33..7.
+V	2	6	ARP	1	6	4	..x..ox...x...X.	..7..7c...a...7.
+V	2	6	ARP	1	6	5	..xo..x...x...2.	..7c..c...a...7.
+P	2	1	4	0	1
+P	2	2	2	0,3	1,2
+P	2	2	2	0,5	2,1
+P	2	4	1	0,6,5,6	1,5,1,0
+P	2	2	2	0,0	3,1
+P	2	2	2	3,0	2,1
+P	2	1	4	0	2
+P	2	2	2	5,0	2,1
+G	3	HOUSE	122	126	3,2,1	2	54	0	10
+V	3	0	KICK	0	0	0	X...X...X...X...	-
+V	3	0	KICK	0	0	1	X...X...X...X.x.	-
+V	3	0	KICK	0	0	2	X...X...X...2...X...X...X...X.x.X...X...X...X...X...X...X.x.X.x2	-
+V	3	0	KICK	0	0	3	X...X...X...X...X...X...X...X.x.X...X...X...X...X..xX...X..xX.x2	-
+V	3	0	KICK	0	0	4	X..xX...X.x.X...X...Xx..X...X.x.X...X...X...X...X..xX...X..xX.x2	-
+V	3	0	KICK	0	0	5	X...X...X...X...X...X...X..xX..xX...X...X...X...X..xX...X..xX.x2	-
+V	3	0	KICK	0	0	6	X...X...X..xX...X...X...X...X..x	-
+V	3	0	KICK	0	0	7	X...X...X..xX..xX...X...x...X..2	-
+V	3	0	KICK	0	0	8	X...X..xX..xX...X...X...x...X..2	-
+V	3	0	KICK	0	0	9	X...X...X...X...X...X...X..xX.x.X...X...X...X...X.x.X...X..xX.x2	-
+V	3	0	KICK	0	0	10	X...X...X.o.X.X.	-
+V	3	0	KICK	0	0	11	X...X...X...X...X...X..xX..xX.x.X...X...X...Xx..X..xX...X..xX.x2	-
+V	3	9	CLAP	0	1	0	....X.......X...	-
+V	3	9	CLAP	0	1	1	....X.......X..g	-
+V	3	9	CLAP	0	1	2	....X..g....X...	-
+V	3	9	CLAP	0	1	3	....X..x....X...	-
+V	3	9	CLAP	0	1	4	....X..o...oX...	-
+V	3	9	CLAP	0	1	5	....X.......X..x	-
+V	3	9	CLAP	0	1	6	....X....g..X..2	-
+V	3	9	CLAP	0	1	7	....X.o.....X..X	-
+V	3	9	CLAP	0	1	8	....X.......X.x.	-
+V	3	9	CLAP	0	1	9	....X.......X.X.	-
+V	3	9	CLAP	0	1	10	....x...o...X.X.	-
+V	3	9	CLAP	0	1	11	...oX.......x.X.	-
+V	3	2	HAT	0	2	0	..x...x...x...x.	-
+V	3	2	HAT	0	2	1	..xg..x...x...2.	-
+V	3	2	HAT	0	2	2	..xg..x..gx...x.	-
+V	3	2	HAT	0	2	3	.gxg..x...x...x.	-
+V	3	2	HAT	0	2	4	..x...X...xo..x.	-
+V	3	2	HAT	0	2	5	..x...xo..X...x.	-
+V	3	2	HAT	0	2	6	..xo..xo..xo..xo	-
+V	3	2	HAT	0	2	7	..xx.gxo..xo..xo	-
+V	3	2	HAT	0	2	8	..xo.gxo.gxo..xo	-
+V	3	2	HAT	0	2	9	x.xgx.x.x.x.x.2.	-
+V	3	2	HAT	0	2	10	x.x.x.x.x.x.x.x.	-
+V	3	2	HAT	0	2	11	xoxoxoxoxoxoxoxo	-
+V	3	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	3	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	3	10	OPEN HAT	0	2	2	..X...x...Xg..2.	-
+V	3	10	OPEN HAT	0	2	3	..X...x..gX...2.	-
+V	3	10	OPEN HAT	0	2	4	..x..gx...x...2.	-
+V	3	10	OPEN HAT	0	2	5	..x..gx...x..x2.	-
+V	3	10	OPEN HAT	0	2	6	..x...x...x..xx.	-
+V	3	10	OPEN HAT	0	2	7	..x...xg..x..x2.	-
+V	3	10	OPEN HAT	0	2	8	..x...x...x...xx	-
+V	3	10	OPEN HAT	0	2	9	..x...x..gx...x2	-
+V	3	10	OPEN HAT	0	2	10	..xg..x...x...x2	-
+V	3	10	OPEN HAT	0	2	11	......x.......x.	-
+V	3	12	SHAKER	0	2	0	xoxoxoxoxoxoxoxo	-
+V	3	12	SHAKER	0	2	1	xoxo.oxoxoxo.oxo	-
+V	3	12	SHAKER	0	2	2	xoXo.ox.xoxo.oxo	-
+V	3	12	SHAKER	0	2	3	oxoxoxoxoxoxoxox	-
+V	3	12	SHAKER	0	2	4	oxoxoxoxoxoxoX.x	-
+V	3	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	3	3	PERC	0	3	0	..X...X...X...X.	-
+V	3	3	PERC	0	3	1	......x.......x.......x.....x.x.	-
+V	3	3	PERC	0	3	2	......xg.....xx.......x.....x.x.	-
+V	3	3	PERC	0	3	3	......x.......x......gx.....x.xx	-
+V	3	3	PERC	0	3	4	...x..x....x..x.	-
+V	3	3	PERC	0	3	5	.x..x..x.x..x...	-
+V	3	4	BASS	1	4	0	..x...x...x...x.	..0...0...0...7.
+V	3	4	BASS	1	4	1	..x---x...x...X.	..0...0...0...7.
+V	3	4	BASS	1	4	2	..x...x..ox...X.	..0...0..00...7.
+V	3	4	BASS	1	4	3	..x.x...x...x.x.	..0.c...0...3.5.
+V	3	4	BASS	1	4	4	..x-x---x...x.x.	..0.c...0...3.5.
+V	3	4	BASS	1	4	5	..x-x...x...x.2.	..0.0...0...3.5.
+V	3	4	BASS	1	4	6	..x.x...x...x-2.	..c.c...0...3.5.
+V	3	4	BASS	1	4	7	..x-x...x...xox.	..0.c...0...335.
+V	3	4	BASS	1	4	8	x..x..x.x..x..x.	0..c..0.0..c..7.
+V	3	4	BASS	1	4	9	x..x..X.x..x..x-	0..0..0.0..c..7.
+V	3	4	BASS	1	4	10	x..x..x.x..xo.x-	0..c..0.0..cc.7.
+V	3	4	BASS	1	4	11	x..x..x.X..x..2.	0..c..c.0..c..7.
+V	3	23	PIANO	2	5	0	..x...x...x...x.	..n...n...n...n.
+V	3	23	PIANO	2	5	1	..x...X...x...xo	..n...n...n...nn
+V	3	23	PIANO	2	5	2	..x...x...x---x-	..n...n...n...n.
+V	3	23	PIANO	2	5	3	..x...x---x...2.	..n...n...n...n.
+V	3	23	PIANO	2	5	4	..x..ox...x...2.	..n..nn...n...n.
+V	3	23	PIANO	2	5	5	..x..X.x..x..xox	..n..n.n..n..nnn
+V	3	23	PIANO	2	5	6	..x..x.x..x..x.x	..n..n.n..n..n.n
+V	3	23	PIANO	2	5	7	.ox..x-x..x..x.x	.mn..n.n..n..n.n
+V	3	23	PIANO	2	5	8	x..x..x...x..x..	n..n..n...n..n..
+V	3	23	PIANO	2	5	9	x..x..x...x..x..	n..n..n...n..N..
+V	3	23	PIANO	2	5	10	x-.x-.x.x-.x-.x.	n..n..n.n..n..n.
+V	3	23	PIANO	2	5	11	x-.x-.x.X-.x-ox.	n..n..n.n..n.nn.
+V	3	22	PAD	2	5	0	x---------------	n...............
+V	3	22	PAD	2	5	1	x-------x-------	n.......n.......
+V	3	22	PAD	2	5	2	x---------------x---------------	n...............N...............
+V	3	22	PAD	2	5	3	x-----x---------	n.....s.........
+V	3	22	PAD	2	5	4	x-----x-------..	s.....s.........
+V	3	22	PAD	2	5	5	x-----x----..o--	n.....s......s..
+V	3	25	VOX	1	6	0	......x.......x.	......0.......7.
+V	3	25	VOX	1	6	1	...x......x.....	...0......7.....
+V	3	25	VOX	1	6	2	..x.......x.x...	..7.......5.3...
+V	3	25	VOX	1	6	3	..x.x.......x...	..c.a.......7...
+V	3	25	VOX	1	6	4	..x.X..o....x...	..c.a..a....7...
+V	3	25	VOX	1	6	5	x.......x.x.....	7.......5.3.....
+V	3	6	ARP	1	6	0	xxxxxxxxxxxxxxxx	037a037a037a037a
+V	3	6	ARP	1	6	1	xxxxxxxxxXXxxxxx	c37a037a037a037a
+V	3	6	ARP	1	6	2	xxxxXxxxxxxxxxx2	c37a037a037a037a
+V	3	6	ARP	1	6	3	x.x.x.x.xox.x.2.	0.3.7.c.703.0.5.
+V	3	6	ARP	1	6	4	x.x.x.x.x.x.x.x.	0.3.7.c.7.3.0.5.
+V	3	6	ARP	1	6	5	x.X.x.x.x.x.x.2.	0.3.7.7.7.3.0.5.
+P	3	2	1	0,3	1,2
+P	3	4	1	1,4,0,5	1,1,2,1
+P	3	4	1	0,5,3,4	2,2,1,0
+P	3	4	1	5,3,0,4	0,0,0,0
+P	3	4	1	0,6,5,4	1,5,1,3
+P	3	4	1	3,4,2,5	2,1,1,1
+P	3	4	1	0,5,1,4	1,1,1,1
+P	3	2	2	1,4	2,1
+G	4	UK GARAGE	130	140	2,3,1	2	60	0	11
+V	4	0	KICK	0	0	0	X.........X.....	-
+V	4	0	KICK	0	0	1	X......x..X.....	-
+V	4	0	KICK	0	0	2	X.........x.x...X......x..X.....	-
+V	4	0	KICK	0	0	3	X.........X.....X......x..X.....X.........X.....X..x......X...xx	-
+V	4	0	KICK	0	0	4	X....x....X.....X......x..X.....X.........X.....X..x......X..x.x	-
+V	4	0	KICK	0	0	5	X........oX.....X......x.X......X.........X.....X..x......X...xx	-
+V	4	0	KICK	0	0	6	X.........x.x...X....x.x..X....o	-
+V	4	0	KICK	0	0	7	X.........x.x...Xx.....x..X....o	-
+V	4	0	KICK	0	0	8	X......xX...X...	-
+V	4	0	KICK	0	0	9	X...X...X...X...	-
+V	4	0	KICK	0	0	10	X...X...X...X..x	-
+V	4	0	KICK	0	0	11	X...X..x..X.X...X...X...X..xX.x.	-
+V	4	1	SNARE	0	1	0	....X.......X...	-
+V	4	1	SNARE	0	1	1	....X.......X..g	-
+V	4	1	SNARE	0	1	2	....X..g....X...	-
+V	4	1	SNARE	0	1	3	....X..g.g..X..g	-
+V	4	1	SNARE	0	1	4	....X...gg..X...	-
+V	4	1	SNARE	0	1	5	....X...g...Xg..	-
+V	4	1	SNARE	0	1	6	....X......gX.g.	-
+V	4	1	SNARE	0	1	7	....X.....g.X.g.	-
+V	4	1	SNARE	0	1	8	....X......gX.oo	-
+V	4	1	SNARE	0	1	9	.o..X......oX.g.	-
+V	4	1	SNARE	0	1	10	...oX.......X..o	-
+V	4	1	SNARE	0	1	11	....X.......X..2	-
+V	4	2	HAT	0	2	0	..x...x...x...x.	-
+V	4	2	HAT	0	2	1	..x.x.xx..x.x.xx	-
+V	4	2	HAT	0	2	2	.gx.x.xx..x.x.x2	-
+V	4	2	HAT	0	2	3	x.x.x.x.x.x.x.x.	-
+V	4	2	HAT	0	2	4	.xx..xx..xx..xx...x..xxo.xx.xxxx	-
+V	4	2	HAT	0	2	5	.xx..xx..xxx.xx..xx..xxo.xx.xxxx	-
+V	4	2	HAT	0	2	6	.xx..xx..xx..xx..xx..xx..xx.xxxx	-
+V	4	2	HAT	0	2	7	.xxo.xx...x..xx..xx..xx..xx.xxxx	-
+V	4	2	HAT	0	2	8	.xxo.xx..xx..xx..xx..xx..xx.xxx.	-
+V	4	2	HAT	0	2	9	.xx..xx..xx..xx..xxx.xxo.xx.xxxx	-
+V	4	2	HAT	0	2	10	.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx2	-
+V	4	2	HAT	0	2	11	..xx.xxxoxxx.xxx.xxx.xxx.xxx.xx2	-
+V	4	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	4	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	4	10	OPEN HAT	0	2	2	..X...x...X..g2.	-
+V	4	10	OPEN HAT	0	2	3	..x...x...x...xx	-
+V	4	10	OPEN HAT	0	2	4	......x.......x.	-
+V	4	10	OPEN HAT	0	2	5	......x......g2.	-
+V	4	12	SHAKER	0	2	0	xoxoxoxoxoxoxoxo	-
+V	4	12	SHAKER	0	2	1	xoxo.oxoxoxo.oxo	-
+V	4	12	SHAKER	0	2	2	oxoxoxoxoxoxoxox	-
+V	4	12	SHAKER	0	2	3	..o...o...og..og	-
+V	4	12	SHAKER	0	2	4	..o...x...o...og	-
+V	4	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	4	3	PERC	0	3	0	...x..x....x....	-
+V	4	3	PERC	0	3	1	...x..X....x..o.	-
+V	4	3	PERC	0	3	2	......x..x....x.	-
+V	4	3	PERC	0	3	3	......x..x....2g	-
+V	4	3	PERC	0	3	4	..x.....xgxg....	-
+V	4	3	PERC	0	3	5	..x.....x.x.....	-
+V	4	3	PERC	0	3	6	..x....oX.x.....	-
+V	4	3	PERC	0	3	7	x.g.x.oox.g.x.g.	-
+V	4	3	PERC	0	3	8	x.g.x.g.x.g.x.g.	-
+V	4	3	PERC	0	3	9	x..gx.g.x.g.x.g.	-
+V	4	3	PERC	0	3	10	xgxgxgxgxgxgxgxg	-
+V	4	3	PERC	0	3	11	xgxgxgxgxgxgxgx2	-
+V	4	4	BASS	1	4	0	x..x......x..x..	0..c......0..7..
+V	4	4	BASS	1	4	1	x..x..x...x..x..	0..c..0...7..5..
+V	4	4	BASS	1	4	2	x..x..x...x--x..	0..c..0...0..5..
+V	4	4	BASS	1	4	3	x--x..x...x..x..	c..c..0...7..5..
+V	4	4	BASS	1	4	4	X..x..x...x.xo..	0..0..3...5.77..
+V	4	4	BASS	1	4	5	x..x..x...x.x...	0..0..3...5.7...
+V	4	4	BASS	1	4	6	x..x--x...x.x...	0..3..3...5.7...
+V	4	4	BASS	1	4	7	X..x.ox...x.x...	0..0.03...5.7...
+V	4	4	BASS	1	4	8	x.....x...x.....	0.....0...5.....
+V	4	4	BASS	1	4	9	x.....xo..X.....	0.....00..5.....
+V	4	4	BASS	1	4	10	x.x.x.x.x.x.x.x.	0.c.0.c.0.c.0.c.
+V	4	4	BASS	1	4	11	xx..x.x.xx..x.x.	0c..0.7.0c..3.5.
+V	4	19	SUB	1	4	0	x---x---x---x---	0...0...0...0...
+V	4	19	SUB	1	4	1	x---x---x--ox---	0...0...a..a0...
+V	4	19	SUB	1	4	2	x-------x-------	0.......0.......
+V	4	19	SUB	1	4	3	x---------------	0...............
+V	4	19	SUB	1	4	4	x-----x---x-----	0.....0...3.....
+V	4	19	SUB	1	4	5	x-----x---x----o	0.....0...7....7
+V	4	5	CHORD	2	5	0	..x....x..x.....	..n....n..n.....
+V	4	5	CHORD	2	5	1	..x-...x..X.....	..s....n..n.....
+V	4	5	CHORD	2	5	2	..xo...x..X.....	..nn...n..n.....
+V	4	5	CHORD	2	5	3	..X....x--X.....	..n....n..n.....
+V	4	5	CHORD	2	5	4	..x....x--x--...	..n....n..n.....
+V	4	5	CHORD	2	5	5	..x....x..x--...	..n....m..n.....
+V	4	5	CHORD	2	5	6	x...x.....x...x.	N...N.....n...n.
+V	4	5	CHORD	2	5	7	x...x.....X...x-	N...n.....n...n.
+V	4	5	CHORD	2	5	8	X--.X.....x...x.	N...N.....n...n.
+V	4	5	CHORD	2	5	9	X-..x.....x--.x.	N...N.....n...n.
+V	4	5	CHORD	2	5	10	X...x---..x...x.	N...N.....n...n.
+V	4	5	CHORD	2	5	11	X...x.....x...2.	N...N.....n...N.
+V	4	21	STAB	2	5	0	..x...x...x...x.	..m...m...m...m.
+V	4	21	STAB	2	5	1	..x..x....x.....	..n..n....n.....
+V	4	21	STAB	2	5	2	..x..X.o..x.....	..n..n.n..n.....
+V	4	21	STAB	2	5	3	x..x..x...x.....	m..m..m...m.....
+V	4	21	STAB	2	5	4	x.....x.....x...	m.....m.....m...
+V	4	21	STAB	2	5	5	...x.......x....	...m.......m....
+V	4	25	VOX	1	6	0	...x......x.....	...0......7.....
+V	4	25	VOX	1	6	1	...x....o.x.....	...0....7.3.....
+V	4	25	VOX	1	6	2	x.......x.x.....	7.......5.3.....
+V	4	25	VOX	1	6	3	X.......x.x...o.	7.......5.3...3.
+V	4	25	VOX	1	6	4	..x.x.......x...	..c.a.......7...
+V	4	25	VOX	1	6	5	..x.x.......xo..	..c.0.......77..
+V	4	6	ARP	1	6	0	x.x.x.x.x.x.x.x.	0.3.7.a.7.3.0.3.
+V	4	6	ARP	1	6	1	x.X.x.x.x.x.x.2.	0.3.7.a.7.0.0.3.
+V	4	6	ARP	1	6	2	xxxxxoxxxxxxxxxx	0c0ccc3c5c5c7c7c
+V	4	6	ARP	1	6	3	xxxxxxxxxxxxxxxx	0c0c3c3c5c5c7c7c
+V	4	6	ARP	1	6	4	xxXxxxxxxxxxxxx2	7c0c3c3c5c5c7c7c
+V	4	6	ARP	1	6	5	xx.xx.xx.xx.xx.x	07.3c.07.3c.07.3
+P	4	2	1	0,3	1,2
+P	4	4	1	0,5,2,6	2,1,1,0
+P	4	4	1	1,4,0,0	1,1,2,2
+P	4	4	1	5,4,0,0	1,1,2,2
+P	4	2	2	0,3	2,1
+P	4	4	1	0,2,3,4	1,1,2,3
+P	4	4	1	0,5,2,6	0,0,0,0
+P	4	4	1	0,6,5,6	0,0,0,0
+G	5	UK FUNKY	128	132	2,3,4	3	56	0	10
+V	5	0	KICK	0	0	0	X..x..X...x..x..	-
+V	5	0	KICK	0	0	1	X..x..x...X..x..	-
+V	5	0	KICK	0	0	2	X..x..X...X..xo.	-
+V	5	0	KICK	0	0	3	X..x.oX...x..2..	-
+V	5	0	KICK	0	0	4	Xo.x..X...x..2..	-
+V	5	0	KICK	0	0	5	X.....x...X..x..	-
+V	5	0	KICK	0	0	6	X..x......X..x..	-
+V	5	0	KICK	0	0	7	X..x...xX..x...xX..x..X...x..x..	-
+V	5	0	KICK	0	0	8	X..x.o.xX..x...xX..x..Xx..x..x..	-
+V	5	0	KICK	0	0	9	X..x...xX..x...xX..x..Xx..x..xx.	-
+V	5	0	KICK	0	0	10	X...X..x.x..X...	-
+V	5	0	KICK	0	0	11	X...X....x..X...	-
+V	5	1	SNARE	0	1	0	....X.......X...	-
+V	5	1	SNARE	0	1	1	....x....o..X...	-
+V	5	1	SNARE	0	1	2	....X..x.x..X...	-
+V	5	1	SNARE	0	1	3	....X..X.x..X.o.	-
+V	5	1	SNARE	0	1	4	....Xg.x.x.gX...	-
+V	5	1	SNARE	0	1	5	...gX..x.x.gX...	-
+V	5	1	SNARE	0	1	6	...x..x.....x...	-
+V	5	1	SNARE	0	1	7	..oX..x.....x...	-
+V	5	1	SNARE	0	1	8	......x.......x.	-
+V	5	1	SNARE	0	1	9	......x.g.....2.	-
+V	5	1	SNARE	0	1	10	......x.g.....xg	-
+V	5	1	SNARE	0	1	11	.g....x.......2.	-
+V	5	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	5	2	HAT	0	2	1	x.xgx.x.x.x.x.2.	-
+V	5	2	HAT	0	2	2	x.X.xox.x.x.x.x.	-
+V	5	2	HAT	0	2	3	xxx.xxx.xxx.xxx.	-
+V	5	2	HAT	0	2	4	xxxgxxx.xxx.xx2.	-
+V	5	2	HAT	0	2	5	xoxx.xx.x.xX.xx.	-
+V	5	2	HAT	0	2	6	x.xx.xx.x.xx.xx.	-
+V	5	2	HAT	0	2	7	xgxx.xxgx.xx.xx.	-
+V	5	2	HAT	0	2	8	..x...X...xo..x.	-
+V	5	2	HAT	0	2	9	..x...x...x...x.	-
+V	5	2	HAT	0	2	10	..x...X..ox...x.	-
+V	5	2	HAT	0	2	11	..x...x...X...xo	-
+V	5	15	RIM	0	1	0	...x..x.......x.	-
+V	5	15	RIM	0	1	1	...x..x....g..2.	-
+V	5	15	RIM	0	1	2	...x...x...x..x.	-
+V	5	15	RIM	0	1	3	......x....g2...	-
+V	5	15	RIM	0	1	4	......x.....x...	-
+V	5	15	RIM	0	1	5	..x..x....x..x..	-
+V	5	13	CONGA	0	3	0	x..x..x...x.x..x	-
+V	5	13	CONGA	0	3	1	x..x..x.o.x.x..o	-
+V	5	13	CONGA	0	3	2	x.ox..x.x.ox..x.	-
+V	5	13	CONGA	0	3	3	x.xx..x.x.xx..x.	-
+V	5	13	CONGA	0	3	4	...x..x....x.xx.	-
+V	5	13	CONGA	0	3	5	...x..x..g.x.x2.	-
+V	5	13	CONGA	0	3	6	...x..xg...x.x2.	-
+V	5	13	CONGA	0	3	7	...x.gx....x.x2.	-
+V	5	13	CONGA	0	3	8	.g.x..x....x.x2.	-
+V	5	13	CONGA	0	3	9	..o.x..x..o.x.x.	-
+V	5	13	CONGA	0	3	10	..o.x..x..o.x.2g	-
+V	5	13	CONGA	0	3	11	..x.x..x..x...x.	-
+V	5	3	PERC	0	3	0	x..x..x...x.x...	-
+V	5	3	PERC	0	3	1	x..x..xg..x.2...	-
+V	5	3	PERC	0	3	2	x..x..X...x.x..o	-
+V	5	3	PERC	0	3	3	x.ox..X...x.x...	-
+V	5	3	PERC	0	3	4	x.x..x.x..x.x..xx.x..x.x..xgx..x	-
+V	5	3	PERC	0	3	5	x.x..x.x..x.x...x.x.ox.x..x.xx.x	-
+V	5	3	PERC	0	3	6	x.x..x.x..x.x..xx.x..x.x..x.xx.x	-
+V	5	3	PERC	0	3	7	..x.x...x.x..x..	-
+V	5	3	PERC	0	3	8	..xgx...x.x..2..	-
+V	5	3	PERC	0	3	9	.gx.x...x.x..2..	-
+V	5	3	PERC	0	3	10	.x..X.x..xo.x.x.	-
+V	5	3	PERC	0	3	11	.x..x.x..x..x.x.	-
+V	5	14	TOM	0	3	0	..........x..x..	-
+V	5	14	TOM	0	3	1	............x.xx	-
+V	5	14	TOM	0	3	2	...........gx.x2	-
+V	5	14	TOM	0	3	3	......x.......xx	-
+V	5	14	TOM	0	3	4	......x.......x.x.....x.......xx	-
+V	5	14	TOM	0	3	5	x.....x.....x...	-
+V	5	4	BASS	1	4	0	x..x..x...x..x..	0..0..7...5..3..
+V	5	4	BASS	1	4	1	x..x..x...x--x..	5..0..7...5..3..
+V	5	4	BASS	1	4	2	x--x..x...x--x..	0..0..7...5..3..
+V	5	4	BASS	1	4	3	x--x..x--.x..x..	0..0..7...5..3..
+V	5	4	BASS	1	4	4	x..x--x--.x..x..	0..0..7...5..3..
+V	5	4	BASS	1	4	5	..xo.x-...x..x..	..07.3....5..7..
+V	5	4	BASS	1	4	6	..x..x....x..x..	..0..3....5..7..
+V	5	4	BASS	1	4	7	.ox..x-...x..x..	.70..3....5..7..
+V	5	4	BASS	1	4	8	x.....x.x.....x.	0.....0.c.....7.
+V	5	4	BASS	1	4	9	x..o..x.x.....x-	0..0..0.c.....7.
+V	5	4	BASS	1	4	10	x.....x.xo....x-	0.....0.cc....7.
+V	5	4	BASS	1	4	11	X...o.x.x.....x.	0...5.0.c.....7.
+V	5	5	CHORD	2	5	0	..x..x....x.....	..n..n....n.....
+V	5	5	CHORD	2	5	1	..x..x--..x.....	..n..N....n.....
+V	5	5	CHORD	2	5	2	..x..x----x.....	..n..n....n.....
+V	5	5	CHORD	2	5	3	..x..x-...x-....	..s..n....n.....
+V	5	5	CHORD	2	5	4	..x..x....xo-...	..n..n....nn....
+V	5	5	CHORD	2	5	5	..x..x....X.o...	..n..n....n.m...
+V	5	5	CHORD	2	5	6	..x..x....x.o...	..n..m....n.n...
+V	5	5	CHORD	2	5	7	o.x..x....x-....	s.n..n....n.....
+V	5	5	CHORD	2	5	8	.ox..x....x.....	.Nn..n....m.....
+V	5	5	CHORD	2	5	9	.....x....x.....	.....n....n.....
+V	5	5	CHORD	2	5	10	x..x....x..x....	n..n....N..N....
+V	5	5	CHORD	2	5	11	x..x----x..x....	n..n....N..N....
+V	5	24	LEAD	1	6	0	x.xx.xx.x.xx.xx.	0.37.a7.0.37.a7.
+V	5	24	LEAD	1	6	1	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	5	24	LEAD	1	6	2	x.x.x.x.x.x.x.x.	0.7.3.a.0.7.3.c.
+V	5	24	LEAD	1	6	3	x---x-x-x-------	7...5.3.0.......
+V	5	24	LEAD	1	6	4	x-.x-.x.x---....	0..3..7.5.......
+V	5	24	LEAD	1	6	5	x-.x-.X.x.......	0..3..7.5.......
+P	5	2	1	0,3	1,1
+P	5	2	2	0,6	2,1
+P	5	4	1	0,5,6,0	1,1,1,1
+P	5	2	2	3,0	2,1
+P	5	1	4	0	1
+P	5	2	2	1,4	1,1
+P	5	4	1	0,3,4,0	2,2,1,2
+P	5	2	2	5,4	1,1
+G	6	DUBSTEP	138	142	2,4,8	8	52	1	10
+V	6	0	KICK	0	0	0	X...............	-
+V	6	0	KICK	0	0	1	X.........x.....	-
+V	6	0	KICK	0	0	2	X.........X...o.	-
+V	6	0	KICK	0	0	3	X........oX.....	-
+V	6	0	KICK	0	0	4	X.......o.X.....	-
+V	6	0	KICK	0	0	5	X.......x.x.....x.........x.2...	-
+V	6	0	KICK	0	0	6	X.......x.......X.........x.x...	-
+V	6	0	KICK	0	0	7	Xo......x.......X......o..x.2...	-
+V	6	0	KICK	0	0	8	X.....x.........X......x..x.....	-
+V	6	0	KICK	0	0	9	X.....X........2X......x..x.....	-
+V	6	0	KICK	0	0	10	X.....x...X.....	-
+V	6	0	KICK	0	0	11	X..x......x..x..	-
+V	6	1	SNARE	0	1	0	........X.......	-
+V	6	1	SNARE	0	1	1	........X......g	-
+V	6	1	SNARE	0	1	2	........X...............X..g....	-
+V	6	1	SNARE	0	1	3	........X..x....	-
+V	6	1	SNARE	0	1	4	........X.......g.......X.......	-
+V	6	1	SNARE	0	1	5	.g......X.......g.......X.....x.	-
+V	6	1	SNARE	0	1	6	........X...............X..g.gx.	-
+V	6	1	SNARE	0	1	7	.g......X.......g......xX.......	-
+V	6	1	SNARE	0	1	8	........X.......g......gX......x	-
+V	6	1	SNARE	0	1	9	........X..........g....X..g...x	-
+V	6	1	SNARE	0	1	10	........X..........g....X..g.x..	-
+V	6	1	SNARE	0	1	11	....X.......X...	-
+V	6	2	HAT	0	2	0	..x...x...x...x.	-
+V	6	2	HAT	0	2	1	..x...X...x.o.x.	-
+V	6	2	HAT	0	2	2	x.x.x.x.x.x.x.x.	-
+V	6	2	HAT	0	2	3	x.X.x.xox.x.x.x.	-
+V	6	2	HAT	0	2	4	x.x.x.x.x.X.x.xo	-
+V	6	2	HAT	0	2	5	x.x.x.x.x.X.xox.	-
+V	6	2	HAT	0	2	6	x.x.xxx.x.x.xxx.	-
+V	6	2	HAT	0	2	7	x.xxx.x.x.xxx.x.	-
+V	6	2	HAT	0	2	8	....x.......x.......x.......x.xx	-
+V	6	2	HAT	0	2	9	....x....g..........x.......x.xx	-
+V	6	2	HAT	0	2	10	....x....x..x....o..x.......x.xx	-
+V	6	2	HAT	0	2	11	.o..x.......x.......x....x..x.xx	-
+V	6	3	PERC	0	3	0	......x.......x.	-
+V	6	3	PERC	0	3	1	...g..x.......2.	-
+V	6	3	PERC	0	3	2	x..x..x.x..x..x.	-
+V	6	3	PERC	0	3	3	x..x..x.Xo.x..x.	-
+V	6	3	PERC	0	3	4	...x.......x....	-
+V	6	3	PERC	0	3	5	..........x.....	-
+V	6	3	PERC	0	3	6	.........oX.....	-
+V	6	3	PERC	0	3	7	.......x.......x.......x.....x.x	-
+V	6	3	PERC	0	3	8	.......x......xx...o...x.....x.x	-
+V	6	3	PERC	0	3	9	.......x.......x...o...x.x...x.x	-
+V	6	3	PERC	0	3	10	.......x.......x...o...xx....x.x	-
+V	6	3	PERC	0	3	11	.......x.......x.x.o...x.....x.x	-
+V	6	16	CRASH	0	3	0	x...............	-
+V	6	16	CRASH	0	3	1	x.......x.......	-
+V	6	16	CRASH	0	3	2	x.......................x.o.....	-
+V	6	16	CRASH	0	3	3	x...............................	-
+V	6	16	CRASH	0	3	4	x...............................................................	-
+V	6	16	CRASH	0	3	5	x........................xo.....	-
+V	6	19	SUB	1	4	0	x-------x-------	0.......0.......
+V	6	19	SUB	1	4	1	x-------x------o	c.......0......0
+V	6	19	SUB	1	4	2	x-------x---x---	0.......0...3...
+V	6	19	SUB	1	4	3	x-------x-..x---	0.......c...3...
+V	6	19	SUB	1	4	4	x-------X-.ox---	0.......0..03...
+V	6	19	SUB	1	4	5	x-------x-x-----	0.......0.1.....
+V	6	19	SUB	1	4	6	x---------x-----	0.........0.....
+V	6	19	SUB	1	4	7	x---------------	0...............
+V	6	19	SUB	1	4	8	x--------------o	5..............5
+V	6	19	SUB	1	4	9	x--------------x	0..............0
+V	6	19	SUB	1	4	10	x-------x---....	0.......0.......
+V	6	19	SUB	1	4	11	x-----x---x-----	0.....0...3.....
+V	6	4	BASS	1	4	0	x.......x.......	0.......0.......
+V	6	4	BASS	1	4	1	X---....x.......	0.......0.......
+V	6	4	BASS	1	4	2	X.......X..x....	0.......0..c....
+V	6	4	BASS	1	4	3	X.......X--x....	0.......a..c....
+V	6	4	BASS	1	4	4	X.......X..x----	0.......0..c....
+V	6	4	BASS	1	4	5	x.....x.x...x...	0.....3.5...7...
+V	6	4	BASS	1	4	6	x..2....x...4...	0..0....0...0...
+V	6	4	BASS	1	4	7	X..2....x...4---	0..0....0...0...
+V	6	4	BASS	1	4	8	x..x..x--.......	0..7..5.........
+V	6	4	BASS	1	4	9	x..x..x.........	0..3..5.........
+V	6	4	BASS	1	4	10	x.....x...x.....	0.....0...1.....
+V	6	4	BASS	1	4	11	X.o...x...x.....	0.0...0...1.....
+V	6	22	PAD	2	5	0	x...............	m...............
+V	6	22	PAD	2	5	1	x.......x.......	m.......n.......
+V	6	22	PAD	2	5	2	x-------x-------	n.......n.......
+V	6	22	PAD	2	5	3	x---------------	n...............
+V	6	22	PAD	2	5	4	x-----x---------	n.....s.........
+V	6	22	PAD	2	5	5	x---------------x---------------	n...............N...............
+V	6	21	STAB	2	5	0	x..x..x.........	m..m..m.........
+V	6	21	STAB	2	5	1	x.....x.....x...	m.....m.....m...
+V	6	21	STAB	2	5	2	x.....x.....x...	5.....5.....5...
+V	6	21	STAB	2	5	3	...x.......x....	...m.......m....
+V	6	21	STAB	2	5	4	..x..x....x.....	..n..n....n.....
+V	6	21	STAB	2	5	5	..x..X....x....o	..n..n....n....n
+V	6	24	LEAD	1	6	0	x..x..x..x..x..x	0..3..7..c..7..3
+V	6	24	LEAD	1	6	1	x-.x-.x.x---....	0..3..7.5.......
+V	6	24	LEAD	1	6	2	x.x.x.x.x.x.x.x.	0.3.0.7.0.3.0.a.
+V	6	24	LEAD	1	6	3	x.x.x.x.x.x.x.x.	0.7.c.7.0.3.5.7.
+V	6	24	LEAD	1	6	4	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	6	24	LEAD	1	6	5	xxxxxxxxxxxxxxxx	0c3c7c3c0c3c7c5c
+P	6	1	4	0	0
+P	6	2	2	0,5	0,0
+P	6	2	2	0,1	0,0
+P	6	4	1	0,6,5,4	0,0,0,0
+P	6	2	2	0,3	0,0
+P	6	2	2	0,0	4,0
+P	6	4	1	0,5,6,0	0,0,0,0
+P	6	4	1	0,3,5,4	0,0,0,0
+G	7	JUNGLE	170	175	2,3,4	8	50	0	10
+V	7	0	KICK	0	0	0	X.........x.....	-
+V	7	0	KICK	0	0	1	X.x.......x.....X.........x.....	-
+V	7	0	KICK	0	0	2	X.X.......x.....X.........x..2..	-
+V	7	0	KICK	0	0	3	X.........x.....X.........X.x...X.x.......x.....X.x.......X..x.x	-
+V	7	0	KICK	0	0	4	X.........x....oX..........Xx...X.x.......x.....X.x.......X..x.x	-
+V	7	0	KICK	0	0	5	X.........x.....X.........X.x...X.x.......x.....X..x..x...X..x.x	-
+V	7	0	KICK	0	0	6	X...............X.........X.xx..X.x.......x.....X.x...x...X..x.x	-
+V	7	0	KICK	0	0	7	X.........x.....X.........X.x...X.x.......x.....X.x...x...X...xx	-
+V	7	0	KICK	0	0	8	Xo.......x......X.........X.x...X.x.......x.....X.x.......X..x.2	-
+V	7	0	KICK	0	0	9	X.........x.....X.........X.x...Xx......x.x.....X.x.......X..x.x	-
+V	7	0	KICK	0	0	10	X.........X.x...	-
+V	7	0	KICK	0	0	11	X.........x.....X.........X.x...X........x......X.x.......X..x.x	-
+V	7	1	SNARE	0	1	0	....X.......X...	-
+V	7	1	SNARE	0	1	1	....X..g.g..X...g...X..g.g..X...	-
+V	7	1	SNARE	0	1	2	....X..g.g..X..g	-
+V	7	1	SNARE	0	1	3	....X..g.g..X...g...X....g..X..x	-
+V	7	1	SNARE	0	1	4	....X..g.g..X..gg...X.xg.g..X...	-
+V	7	1	SNARE	0	1	5	.g..X..g.g..X.x.g...X..g.g..X...	-
+V	7	1	SNARE	0	1	6	....Xg......X.......X..x.g..X.g.	-
+V	7	1	SNARE	0	1	7	....X.......X..x....X..x.g..X.g.	-
+V	7	1	SNARE	0	1	8	....Xg......X..x.x..X..x.g..X.g.	-
+V	7	1	SNARE	0	1	9	....X.......X..x.g..X.xx.g..X.g.	-
+V	7	1	SNARE	0	1	10	....X.......X..x...gX....g..X.g.	-
+V	7	1	SNARE	0	1	11	....X.......X..x....Xo.x.g..X..g	-
+V	7	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	7	2	HAT	0	2	1	xgx.x.x.x.x.x.2.	-
+V	7	2	HAT	0	2	2	x.xxx.x.x.xxx.x.	-
+V	7	2	HAT	0	2	3	..x...x...x...x...x...xg..x.xxx.	-
+V	7	2	HAT	0	2	4	..x...x...x..gx...x...x...xxxxxx	-
+V	7	2	HAT	0	2	5	..x...x...x...x...x...x...x.xxxx	-
+V	7	2	HAT	0	2	6	..x...x...x...xo..x..ox...x.xxx2	-
+V	7	2	HAT	0	2	7	..x...x...x...x...x...X..xx.xxx2	-
+V	7	2	HAT	0	2	8	..x...x...x..xx...x...X...x.xxx2	-
+V	7	2	HAT	0	2	9	..xx..x...x...2...X...x...x.xxxx	-
+V	7	2	HAT	0	2	10	..x.......x...x...x...x...x.xxX2	-
+V	7	2	HAT	0	2	11	xxxxxxxxxxxxxxxx	-
+V	7	11	RIDE	0	2	0	x.o.x.o.x.o.x.o.	-
+V	7	11	RIDE	0	2	1	x.x.x.x.x.x.x.x.	-
+V	7	11	RIDE	0	2	2	x.oxx.oxx.oxx.ox	-
+V	7	11	RIDE	0	2	3	x.oxxgoxx.oxx.o2	-
+V	7	11	RIDE	0	2	4	..x..gx...x...2.	-
+V	7	11	RIDE	0	2	5	..x...x...x...x.	-
+V	7	3	PERC	0	3	0	..x...x...x...x.	-
+V	7	3	PERC	0	3	1	..x...x...x..g2.	-
+V	7	3	PERC	0	3	2	..x...x...xg.gx.	-
+V	7	3	PERC	0	3	3	..x.o.x...x...X.	-
+V	7	3	PERC	0	3	4	.o..g..g.go.g..g	-
+V	7	3	PERC	0	3	5	.g..g..g.g..g..g	-
+V	7	3	PERC	0	3	6	.g..g...gg..g..g	-
+V	7	3	PERC	0	3	7	.g..g..g.g...g.g	-
+V	7	3	PERC	0	3	8	...x.......x....	-
+V	7	3	PERC	0	3	9	x..x..x..x..x..x	-
+V	7	3	PERC	0	3	10	x..x..xg.x..x..2	-
+V	7	3	PERC	0	3	11	xo.X..x..x..x..x	-
+V	7	16	CRASH	0	3	0	x...............	-
+V	7	16	CRASH	0	3	1	x.......x.......	-
+V	7	16	CRASH	0	3	2	x...............................	-
+V	7	16	CRASH	0	3	3	x............x....x...............................x.............	-
+V	7	16	CRASH	0	3	4	x...............................................................	-
+V	7	16	CRASH	0	3	5	x.................x....x...............x........................	-
+V	7	19	SUB	1	4	0	x-------..x-----	0.........0.....
+V	7	19	SUB	1	4	1	x-----....x-----	3.........0.....
+V	7	19	SUB	1	4	2	x---------------	0...............
+V	7	19	SUB	1	4	3	x-------x-------	0.......0.......
+V	7	19	SUB	1	4	4	x-----x---------	0.....5.........
+V	7	19	SUB	1	4	5	x-----x---x-----	0.....0...3.....
+V	7	19	SUB	1	4	6	x-----x--.X-----	0.....a...3.....
+V	7	19	SUB	1	4	7	x-----x---x---..	0.....0...0.....
+V	7	19	SUB	1	4	8	x-----x-------..	0.....0.........
+V	7	19	SUB	1	4	9	x-----x--------o	0.....3........a
+V	7	19	SUB	1	4	10	x-----X--------.	c.....5.........
+V	7	19	SUB	1	4	11	x---..x---------	c.....5.........
+V	7	4	BASS	1	4	0	x.......x.......	0.......0.......
+V	7	4	BASS	1	4	1	X.o.....x.......	0.c.....0.......
+V	7	4	BASS	1	4	2	x.......x...o-..	0.......0...0...
+V	7	4	BASS	1	4	3	x.......x..o-...	0.......0..0....
+V	7	4	BASS	1	4	4	x..o....x-......	0..c....0.......
+V	7	4	BASS	1	4	5	x..x....x.x.....	0..0....5.3.....
+V	7	4	BASS	1	4	6	x..x--..x.x.....	0..c....5.3.....
+V	7	4	BASS	1	4	7	x..x....X-x--...	0..0....5.3.....
+V	7	4	BASS	1	4	8	x..x....x-x.o...	0..0....5.3.0...
+V	7	4	BASS	1	4	9	x.....x...x.....	0.....0...3.....
+V	7	4	BASS	1	4	10	x.....X...X.....	c.....0...3.....
+V	7	4	BASS	1	4	11	x.....X...x....o	0.....0...3....0
+V	7	22	PAD	2	5	0	x...............	n...............
+V	7	22	PAD	2	5	1	x--.............	m...............
+V	7	22	PAD	2	5	2	x.......x.......	m.......n.......
+V	7	22	PAD	2	5	3	x-......x-......	s.......n.......
+V	7	22	PAD	2	5	4	x.......x--.....	N.......n.......
+V	7	22	PAD	2	5	5	X.......x..o....	m.......n..n....
+V	7	22	PAD	2	5	6	X-------x----...	n.......n.......
+V	7	22	PAD	2	5	7	x-------x-------	n.......n.......
+V	7	22	PAD	2	5	8	x---------------	n...............
+V	7	22	PAD	2	5	9	x----------.....X---------------	n...............s...............
+V	7	22	PAD	2	5	10	x---------------x---------------	n...............N...............
+V	7	22	PAD	2	5	11	x-----x---------	n.....s.........
+V	7	25	VOX	1	6	0	...x......x.....	...0......7.....
+V	7	25	VOX	1	6	1	x.......x.x.....	7.......5.3.....
+V	7	25	VOX	1	6	2	x.......x.xo....	0.......5.33....
+V	7	25	VOX	1	6	3	x......ox.x.....	3......75.3.....
+V	7	25	VOX	1	6	4	..x.x.......x...	..c.a.......7...
+V	7	25	VOX	1	6	5	..x.x.......2.o.	..c.a.......7.7.
+V	7	6	ARP	1	6	0	x.x.x.x.x.x.x.x.	0.3.7.c.7.3.0.3.
+V	7	6	ARP	1	6	1	x.x.x.x.X.x.x.x.	0.3.7.c.0.3.0.0.
+V	7	6	ARP	1	6	2	x.x.x.x.x.x.x.xo	0.3.7.c.7.3.0.aa
+V	7	6	ARP	1	6	3	xxxxxxxxxxxxxxxx	0307030703070307
+V	7	6	ARP	1	6	4	xxXxxxxxxxxxxxxx	03a7035703070307
+V	7	6	ARP	1	6	5	xxxxxxxxxxxXxxxx	03a7030707070307
+P	7	2	2	0,3	2,1
+P	7	2	2	0,5	1,1
+P	7	4	1	0,6,5,6	2,1,1,0
+P	7	4	1	1,4,0,0	1,1,2,2
+P	7	1	4	0	1
+P	7	2	2	3,4	2,1
+P	7	2	2	0,2	2,1
+P	7	4	1	5,4,3,4	1,1,2,1
+G	8	REGGAETON	90	112	2,8,14	4	50	0	11
+V	8	0	KICK	0	0	0	X...X...X...X...	-
+V	8	0	KICK	0	0	1	X...X...X...X..x	-
+V	8	0	KICK	0	0	2	x...X...X..xX...X...X..xX...X.2.	-
+V	8	0	KICK	0	0	3	X..xX...X..xX...X...X..xX...X.x.	-
+V	8	0	KICK	0	0	4	X..xXo..X..xX...Xo..X..xX...X.2.	-
+V	8	0	KICK	0	0	5	X.oxX...X..xX...X..oX..xX...X.2.	-
+V	8	0	KICK	0	0	6	X..xX...X..x2...X......xX...X.X.	-
+V	8	0	KICK	0	0	7	X..x....X..x....X.......X..x..x.	-
+V	8	0	KICK	0	0	8	X..X....X.......X.......X..x..2.	-
+V	8	0	KICK	0	0	9	X.......X.......	-
+V	8	0	KICK	0	0	10	X..x....X.ox....X.......X..x.o2.	-
+V	8	0	KICK	0	0	11	Xx.X....X..x....X.......X..x..2.	-
+V	8	1	SNARE	0	1	0	...X..x....X..x.	-
+V	8	1	SNARE	0	1	1	...X..X....X..X.	-
+V	8	1	SNARE	0	1	2	...X..x....X.g2.	-
+V	8	1	SNARE	0	1	3	...X..xg...X..2.	-
+V	8	1	SNARE	0	1	4	...X.gx....X..2.	-
+V	8	1	SNARE	0	1	5	...x..x....x..xg	-
+V	8	1	SNARE	0	1	6	...X..x....X..x....X..x....X.xxx	-
+V	8	1	SNARE	0	1	7	...x...x...x..x.	-
+V	8	1	SNARE	0	1	8	...x...x..gx..2.	-
+V	8	1	SNARE	0	1	9	......xg......2.	-
+V	8	1	SNARE	0	1	10	......x.......x.	-
+V	8	1	SNARE	0	1	11	......x.....g.2.	-
+V	8	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	8	2	HAT	0	2	1	x.x.x.x.xgx.x.2.	-
+V	8	2	HAT	0	2	2	x.x.x.xgxgx.x.x.	-
+V	8	2	HAT	0	2	3	xoX.x.x.x.x.x.x.	-
+V	8	2	HAT	0	2	4	..x...x...x...x.	-
+V	8	2	HAT	0	2	5	..x...xo..x...2.	-
+V	8	2	HAT	0	2	6	x.xx.xx.x.xx.xx.	-
+V	8	2	HAT	0	2	7	xgxx.xx.x.xx.x2.	-
+V	8	2	HAT	0	2	8	xgxx.xx.xgxx.xx.	-
+V	8	2	HAT	0	2	9	oxxooxxooxxooxxo	-
+V	8	2	HAT	0	2	10	oxxo.xxooxXooxxo	-
+V	8	2	HAT	0	2	11	xxxxxxxxxxxxxxxx	-
+V	8	12	SHAKER	0	2	0	xoxoxoxoxoxoxoxo	-
+V	8	12	SHAKER	0	2	1	xoxo.oxoxoxo.oxo	-
+V	8	12	SHAKER	0	2	2	xoxoxoxoxoxoxoxoxoxo.oxoxoxoxo.o	-
+V	8	12	SHAKER	0	2	3	oxoxoxoxoxoxoxox	-
+V	8	12	SHAKER	0	2	4	oxoxoxoxox.Xoxox	-
+V	8	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	8	15	RIM	0	1	0	...x..x....x..x.	-
+V	8	15	RIM	0	1	1	...x..x.x..x..x.	-
+V	8	15	RIM	0	1	2	...x..x.......x.	-
+V	8	15	RIM	0	1	3	......x..x....x.	-
+V	8	15	RIM	0	1	4	...x......x.....	-
+V	8	15	RIM	0	1	5	..x..x....x..x..	-
+V	8	13	CONGA	0	3	0	x..x..x.x..x..x.	-
+V	8	13	CONGA	0	3	1	x..x..x.x..x.g2.	-
+V	8	13	CONGA	0	3	2	x.ox..x.x.ox..x.	-
+V	8	13	CONGA	0	3	3	x.ox..xgx.ox..2.	-
+V	8	13	CONGA	0	3	4	...x..x....x.xx.	-
+V	8	13	CONGA	0	3	5	...X.ox....x.xx.	-
+V	8	13	CONGA	0	3	6	.o.X..x....x.xx.	-
+V	8	13	CONGA	0	3	7	x..x..x.o.x.x..o	-
+V	8	13	CONGA	0	3	8	..o.x..x..o.x.x.	-
+V	8	13	CONGA	0	3	9	..o.X..x....x.x.	-
+V	8	13	CONGA	0	3	10	..o.Xo.x..o.x.x.	-
+V	8	13	CONGA	0	3	11	..x..x.x..x..x.x	-
+V	8	3	PERC	0	3	0	...x..x....x..x.	-
+V	8	3	PERC	0	3	1	......x.......x.	-
+V	8	3	PERC	0	3	2	x..x..x...x.x...	-
+V	8	3	PERC	0	3	3	...x...x...x..xx...x...x..x.x.xx	-
+V	8	3	PERC	0	3	4	....x..x....x..x....x..x..x.x..x	-
+V	8	3	PERC	0	3	5	..x..x....x..x..	-
+V	8	4	BASS	1	4	0	x..x..x.x..x..x.	0..0..0.0..0..0.
+V	8	4	BASS	1	4	1	x--x--x.x..x..x.	0..0..0.0..0..0.
+V	8	4	BASS	1	4	2	x..x--x.x--x..x.	0..0..0.0..0..0.
+V	8	4	BASS	1	4	3	x..x..x.x..x-ox.	0..0..0.0..0.00.
+V	8	4	BASS	1	4	4	x..x-.o.x..x....	0..0..0.5..5....
+V	8	4	BASS	1	4	5	x..x....x..x....	0..0....5..5....
+V	8	4	BASS	1	4	6	x..x....x--x....	0..c....5..5....
+V	8	4	BASS	1	4	7	X..x....x.ox....	0..0....5.a5....
+V	8	4	BASS	1	4	8	x.....x.x---..x.	0.....a.5.....7.
+V	8	4	BASS	1	4	9	x.....x.x.....x.	0.....3.5.....7.
+V	8	4	BASS	1	4	10	x---..x.x.....x.	0.....3.c.....7.
+V	8	4	BASS	1	4	11	x-...ox.x.....x.	0....73.5.....7.
+V	8	20	LOG DRUM	1	4	0	x.....x...x.....x.....x..x......	0.....0...7.....0.....5..3......
+V	8	20	LOG DRUM	1	4	1	x-....x...x-.x..	0.....0...7..5..
+V	8	20	LOG DRUM	1	4	2	x-....x...x-.x--	0.....7...7..5..
+V	8	20	LOG DRUM	1	4	3	x..x......x..x..	0..0......7..5..
+V	8	20	LOG DRUM	1	4	4	x..x--....x..x..	0..c......7..5..
+V	8	20	LOG DRUM	1	4	5	x..x......x--x..	5..0......7..5..
+V	8	20	LOG DRUM	1	4	6	...x..x...x.x...	...0..7...5.3...
+V	8	20	LOG DRUM	1	4	7	x-..x.....x.x...	0...0.....7.5...
+V	8	20	LOG DRUM	1	4	8	x..x....x.x...x.	0..c....7.5...3.
+V	8	20	LOG DRUM	1	4	9	..x...x.x.....x.	..0...0.c.....7.
+V	8	20	LOG DRUM	1	4	10	..x..x.x..x..x..	..0..0.7..3..5..
+V	8	20	LOG DRUM	1	4	11	..x..x.x..x--x..	..0..0.0..3..5..
+V	8	5	CHORD	2	5	0	x..x..x.x..x..x.	m..m..m.m..m..m.
+V	8	5	CHORD	2	5	1	Xo.x..x.x..x..x.	mm.m..m.m..m..m.
+V	8	5	CHORD	2	5	2	x..x-ox.x..x..x.	m..m.mm.m..m..m.
+V	8	5	CHORD	2	5	3	x..x..x.xo.X..x.	m..m..m.mm.m..m.
+V	8	5	CHORD	2	5	4	x.......x.......	m.......M.......
+V	8	5	CHORD	2	5	5	x.......X......o	m.......M......M
+V	8	5	CHORD	2	5	6	x.....x...x--...	m.....n...n.....
+V	8	5	CHORD	2	5	7	x.....x...x.....	n.....n...n.....
+V	8	5	CHORD	2	5	8	x-...ox...x.....	n....nn...n.....
+V	8	5	CHORD	2	5	9	..x...x...x...x.	..N...N...n...n.
+V	8	5	CHORD	2	5	10	..x---x...x...x.	..N...N...m...n.
+V	8	5	CHORD	2	5	11	..x...x..oX...x.	..N...N..Nn...n.
+V	8	24	LEAD	1	6	0	x..x..x.x..x..x.	0..3..7.0..3..a.
+V	8	24	LEAD	1	6	1	x-.x-.x.x---....	0..3..7.5.......
+V	8	24	LEAD	1	6	2	x..x..x..x..x...	0..3..7..a..c...
+V	8	24	LEAD	1	6	3	x.x.x.x.x.x.x.x.	0.3.7.3.0.3.7.c.
+V	8	24	LEAD	1	6	4	..x.x...x.x...x.	..7.3...0.3...5.
+V	8	24	LEAD	1	6	5	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+P	8	4	1	0,5,2,6	0,0,0,0
+P	8	4	1	0,3,4,0	0,0,0,0
+P	8	4	1	5,6,0,0	0,0,0,0
+P	8	4	1	0,3,6,2	0,0,0,0
+P	8	4	1	0,5,6,0	0,0,0,0
+P	8	4	1	0,4,5,3	0,0,0,0
+P	8	2	2	0,3	2,2
+P	8	4	1	0,5,3,4	1,1,2,1
+G	9	BATIDA	128	138	2,1,3	4	52	0	11
+V	9	0	KICK	0	0	0	X..x..X...X..x..	-
+V	9	0	KICK	0	0	1	X.....X.X..x.x..X..x..X.X..x.xx.	-
+V	9	0	KICK	0	0	2	X.....X.X..x....X..x..X.X..x.xxo	-
+V	9	0	KICK	0	0	3	X.....X.X..x.x..X..x..X.X..x..xo	-
+V	9	0	KICK	0	0	4	X.....X.Xx.x.x..X..x..X.X..x.xxo	-
+V	9	0	KICK	0	0	5	X.....X.X..x.x..X..x.xX.X.ox.xx.	-
+V	9	0	KICK	0	0	6	X.....X.X..x.xx.X..x.oX.X..x.xx.	-
+V	9	0	KICK	0	0	7	X.......X..x.2..X..x..X.X..x.xx.	-
+V	9	0	KICK	0	0	8	X..X..X.X..X..X.	-
+V	9	0	KICK	0	0	9	X..X..X.X..X..xo	-
+V	9	0	KICK	0	0	10	X...X..x..x.Xo..	-
+V	9	0	KICK	0	0	11	X...X..x..X.X...	-
+V	9	1	SNARE	0	1	0	....X.......X...	-
+V	9	1	SNARE	0	1	1	....X.......Xgg.	-
+V	9	1	SNARE	0	1	2	....Xg......Xg..	-
+V	9	1	SNARE	0	1	3	....X..g.g..X...	-
+V	9	1	SNARE	0	1	4	....X..x....X...	-
+V	9	1	SNARE	0	1	5	....X..X....X.o.	-
+V	9	1	SNARE	0	1	6	....X..g....X.2.	-
+V	9	1	SNARE	0	1	7	....X.......X.x.	-
+V	9	1	SNARE	0	1	8	....X....g..X.2.	-
+V	9	1	SNARE	0	1	9	....X....g..Xgx.	-
+V	9	1	SNARE	0	1	10	....X....g..X.xg	-
+V	9	1	SNARE	0	1	11	...x....X..x....	-
+V	9	2	HAT	0	2	0	x.xx.xx.x.xx.xx.	-
+V	9	2	HAT	0	2	1	x.xx.xxgx.xx.x2.	-
+V	9	2	HAT	0	2	2	xgxx.xx.x.xx.x2.	-
+V	9	2	HAT	0	2	3	..xx.gx...xx..2.	-
+V	9	2	HAT	0	2	4	..xx..x...xx..x.	-
+V	9	2	HAT	0	2	5	..xox...X.x...x.	-
+V	9	2	HAT	0	2	6	..x.x...x.x...x.	-
+V	9	2	HAT	0	2	7	..x.x...x.X..ox.	-
+V	9	2	HAT	0	2	8	..x.x...xgx...2.	-
+V	9	2	HAT	0	2	9	x.x.x.x.x.x.x.x.	-
+V	9	2	HAT	0	2	10	x.x.xgx.x.x.x.2.	-
+V	9	2	HAT	0	2	11	xxxxxxxxxxxxxxxx	-
+V	9	12	SHAKER	0	2	0	xo.oxoxoxo.oxoxo	-
+V	9	12	SHAKER	0	2	1	xo.oxoxoxgooxoxo	-
+V	9	12	SHAKER	0	2	2	xoxoxoxoxoxoxoxo	-
+V	9	12	SHAKER	0	2	3	xoxo.oxoxoxo.oxo	-
+V	9	12	SHAKER	0	2	4	oxoxoxoxoxoxoxox	-
+V	9	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	9	13	CONGA	0	3	0	x..x..x...x..x..	-
+V	9	13	CONGA	0	3	1	x..x..x...x..2.g	-
+V	9	13	CONGA	0	3	2	x..x..x.o.x.x..o	-
+V	9	13	CONGA	0	3	3	x.ox..x.x.ox..x.	-
+V	9	13	CONGA	0	3	4	x.xx..x.x.xx..x.	-
+V	9	13	CONGA	0	3	5	x.xx..x.x.xx.g2.	-
+V	9	13	CONGA	0	3	6	x.ox..xgx.ox..2.	-
+V	9	13	CONGA	0	3	7	...x..x....x.xx.	-
+V	9	13	CONGA	0	3	8	..x..x....x..x..	-
+V	9	13	CONGA	0	3	9	..o.x..x..o.x.x.	-
+V	9	13	CONGA	0	3	10	..o.X.ox..o.x.x.	-
+V	9	13	CONGA	0	3	11	....x..X..o.x.x.	-
+V	9	3	PERC	0	3	0	x..x..x..x..x.x.	-
+V	9	3	PERC	0	3	1	x..x..x..x..xg2.	-
+V	9	3	PERC	0	3	2	x.x..x.x.x..x.x.	-
+V	9	3	PERC	0	3	3	x.x..x.x.X.ox.x.	-
+V	9	3	PERC	0	3	4	..x..x..x..x..x.	-
+V	9	3	PERC	0	3	5	..x..x..x..X..xo	-
+V	9	3	PERC	0	3	6	.x..x..x.ox..x.x.x..x..x.x.x.xxx	-
+V	9	3	PERC	0	3	7	.x..x..x.ox..xxx.x..x..x.x.x.x.x	-
+V	9	3	PERC	0	3	8	.x..x..x.oxx.x.x.x..x..x.x.x.x.x	-
+V	9	3	PERC	0	3	9	.x..x..x..x..x.x.x..x..x.x.x.x.x	-
+V	9	3	PERC	0	3	10	.x..x..x.ox..x.x.x..x..x...x.x.x	-
+V	9	3	PERC	0	3	11	.xx.x..x..x..x.x.x..x..x.x.x.xox	-
+V	9	15	RIM	0	1	0	...x..x.......x.	-
+V	9	15	RIM	0	1	1	...x...x...x..x.	-
+V	9	15	RIM	0	1	2	...x..x....x...x	-
+V	9	15	RIM	0	1	3	......x.....x...	-
+V	9	15	RIM	0	1	4	......x..g..2...	-
+V	9	15	RIM	0	1	5	..x..x....x..x..	-
+V	9	14	TOM	0	3	0	......x.......x.	-
+V	9	14	TOM	0	3	1	......x..x....xx	-
+V	9	14	TOM	0	3	2	......x.......x.x.....x.......xx	-
+V	9	14	TOM	0	3	3	............x.xx	-
+V	9	14	TOM	0	3	4	x.....x.....x...	-
+V	9	14	TOM	0	3	5	..........x..x..	-
+V	9	4	BASS	1	4	0	x..x..x...x..x..	0..0..7...5..3..
+V	9	4	BASS	1	4	1	x..x--x...x..x..	0..c..7...5..3..
+V	9	4	BASS	1	4	2	x..x--x...x..x--	0..0..7...5..3..
+V	9	4	BASS	1	4	3	x.x...x.x.x..oX.	0.0...7.5.3..30.
+V	9	4	BASS	1	4	4	x.x...x.x.x...x.	0.0...7.5.3...0.
+V	9	4	BASS	1	4	5	x.x---x-x.x...x.	0.0...7.5.3...0.
+V	9	4	BASS	1	4	6	x.x...x.x-x---x.	0.0...7.5.3...0.
+V	9	4	BASS	1	4	7	x.x...x.x.x...Xo	0.0...7.5.3...0a
+V	9	4	BASS	1	4	8	X.ox..x.x..x..x.	0.0c..0.7..5..3.
+V	9	4	BASS	1	4	9	x..x..x.x..x..x.	0..c..0.7..5..3.
+V	9	4	BASS	1	4	10	Xo.x..x.x..x..x.	00.c..0.7..5..3.
+V	9	4	BASS	1	4	11	x..x.oX.x..x..x.	0..c.50.7..5..3.
+V	9	5	CHORD	2	5	0	x..x..x.........	M..M..m.........
+V	9	5	CHORD	2	5	1	x--x..x.........	n..M..m.........
+V	9	5	CHORD	2	5	2	x..x--x.........	m..M..m.........
+V	9	5	CHORD	2	5	3	..x..x-.x..x..X.	..m..n..m..m..m.
+V	9	5	CHORD	2	5	4	..x..x..x..x..x.	..m..m..m..m..m.
+V	9	5	CHORD	2	5	5	..x..x..X..x..x-	..m..n..m..m..m.
+V	9	5	CHORD	2	5	6	..x..x..x..x--x.	..m..n..m..m..m.
+V	9	5	CHORD	2	5	7	..x..x..x..x-.x-	..m..m..m..n..m.
+V	9	5	CHORD	2	5	8	..x..x-.x--x..x-	..m..m..m..m..m.
+V	9	5	CHORD	2	5	9	..x..x-.x..x..xo	..m..m..m..m..mm
+V	9	5	CHORD	2	5	10	..x..x-.x.ox..x.	..m..m..m.mm..m.
+V	9	5	CHORD	2	5	11	..X..x..x..x..2.	..m..m..m..s..m.
+V	9	24	LEAD	1	6	0	x.xx.xx.x.xx.xx.	0.47.c7.0.47.c7.
+V	9	24	LEAD	1	6	1	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	9	24	LEAD	1	6	2	x.x.x.x.x.x.x.x.	0.4.7.c.7.4.0.4.
+V	9	24	LEAD	1	6	3	x-.x-.x.x---....	0..3..7.5.......
+V	9	24	LEAD	1	6	4	X-.x-.x.x.......	0..3..7.5.......
+V	9	24	LEAD	1	6	5	x---x-x-x-------	7...5.3.0.......
+P	9	4	1	0,3,4,3	0,0,0,0
+P	9	4	1	5,3,0,4	0,0,0,0
+P	9	4	1	0,4,5,3	0,0,0,0
+P	9	4	1	0,6,5,6	0,0,0,0
+P	9	4	1	1,4,0,0	0,0,0,0
+P	9	4	1	0,5,3,4	0,0,0,0
+P	9	2	2	0,3	1,2
+P	9	4	1	0,3,5,4	0,0,0,0
+G	10	GQOM	120	127	2,4,8	0	54	0	10
+V	10	0	KICK	0	0	0	X.....X.....X...	-
+V	10	0	KICK	0	0	1	X.....X...o.x...	-
+V	10	0	KICK	0	0	2	X.....X.o...x...	-
+V	10	0	KICK	0	0	3	X..X..X.o...x...	-
+V	10	0	KICK	0	0	4	X..X..X.....X...	-
+V	10	0	KICK	0	0	5	X.....X...X..X..X.....X.....X.X.	-
+V	10	0	KICK	0	0	6	X.....X...Xo.X..X..x..X.....X.X.	-
+V	10	0	KICK	0	0	7	X..o..X...X..X..X...x.X.....X.X.	-
+V	10	0	KICK	0	0	8	X.....X...Xo.X..X.x...X.....X.X.	-
+V	10	0	KICK	0	0	9	X.....X..x.o....	-
+V	10	0	KICK	0	0	10	X.....X..X......	-
+V	10	0	KICK	0	0	11	X.....X..xo.....	-
+V	10	1	SNARE	0	1	0	....X.......X...	-
+V	10	1	SNARE	0	1	1	....X..X....X...	-
+V	10	1	SNARE	0	1	2	.g..X..x....2...	-
+V	10	1	SNARE	0	1	3	....x..X.g..2...	-
+V	10	1	SNARE	0	1	4	........xo......	-
+V	10	1	SNARE	0	1	5	........X.......	-
+V	10	1	SNARE	0	1	6	........x....o..	-
+V	10	1	SNARE	0	1	7	........x.o.....	-
+V	10	1	SNARE	0	1	8	.....o..x.......	-
+V	10	1	SNARE	0	1	9	.....gx.......2.	-
+V	10	1	SNARE	0	1	10	......x......g2.	-
+V	10	1	SNARE	0	1	11	......X.......X.	-
+V	10	2	HAT	0	2	0	..x...x...x...x.	-
+V	10	2	HAT	0	2	1	..x...x..gx...2.	-
+V	10	2	HAT	0	2	2	..x.o.x...x...X.	-
+V	10	2	HAT	0	2	3	..x...X...x..ox.	-
+V	10	2	HAT	0	2	4	..x..xo...X..x..	-
+V	10	2	HAT	0	2	5	..x..x....x..x..	-
+V	10	2	HAT	0	2	6	..x..x.g..x..2..	-
+V	10	2	HAT	0	2	7	x.xx.x..x.xx.x..	-
+V	10	2	HAT	0	2	8	x.xx.x..xgxx.2..	-
+V	10	2	HAT	0	2	9	xgxx.x..x.xx.2..	-
+V	10	2	HAT	0	2	10	x...x...x...x...	-
+V	10	2	HAT	0	2	11	x...x..gx...2...	-
+V	10	12	SHAKER	0	2	0	xoxoxoxoxoxoxoxo	-
+V	10	12	SHAKER	0	2	1	xoxgooxoxoxo.oxo	-
+V	10	12	SHAKER	0	2	2	xoxo.oxoxoxo.oxo	-
+V	10	12	SHAKER	0	2	3	xo.oxoxoxo.oxoxo	-
+V	10	12	SHAKER	0	2	4	oxoxoxoxoxoxoxox	-
+V	10	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	10	3	PERC	0	3	0	...x..x.....x...	-
+V	10	3	PERC	0	3	1	...x..x....g2...	-
+V	10	3	PERC	0	3	2	...x.gx.....2...	-
+V	10	3	PERC	0	3	3	...x..X.....x.o.	-
+V	10	3	PERC	0	3	4	x..x..x...x.x...	-
+V	10	3	PERC	0	3	5	...xx.....x.x......xx.o...x.x..x	-
+V	10	3	PERC	0	3	6	...xx.....x.x......xx.....x.x.xx	-
+V	10	3	PERC	0	3	7	..x.x..x..x.x..x	-
+V	10	3	PERC	0	3	8	x.x..x..x.x..x..x.x..x..x.x.xx.x	-
+V	10	3	PERC	0	3	9	x.x..x..x.x..x..xgx..x..x.x.xxxx	-
+V	10	3	PERC	0	3	10	.x...x...x...x..	-
+V	10	3	PERC	0	3	11	.x...x...x...2.g	-
+V	10	13	CONGA	0	3	0	x..x..x.o.x.x..o	-
+V	10	13	CONGA	0	3	1	x..x..x...x.x..xx..x..x.o.x.x.oo	-
+V	10	13	CONGA	0	3	2	x.ox..x.x.ox..x.	-
+V	10	13	CONGA	0	3	3	...x..x....x.xx.	-
+V	10	13	CONGA	0	3	4	...x..x....x.x2g	-
+V	10	13	CONGA	0	3	5	..o.x..x..o.x.x.	-
+V	10	14	TOM	0	3	0	x..x..x...x..x..	-
+V	10	14	TOM	0	3	1	..........x..x..	-
+V	10	14	TOM	0	3	2	..x..x....x..x..	-
+V	10	14	TOM	0	3	3	x.....x.....x...x...x.....x.x...	-
+V	10	14	TOM	0	3	4	x.....x.....x...	-
+V	10	14	TOM	0	3	5	......x.......x.x.....x.......xx	-
+V	10	14	TOM	0	3	6	x..x..x.x..x..x.	-
+V	10	14	TOM	0	3	7	............x.x.	-
+V	10	14	TOM	0	3	8	.......g....x.2.	-
+V	10	14	TOM	0	3	9	............x.xx	-
+V	10	14	TOM	0	3	10	............xgx2	-
+V	10	14	TOM	0	3	11	...........gx.x2	-
+V	10	4	BASS	1	4	0	x.....x.....x...	0.....0.....0...
+V	10	4	BASS	1	4	1	x-....xo....x...	0.....07....0...
+V	10	4	BASS	1	4	2	x....ox-....x...	0....00.....0...
+V	10	4	BASS	1	4	3	x.....x---..x-..	0.....0.....0...
+V	10	4	BASS	1	4	4	x.....X.....x---	0.....0.....0...
+V	10	4	BASS	1	4	5	x.....x.....X..o	0.....0.....0..7
+V	10	4	BASS	1	4	6	x..x..x.....x...	0..0..3.....1...
+V	10	4	BASS	1	4	7	x..x..x.....x--.	0..0..0.....1...
+V	10	4	BASS	1	4	8	x..x--x.....x...	0..3..3.....1...
+V	10	4	BASS	1	4	9	x..x--x--...x...	0..0..3.....1...
+V	10	4	BASS	1	4	10	x.....x..x......	0.....0..1......
+V	10	4	BASS	1	4	11	x.....x..x--....	0.....c..1......
+V	10	22	PAD	2	5	0	x...............	m...............
+V	10	22	PAD	2	5	1	x.....x.........	m.....m.........
+V	10	22	PAD	2	5	2	x-----x---------	n.....s.........
+V	10	22	PAD	2	5	3	x---------------	n...............
+V	10	22	PAD	2	5	4	x-------x-------	n.......n.......
+V	10	22	PAD	2	5	5	x---------------x---------------	n...............N...............
+V	10	25	VOX	1	6	0	......x.........	......0.........
+V	10	25	VOX	1	6	1	...x......x.....	...0......7.....
+V	10	25	VOX	1	6	2	...x......x.....	...7......5.....
+V	10	25	VOX	1	6	3	x.......x.x.....	7.......5.3.....
+V	10	25	VOX	1	6	4	X.......xox.....	7.......5c3.....
+V	10	25	VOX	1	6	5	..x.x.......x...	..c.a.......7...
+V	10	6	ARP	1	6	0	x..x..x..x..x..x	0..3..7..3..0..1
+V	10	6	ARP	1	6	1	x..x.oX..x..x..x	0..3.37..3..0..1
+V	10	6	ARP	1	6	2	x.ox..x..x..x..x	0.c3..3..3..0..1
+V	10	6	ARP	1	6	3	x.....x.....x...	0.....7.....c...
+V	10	6	ARP	1	6	4	x.....x.....xx..	0.....7.....cc..
+V	10	6	ARP	1	6	5	x...........x...	0...........c...
+P	10	1	4	0	0
+P	10	2	2	0,1	0,0
+P	10	2	2	0,5	0,0
+P	10	2	2	0,0	3,0
+P	10	2	2	0,6	0,0
+P	10	2	2	0,3	0,0
+P	10	1	4	0	1
+P	10	2	2	0,5	2,1
+G	11	EXPERIMENT	100	160	13,15,7	6	50	0	9
+V	11	0	KICK	0	0	0	X..x.x...x.x..x.	-
+V	11	0	KICK	0	0	1	X..x..x..X.X....x..x..X..x..3...	-
+V	11	0	KICK	0	0	2	X..x..x..X.x....x..x..X.....x...	-
+V	11	0	KICK	0	0	3	X..x.....X.X....x..x..X.....3...	-
+V	11	0	KICK	0	0	4	X..x..x..X.X.x..x..x..X.....3...	-
+V	11	0	KICK	0	0	5	X..x..X..X.x....x..x..X.....3..x	-
+V	11	0	KICK	0	0	6	X..x..X..X.x...xx..x..X.....3...	-
+V	11	0	KICK	0	0	7	X.....X..X.x....x..x..X.....3...	-
+V	11	0	KICK	0	0	8	X..x..X..X.x....x.....X.....3...	-
+V	11	0	KICK	0	0	9	X..x..x....x....x..x..X.....3...	-
+V	11	0	KICK	0	0	10	X.......x..x.x..	-
+V	11	0	KICK	0	0	11	X....x....x....x	-
+V	11	1	SNARE	0	1	0	......x.....x..x	-
+V	11	1	SNARE	0	1	1	......x.....x.g3	-
+V	11	1	SNARE	0	1	2	......x....gx.gx	-
+V	11	1	SNARE	0	1	3	......xg....x.gx	-
+V	11	1	SNARE	0	1	4	.o....X.....x..x	-
+V	11	1	SNARE	0	1	5	.....x....x.....	-
+V	11	1	SNARE	0	1	6	o....x....X.....	-
+V	11	1	SNARE	0	1	7	..g..g..X..g..g.	-
+V	11	1	SNARE	0	1	8	..o..go.X..g..g.	-
+V	11	1	SNARE	0	1	9	..g..g.ox..g..g.	-
+V	11	1	SNARE	0	1	10	...x.....x....x.	-
+V	11	1	SNARE	0	1	11	...x..g..x....3.	-
+V	11	2	HAT	0	2	0	x.xx.x.xxx.x.xx.	-
+V	11	2	HAT	0	2	1	x.xx.x.xxX.xoxx.	-
+V	11	2	HAT	0	2	2	xxx.xx.x..xxxg3.	-
+V	11	2	HAT	0	2	3	xxx.xx.x.gxxx.3.	-
+V	11	2	HAT	0	2	4	xxx.xx.x..xxx.x.	-
+V	11	2	HAT	0	2	5	xxx.xx.x..xxx.3g	-
+V	11	2	HAT	0	2	6	x...x..x.x.g.3..	-
+V	11	2	HAT	0	2	7	x...x..x.x...x..	-
+V	11	2	HAT	0	2	8	3..x..2...x.4...	-
+V	11	2	HAT	0	2	9	3.ox..2...X.4...	-
+V	11	2	HAT	0	2	10	3g.x..2...xg4...	-
+V	11	2	HAT	0	2	11	3g.x..2g..x.4...	-
+V	11	3	PERC	0	3	0	x....x....x....x	-
+V	11	3	PERC	0	3	1	x....x....x..g.3	-
+V	11	3	PERC	0	3	2	x....x...gx..g.x	-
+V	11	3	PERC	0	3	3	x....x....xg...3	-
+V	11	3	PERC	0	3	4	..x.....X.o.x..x	-
+V	11	3	PERC	0	3	5	..x.....x...x..x	-
+V	11	3	PERC	0	3	6	..X.....x...xo.x	-
+V	11	3	PERC	0	3	7	x..x..x..x..x..x.x..x..x..x.x.x2	-
+V	11	3	PERC	0	3	8	x..x.gx..x..x..x.x..x..x..xxx.x2	-
+V	11	3	PERC	0	3	9	x..x..x..x..x..x.x..xo.x.xx.x.x2	-
+V	11	3	PERC	0	3	10	x..x..x..x.gx..x.x.xx..x..x.x.x2	-
+V	11	3	PERC	0	3	11	.x.x...x..xx....	-
+V	11	16	CRASH	0	3	0	x...............	-
+V	11	16	CRASH	0	3	1	x.......x.......	-
+V	11	16	CRASH	0	3	2	x...............................	-
+V	11	16	CRASH	0	3	3	x...............................................................	-
+V	11	16	CRASH	0	3	4	x.................o..x..........	-
+V	11	16	CRASH	0	3	5	x................o..x...........	-
+V	11	14	TOM	0	3	0	..........x..x..	-
+V	11	14	TOM	0	3	1	............x.xx	-
+V	11	14	TOM	0	3	2	.........g..x.x3	-
+V	11	14	TOM	0	3	3	......x.......x.x.....x.......xx	-
+V	11	14	TOM	0	3	4	.....gx.......x.x.....x....x..xx	-
+V	11	14	TOM	0	3	5	x.....x.....x...	-
+V	11	4	BASS	1	4	0	x...x..x..x.x...	0...1..6..3.b...
+V	11	4	BASS	1	4	1	x...x..x..x.x.o-	0...1..6..3.b.0.
+V	11	4	BASS	1	4	2	x...x..x..x.x..o	0...1..0..3.b..b
+V	11	4	BASS	1	4	3	xx..x..oX.x..x..	01..5..56.3..b..
+V	11	4	BASS	1	4	4	xx..x...x.x..x..	01..5...6.3..b..
+V	11	4	BASS	1	4	5	xx..x...x.x--x..	03..5...6.3..b..
+V	11	4	BASS	1	4	6	xx..x...x.x..x--	01..0...6.3..b..
+V	11	4	BASS	1	4	7	xxo-x...x.x..x..	011.5...6.3..b..
+V	11	4	BASS	1	4	8	x.....x--..x....	0.....0....1....
+V	11	4	BASS	1	4	9	x.....x....x....	0.....6....1....
+V	11	4	BASS	1	4	10	x.....x....x--..	0.....0....1....
+V	11	4	BASS	1	4	11	x....ox....x....	7....76....1....
+V	11	22	PAD	2	5	0	x.....x....x....	s.....5....s....
+V	11	22	PAD	2	5	1	x.....X....x...o	s.....5....s...s
+V	11	22	PAD	2	5	2	x.....X....x..o.	s.....5....s..N.
+V	11	22	PAD	2	5	3	x...o.X....x....	s...m.5....s....
+V	11	22	PAD	2	5	4	x.........x.....	N.........m.....
+V	11	22	PAD	2	5	5	x----.....x.....	N.........m.....
+V	11	22	PAD	2	5	6	x---------------x---------------	n...............N...............
+V	11	22	PAD	2	5	7	x-----x---------	n.....s.........
+V	11	22	PAD	2	5	8	x---------------	n...............
+V	11	22	PAD	2	5	9	X-------------.o	n..............n
+V	11	22	PAD	2	5	10	x-------x-------	n.......n.......
+V	11	22	PAD	2	5	11	X-------x-------	m.......s.......
+V	11	6	ARP	1	6	0	xxxxxxxxxxxxxxxx	0618206182061820
+V	11	6	ARP	1	6	1	xxxxxXxxxxxxxXxx	0618506182061820
+V	11	6	ARP	1	6	2	xxxxxxXxxxxxxxxx	0618506082061820
+V	11	6	ARP	1	6	3	xxXxxxxxxxxxxxxx	061825618c061820
+V	11	6	ARP	1	6	4	xxxXxxxxxxxxxxxx	061820518c061820
+V	11	6	ARP	1	6	5	xxxxxxxxxXxxxxxx	06102061820c1820
+V	11	6	ARP	1	6	6	x.xoxx.x.xx.x.x.	0.661b.5.fa.2.8.
+V	11	6	ARP	1	6	7	x.x.xx.x.xx.x.x.	0.6.1b.5.3a.2.8.
+V	11	6	ARP	1	6	8	x.x.xx.x.Xx.x.x.	0.6.10.0.3a.2.8.
+V	11	6	ARP	1	6	9	x.x.xx.x.xx.X.x.	0.6.1b.5.f0.2.8.
+V	11	6	ARP	1	6	10	x.x.Xx.x.xx.x.x.	0.6.0b.5.fa.2.8.
+V	11	6	ARP	1	6	11	x.X.xx.x.xx.x.o.	0.6.1b.5.3a.2.5.
+P	11	4	1	0,2,6,1	4,5,2,1
+P	11	2	2	0,1	2,3
+P	11	4	1	0,6,5,4	0,4,2,3
+P	11	2	2	3,0	2,5
+P	11	4	1	0,2,4,6	1,1,1,1
+P	11	2	2	0,0	3,4
+P	11	2	2	0,1	5,4
+P	11	4	1	6,2,5,0	2,3,1,4
+G	12	ELECTRO	125	135	2,4,3	0	50	0	9
+V	12	0	KICK	0	0	0	X.....X...X.....	-
+V	12	0	KICK	0	0	1	X..x..X...X.....	-
+V	12	0	KICK	0	0	2	X.....x...X....oX.....X.X.....x.	-
+V	12	0	KICK	0	0	3	X.....x...X..x..X.....X.X.....x.	-
+V	12	0	KICK	0	0	4	X.....x...X..2o.X....oX.X.....x.	-
+V	12	0	KICK	0	0	5	X.....xo..X..2..X..o..X.X.....x.	-
+V	12	0	KICK	0	0	6	X..x..x...X..2..X.....x.X.....x.	-
+V	12	0	KICK	0	0	7	X.........X..2..X.....x.X.....x.	-
+V	12	0	KICK	0	0	8	X.....X.x.o...x.	-
+V	12	0	KICK	0	0	9	X.....X.X.....x.	-
+V	12	0	KICK	0	0	10	X.....X.x...o.x.	-
+V	12	0	KICK	0	0	11	X.....X.x..o..x.	-
+V	12	1	SNARE	0	1	0	....X.......X...	-
+V	12	1	SNARE	0	1	1	....X.......X.g.	-
+V	12	1	SNARE	0	1	2	....X......ox.g.	-
+V	12	1	SNARE	0	1	3	....X.g....gX.g.	-
+V	12	1	SNARE	0	1	4	....X.g.....X.gg	-
+V	12	1	SNARE	0	1	5	....X.......Xg.g	-
+V	12	1	SNARE	0	1	6	....Xg......X..g	-
+V	12	1	SNARE	0	1	7	....xo......X...	-
+V	12	1	SNARE	0	1	8	....X.......X..x	-
+V	12	1	SNARE	0	1	9	....x...o...X..x	-
+V	12	1	SNARE	0	1	10	....X..x....X...	-
+V	12	1	SNARE	0	1	11	....X..g....Xgg.	-
+V	12	9	CLAP	0	1	0	....x.......x...	-
+V	12	9	CLAP	0	1	1	....X.......X...	-
+V	12	9	CLAP	0	1	2	....X.......X..x	-
+V	12	9	CLAP	0	1	3	....X..x....X...	-
+V	12	9	CLAP	0	1	4	....x..x....x...	-
+V	12	9	CLAP	0	1	5	....X.......X.X.	-
+V	12	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	12	2	HAT	0	2	1	x.x.x.x.x.xgx.2.	-
+V	12	2	HAT	0	2	2	x.x.x.xgx.x.x.2.	-
+V	12	2	HAT	0	2	3	X.x.xox.x.x.x.x.	-
+V	12	2	HAT	0	2	4	x.xxx.xxx.xxx.xx	-
+V	12	2	HAT	0	2	5	x.xxx.xxXoxxx.xx	-
+V	12	2	HAT	0	2	6	xgxxx.XxX.xxx.xx	-
+V	12	2	HAT	0	2	7	Xgxxx.xxx.xXx.xx	-
+V	12	2	HAT	0	2	8	xxxxxxxxxxxxxxxx	-
+V	12	2	HAT	0	2	9	.ox...x...X...x.	-
+V	12	2	HAT	0	2	10	..x...x...x...x.	-
+V	12	2	HAT	0	2	11	..x...Xg..X...x.	-
+V	12	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	12	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	12	10	OPEN HAT	0	2	2	..x...x...x...xx	-
+V	12	10	OPEN HAT	0	2	3	......x.......x.	-
+V	12	10	OPEN HAT	0	2	4	......x..g....2.	-
+V	12	10	OPEN HAT	0	2	5	.....gx.......2.	-
+V	12	17	COWBELL	0	3	0	..x...x...x.x.x.	-
+V	12	17	COWBELL	0	3	1	..x...x...x...x.	-
+V	12	17	COWBELL	0	3	2	..x.x..x..x...x.	-
+V	12	17	COWBELL	0	3	3	..x.x...x...x.x.	-
+V	12	17	COWBELL	0	3	4	x..x..x...x..x..	-
+V	12	17	COWBELL	0	3	5	x.x..x.x..x..x.x	-
+V	12	4	BASS	1	4	0	x.....x...x.....	0.....0...c.....
+V	12	4	BASS	1	4	1	x.....x...x--...	a.....0...c.....
+V	12	4	BASS	1	4	2	X.....x...x...o.	0.....0...c...c.
+V	12	4	BASS	1	4	3	X.....x...x..o..	0.....0...c..c..
+V	12	4	BASS	1	4	4	X....ox...x.....	0....00...c.....
+V	12	4	BASS	1	4	5	Xo....x...x.....	00....0...c.....
+V	12	4	BASS	1	4	6	x---..x...X.....	0.....0...c.....
+V	12	4	BASS	1	4	7	x.x...x.x.x...x.	0.c...0.3.5...7.
+V	12	4	BASS	1	4	8	x..x..x.x..x....	0..0..c.7..5....
+V	12	4	BASS	1	4	9	x..x--x.x..x....	0..c..c.7..5....
+V	12	4	BASS	1	4	10	x..x..x.X-.x....	0..3..c.7..5....
+V	12	4	BASS	1	4	11	x..x..x.x..x--..	0..0..c.c..5....
+V	12	21	STAB	2	5	0	x.....x.........	m.....m.........
+V	12	21	STAB	2	5	1	x.....x.....x...	m.....m.....m...
+V	12	21	STAB	2	5	2	x...x.......x...	m...m.......n...
+V	12	21	STAB	2	5	3	X...x.....o.x...	m...m.....m.n...
+V	12	21	STAB	2	5	4	...x.......x....	...m.......m....
+V	12	21	STAB	2	5	5	..x..x....x.....	..n..n....n.....
+V	12	6	ARP	1	6	0	x.x.x.x.x.x.x.x.	0.3.7.c.7.3.0.3.
+V	12	6	ARP	1	6	1	x.X.x.x.x.x.x.2.	0.7.7.c.7.3.0.3.
+V	12	6	ARP	1	6	2	x.x.x.x.x.X.x.x.	0.7.7.c.7.3.0.f.
+V	12	6	ARP	1	6	3	x.x.x.x.x.x.X.x.	0.3.7.c.7.3.7.f.
+V	12	6	ARP	1	6	4	x.x.x.x.x.x.X.x.	5.3.7.c.7.3.5.3.
+V	12	6	ARP	1	6	5	x.x.x.x.x.X.x.x.	0.3.3.c.7.3.5.3.
+V	12	6	ARP	1	6	6	x.x.x.x.x.X.x.2.	0.3.7.7.7.3.0.3.
+V	12	6	ARP	1	6	7	x.x.x.x.x.x.X.2.	0.3.7.c.7.f.0.3.
+V	12	6	ARP	1	6	8	X.x.x.x.x.x.x.x.	0.3.0.c.7.f.0.3.
+V	12	6	ARP	1	6	9	x.x.x.x.x.xoX.x.	0.3.7.c.7.330.3.
+V	12	6	ARP	1	6	10	xxxxxxxxxxxxxxxx	0c370c370c370c37
+V	12	6	ARP	1	6	11	xxXxxxxxxxxxxxx2	0c370c370c37cc37
+V	12	3	PERC	0	3	0	..x.....x...x...	-
+V	12	3	PERC	0	3	1	.x...x.g....x....x...x...x..x.x.	-
+V	12	3	PERC	0	3	2	.x...x...x..x....x...x...x..x.x.	-
+V	12	3	PERC	0	3	3	.....gx.......2.	-
+V	12	3	PERC	0	3	4	......x.......x.	-
+V	12	3	PERC	0	3	5	x..x..x...x.....	-
+P	12	1	4	0	0
+P	12	2	2	0,5	0,0
+P	12	2	2	0,6	0,0
+P	12	4	1	0,3,5,4	0,0,0,0
+P	12	2	2	0,3	1,1
+P	12	2	2	0,0	3,0
+P	12	2	2	0,1	0,0
+P	12	4	1	5,6,0,0	0,0,0,0
+G	13	DRUM+BASS	170	176	2,3,4	8	50	0	10
+V	13	0	KICK	0	0	0	X.........X.....	-
+V	13	0	KICK	0	0	1	X.x.......X.....X.........x.x...	-
+V	13	0	KICK	0	0	2	X.........x.x...	-
+V	13	0	KICK	0	0	3	X.........X.....X.........x.x...X.x.......X.....X......x..X...xx	-
+V	13	0	KICK	0	0	4	X..x......X.....X.........x.x...X.xx......X.....X.........X...xx	-
+V	13	0	KICK	0	0	5	X.........X.....X.........x.x...X.x.......X...x.X.........X..xxx	-
+V	13	0	KICK	0	0	6	X..........x....X.........x.x...X.x...x...X.....X......x..X...xx	-
+V	13	0	KICK	0	0	7	X.........X.....X.........x.2...Xx.......oX.....X......x..X...xx	-
+V	13	0	KICK	0	0	8	X.x.......X.....X....o...ox.2...	-
+V	13	0	KICK	0	0	9	X.........X.....X.......x...x...X.x.......X.....X.........X...xx	-
+V	13	0	KICK	0	0	10	X.........X.....X........x..2...X.x......oX.....X......x..X...xx	-
+V	13	0	KICK	0	0	11	X.........X.....X.........x.2...X.x.......X.....x......x...X..xx	-
+V	13	1	SNARE	0	1	0	....X.......X...	-
+V	13	1	SNARE	0	1	1	....X.......X..g	-
+V	13	1	SNARE	0	1	2	....X..g....X...	-
+V	13	1	SNARE	0	1	3	....x..g...oX...	-
+V	13	1	SNARE	0	1	4	....X..g....Xg.g	-
+V	13	1	SNARE	0	1	5	....X...g...Xg.g	-
+V	13	1	SNARE	0	1	6	....X...g...X.g.	-
+V	13	1	SNARE	0	1	7	....X...gg..X...	-
+V	13	1	SNARE	0	1	8	....Xo......x...	-
+V	13	1	SNARE	0	1	9	....X.......X..X	-
+V	13	1	SNARE	0	1	10	....x...g...X.go	-
+V	13	1	SNARE	0	1	11	....X...g...X.2.	-
+V	13	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	13	2	HAT	0	2	1	x.xxx.xxxgxxx.xxx.xxx.xxx.x.xxxx	-
+V	13	2	HAT	0	2	2	x.xxx.xxx.xxx.xxx.xxx.xxx.xxxxxx	-
+V	13	2	HAT	0	2	3	x.xxxgxxxgxxx.xxx.xxx.xxx.xxx.xx	-
+V	13	2	HAT	0	2	4	x.xxxgxxxgxxxoxxx.xxx.xxx.xxxxxx	-
+V	13	2	HAT	0	2	5	x.xxx.xxxgxxx.xxx.xxx.xxxxxxxxxx	-
+V	13	2	HAT	0	2	6	xxxxx.xxxgxxx.x2x.xxx.xxx.xxxxxx	-
+V	13	2	HAT	0	2	7	x.xxxgxxx.xxx.xxx.xxxxxxx.xxxxxx	-
+V	13	2	HAT	0	2	8	xxxxxxxxxxxxxxxx	-
+V	13	2	HAT	0	2	9	..x...x...xx..x.	-
+V	13	2	HAT	0	2	10	..x...x...x...x.	-
+V	13	2	HAT	0	2	11	..x...x...x..o2.	-
+V	13	11	RIDE	0	2	0	..x...x...x...x.	-
+V	13	11	RIDE	0	2	1	..x...x...x..g2.	-
+V	13	11	RIDE	0	2	2	x.x.x.x.x.x.x.x.	-
+V	13	11	RIDE	0	2	3	x.x.x.x.xgx.x.2.	-
+V	13	11	RIDE	0	2	4	x.o.x.o.x.o.x.o.	-
+V	13	11	RIDE	0	2	5	x.oxx.oxx.oxx.ox	-
+V	13	12	SHAKER	0	2	0	xoxoxoxoxoxoxoxo	-
+V	13	12	SHAKER	0	2	1	xoxo.oxoxoxo.oxo	-
+V	13	12	SHAKER	0	2	2	oxxxoxoxoxoxoxxx	-
+V	13	12	SHAKER	0	2	3	oxoxoxoxoxoxoxox	-
+V	13	12	SHAKER	0	2	4	oxoxoxoXoxoxox.x	-
+V	13	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	13	3	PERC	0	3	0	..x.......x.....	-
+V	13	3	PERC	0	3	1	..x.......X..o..	-
+V	13	3	PERC	0	3	2	.oX.......x.....	-
+V	13	3	PERC	0	3	3	.g..g...g..g....	-
+V	13	3	PERC	0	3	4	.g..g...o..g.o..	-
+V	13	3	PERC	0	3	5	......x......g2.	-
+V	13	3	PERC	0	3	6	......x.......x.	-
+V	13	3	PERC	0	3	7	.....oX.......x.	-
+V	13	3	PERC	0	3	8	x..x..x...x..x..	-
+V	13	3	PERC	0	3	9	x..x..x..gx..2..	-
+V	13	3	PERC	0	3	10	x..x..xg..x..2..	-
+V	13	3	PERC	0	3	11	xg.x..x...x..2..	-
+V	13	19	SUB	1	4	0	x---------x-----	0.........0.....
+V	13	19	SUB	1	4	1	x-------.oX-----	0........00.....
+V	13	19	SUB	1	4	2	x-------oox-----	0.......000.....
+V	13	19	SUB	1	4	3	x-----x---x-----	0.....0...3.....
+V	13	19	SUB	1	4	4	X-----X---x---..	0.....0...3.....
+V	13	19	SUB	1	4	5	x---------------	0...............
+V	13	19	SUB	1	4	6	x-------x-------	0.......0.......
+V	13	19	SUB	1	4	7	x-------X------.	c.......0.......
+V	13	19	SUB	1	4	8	x-------..x---x-	0.........7...5.
+V	13	19	SUB	1	4	9	x-------.ox---X-	0........07...5.
+V	13	19	SUB	1	4	10	x-------..x---X.	7.........7...5.
+V	13	19	SUB	1	4	11	x-------..x--.x.	a.........7...5.
+V	13	4	BASS	1	4	0	x.......x.......	0.......0.......
+V	13	4	BASS	1	4	1	x--.....x.......	5.......0.......
+V	13	4	BASS	1	4	2	X.......x---....	0.......0.......
+V	13	4	BASS	1	4	3	X.......x....o..	0.......0....7..
+V	13	4	BASS	1	4	4	x..x....x.x.....	0..0....5.3.....
+V	13	4	BASS	1	4	5	x..x....x.x....o	0..c....5.3....7
+V	13	4	BASS	1	4	6	x..x....x.x..o..	0..7....5.3..3..
+V	13	4	BASS	1	4	7	x..x....x.xo....	0..7....5.33....
+V	13	4	BASS	1	4	8	x.....x.......x.	0.....0.......3.
+V	13	4	BASS	1	4	9	x.....x---....x.	7.....0.......3.
+V	13	4	BASS	1	4	10	x.o...x-......x.	0.7...0.......3.
+V	13	4	BASS	1	4	11	x....ox.......2.	0....00.......3.
+V	13	22	PAD	2	5	0	x...............	n...............
+V	13	22	PAD	2	5	1	X---............	n...............
+V	13	22	PAD	2	5	2	X.o.............	n.n.............
+V	13	22	PAD	2	5	3	Xo..............	nn..............
+V	13	22	PAD	2	5	4	x.......x.......	n.......m.......
+V	13	22	PAD	2	5	5	x.......x--.....	m.......m.......
+V	13	22	PAD	2	5	6	x-------x-------	n.......n.......
+V	13	22	PAD	2	5	7	x---------------	n...............
+V	13	22	PAD	2	5	8	x-----x---------	n.....s.........
+V	13	22	PAD	2	5	9	X-----X-------..	n.....s.........
+V	13	22	PAD	2	5	10	x---------------x---------------	n...............N...............
+V	13	22	PAD	2	5	11	x-----.oX-------	n......nn.......
+V	13	24	LEAD	1	6	0	x..x..x..x..x..x	0..7..c..7..3..5
+V	13	24	LEAD	1	6	1	x..x..x--x..x..x	0..7..0..7..3..5
+V	13	24	LEAD	1	6	2	x-.x-.x.x---....	0..3..7.5.......
+V	13	24	LEAD	1	6	3	x---x-x-x-------	7...5.3.0.......
+V	13	24	LEAD	1	6	4	x.x.x.x.x.x.x.x.	0.3.7.a.c.a.7.3.
+V	13	24	LEAD	1	6	5	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+P	13	2	2	0,5	1,1
+P	13	2	2	0,3	2,1
+P	13	1	4	0	1
+P	13	4	1	5,6,0,0	1,0,2,2
+P	13	4	1	0,6,5,6	2,1,1,3
+P	13	2	2	3,4	2,1
+P	13	4	1	0,5,2,6	2,1,2,1
+P	13	2	2	3,0	2,2
+G	14	BALANI	160	180	1,10,6	0	52	0	10
+V	14	0	KICK	0	0	0	X...X...X...X...	-
+V	14	0	KICK	0	0	1	X...X..xX...X.x.	-
+V	14	0	KICK	0	0	2	X...X...X..x2...X..x....X...X.x2	-
+V	14	0	KICK	0	0	3	X...X...X..xX...X..x..X.X...X.xx	-
+V	14	0	KICK	0	0	4	x...X...X...X...X..x..X.X...X.x2	-
+V	14	0	KICK	0	0	5	X...X...X..xX...X.....X.X...Xoxx	-
+V	14	0	KICK	0	0	6	X...X...X..xX..oX..x..X.X...Xox2	-
+V	14	0	KICK	0	0	7	x...X...X..xX...X..x.xX.X...X.x2	-
+V	14	0	KICK	0	0	8	x.x.X...X..xX...X..x..X.X...X.x2	-
+V	14	0	KICK	0	0	9	x...X...X..xX2..X..x..X.X...X.xx	-
+V	14	0	KICK	0	0	10	X.......X..x2...X..x..x.X...X.xx	-
+V	14	0	KICK	0	0	11	X..x..X...X..x..	-
+V	14	9	CLAP	0	1	0	....X.......X...	-
+V	14	9	CLAP	0	1	1	....X.......X..x	-
+V	14	9	CLAP	0	1	2	....X..g....X..2	-
+V	14	9	CLAP	0	1	3	....X..x....X..x	-
+V	14	9	CLAP	0	1	4	....X..x....X...	-
+V	14	9	CLAP	0	1	5	....X.......X.X.	-
+V	14	9	CLAP	0	1	6	....X.......X.x.....X..x....X.22	-
+V	14	9	CLAP	0	1	7	....X..g....X.x.....X..x...xX.22	-
+V	14	9	CLAP	0	1	8	....X..g....Xxx.....X..x....X.22	-
+V	14	9	CLAP	0	1	9	....X..g....X.x.....X..x..x.X.22	-
+V	14	9	CLAP	0	1	10	....X.......X.x..gx.X..x....X.22	-
+V	14	9	CLAP	0	1	11	..x.X..x..x.X..x	-
+V	14	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	14	2	HAT	0	2	1	x.X.x.x.x.x.xox.	-
+V	14	2	HAT	0	2	2	x.x.x.x.x.x.xgxg	-
+V	14	2	HAT	0	2	3	x.x.x.x.xgx.xgx.	-
+V	14	2	HAT	0	2	4	x.xoX.x.x.x.x.x.	-
+V	14	2	HAT	0	2	5	x.xxx.xxx.xxx.xx	-
+V	14	2	HAT	0	2	6	x.xxx.xxx.xxxgx2	-
+V	14	2	HAT	0	2	7	xgxxx.xxx.xxxgxx	-
+V	14	2	HAT	0	2	8	xgxxx.xxx.xxx.x2	-
+V	14	2	HAT	0	2	9	xxxxxxxxxxxxxxxx	-
+V	14	2	HAT	0	2	10	.gx...x...x...xg	-
+V	14	2	HAT	0	2	11	..x...x...x...x.	-
+V	14	12	SHAKER	0	2	0	xxxxxxxxxxxxxxxx	-
+V	14	12	SHAKER	0	2	1	oxoxoxoxoxoxoxox	-
+V	14	12	SHAKER	0	2	2	xoxoxoxoxoxoxoxo	-
+V	14	12	SHAKER	0	2	3	xoxo.oxoxoxo.oxo	-
+V	14	12	SHAKER	0	2	4	x.xxx.xxx.xxx.xx	-
+V	14	12	SHAKER	0	2	5	..o...o...o...o.	-
+V	14	3	PERC	0	3	0	x..x..x.x..x..x.	-
+V	14	3	PERC	0	3	1	x..x.gx.x..x..2.	-
+V	14	3	PERC	0	3	2	x..x..xoX..x..x.	-
+V	14	3	PERC	0	3	3	x..x..x...x.x..xx..x..x.x.x.x.x2	-
+V	14	3	PERC	0	3	4	x..x......x.x..xx..x.ox.x.x.x.x2	-
+V	14	3	PERC	0	3	5	x.xx.x.xx.xx.x.x	-
+V	14	3	PERC	0	3	6	x.xx.x.xxoXx.x.x	-
+V	14	3	PERC	0	3	7	xoxx.x.xx.Xx.x.x	-
+V	14	3	PERC	0	3	8	..x..x.x..xg.x.2	-
+V	14	3	PERC	0	3	9	..x..x.x..x..x.x	-
+V	14	3	PERC	0	3	10	..x..xox..x..X.x	-
+V	14	3	PERC	0	3	11	..x..x....x..x.x	-
+V	14	13	CONGA	0	3	0	x..x..x...x..x..	-
+V	14	13	CONGA	0	3	1	x..x..x.o.x.x..o	-
+V	14	13	CONGA	0	3	2	x.ox..x.x.ox..x.	-
+V	14	13	CONGA	0	3	3	x.xx..x.x.xx..x.	-
+V	14	13	CONGA	0	3	4	..o.x..x..o.x.x.	-
+V	14	13	CONGA	0	3	5	..x..x.x..x..x.x	-
+V	14	14	TOM	0	3	0	......x.......x.	-
+V	14	14	TOM	0	3	1	............x.xx	-
+V	14	14	TOM	0	3	2	............xxxx	-
+V	14	14	TOM	0	3	3	..........x..x..	-
+V	14	14	TOM	0	3	4	x.....x.....x...	-
+V	14	14	TOM	0	3	5	x..x..x...x...x.	-
+V	14	4	BASS	1	4	0	x.......x.......	0.......0.......
+V	14	4	BASS	1	4	1	x--.....x.......	c.......0.......
+V	14	4	BASS	1	4	2	x----...x.......	0.......0.......
+V	14	4	BASS	1	4	3	x--.....x--.....	0.......0.......
+V	14	4	BASS	1	4	4	x.......x--.....	3.......0.......
+V	14	4	BASS	1	4	5	x...x...x...x.x.	0...7...0...5.3.
+V	14	4	BASS	1	4	6	x-..x...X...x.x.	c...7...0...5.3.
+V	14	4	BASS	1	4	7	X-..x--.x...x.x.	0...7...0...5.3.
+V	14	4	BASS	1	4	8	x---x...x...x-x.	0...7...0...5.3.
+V	14	4	BASS	1	4	9	x..x..x...x..x..	0..0..7...5..0..
+V	14	4	BASS	1	4	10	x--x..x...x..x..	5..0..7...5..0..
+V	14	4	BASS	1	4	11	x--x..x...x..x--	0..0..7...5..0..
+V	14	26	BALAFON	1	6	0	xxxxxxxxxxxxxxxx	c7c9c7c4c7c9c742
+V	14	26	BALAFON	1	6	1	xxxxxxxxxxxxxxxx	c9c7c9c4c9c7c247
+V	14	26	BALAFON	1	6	2	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	479c479c9742974247979c9c7c947420
+V	14	26	BALAFON	1	6	3	xxxxxxxxxxx.xxxxxxxxxxxxxxxxxxXx	479c479c974.974247979c9c7c947520
+V	14	26	BALAFON	1	6	4	xxxxxxxxxxxXxxxxxxxxxxxxx.xxxxxx	479c479c9742974247979c9c7.94742a
+V	14	26	BALAFON	1	6	5	x.xxx-xxx.xxx-xx	c.479.c97.424.79
+V	14	26	BALAFON	1	6	6	x.xxx.xxx.xxx.xx	0.479.c97.424.79
+V	14	26	BALAFON	1	6	7	x.xxx.xxx-xxx-xx	0.470.c97.424.79
+V	14	26	BALAFON	1	6	8	x-xoxxx.x.x.xxx.	c.99c97.c.9.794.
+V	14	26	BALAFON	1	6	9	x.x.xxx.x.x.xxx.	c.9.c97.c.9.794.
+V	14	26	BALAFON	1	6	10	x.x.xxx.X-x.xxx.	c.9.c93.c.9.794.
+V	14	26	BALAFON	1	6	11	x-x.xxx.x.x.xx2.	c.9.c93.c.9.794.
+V	14	25	VOX	1	6	0	x...............	0...............
+V	14	25	VOX	1	6	1	x.......x.x.....	7.......5.3.....
+V	14	25	VOX	1	6	2	...x......x.....	...0......7.....
+V	14	25	VOX	1	6	3	...x......X....o	...0......7....7
+V	14	25	VOX	1	6	4	....x.......x...	....7.......c...
+V	14	25	VOX	1	6	5	..x.x.......x...	..c.a.......7...
+V	14	5	CHORD	2	5	0	x.....x.........	M.....M.........
+V	14	5	CHORD	2	5	1	x.....x--.......	M.....N.........
+V	14	5	CHORD	2	5	2	X---..x.........	M.....M.........
+V	14	5	CHORD	2	5	3	X.....x......o..	M.....M......M..
+V	14	5	CHORD	2	5	4	..x...x...x...x.	..M...M...m...M.
+V	14	5	CHORD	2	5	5	..x...X...x..ox.	..M...M...m..mM.
+P	14	1	4	0	0
+P	14	2	2	0,4	0,0
+P	14	2	2	0,3	0,0
+P	14	4	1	0,3,4,3	0,0,0,0
+P	14	4	1	0,5,4,0	0,0,0,0
+P	14	4	1	5,4,3,4	0,0,0,0
+P	14	4	1	0,4,0,3	0,0,0,0
+P	14	4	1	3,4,0,0	0,0,0,0
+G	15	FOOTWORK	155	165	2,3,11	7	50	0	9
+V	15	0	KICK	0	0	0	X..X..X...X..X..	-
+V	15	0	KICK	0	0	1	X..X..x...X..2..X..X..X...X.XX..	-
+V	15	0	KICK	0	0	2	X..X......X..X..X..X..X...X.X.X.	-
+V	15	0	KICK	0	0	3	X.Xx......X..X..X..X..X...X.X.2.	-
+V	15	0	KICK	0	0	4	X..X......X..X..X..X..xX..X.X.2.	-
+V	15	0	KICK	0	0	5	x..X......X..X.2X..X..X...X.X.X.	-
+V	15	0	KICK	0	0	6	X..X......X..X.oX..X..X...XxX.X.	-
+V	15	0	KICK	0	0	7	X..X......X..X..X..o..X..xX.X.X.	-
+V	15	0	KICK	0	0	8	X..X......X..2..x.....X...X.X.X.	-
+V	15	0	KICK	0	0	9	X..x..X..x..X...	-
+V	15	0	KICK	0	0	10	X..X..X..x..X..o	-
+V	15	0	KICK	0	0	11	X.....X..X..X..x	-
+V	15	1	SNARE	0	1	0	........X.......	-
+V	15	1	SNARE	0	1	1	........X..g.g..	-
+V	15	1	SNARE	0	1	2	........X.....x.	-
+V	15	1	SNARE	0	1	3	....g...X.....2.	-
+V	15	1	SNARE	0	1	4	........X..g..xg	-
+V	15	1	SNARE	0	1	5	....x...g...X..2	-
+V	15	1	SNARE	0	1	6	....x.......X..x	-
+V	15	1	SNARE	0	1	7	....X.......X...	-
+V	15	1	SNARE	0	1	8	....Xo......X..x	-
+V	15	1	SNARE	0	1	9	..o.X.......X..x	-
+V	15	1	SNARE	0	1	10	....x......gX..2	-
+V	15	1	SNARE	0	1	11	....x....g..X..2	-
+V	15	9	CLAP	0	1	0	....x.......x...	-
+V	15	9	CLAP	0	1	1	....X.......X...	-
+V	15	9	CLAP	0	1	2	....X.......X..x	-
+V	15	9	CLAP	0	1	3	....X..x....X...	-
+V	15	9	CLAP	0	1	4	....X.......X.X.	-
+V	15	9	CLAP	0	1	5	...x..x....x..x.	-
+V	15	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	15	2	HAT	0	2	1	x.Xox.x.x.x.x.x.	-
+V	15	2	HAT	0	2	2	x.x.x.x.x.xox.2.	-
+V	15	2	HAT	0	2	3	xxx.xxx.xxx.xxx.	-
+V	15	2	HAT	0	2	4	..x...x..gx..gx.	-
+V	15	2	HAT	0	2	5	..x...xg..x..gx.	-
+V	15	2	HAT	0	2	6	..x...x...x..g2.	-
+V	15	2	HAT	0	2	7	..x...x...x...x.	-
+V	15	2	HAT	0	2	8	x..x..x..x..x..x	-
+V	15	2	HAT	0	2	9	x..x..x..x..xg.2	-
+V	15	2	HAT	0	2	10	x..x..xg.x..x..2	-
+V	15	2	HAT	0	2	11	xg.x..xg.x..x..x	-
+V	15	3	PERC	0	3	0	x..x..x..x..x..x	-
+V	15	3	PERC	0	3	1	xg.x..x..x..x..2	-
+V	15	3	PERC	0	3	2	x..x..x..x.ox..X	-
+V	15	3	PERC	0	3	3	x..x..X..x..xo.x	-
+V	15	3	PERC	0	3	4	x.x...x.x.x...x.x.x...x.x.x.xx.x	-
+V	15	3	PERC	0	3	5	x.x...x.x.x..gx.x.x...x.x.x.xxxx	-
+V	15	3	PERC	0	3	6	x.x...x.x.xg..x.xxx...x.x.x.xx.x	-
+V	15	3	PERC	0	3	7	..x....x..x....x	-
+V	15	3	PERC	0	3	8	..x....x..x..g.2	-
+V	15	3	PERC	0	3	9	.x..x..x..x..x..	-
+V	15	3	PERC	0	3	10	.x..xg.x..x..2..	-
+V	15	3	PERC	0	3	11	.x..x..X..xo.x..	-
+V	15	14	TOM	0	3	0	..x..x..x..x..x.	-
+V	15	14	TOM	0	3	1	............x.xx	-
+V	15	14	TOM	0	3	2	......x.......x.x.....x.......xx	-
+V	15	14	TOM	0	3	3	x.....x.....x...	-
+V	15	14	TOM	0	3	4	..........x..x..	-
+V	15	14	TOM	0	3	5	x..x..x..x..x..x	-
+V	15	19	SUB	1	4	0	x..x..x...x..x..	0..0..0...3..5..
+V	15	19	SUB	1	4	1	x..x......x..x..	0..c......5..3..
+V	15	19	SUB	1	4	2	x..x......x--x..	0..7......5..3..
+V	15	19	SUB	1	4	3	x..x......x..x--	0..7......5..3..
+V	15	19	SUB	1	4	4	x-----x---x-----	0.....0...3.....
+V	15	19	SUB	1	4	5	x---------------	0...............
+V	15	19	SUB	1	4	6	x-------x-------	0.......0.......
+V	15	19	SUB	1	4	7	x.....x--x--x...	0.....0..7..5...
+V	15	19	SUB	1	4	8	x.....x..x..x...	0.....0..7..5...
+V	15	19	SUB	1	4	9	x-....x..x..xo..	0.....0..7..55..
+V	15	19	SUB	1	4	10	x.....x..x--x...	0.....c..7..5...
+V	15	19	SUB	1	4	11	x.....x--x..x...	0.....7..7..5...
+V	15	5	CHORD	2	5	0	x.........x.....	n.........n.....
+V	15	5	CHORD	2	5	1	x.........x--...	m.........n.....
+V	15	5	CHORD	2	5	2	x-........X--...	n.........n.....
+V	15	5	CHORD	2	5	3	X--.......x-....	n.........n.....
+V	15	5	CHORD	2	5	4	x.........x-..o.	n.........n...n.
+V	15	5	CHORD	2	5	5	x.........x-.o..	n.........n..n..
+V	15	5	CHORD	2	5	6	x..o......x-....	n..n......n.....
+V	15	5	CHORD	2	5	7	x.........x---..	n.........m.....
+V	15	5	CHORD	2	5	8	x..x..x.........	m..m..m.........
+V	15	5	CHORD	2	5	9	x--X..X.........	m..m..m.........
+V	15	5	CHORD	2	5	10	xo.x..X.........	mn.m..m.........
+V	15	5	CHORD	2	5	11	x..X..x---......	m..m..m.........
+V	15	25	VOX	1	6	0	x..x..x..x..x..x	0..3..7..c..7..3
+V	15	25	VOX	1	6	1	x..X..X..x..x..x	c..3..7..c..7..3
+V	15	25	VOX	1	6	2	X..x..x..x..x..2	0..f..7..c..7..3
+V	15	25	VOX	1	6	3	x..x..x..X..x..2	0..3..0..c..7..3
+V	15	25	VOX	1	6	4	...x.....oX.....	...0.....77.....
+V	15	25	VOX	1	6	5	...x......x.....	...0......7.....
+V	15	25	VOX	1	6	6	...x....o.X.....	...0....7.7.....
+V	15	25	VOX	1	6	7	x.......x.x.....	7.......5.3.....
+V	15	25	VOX	1	6	8	..x.x.......x...	..c.a.......7...
+V	15	25	VOX	1	6	9	..X.x.......x..o	..c.a.......7..7
+V	15	25	VOX	1	6	10	..X.x.......x.o.	..c.a.......7.7.
+V	15	25	VOX	1	6	11	..X.x.......2...	..c.7.......7...
+P	15	1	4	0	1
+P	15	2	2	0,3	1,2
+P	15	2	2	0,5	2,1
+P	15	4	1	0,5,6,0	1,1,1,1
+P	15	2	2	3,4	2,1
+P	15	2	2	0,0	3,1
+P	15	4	1	1,4,0,5	1,1,2,1
+P	15	2	2	0,6	2,1
+G	16	TRANCE	136	140	2,8,4	0	50	0	11
+V	16	0	KICK	0	0	0	X...X...X...X...	-
+V	16	0	KICK	0	0	1	X...X...X...X..x	-
+V	16	0	KICK	0	0	2	X...X...X...2..oX...X...X...X.xx	-
+V	16	0	KICK	0	0	3	X...X...X..xX...X...X...X...X.xx	-
+V	16	0	KICK	0	0	4	X...X...X..XX...X...X...X...X..2	-
+V	16	0	KICK	0	0	5	X.x.X...X..XX...X...X...X...X.x2	-
+V	16	0	KICK	0	0	6	X...X...X..XX...X...X...Xx..X.x2	-
+V	16	0	KICK	0	0	7	X...Xx..X..xX...X...x...X...X.x2	-
+V	16	0	KICK	0	0	8	X...X...X..XX...X..xX...X...X.x2	-
+V	16	0	KICK	0	0	9	X.......X..X2...X...X...X...X.xx	-
+V	16	0	KICK	0	0	10	X...X...X...X.x.	-
+V	16	0	KICK	0	0	11	X...X...Xo..X..X	-
+V	16	9	CLAP	0	1	0	....X.......X...	-
+V	16	9	CLAP	0	1	1	....X.......X..x	-
+V	16	9	CLAP	0	1	2	....X.......Xg.2	-
+V	16	9	CLAP	0	1	3	....X..g....X..2	-
+V	16	9	CLAP	0	1	4	.g..X.......X..2	-
+V	16	9	CLAP	0	1	5	....X.......X.xx	-
+V	16	9	CLAP	0	1	6	....X.......X.X.	-
+V	16	9	CLAP	0	1	7	....X..x....X...	-
+V	16	9	CLAP	0	1	8	............X...	-
+V	16	9	CLAP	0	1	9	...........ox...	-
+V	16	9	CLAP	0	1	10	..........o.x...	-
+V	16	9	CLAP	0	1	11	.........o..x...	-
+V	16	2	HAT	0	2	0	..x...x...x...x.	-
+V	16	2	HAT	0	2	1	..x...x...X..ox.	-
+V	16	2	HAT	0	2	2	..xx..xx..xx..xx	-
+V	16	2	HAT	0	2	3	..xx..xx..xx.gx2	-
+V	16	2	HAT	0	2	4	.gxx..xx..xx..x2	-
+V	16	2	HAT	0	2	5	..Xx..xx.oxx..xx	-
+V	16	2	HAT	0	2	6	x.x.x.X.x.xox.x.	-
+V	16	2	HAT	0	2	7	x.x.x.x.x.x.x.x.	-
+V	16	2	HAT	0	2	8	x.x.x.xgx.x.x.2.	-
+V	16	2	HAT	0	2	9	x.xgx.x.x.x.x.2.	-
+V	16	2	HAT	0	2	10	xgx.x.x.x.x.x.2.	-
+V	16	2	HAT	0	2	11	oxXxoxXxoxXxoxXx	-
+V	16	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	16	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	16	10	OPEN HAT	0	2	2	..X...X...X...X.	-
+V	16	10	OPEN HAT	0	2	3	..Xo..X...X...x.	-
+V	16	10	OPEN HAT	0	2	4	..xo..x...x...X.	-
+V	16	10	OPEN HAT	0	2	5	..x..gx...x...2.	-
+V	16	10	OPEN HAT	0	2	6	..x...x...x..oX.	-
+V	16	10	OPEN HAT	0	2	7	..x...Xo..x...x.	-
+V	16	10	OPEN HAT	0	2	8	..x...x...x...xx	-
+V	16	10	OPEN HAT	0	2	9	..x...X..ox...xx	-
+V	16	10	OPEN HAT	0	2	10	......x.......x.	-
+V	16	10	OPEN HAT	0	2	11	......x....g..2.	-
+V	16	11	RIDE	0	2	0	..x...x...x...x.	-
+V	16	11	RIDE	0	2	1	x.x.x.x.x.x.x.x.	-
+V	16	11	RIDE	0	2	2	x.o.x.o.x.o.x.o.	-
+V	16	11	RIDE	0	2	3	x.oxx.oxx.oxx.ox	-
+V	16	11	RIDE	0	2	4	xgoxx.oxx.oxx.o2	-
+V	16	11	RIDE	0	2	5	x.oxxooxx.oXx.ox	-
+V	16	16	CRASH	0	3	0	x...............	-
+V	16	16	CRASH	0	3	1	x.......x.......	-
+V	16	16	CRASH	0	3	2	x...............................	-
+V	16	16	CRASH	0	3	3	x......o.......x................	-
+V	16	16	CRASH	0	3	4	x...............................................................	-
+V	16	16	CRASH	0	3	5	x.....................x..x...................x..................	-
+V	16	3	PERC	0	3	0	..........x.....	-
+V	16	3	PERC	0	3	1	......x...o...X.	-
+V	16	3	PERC	0	3	2	......x.......x.	-
+V	16	3	PERC	0	3	3	x.......x.......x.............xx	-
+V	16	3	PERC	0	3	4	x......gx.......x............xxx	-
+V	16	3	PERC	0	3	5	...x.......x....	-
+V	16	4	BASS	1	4	0	.xxx.xxx.xxx.xxx	.000.000.000.000
+V	16	4	BASS	1	4	1	.xxx-xxX.xxx.xxx	.00c.000.000.000
+V	16	4	BASS	1	4	2	.xxx.xxX.xXx.xxx	.0c0.000.000.000
+V	16	4	BASS	1	4	3	.xxx.xxX.xxx.xXx	.500.000.000.000
+V	16	4	BASS	1	4	4	.xx--xx..xx..xx.	.00..0c..07..05.
+V	16	4	BASS	1	4	5	.xx..xX..xx-.xx.	.00..0c..07..05.
+V	16	4	BASS	1	4	6	.xx..xx..xx..xx.	.0c..0c..07..05.
+V	16	4	BASS	1	4	7	.xx-.xX..xx..xx.	.ac..0c..07..05.
+V	16	4	BASS	1	4	8	.xx..xx..xx..xX-	.ac..0c..07..05.
+V	16	4	BASS	1	4	9	..x...x...x...x.	..0...0...0...0.
+V	16	4	BASS	1	4	10	..x...x...x...o.	..0...0...c...0.
+V	16	4	BASS	1	4	11	..x...X...x...X.	..5...0...0...0.
+V	16	22	PAD	2	5	0	x...............	m...............
+V	16	22	PAD	2	5	1	X---............	m...............
+V	16	22	PAD	2	5	2	X---....x.......	m.......M.......
+V	16	22	PAD	2	5	3	x.......x.......	m.......M.......
+V	16	22	PAD	2	5	4	x.......x--.....	m.......m.......
+V	16	22	PAD	2	5	5	X.......x.o.....	m.......M.M.....
+V	16	22	PAD	2	5	6	X.....o.x.......	m.....m.M.......
+V	16	22	PAD	2	5	7	x----------.....X---------------	n...............s...............
+V	16	22	PAD	2	5	8	x---------------	n...............
+V	16	22	PAD	2	5	9	x-------x-------	n.......n.......
+V	16	22	PAD	2	5	10	x---------------x---------------	n...............N...............
+V	16	22	PAD	2	5	11	x-----x---------	n.....s.........
+V	16	6	ARP	1	6	0	xxxxxxxxxxxxxxxx	037c037c037c037c
+V	16	6	ARP	1	6	1	xxxxxxXxxxxxxxx2	037cc37c037c037c
+V	16	6	ARP	1	6	2	xxxxxxxxxXxxxxxx	037cc35c037c037c
+V	16	6	ARP	1	6	3	xxxxxxxxxxXxxxxx	c37cc37c037c037c
+V	16	6	ARP	1	6	4	x.xxx.xxx.xxXoxx	0.37c.73c.7c307c
+V	16	6	ARP	1	6	5	x.xxx.xxx.xxx.xx	0.37c.73c.7c3.7c
+V	16	6	ARP	1	6	6	x.xxx.xxx.xxx.Xx	0.35c.77c.7c3.7c
+V	16	6	ARP	1	6	7	x.xXx.xxx.xxx.Xx	c.37c.73c.7c3.7c
+V	16	6	ARP	1	6	8	x.xxx.xxx.xxX.Xx	0.37c.73c.703.7c
+V	16	6	ARP	1	6	9	x.xxx.xxx.xxx.X2	0.37c.73c.0c3.7c
+V	16	6	ARP	1	6	10	x.xxx.xxx.xXx.xX	0.37c.03c.7c3.7c
+V	16	6	ARP	1	6	11	x.xxx.xxX.xxx.xx	0.f7c.03c.7c3.7c
+V	16	24	LEAD	1	6	0	x.xx.xx.x.xx.x.x	0.37.a7.c.a7.5.3
+V	16	24	LEAD	1	6	1	x-xx.xx.x.xx.xox	0.37.a7.c.a7.553
+V	16	24	LEAD	1	6	2	x.xx.x-xx.x.xox.	0.37.5.c7.5.330.
+V	16	24	LEAD	1	6	3	X.xx.xoxx.x.x.x.	0.37.55c7.5.3.0.
+V	16	24	LEAD	1	6	4	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	16	24	LEAD	1	6	5	x.xx.x.Xx.x.x.xo	0.37.5.c7.5.3.00
+V	16	24	LEAD	1	6	6	x--x--x-x--x--x-	c..a..7.5..7..a.
+V	16	24	LEAD	1	6	7	x-.x-.x.x---....	0..3..7.5.......
+V	16	24	LEAD	1	6	8	x-.x-.x.X.......	0..3..7.5.......
+V	16	24	LEAD	1	6	9	x---x-x-x-------	7...5.3.0.......
+V	16	24	LEAD	1	6	10	x-------x---x---	7.......5...3...
+V	16	24	LEAD	1	6	11	x---....x---x---	7.......5...3...
+P	16	4	1	0,5,2,6	0,0,0,0
+P	16	4	1	5,3,0,4	0,0,0,0
+P	16	4	2	0,6,5,6	0,0,0,0
+P	16	4	1	0,3,5,4	0,0,0,0
+P	16	4	1	5,6,0,0	0,0,0,0
+P	16	4	2	0,0,5,6	3,0,0,0
+P	16	4	1	0,4,5,3	0,0,0,0
+P	16	4	1	3,5,6,0	0,0,0,0
+G	17	UK DRILL	140	145	2,4,8	0	54	1	9
+V	17	0	KICK	0	0	0	X.........x.....	-
+V	17	0	KICK	0	0	1	X......x..x.....	-
+V	17	0	KICK	0	0	2	X.x....x..x.....X.........x.....X......x..x.....X......x..x.xx.x	-
+V	17	0	KICK	0	0	3	X......x..x.....X.........x.....X......x..x.....X......x..x.x.xx	-
+V	17	0	KICK	0	0	4	X.x....x..x.....X...............X......x.xx.....X......x..x.x.xx	-
+V	17	0	KICK	0	0	5	X......x........X..............xX......x..x.....X......x..x.x.xx	-
+V	17	0	KICK	0	0	6	X......x..x.....X.........x....xX.x....x..x.....X.........x.x.xx	-
+V	17	0	KICK	0	0	7	X.x....x..x.....X.........x.....X......x..x.....X......x...xx.xx	-
+V	17	0	KICK	0	0	8	X......x..x.....X.x.......x.....X......x..x.....X......x.x..x.xx	-
+V	17	0	KICK	0	0	9	X.x....x..x.....X........xx.....X......x..x.....X...x..x..x.x.xx	-
+V	17	0	KICK	0	0	10	X......x..x.....X.........x....xX....x.x..x..x..X......x..x.x.xx	-
+V	17	0	KICK	0	0	11	X......x..x.....X.........x..x..	-
+V	17	1	SNARE	0	1	0	........X.....X.	-
+V	17	1	SNARE	0	1	1	........X..g..X.	-
+V	17	1	SNARE	0	1	2	........X.....X.......g.X.....2.	-
+V	17	1	SNARE	0	1	3	......g.X.....X.	-
+V	17	1	SNARE	0	1	4	......o.X.....Xo	-
+V	17	1	SNARE	0	1	5	........X..o..Xo	-
+V	17	1	SNARE	0	1	6	......o.X..o..X.	-
+V	17	1	SNARE	0	1	7	........X.gx..X.......g.X.....2.	-
+V	17	1	SNARE	0	1	8	........X.g...X.......g.X.....2x	-
+V	17	1	SNARE	0	1	9	........X.....X.......goX....x2.	-
+V	17	1	SNARE	0	1	10	.....x..X.....X........gX.....2.	-
+V	17	1	SNARE	0	1	11	........X.g...X.......g.X.x...2.	-
+V	17	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	17	2	HAT	0	2	1	x.x.x.x.x.x.3.x.	-
+V	17	2	HAT	0	2	2	x.x.3.x.x.x.x.3.	-
+V	17	2	HAT	0	2	3	x.X.3.x.x.x.xo3.	-
+V	17	2	HAT	0	2	4	x.x.x.x.x.x.3g3.	-
+V	17	2	HAT	0	2	5	x.x.Xox.x.x.3.x.	-
+V	17	2	HAT	0	2	6	x.x.x.x.x.x.3.x.x.x.3.x.x.x.x.33	-
+V	17	2	HAT	0	2	7	x...x.x.xox.3.x.x.x.3.x.x.x.x.33	-
+V	17	2	HAT	0	2	8	x.x.x.x.xox.3.x.x.x.3.x.x.x.xx33	-
+V	17	2	HAT	0	2	9	x.x.x.x.x.x.3.x.x.x.3gxxx.x.x.33	-
+V	17	2	HAT	0	2	10	x.x.x.x.xox.3.x.x.x.3.x.xxx.x.33	-
+V	17	2	HAT	0	2	11	x.Xo3.x.x.x.x.3.	-
+V	17	3	PERC	0	3	0	......x.......x.	-
+V	17	3	PERC	0	3	1	..x.....x.....x.	-
+V	17	3	PERC	0	3	2	..x.....x..g..3.	-
+V	17	3	PERC	0	3	3	...x.......x....	-
+V	17	3	PERC	0	3	4	.......x.....x..	-
+V	17	3	PERC	0	3	5	.......x...o.X..	-
+V	17	15	RIM	0	1	0	...x......x.....	-
+V	17	15	RIM	0	1	1	...x..x.......x.	-
+V	17	15	RIM	0	1	2	......x.......x.	-
+V	17	15	RIM	0	1	3	......x.....x...	-
+V	17	15	RIM	0	1	4	...x...x...x..x.	-
+V	17	15	RIM	0	1	5	..x..x....x..x..	-
+V	17	19	SUB	1	4	0	X.........x.....	0.........0.....
+V	17	19	SUB	1	4	1	X.........x--...	7.........0.....
+V	17	19	SUB	1	4	2	X......x..x--...	0......0..0.....
+V	17	19	SUB	1	4	3	X......x..x.....	0......0..1.....
+V	17	19	SUB	1	4	4	X......x..x....x	0......8..3....1
+V	17	19	SUB	1	4	5	X......x--x....x	0......0..3....1
+V	17	19	SUB	1	4	6	X......x..x--..x	0......8..5....1
+V	17	19	SUB	1	4	7	X--....x..x....x	c......8..3....1
+V	17	19	SUB	1	4	8	x-----x---x-----	0.....0...3.....
+V	17	19	SUB	1	4	9	x---------------	0...............
+V	17	19	SUB	1	4	10	x-------------..	c...............
+V	17	19	SUB	1	4	11	x-------x-------	0.......0.......
+V	17	22	PAD	2	5	0	x...............	m...............
+V	17	22	PAD	2	5	1	x--.............	n...............
+V	17	22	PAD	2	5	2	x----...........	m...............
+V	17	22	PAD	2	5	3	x---------------x---------......	n...............m...............
+V	17	22	PAD	2	5	4	x-------x-------	n.......n.......
+V	17	22	PAD	2	5	5	x---------------	n...............
+V	17	22	PAD	2	5	6	x-----x---------	n.....s.........
+V	17	22	PAD	2	5	7	x---------------x---------------	n...............N...............
+V	17	22	PAD	2	5	8	x.......x.....x.	m.......n.....m.
+V	17	22	PAD	2	5	9	x.......x-....X.	m.......m.....m.
+V	17	22	PAD	2	5	10	x.......x.....X-	n.......n.....m.
+V	17	22	PAD	2	5	11	x---....x.....X.	m.......n.....m.
+V	17	24	LEAD	1	6	0	x.x.x.x.x.x.x.x.	0.3.7.8.7.3.0.1.
+V	17	24	LEAD	1	6	1	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	17	24	LEAD	1	6	2	x..x..x.x..x..x.	0..3..8.7..3..1.
+V	17	24	LEAD	1	6	3	x..x..x.x..x--x.	0..3..8.0..3..1.
+V	17	24	LEAD	1	6	4	x-.x-.x.x---....	0..3..7.5.......
+V	17	24	LEAD	1	6	5	x---x-x-x-------	7...5.3.0.......
+V	17	25	VOX	1	6	0	..........x.....	..........0.....
+V	17	25	VOX	1	6	1	...x......x.....	...0......7.....
+V	17	25	VOX	1	6	2	...x......x.x...	...7......5.3...
+V	17	25	VOX	1	6	3	...X...o..x.x...	...7...7..5.3...
+V	17	25	VOX	1	6	4	x.......x.x.....	7.......5.3.....
+V	17	25	VOX	1	6	5	..x.x.......x...	..c.a.......7...
+P	17	4	1	0,5,2,6	0,0,0,0
+P	17	2	2	0,1	0,0
+P	17	1	4	0	0
+P	17	2	2	0,5	0,0
+P	17	4	1	5,6,0,0	0,0,0,0
+P	17	4	1	0,3,1,0	0,0,0,0
+P	17	4	1	0,3,5,4	0,0,0,0
+P	17	4	1	0,6,5,5	0,0,0,0
+G	18	HARDCORE	160	200	4,2,8	0	50	0	9
+V	18	0	KICK	0	0	0	X...X...X...X...	-
+V	18	0	KICK	0	0	1	X...Xo..X...X...X...X...X...X.x.X...X...X...X..xX.x.X.x.X.x.X.2.	-
+V	18	0	KICK	0	0	2	X...X...X...X...X...X...X...X.x.X...X...X...X...X.x.X.x.X.x.X.22	-
+V	18	0	KICK	0	0	3	X...X...X...X...X...X...X...X..2X...X...X...X...X.xoX.x.X.x.X.22	-
+V	18	0	KICK	0	0	4	X...X...X...X...X...Xo..X...X2..X...X...X...X...X.x.X.x.X.x.X.22	-
+V	18	0	KICK	0	0	5	X...X...X...X...X...X...X...X.2.X...X...X...X...X..xXox.X.x.X.22	-
+V	18	0	KICK	0	0	6	X...X...XX..2...xX..X...X.x.X.x.	-
+V	18	0	KICK	0	0	7	XX..X...XX..X...XX..X...X.x.X.x.	-
+V	18	0	KICK	0	0	8	XX..X...X...2...xX..X...X.x.X.x.	-
+V	18	0	KICK	0	0	9	XX..X...XX..X...Xx..X..xX.x.X.2.	-
+V	18	0	KICK	0	0	10	X...X...X...X...X...X...X...X.2.X...X...X...X...X.xoX.x.X..xX.22	-
+V	18	0	KICK	0	0	11	X.x.X.x.X.x.X.x.	-
+V	18	9	CLAP	0	1	0	....X.......X...	-
+V	18	9	CLAP	0	1	1	....X.......X..x	-
+V	18	9	CLAP	0	1	2	....X.......X..2	-
+V	18	9	CLAP	0	1	3	....X.......xo.2	-
+V	18	9	CLAP	0	1	4	....X..x....X..x	-
+V	18	9	CLAP	0	1	5	....X..x....X...	-
+V	18	9	CLAP	0	1	6	....X..X....Xo..	-
+V	18	9	CLAP	0	1	7	....X.......X.X.	-
+V	18	9	CLAP	0	1	8	....X.......X.......X.......2222	-
+V	18	9	CLAP	0	1	9	....X..x.g..X..2	-
+V	18	9	CLAP	0	1	10	....Xg.x....X..2	-
+V	18	9	CLAP	0	1	11	...gX..x....X..2	-
+V	18	2	HAT	0	2	0	..x...x...x...x.	-
+V	18	2	HAT	0	2	1	..x...x...x..g2.	-
+V	18	2	HAT	0	2	2	..x...xg..x...2.	-
+V	18	2	HAT	0	2	3	..X...X...X...X.	-
+V	18	2	HAT	0	2	4	..x...x...x...x...x...x...x.xxxx	-
+V	18	2	HAT	0	2	5	.gxx..x...x...x...x...x...x.xxxx	-
+V	18	2	HAT	0	2	6	.xx...x...xo..x...x...x...x.xxxx	-
+V	18	2	HAT	0	2	7	..x.x.x...xo..x...x...x...x.xxxx	-
+V	18	2	HAT	0	2	8	..x..ox...x...x...x.......x.xxxx	-
+V	18	2	HAT	0	2	9	..x..ox...x...x...x...x.....xxxx	-
+V	18	2	HAT	0	2	10	x.x.x.x.x.x.x.x.	-
+V	18	2	HAT	0	2	11	x.x.x.x.x.Xox.x.	-
+V	18	10	OPEN HAT	0	2	0	..x...x...x...x.	-
+V	18	10	OPEN HAT	0	2	1	..X...x...X...x.	-
+V	18	10	OPEN HAT	0	2	2	..x...x...x...xx	-
+V	18	10	OPEN HAT	0	2	3	......x.......2g	-
+V	18	10	OPEN HAT	0	2	4	......x.......x.	-
+V	18	10	OPEN HAT	0	2	5	...g..x.......2.	-
+V	18	16	CRASH	0	3	0	x...............	-
+V	18	16	CRASH	0	3	1	x.......x.......	-
+V	18	16	CRASH	0	3	2	x...............................	-
+V	18	16	CRASH	0	3	3	x...............................................................	-
+V	18	16	CRASH	0	3	4	x........................................x.........x..x.........	-
+V	18	16	CRASH	0	3	5	x........................x...........x.................x........	-
+V	18	3	PERC	0	3	0	x.......x.......	-
+V	18	3	PERC	0	3	1	..x.x...x.x...x.	-
+V	18	3	PERC	0	3	2	..x.x...x.x..g2.	-
+V	18	3	PERC	0	3	3	....x..x....x..x	-
+V	18	3	PERC	0	3	4	x..x..x..x..x..x	-
+V	18	3	PERC	0	3	5	xg.x..x..x..x..2	-
+V	18	21	STAB	2	5	0	x.....x.....x...	5.....5.....5...
+V	18	21	STAB	2	5	1	xo....X.....x...	55....5.....5...
+V	18	21	STAB	2	5	2	x.....x.....x...	m.....m.....m...
+V	18	21	STAB	2	5	3	x.....x...o.2...	m.....m...m.m...
+V	18	21	STAB	2	5	4	X.......x...o.x.	m.......5...5.m.
+V	18	21	STAB	2	5	5	x.......x.....x.	m.......5.....m.
+V	18	21	STAB	2	5	6	...x.......x....	...m.......m....
+V	18	21	STAB	2	5	7	...Xo......x....	...mm......m....
+V	18	21	STAB	2	5	8	.o.X.......x....	.N.m.......m....
+V	18	21	STAB	2	5	9	...x.......X.o..	...m.......m.m..
+V	18	21	STAB	2	5	10	..x..x....x.....	..n..n....n.....
+V	18	21	STAB	2	5	11	..x..x....x..o..	..n..n....N..N..
+V	18	24	LEAD	1	6	0	xxxxxxxxxxxxxxxx	0c0c1d1d0c0c3f3f
+V	18	24	LEAD	1	6	1	x-xxxxxxxxxxxxxx	0.0c1d1d0c0c3f3f
+V	18	24	LEAD	1	6	2	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	18	24	LEAD	1	6	3	x.x.x.x-x.x.xox.	0.7.c.7.1.8.cc8.
+V	18	24	LEAD	1	6	4	x.x.x.x-xox.x.x.	0.7.c.7.118.c.8.
+V	18	24	LEAD	1	6	5	x.x.x.x.x.x.x.x.	0.7.c.7.1.8.c.8.
+V	18	24	LEAD	1	6	6	x-x.x.x.x.x.x.xo	0.7.c.7.1.8.c.87
+V	18	24	LEAD	1	6	7	x---x-x-x-------	7...5.3.0.......
+V	18	24	LEAD	1	6	8	x-.x-ox-x---....	0..3.c7.5.......
+V	18	24	LEAD	1	6	9	x-.x-.x.x---....	0..3..7.5.......
+V	18	24	LEAD	1	6	10	x-.x..x.x---.o..	0..3..7.5....5..
+V	18	24	LEAD	1	6	11	x-.x-.x-x.......	0..3..7.5.......
+V	18	22	PAD	2	5	0	x---------------	m...............
+V	18	22	PAD	2	5	1	x---------------	n...............
+V	18	22	PAD	2	5	2	x-------x-------	n.......n.......
+V	18	22	PAD	2	5	3	x---------------x---------------	n...............N...............
+V	18	22	PAD	2	5	4	x-----x---------	n.....s.........
+V	18	22	PAD	2	5	5	x-----x-------..	n.....n.........
+V	18	4	BASS	1	4	0	x...x...x...x...	0...0...0...0...
+V	18	4	BASS	1	4	1	x--.x...x...x...	5...0...0...0...
+V	18	4	BASS	1	4	2	x--.x...x--.x...	0...0...0...0...
+V	18	4	BASS	1	4	3	x...x---X...x...	0...0...0...0...
+V	18	4	BASS	1	4	4	x...x..xx...x..x	0...0..10...0..1
+V	18	4	BASS	1	4	5	x.x.x.x.x.x.x.x.	0.0.0.0.0.0.0.0.
+P	18	1	4	0	0
+P	18	2	2	0,1	0,0
+P	18	2	2	0,5	0,0
+P	18	4	1	0,6,5,6	0,0,0,0
+P	18	4	1	0,1,0,6	0,0,0,0
+P	18	2	2	0,0	4,0
+P	18	4	1	0,5,2,6	0,0,0,0
+P	18	4	1	5,6,0,0	0,0,0,0
+G	19	PHONK	130	150	4,2,8	0	52	1	9
+V	19	0	KICK	0	0	0	X.........X.X...	-
+V	19	0	KICK	0	0	1	X.........X.X..xX.....x...X.....X.........X.X...X....x....X.X.xx	-
+V	19	0	KICK	0	0	2	X.........X.X...X.....x...X.....X.........X.X...X.....x...X.X.xx	-
+V	19	0	KICK	0	0	3	X.........X.X..xX.....x...Xx....X.........XxX...X.....x...X.X.xx	-
+V	19	0	KICK	0	0	4	X.........X.X...X.....x...X.....X.........XxX...X.........X.X.x.	-
+V	19	0	KICK	0	0	5	X.x.......X.X..xX.....x..xX.....X.........X.X...X.....x...X.X.xx	-
+V	19	0	KICK	0	0	6	X.........X.X...X.....x...X.....X..o......X.X...X.....x...X.Xx.3	-
+V	19	0	KICK	0	0	7	X.....x...X.....	-
+V	19	0	KICK	0	0	8	X.........X.X...X......x..X.....	-
+V	19	0	KICK	0	0	9	X.........X.X...X.x...x...X.....X.........X.3...X......x..X.X.xx	-
+V	19	0	KICK	0	0	10	X.........X.X...X.....x...X.....X........X..X...X.....x...X.Xoxx	-
+V	19	0	KICK	0	0	11	X.........X.X...X.....x....X....X.........X.X...X.....x...x.X.x3	-
+V	19	1	SNARE	0	1	0	........X.......	-
+V	19	1	SNARE	0	1	1	........X.....x.	-
+V	19	1	SNARE	0	1	2	........Xg....3.	-
+V	19	1	SNARE	0	1	3	........Xg.......g......Xo....22	-
+V	19	1	SNARE	0	1	4	........X...............X.....22	-
+V	19	1	SNARE	0	1	5	........X..g............X....x22	-
+V	19	1	SNARE	0	1	6	.o......Xg.g............X.....22	-
+V	19	1	SNARE	0	1	7	........Xg...........x..X.....22	-
+V	19	1	SNARE	0	1	8	........X.g.............X...x.22	-
+V	19	1	SNARE	0	1	9	........Xg..........x...X.....22	-
+V	19	1	SNARE	0	1	10	........X.g.............X..x..22	-
+V	19	1	SNARE	0	1	11	...x....X.......	-
+V	19	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	19	2	HAT	0	2	1	x.x.x.3.x.x.x.3.	-
+V	19	2	HAT	0	2	2	xgx.x.x.x.x.x.3.	-
+V	19	2	HAT	0	2	3	X.x.x.x.x.xox.x.	-
+V	19	2	HAT	0	2	4	x.x.x.xgx.x.x.xg	-
+V	19	2	HAT	0	2	5	x.xgx.x.xgx.x.x.	-
+V	19	2	HAT	0	2	6	x.x.x.x.x.3.x.x.x.x.x.x.3.x.3.33	-
+V	19	2	HAT	0	2	7	x.x.x.xgx.3.x.x.xxx.x.x.3.x.3.33	-
+V	19	2	HAT	0	2	8	x.x.x.x.x.3.x.x.x.x.x.xg3.x.3x33	-
+V	19	2	HAT	0	2	9	xgx...x.x.3.x.x.x.x.x.x.3.x.3.33	-
+V	19	2	HAT	0	2	10	x.x.x.x.x.3.x.x.x.x.x.xg3.xx3.33	-
+V	19	2	HAT	0	2	11	xxxxxxxxxxxxxxxx	-
+V	19	17	COWBELL	0	3	0	x..x..x.x..x..x.	-
+V	19	17	COWBELL	0	3	1	x..x..x...x..x..	-
+V	19	17	COWBELL	0	3	2	x..x..x...x.x...	-
+V	19	17	COWBELL	0	3	3	..x...x...x...x.	-
+V	19	17	COWBELL	0	3	4	..x.x...x...x.x.	-
+V	19	17	COWBELL	0	3	5	..x..x....x..x..	-
+V	19	3	PERC	0	3	0	..x...x...x...x.	-
+V	19	3	PERC	0	3	1	......x.......x.	-
+V	19	3	PERC	0	3	2	......Xo......x.	-
+V	19	3	PERC	0	3	3	.....ox.......X.	-
+V	19	3	PERC	0	3	4	..x.....x..x....	-
+V	19	3	PERC	0	3	5	x..x..x...x..x..	-
+V	19	19	SUB	1	4	0	X.........X.X...	0.........0.0...
+V	19	19	SUB	1	4	1	X-........XoX...	0.........030...
+V	19	19	SUB	1	4	2	X.....x...X.....	0.....1...0.....
+V	19	19	SUB	1	4	3	X.....x--.X.....	0.....7...0.....
+V	19	19	SUB	1	4	4	X.....x...x---..	0.....1...0.....
+V	19	19	SUB	1	4	5	Xo....x...X-....	00....1...0.....
+V	19	19	SUB	1	4	6	X.......x.X..x..	0.......a.0..7..
+V	19	19	SUB	1	4	7	X.......XoX..x..	0.......ac0..7..
+V	19	19	SUB	1	4	8	x-----..x-------	c.......0.......
+V	19	19	SUB	1	4	9	x-------x-------	0.......0.......
+V	19	19	SUB	1	4	10	x---------------	0...............
+V	19	19	SUB	1	4	11	x-----x---x-----	0.....0...3.....
+V	19	24	LEAD	1	6	0	x.x.x.x.x.x.x.x.	0.1.0.7.0.1.0.3.
+V	19	24	LEAD	1	6	1	x.xx.xoxx-x.x.x.	0.37.55c7.5.3.0.
+V	19	24	LEAD	1	6	2	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	19	24	LEAD	1	6	3	x.xX.x.xx.xox.x.	0.37.5.c7.503.0.
+V	19	24	LEAD	1	6	4	x..x..x.x--x..x.	0..3..0.0..7..1.
+V	19	24	LEAD	1	6	5	x..x..x.x..x..x.	0..3..1.0..7..1.
+V	19	24	LEAD	1	6	6	x--x..x.x..x..x.	c..3..1.0..7..1.
+V	19	24	LEAD	1	6	7	x-.x-.x.x-......	0..3..7.0.......
+V	19	24	LEAD	1	6	8	x-.x-.x.x---....	0..3..7.5.......
+V	19	24	LEAD	1	6	9	x-.x-.x.x-------	0..3..7.5.......
+V	19	24	LEAD	1	6	10	x---x-x-x-------	7...5.3.0.......
+V	19	24	LEAD	1	6	11	x---x-x-x---....	7...5.3.0.......
+V	19	22	PAD	2	5	0	x...............	m...............
+V	19	22	PAD	2	5	1	x.......x.......	m.......n.......
+V	19	22	PAD	2	5	2	x-------x-------	n.......n.......
+V	19	22	PAD	2	5	3	x---------------	n...............
+V	19	22	PAD	2	5	4	x-----x---------	n.....s.........
+V	19	22	PAD	2	5	5	x---------------x---------------	n...............N...............
+V	19	25	VOX	1	6	0	x...........x...	0...........7...
+V	19	25	VOX	1	6	1	....x.......x...	....0.......0...
+V	19	25	VOX	1	6	2	....x....o..x...	....c....7..0...
+V	19	25	VOX	1	6	3	..x.x.......x...	..c.a.......7...
+V	19	25	VOX	1	6	4	...x......x.....	...0......7.....
+V	19	25	VOX	1	6	5	x.......x.x.....	7.......5.3.....
+P	19	1	4	0	0
+P	19	2	2	0,5	0,0
+P	19	2	2	0,1	0,0
+P	19	2	2	0,3	0,0
+P	19	4	1	0,6,5,5	0,0,0,0
+P	19	2	2	0,4	1,0
+P	19	4	1	0,3,0,5	0,0,0,0
+P	19	2	2	0,3	1,1
+G	20	BAILE FUNK	125	135	2,4,8	4	54	0	9
+V	20	0	KICK	0	0	0	X..X..X.X..X..X.	-
+V	20	0	KICK	0	0	1	X..X..X.X..x..Xo	-
+V	20	0	KICK	0	0	2	X..X..X.X..X..X.X..X..X.X.X.X...	-
+V	20	0	KICK	0	0	3	X..X..X.X.xX..X.Xo.X..X.X.X.X...	-
+V	20	0	KICK	0	0	4	X..X..X.X..X..X.Xo.X.xX.X.X.X...	-
+V	20	0	KICK	0	0	5	X...X.X.X..X..X.X..X..X...X..X..X..X..X.X..X..X.X..X..X.X.X.Xoxx	-
+V	20	0	KICK	0	0	6	X..X..X.X..X..X.X..X..X...X..X..X..X..X.X..X..X.X..X..X.X.X.X.xx	-
+V	20	0	KICK	0	0	7	X..X..X.X...X.XoX..X..X...X..X..X..X..X.X..X..X.X..X..X.X.X.X.xx	-
+V	20	0	KICK	0	0	8	X..X..X.X..X..XoX..X..X...X..X..X..X..X.X..X..X.X...X.X.X.X.X.xx	-
+V	20	0	KICK	0	0	9	X..X..X.X..X..X.X..X..X...Xo.X..X..X..X.X...X.X.X..X..X.X.X.X.xx	-
+V	20	0	KICK	0	0	10	X..X..X.X..X..XoX..X..X...X..X..X..X..X.X..X..X.X..X...XX.X.X.xx	-
+V	20	0	KICK	0	0	11	X..X..X...X..X..	-
+V	20	1	SNARE	0	1	0	....X.......X...	-
+V	20	1	SNARE	0	1	1	....X.......X..x	-
+V	20	1	SNARE	0	1	2	....X.......X.......X..o....X..x	-
+V	20	1	SNARE	0	1	3	....X.......Xg......X.......Xxxx	-
+V	20	1	SNARE	0	1	4	....X.......X.......X.......X.xx	-
+V	20	1	SNARE	0	1	5	....Xg.x....X.......X.......X.xx	-
+V	20	1	SNARE	0	1	6	....X.......X.......X.o..x..X.xx	-
+V	20	1	SNARE	0	1	7	....X.......X.oX	-
+V	20	1	SNARE	0	1	8	...gX.......X..2	-
+V	20	1	SNARE	0	1	9	.g..X.......X..2	-
+V	20	1	SNARE	0	1	10	....X.......X.....x.X.o.....X.xx	-
+V	20	1	SNARE	0	1	11	..x.X.....x.X...	-
+V	20	2	HAT	0	2	0	x.x.x.x.x.x.x.x.	-
+V	20	2	HAT	0	2	1	..x...x...x...x.	-
+V	20	2	HAT	0	2	2	..x...x...x..g2.	-
+V	20	2	HAT	0	2	3	.gx...x...x...2.	-
+V	20	2	HAT	0	2	4	..X...x...x...xo	-
+V	20	2	HAT	0	2	5	..x.......x...x.	-
+V	20	2	HAT	0	2	6	x.xx.xx.x.xx.xx.x.xx.xx.x.xxxxxx	-
+V	20	2	HAT	0	2	7	x.xx.xxgx.xx.x..x.xx.xx.x.xxxxxx	-
+V	20	2	HAT	0	2	8	xoxx.xxxx.xx.xx.x.xx.xx.x.xxxxxx	-
+V	20	2	HAT	0	2	9	xoxx.xx.x.xx.xx.xxxx.xx.x.xxxxxx	-
+V	20	2	HAT	0	2	10	xo.x.xx.x.xx.xx.x.xx.xx.x.xxxxxx	-
+V	20	2	HAT	0	2	11	xxxxxxxxxxxxxxxx	-
+V	20	3	PERC	0	3	0	..x..x.x..x..x.x	-
+V	20	3	PERC	0	3	1	..x..x.x..X..xox	-
+V	20	3	PERC	0	3	2	..x..x.x..x..x.x..x..x.x..x.xxxx	-
+V	20	3	PERC	0	3	3	..x..x.x..x.xg.x..x..x.x..x.xxxx	-
+V	20	3	PERC	0	3	4	..x..xox..x....x..x..x.x..x.xxxx	-
+V	20	3	PERC	0	3	5	..x..x.x..x..x.x..xx.xox..x.xxxx	-
+V	20	3	PERC	0	3	6	..x..x.x..x..x.x.xx..xox..x.xxxx	-
+V	20	3	PERC	0	3	7	...x...x.x.g.x.g	-
+V	20	3	PERC	0	3	8	...x.g.x.x.g.x..	-
+V	20	3	PERC	0	3	9	...x...x.x.g.2..	-
+V	20	3	PERC	0	3	10	...x...x.x...x..	-
+V	20	3	PERC	0	3	11	x.....x.x.....x.	-
+V	20	13	CONGA	0	3	0	x..x..x...x..x..	-
+V	20	13	CONGA	0	3	1	x..x..x.o.x.x..o	-
+V	20	13	CONGA	0	3	2	x.ox..x.x.ox..x.	-
+V	20	13	CONGA	0	3	3	...x..x....x.xx.	-
+V	20	13	CONGA	0	3	4	..x..x.x..x..x.x	-
+V	20	13	CONGA	0	3	5	..o.x..x..o.x.x.	-
+V	20	14	TOM	0	3	0	x..x..x...x..x..	-
+V	20	14	TOM	0	3	1	..........x..x..	-
+V	20	14	TOM	0	3	2	x.....x.....x...	-
+V	20	14	TOM	0	3	3	......x..x....x.	-
+V	20	14	TOM	0	3	4	x..x..x.x..x..x.	-
+V	20	14	TOM	0	3	5	............x.xx	-
+V	20	19	SUB	1	4	0	x..x..x.x..x..x.	0..0..0.0..0..0.
+V	20	19	SUB	1	4	1	x..x..x.x..x--x.	3..0..0.0..0..0.
+V	20	19	SUB	1	4	2	x.....x.x..o..X.	0.....0.a..5..7.
+V	20	19	SUB	1	4	3	x.....x.x.....x.	0.....0.a.....7.
+V	20	19	SUB	1	4	4	X.....x.x....ox.	0.....0.a....07.
+V	20	19	SUB	1	4	5	x.o...x.x.....X.	0.0...0.a.....7.
+V	20	19	SUB	1	4	6	xo....x.x.....X.	00....0.a.....7.
+V	20	19	SUB	1	4	7	x-------x-------	0.......0.......
+V	20	19	SUB	1	4	8	x---------------	0...............
+V	20	19	SUB	1	4	9	x-----x---x-----	0.....0...3.....
+V	20	19	SUB	1	4	10	x..x..x...x..x--	0..0..3...0..c..
+V	20	19	SUB	1	4	11	x..x..x...x..x..	0..0..3...0..5..
+V	20	25	VOX	1	6	0	x..x..x.x..x..x.	0..0..3.5..3..0.
+V	20	25	VOX	1	6	1	x..x..x.X..x..2.	0..0..3.5..3..7.
+V	20	25	VOX	1	6	2	X.......x.x.....	0.......5.0.....
+V	20	25	VOX	1	6	3	x.......x.x.....	7.......5.3.....
+V	20	25	VOX	1	6	4	...x......x.....	...0......7.....
+V	20	25	VOX	1	6	5	...X......x.....	...7......0.....
+V	20	25	VOX	1	6	6	...x.o....x.....	...7.0....7.....
+V	20	25	VOX	1	6	7	..x.x.......x...	..c.a.......7...
+V	20	25	VOX	1	6	8	..X.x.......x...	..c.7.......a...
+V	20	25	VOX	1	6	9	..x.x.......X...	..0.7.......7...
+V	20	25	VOX	1	6	10	..x.x.......2...	..7.0.......7...
+V	20	25	VOX	1	6	11	..x.X.......2...	..c.c.......7...
+V	20	21	STAB	2	5	0	x.......x.......	m.......m.......
+V	20	21	STAB	2	5	1	x..x....x..x....	m..m....M..M....
+V	20	21	STAB	2	5	2	...x.......x....	...m.......m....
+V	20	21	STAB	2	5	3	.o.X.......x....	.n.m.......m....
+V	20	21	STAB	2	5	4	x.....x.....x...	m.....m.....m...
+V	20	21	STAB	2	5	5	..x..x....x.....	..n..n....n.....
+P	20	2	2	0,5	0,0
+P	20	4	1	0,3,4,0	0,0,0,0
+P	20	4	1	0,6,5,6	0,0,0,0
+P	20	1	4	0	0
+P	20	4	1	5,6,0,0	0,0,0,0
+P	20	2	2	0,1	0,0
+P	20	4	1	0,5,2,6	0,0,0,0
+P	20	4	1	0,4,5,3	0,0,0,0
+G	21	MERENGUE	128	156	1,6,2	0	50	0	9
+V	21	0	KICK	0	0	0	X...X...X...X...	-
+V	21	0	KICK	0	0	1	X...X...X.o.x...	-
+V	21	0	KICK	0	0	2	X...X...X...X...X...X...X.x.X.x.	-
+V	21	0	KICK	0	0	3	X...X...X...X.x.	-
+V	21	0	KICK	0	0	4	X...X...X...X...X...x...X...X.2.	-
+V	21	0	KICK	0	0	5	X...X.x.X...X...X...x...X.x.X.2.	-
+V	21	0	KICK	0	0	6	X...X...X...X...X..xX...X.x.Xox.	-
+V	21	0	KICK	0	0	7	X...X...X.o.x.x.	-
+V	21	0	KICK	0	0	8	X...X...X...X...X...X...Xx..X..o	-
+V	21	0	KICK	0	0	9	X.......X...X...X...X...X.x.X.2.	-
+V	21	0	KICK	0	0	10	X...X...X...X...X..oX...X..xX...	-
+V	21	0	KICK	0	0	11	X.......X.......	-
+V	21	1	SNARE	0	1	0	......x.......x.	-
+V	21	1	SNARE	0	1	1	......x......g2.	-
+V	21	1	SNARE	0	1	2	......x...x...x.	-
+V	21	1	SNARE	0	1	3	......x.......x.......x.....x.x2	-
+V	21	1	SNARE	0	1	4	......x......g........x.....x.x2	-
+V	21	1	SNARE	0	1	5	......x..g...xx.......x.....x.x2	-
+V	21	1	SNARE	0	1	6	......x..g....x.......x.....xxx2	-
+V	21	1	SNARE	0	1	7	......x.......xx...o..x.....x.x2	-
+V	21	1	SNARE	0	1	8	....x.x.......x....o..x.....x.x2	-
+V	21	1	SNARE	0	1	9	......x.......x..g..........x.x2	-
+V	21	1	SNARE	0	1	10	......x....g..x.......x.....x..2	-
+V	21	1	SNARE	0	1	11	....x.x.....x.x.	-
+V	21	2	HAT	0	2	0	x.xxx.xxx.xxx.xx	-
+V	21	2	HAT	0	2	1	X.xxX.xxX.xxX.xx	-
+V	21	2	HAT	0	2	2	XgxxX.xxX.xxX.x2	-
+V	21	2	HAT	0	2	3	X.xxX.xxXoxxX.xX	-
+V	21	2	HAT	0	2	4	X.xxXoxxX.xxX.xX	-
+V	21	2	HAT	0	2	5	X.xxX.xxX.xxX.xxX.xxX.xxX.xxxxxx	-
+V	21	2	HAT	0	2	6	X.xxX.xxX.xXXoxx	-
+V	21	2	HAT	0	2	7	X.xxX.xXX.xxXxxx	-
+V	21	2	HAT	0	2	8	X.xxX.xxX.xxXgxxX.xxX.xxXxxxxxxx	-
+V	21	2	HAT	0	2	9	x.x.x.x.Xox.x.x.	-
+V	21	2	HAT	0	2	10	x.x.x.x.x.x.x.x.	-
+V	21	2	HAT	0	2	11	x.X.xox.x.x.x.x.	-
+V	21	3	PERC	0	3	0	x..x.xx.x..x.xx.	-
+V	21	3	PERC	0	3	1	x..x.xxgx..x.x2.	-
+V	21	3	PERC	0	3	2	x..x.xx.x..x.xxgx..x.xx.x...x2x2	-
+V	21	3	PERC	0	3	3	x..x.xx.x..x.xx.x..x.xx.x.x.x2x2	-
+V	21	3	PERC	0	3	4	x..x.xx.xg.x.xx.x..x..x.x.x.x2x2	-
+V	21	3	PERC	0	3	5	x..x.xx.x..x.xx.x..x.xx.xxxox2x2	-
+V	21	3	PERC	0	3	6	x.xx.gx.x.xx..2.	-
+V	21	3	PERC	0	3	7	x.xx..x.x.xx..x.	-
+V	21	3	PERC	0	3	8	xgxx..x.x.xx..2.	-
+V	21	3	PERC	0	3	9	..o.X..x....x.xx	-
+V	21	3	PERC	0	3	10	....x..x....x.xx	-
+V	21	3	PERC	0	3	11	.g..x..x....x.x2	-
+V	21	13	CONGA	0	3	0	x.ox..x.x.ox..x.	-
+V	21	13	CONGA	0	3	1	x..x.xx.x..x.xx.	-
+V	21	13	CONGA	0	3	2	xg.x.xx.x..x.x2.	-
+V	21	13	CONGA	0	3	3	...x..x....x.xx.	-
+V	21	13	CONGA	0	3	4	...x..xg...x.x2.	-
+V	21	13	CONGA	0	3	5	..x..xx...x..xx.	-
+V	21	13	CONGA	0	3	6	..x..xx..gx..x2.	-
+V	21	13	CONGA	0	3	7	x..x..x.o.x.x..o	-
+V	21	13	CONGA	0	3	8	x..x..x.o.Xox..o	-
+V	21	13	CONGA	0	3	9	..o.x..x..ooX.x.	-
+V	21	13	CONGA	0	3	10	..o.x..x..o.x.x.	-
+V	21	13	CONGA	0	3	11	..o.x..x..o.xg2.	-
+V	21	4	BASS	1	4	0	x.....x.x.....x.	0.....7.0.....7.
+V	21	4	BASS	1	4	1	x.....x.x---..X.	0.....7.0.....7.
+V	21	4	BASS	1	4	2	x.....x.x.....Xo	0.....7.0.....70
+V	21	4	BASS	1	4	3	x.....x.x.....xo	0.....0.0.....77
+V	21	4	BASS	1	4	4	x....ox-x.....x.	0....07.0.....7.
+V	21	4	BASS	1	4	5	x..x..x.x..x..x.	0..0..7.0..c..7.
+V	21	4	BASS	1	4	6	x-.x.ox.x..x..x.	0..0.07.0..c..7.
+V	21	4	BASS	1	4	7	x...x...x...x...	0...7...0...7...
+V	21	4	BASS	1	4	8	x...x...x--.x...	0...0...0...7...
+V	21	4	BASS	1	4	9	X...x---x...x...	0...7...0...7...
+V	21	4	BASS	1	4	10	X...x..ox...x...	0...7..70...7...
+V	21	4	BASS	1	4	11	x--.x...x...x...	a...7...0...7...
+V	21	23	PIANO	2	5	0	..x...x...x...x.	..M...M...M...M.
+V	21	23	PIANO	2	5	1	x..X..x.x.ox..x.	M..M..M.M.MM..M.
+V	21	23	PIANO	2	5	2	x..x..x.x..x..x.	M..M..M.M..M..M.
+V	21	23	PIANO	2	5	3	x-.x-.x.x-.x-.x.	n..n..n.n..n..n.
+V	21	23	PIANO	2	5	4	x-ox-.x.x-.x..x.	n.nn..n.n..n..n.
+V	21	23	PIANO	2	5	5	x-.x-.x.x-.x.ox.	n..n..n.n..n.nn.
+V	21	23	PIANO	2	5	6	x..x..x...x..x..	n..n..n...n..n..
+V	21	23	PIANO	2	5	7	x--x..x...x..x..	m..n..n...n..n..
+V	21	23	PIANO	2	5	8	X..x..xo..x..x..	n..n..nn..n..n..
+V	21	23	PIANO	2	5	9	..x..x.x..x..x.x	..n..n.n..n..n.n
+V	21	23	PIANO	2	5	10	..x..x.x--x..x.x	..s..n.n..n..n.n
+V	21	23	PIANO	2	5	11	..x--x.x--x..x.x	..n..n.n..n..n.n
+V	21	24	LEAD	1	6	0	xxxxxxxxxxxxxxxx	047cc740047cc740
+V	21	24	LEAD	1	6	1	x.x.x.xxx-x.xoxx	0.4.7.97c.9.7742
+V	21	24	LEAD	1	6	2	x.x.x.xxx.x.x.xx	0.4.7.97c.9.7.42
+V	21	24	LEAD	1	6	3	xox.x.xxx.x-x.xx	074.7.97c.9.7.42
+V	21	24	LEAD	1	6	4	x.x.x.xxx.xox.Xx	0.4.7.97c.997.42
+V	21	24	LEAD	1	6	5	x.xox.xxx.x.x.Xx	0.447.97c.9.7.42
+V	21	24	LEAD	1	6	6	x.xx.x.xxox.x.x-	0.37.5.c775.3.0.
+V	21	24	LEAD	1	6	7	x.xx.x.xx.x.x.x.	0.37.5.c7.5.3.0.
+V	21	24	LEAD	1	6	8	x.xx.X.xx.xox.x.	0.37.5.c7.553.0.
+V	21	24	LEAD	1	6	9	x-.x-.xox--.....	0..3..7c5.......
+V	21	24	LEAD	1	6	10	x-.x-.x.x---....	0..3..7.5.......
+V	21	24	LEAD	1	6	11	x---x-x-x-------	7...5.3.0.......
+V	21	25	VOX	1	6	0	x...x.......x...	0...4.......7...
+V	21	25	VOX	1	6	1	..x.x.......x...	..c.a.......7...
+V	21	25	VOX	1	6	2	....x...x...x...	....7...4...0...
+V	21	25	VOX	1	6	3	x.......x.x.....	7.......5.3.....
+V	21	25	VOX	1	6	4	...x......x.....	...0......7.....
+V	21	25	VOX	1	6	5	...X.....ox.....	...0.....07.....
+P	21	2	1	0,4	0,1
+P	21	4	1	0,3,4,0	0,0,1,0
+P	21	4	1	0,5,1,4	0,0,0,1
+P	21	4	1	0,3,0,4	0,0,0,1
+P	21	4	1	0,1,4,0	0,0,1,0
+P	21	4	1	5,3,4,0	0,0,1,0
+P	21	4	1	3,4,0,0	0,1,0,0
+P	21	4	1	0,5,3,4	0,0,0,1

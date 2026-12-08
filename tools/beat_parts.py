@@ -1,6 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """SAGGA SEQ 0.11: the bands of the genres and the variations of their parts. Used by tools/gen_beats.py.
 
+0.34: THE LIBRARY THINKS IN TWO BARS. Every pattern is 32 steps: the phrases written by hand
+(tools/beat_two.py) first, then the one-bar patterns below - they stay the genre's vocabulary - made into phrases of
+two bars by phrases(): a pattern and its nearest sibling as the answer, a riff and its turnaround, a chord figure and
+the bar its echo needs, a pad at half speed, a tom fill only at the end of the second bar. The small changes then work
+on the 32 steps, so the two bars drift apart. No pattern is a bar said twice, but a four-on-the-floor kick.
+
 Every genre has a BAND: the parts BAND (SEQ + SEL + black 7) puts on the tracks, 8 to 11 of them, in that order, and
 EXTRAS: parts of the 0.10 library that are not in the band but stay to be browsed and loaded (TECHNO keeps its ARP).
 A part marked * is a main part: 12 variations in the FM-1's flash; the others get 6. The Pi keeps more (VAR 13 on).
@@ -26,6 +32,8 @@ afro house congas in call and answer, swing 80-85 (Attack Magazine, "Deep afro h
 """
 import random
 import zlib
+
+from beat_two import TWO, TWO_COMMON          # 0.34: the phrases of two bars written by hand
 
 # the parts, in SQ_FUNC_* order: 0..6 as 0.10, 7 PROG and 8 KIT (no patterns of their own), then 0.11's
 PARTS = ['KICK', 'SNARE', 'HAT', 'PERC', 'BASS', 'CHORD', 'ARP', 'PROG', 'KIT',
@@ -268,6 +276,270 @@ def ok(part, e):
     return True
 
 
+def mirror(e):
+    """a bar said twice (the second half the first again)"""
+    r, n = split(e)
+    h = len(r) // 2
+    return len(r) >= 32 and r[:h] == r[h:] and (n is None or n[:h] == n[h:])
+
+
+def swap(e):
+    """the phrase begun at its second bar: in a loop it is the same phrase"""
+    r, n = split(e)
+    h = len(r) // 2
+    return (r[h:] + r[:h], n[h:] + n[:h]) if n is not None else r[h:] + r[:h]
+
+
+def four_floor(r):
+    return all(r[i] in 'Xx' for i in (0, 4, 8, 12))
+
+
+def ok2(part, e):
+    """0.34: a pattern of the library: two bars (32 steps: the library's measure), and not one bar twice - but a kick
+    on every beat, which is"""
+    r, _ = split(e)
+    if len(r) != 32 or not ok(part, e):
+        return False
+    if mirror(e) and not (part == 'KICK' and four_floor(r)):
+        return False
+    return True
+
+
+# ---- 0.34: the phrases of two bars from the patterns of one
+REST = '.' * 16
+
+
+def cat(a, b):
+    ra, na = split(a)
+    rb, nb = split(b)
+    return (ra + rb, na + nb) if na is not None else ra + rb
+
+
+def rest_bar(a):
+    return (REST, REST) if split(a)[1] is not None else REST
+
+
+def only(a, keep):
+    """the pattern with only the hits at `keep` (their held steps with them)"""
+    r, n = split(a)
+    out, notes, on = [], [], False
+    for i, c in enumerate(r):
+        if c not in '.-':
+            on = i in keep
+        elif c == '.':
+            on = False
+        out.append(c if on else '.')
+        notes.append(n[i] if (n and on) else '.')
+    return (''.join(out), ''.join(notes)) if n is not None else ''.join(out)
+
+
+def stretch(a):
+    """at half speed: every step two (a pad, a held sub: the same notes, each twice as long)"""
+    r, n = split(a)
+    out, notes = [], []
+    for i, c in enumerate(r):
+        out.append(c * 2 if c in '.-' else c + '-')
+        notes.append((n[i] if n else '.') + '.')
+    return (''.join(out), ''.join(notes)) if n is not None else ''.join(out)
+
+
+def _hits(r):
+    return [i for i, c in enumerate(r) if c not in '.-']
+
+
+def turn(part, a, triplets):
+    """bar two of a drum that has no sibling near: the same bar with its turn - a kick's pick-up, a snare's ghost, a
+    hat's 16th into the one (a full one: its last hit rolls), a percussion's extra hit or its breath"""
+    r = list(split(a)[0])
+    roll = '3' if triplets else '2'
+    if part == 'KICK':
+        for i in (15, 14, 11, 7):
+            if r[i] == '.':
+                r[i] = 'x'
+                break
+    elif part in ('SNARE', 'CLAP', 'RIM'):
+        for i in (15, 7, 14, 13):
+            if r[i] == '.':
+                r[i] = 'g'
+                break
+    elif part in ('HAT', 'OHAT', 'RIDE', 'SHAKER'):
+        if r[15] == '.':
+            r[15] = 'x' if part != 'SHAKER' else 'o'
+        elif part in ('HAT', 'SHAKER') and r[14] != '.':
+            r[13] = '.'                                  # (full: a breath, then the accent into the one)
+            r[14] = 'X'
+        else:
+            r[15] = roll if part == 'HAT' else 'X'
+    elif part == 'CRASH':
+        return REST
+    else:                                                # PERC, CONGA, TOM, COWBELL
+        for i in (14, 15, 13):
+            if r[i] == '.':
+                r[i] = 'x'
+                break
+        else:
+            r[13] = '.'
+    return ''.join(r)
+
+
+PAIR = dict(KICK=3.3, SNARE=3.0, CLAP=3.0, RIM=4.5, HAT=3.0, OHAT=3.0, RIDE=3.0, SHAKER=3.0, PERC=6.0, CONGA=6.0,
+            TOM=6.0, COWBELL=6.0, CRASH=0.0)
+
+
+def _siblings(part, ones, i, far):
+    """the other one-bar patterns that can answer pattern i: the nearest first (a denser one a little before a
+    sparser: the second bar is where a phrase turns), none further than `far` hits"""
+    a = ones[i]
+    c = []
+    for j, b in enumerate(ones):
+        d = dist(a, b)
+        if j != i and 0.2 <= d <= far:
+            c.append((d + (0.0 if density(b) >= density(a) else 1.0), j))
+    return [ones[j] for _, j in sorted(c)]
+
+
+def drum_phrases(part, ones, triplets):
+    out, fills = [], []
+    if part == 'CRASH':
+        return [cat(a, REST) for a in ones]              # (a crash opens the phrase: nothing in its second bar)
+    if part == 'TOM':                                    # a tom closes the phrase: a fill in the second bar - but the
+        for a in ones:                                   # toms that are the groove (gqom, baile funk) play in both
+            if density(a) <= 3.0:
+                fills.append(cat(REST, a))
+    far = PAIR.get(part, 4.0)
+    second = []
+    for i, a in enumerate(ones):
+        sib = _siblings(part, ones, i, far)
+        if part == 'TOM' and density(a) <= 3.0:
+            continue
+        if part == 'KICK' and i == 0 and four_floor(a):
+            out.append(cat(a, a))                        # the genre's kick, on every beat: the same in both bars
+        if sib:
+            out.append(cat(a, sib[0]))
+            if len(sib) > 1:
+                second.append(cat(a, sib[1]))
+        else:
+            out.append(cat(a, turn(part, a, triplets)))
+    if part == 'TOM' and ones and density(ones[0]) <= 3.0:
+        return fills + out + second                      # (the genre's first tom is a fill: the fills first)
+    return out + fills + second
+
+
+def chord_phrases(part, ones):
+    """CHORD, STAB, PIANO: a figure of one bar is too much said twice - the figure and then only its first chord (the
+    second bar is the echo's); the figure spread, its first half in bar one and its second in bar two; a figure and a
+    sibling as its answer"""
+    out, pairs = [], []
+    for i, a in enumerate(ones):
+        h = _hits(split(a)[0])
+        if len(h) >= 2:
+            out.append(cat(a, only(a, h[:1] if len(h) <= 3 else h[:2])))
+        first, last = [x for x in h if x < 8], [x for x in h if x >= 8]
+        if first and last:
+            out.append(cat(only(a, first), only(a, last)))
+        elif len(h) == 1:
+            out.append(cat(a, rest_bar(a)))
+        sib = _siblings(part, ones, i, 8.0)
+        if sib:
+            pairs.append(cat(a, sib[0]))
+    return out + pairs
+
+
+def answer(part, a):
+    """bar two of a line: the riff again with another ending - where it leaves room, a pick-up on the last 8th leads
+    back to the one (on the riff's top note); a riff full to the end loses its last note instead (a breath) and the
+    note before it moves"""
+    r, n = split(a)
+    r, n = list(r), list(n)
+    h = _hits(r)
+    if not h:
+        return a
+    used = sorted(set(n[i] for i in h), key=lambda c: int(c, 16))
+    last = h[-1]
+    if last <= 11 and r[14] == '.' and r[13] != '-':
+        r[14] = 'x'
+        n[14] = used[-1] if len(used) > 1 else ('7' if used[0] == '0' else '0')
+    else:
+        r[last] = '.'
+        n[last] = '.'
+        k = last + 1
+        while k < 16 and r[k] == '-':
+            r[k] = '.'
+            k += 1
+        if len(h) >= 2:
+            p = h[-2]
+            alt = [c for c in used if c != n[p]]
+            if alt:
+                n[p] = alt[-1]
+    return (''.join(r), ''.join(n))
+
+
+def mono_phrases(part, ones):
+    """a line: the riff and its nearest sibling as the answer, the riff and its turnaround; a voice says its word and
+    leaves the second bar free (or waits for the second bar to say it)"""
+    out, late = [], []
+    for i, a in enumerate(ones):
+        if part == 'VOX':
+            out.append(cat(a, rest_bar(a)))
+            late.append(cat(rest_bar(a), a))
+            continue
+        sib = _siblings(part, ones, i, 7.0)
+        if sib:
+            out.append(cat(a, sib[0]))
+        late.append(cat(a, answer(part, a)))
+    return out + late
+
+
+def phrases(genre, part, seeds, triplets):
+    """0.34: the seeds of a part as phrases of two bars (or four): those written by hand on two bars first
+    (tools/beat_two.py), then the first of the phrases made from the genre's one-bar patterns, the genre's own long
+    patterns as they were written, and the rest of the made ones (not one that is another but for a ghost or the
+    colour of a chord). A crash and a tom have phrases common to every genre (a crash opens, a tom closes): first -
+    but after the genre's own where it has its own toms (gqom, baile funk, footwork: the toms are the groove)."""
+    seen, ones, longs = set(), [], []
+    for e in seeds:
+        if e in seen or not ok(part, e):
+            continue
+        seen.add(e)
+        r, n = split(e)
+        if len(r) == 16:
+            ones.append(e)
+        else:                                               # (a pattern of four bars: two phrases, the second with its fill)
+            for i in range(0, len(r), 32):
+                longs.append((r[i:i + 32], n[i:i + 32]) if n is not None else r[i:i + 32])
+    k = kind(part)
+    if k == 'drum':
+        made = drum_phrases(part, ones, triplets)
+    elif part == 'PAD':
+        made = [stretch(a) for a in ones]
+    elif k == 'chord':
+        made = chord_phrases(part, ones)
+    elif part == 'SUB':
+        made = mono_phrases(part, ones) + [stretch(a) for a in ones if '-' in split(a)[0]]
+    else:
+        made = mono_phrases(part, ones)
+    out = []
+    twins = k == 'chord' and part != 'PAD'                 # (a riff of chords again with another kind of chord is no news)
+
+    def add(e, gap=0.0):
+        if e in out or swap(e) in out or not ok2(part, e) or (gap and any(dist(e, o) < gap for o in out)):
+            return
+        if gap and twins and any(split(o)[0] == split(e)[0] for o in out):
+            return
+        out.append(e)
+    common = [] if (genre, part) in TWO else TWO_COMMON.get(part, [])
+    own = (genre, part) in OWN
+    for e in TWO.get((genre, part), []) + ([] if own else common):
+        add(e)
+    for e in made[:1] + longs:
+        add(e)
+    for e in (common if own else []):
+        add(e, 0.4)
+    for e in made[1:]:
+        add(e, 0.4)
+    return out
+
+
 # ---- the small changes
 def _weak_rests(r, part):
     """rests a hit may go to, weighted: 16ths most, "and"s, beats least (none for a kick's one)"""
@@ -297,7 +569,7 @@ def _pick(rng, items):
 def _note_for(part, nt, rng, near):
     if part in CHORDS:
         return rng.choice('mmnnNs') if near is None else near
-    tones = '0037a75c'
+    tones = '0000000013' if part == 'RUMBLE' else '0037a75c'       # (0.34: a rumble is the kick's tail: it stays on the root)
     return rng.choice(tones) if near is None else (near if rng.random() < 0.6 else rng.choice(tones))
 
 
@@ -348,7 +620,8 @@ def mutate(part, e, rng, triplets):
         i = rng.choice(hits)
         r[i] = {'x': 'X', 'X': 'x', 'o': 'x', 'g': 'o'}.get(r[i], r[i])
     elif op == 'ratchet':
-        bar = rng.randrange(len(r) // 16) * 16
+        nb = len(r) // 16
+        bar = (nb - 1 if rng.random() < 0.7 else rng.randrange(nb)) * 16     # (0.34: mostly where the phrase ends)
         last = [i for i in hits if bar + 12 <= i < bar + 16]
         if not last or part in ('PAD', 'SUB', 'CRASH'):
             return None
@@ -408,7 +681,7 @@ def mutate(part, e, rng, triplets):
 def variations(genre, part, seeds, count, extra, triplets):
     """count variations (the first the first seed), ordered by likeness; then `extra` more for the Pi"""
     rng = random.Random(zlib.crc32(('%s/%s' % (genre, part)).encode()))
-    seeds = [s for s in seeds if ok(part, s)]
+    seeds = phrases(genre, part, seeds, triplets)           # 0.34: two bars (or four), never one
     want = count + extra
     pool, seen = [], set()
     for s in seeds:
@@ -421,7 +694,7 @@ def variations(genre, part, seeds, count, extra, triplets):
         for e in front:
             for _ in range(10):
                 m = mutate(part, e, rng, triplets)
-                if m is not None and m not in seen and ok(part, m):
+                if m is not None and m not in seen and ok2(part, m):
                     seen.add(m)
                     nxt.append(m)
         pool += nxt
@@ -434,32 +707,42 @@ def variations(genre, part, seeds, count, extra, triplets):
     ranked = sorted(pool, key=lambda e: (near[e], e))
 
     def take(into, n, avoid, gap):
-        for e in ranked:
-            if len(into) >= n:
-                return
-            if e in into or e in avoid or any(dist(e, c) < gap for c in into + avoid):
-                continue
-            into.append(e)
+        """0.34: a seed at a time, in turn, its nearest candidate that is not yet taken (and `gap` from every one
+        taken): every phrase of the part gets its variation, not the nearest phrase all of them"""
+        by = {s: sorted((e for e in ranked if e not in seeds), key=lambda e: (dist(e, s), e)) for s in seeds}
+        at = {s: 0 for s in seeds}
+        moved = True
+        while len(into) < n and moved:
+            moved = False
+            for s in seeds:
+                if len(into) >= n:
+                    break
+                lst = by[s]
+                while at[s] < len(lst):
+                    e = lst[at[s]]
+                    at[s] += 1
+                    if e in into or e in avoid or any(dist(e, c) < gap for c in into + avoid):
+                        continue
+                    if swap(e) in into or swap(e) in avoid:    # (the same loop, begun a bar later)
+                        continue
+                    into.append(e)
+                    moved = True
+                    break
 
     flash = seeds[:count]                                   # the patterns written by hand all go in the FM-1
-    for gap in (0.9, 0.45, 0.0):                            # then the nearest that differ by a hit or more
-        take(flash, count, [], gap)
-    pi = []
-    for gap in (0.9, 0.45, 0.0):
+    for gap in (0.5, 0.25, 0.1):                            # then the nearest that differ by a hit or more (0.34: a hit in
+        take(flash, count, [], gap)                         # a phrase of two bars is half a hit a bar)
+    pi = [e for e in seeds[count:]][:extra]                 # (0.34: the phrases the FM-1 had no room for: the Pi's first)
+    for gap in (0.5, 0.25, 0.1):
         take(pi, extra, flash, gap)
 
-    def bar1(e):
-        r, n = split(e)
-        return (r[:16], n[:16] if n else None)
-
     def chain(start, items):
-        """each next the closest; one whose first bar is the bar before's comes later (at the library's 16 steps, the
-        length a pattern is loaded at on a track of one bar, the two would sound the same)"""
+        """each next the closest (0.34: whatever its first bar - on a track of one bar, where only the first bar of a
+        phrase is heard, BEAT goes on to the next that begins with another: sq_beat_next)"""
         order, left = [], list(items)
         prev = start
         while left:
-            best = min(left, key=lambda c: (dist(prev, c) + 0.6 * dist(c, s0) + 0.5 * max(0.0, density(prev) - density(c))
-                                            + (2.5 if bar1(c) == bar1(prev) else 0.0), c))
+            best = min(left, key=lambda c: (dist(prev, c) + 0.6 * dist(c, s0) + 0.5 * max(0.0, density(prev) - density(c)), c))
             order.append(best)
             left.remove(best)
             prev = best

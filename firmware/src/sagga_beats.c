@@ -100,15 +100,71 @@ uint8_t sq_beat_variants(uint8_t genre, uint8_t func)
     return p ? p->n : 0u;
 }
 
+/* 0.34 THE LIBRARY IN TWO BARS, PACKED. Every pattern is now a phrase of SQ_LIB_STEPS (32: tools/beat_two.py), and at a
+ * character a step that was 72 KB of flash (41 until 0.33, when most were 16): the patterns are kept a nibble a step -
+ * 33 KB - and their places in 16 bits (sagga_beats_data.h says how). sq_beat_text unpacks one into a buffer of its own
+ * and answers with that: there are two, used in turn, so a pattern and the one asked for after it can be held together
+ * (sq_beat_load_len: a variation and the next); a third call writes over the first. The library is read from the main
+ * loop only (no interrupt asks for a pattern). */
+#define PAT_NONE 0xFFFFu
+static uint32_t pat_nib(const uint8_t *q, uint32_t i) { return (i & 1u) ? (uint32_t)(q[i >> 1] & 15u) : (uint32_t)(q[i >> 1] >> 4); }
+
 const char *sq_beat_text(uint8_t genre, uint8_t func, uint8_t var, const char **notes)
 {
+    static const char SYM[16] = {'.', 'x', 'X', 'o', 'g', '2', '3', '4', '-', '.', '.', '.', '.', '.', '.', '.'};
+    static const char KINDS[16] = {'m', 'M', 'n', 'N', '7', 's', '5', 'm', 'm', 'm', 'm', 'm', 'm', 'm', 'm', 'm'};
+    static char buf[2][2][SQ_LIB_STEPS + 1u];
+    static uint8_t turn;
     const lib_part_t *p = part_of(genre, func);
-    const uint32_t *v;
+    const uint16_t *v;
+    const uint8_t *q;
+    char *r, *nt;
+    uint32_t i;
     if (notes) *notes = 0;
     if (!p || var >= p->n) return 0;
     v = VOFF[p->first + var];
-    if (notes) *notes = v[1] ? POOL + v[1] : 0;
-    return v[0] ? POOL + v[0] : 0;
+    turn ^= 1u;
+    r = buf[turn][0]; nt = buf[turn][1];
+    q = POOL + (uint32_t)v[0] * (SQ_LIB_STEPS / 2u);
+    for (i = 0; i < SQ_LIB_STEPS; i++) r[i] = SYM[pat_nib(q, i)];
+    r[SQ_LIB_STEPS] = 0;
+    if (v[1] != PAT_NONE) {
+        uint8_t chords = (uint8_t)(KIND[p->func] == SQ_KIND_CHORD);
+        q = POOL + (uint32_t)v[1] * (SQ_LIB_STEPS / 2u);
+        for (i = 0; i < SQ_LIB_STEPS; i++) {
+            uint32_t x = pat_nib(q, i);
+            nt[i] = (r[i] == '.' || r[i] == '-') ? '.' : chords ? KINDS[x] : (char)(x < 10u ? '0' + x : 'a' + (x - 10u));
+        }
+        nt[SQ_LIB_STEPS] = 0;
+        if (notes) *notes = nt;
+    }
+    return r;
+}
+
+/* 0.34: the variation BEAT gives after `var` on a track of `len` steps: the next - but on a track of one bar, where only
+ * a phrase's first bar is heard, the next whose first bar is another one (many phrases of a part begin with the same
+ * bar and part in the second: BEAT again would have given the same bar again). Wraps round. */
+static uint8_t pat_bar1_same(uint16_t a, uint16_t b)    /* two packed patterns: is their first bar (8 bytes) the same? */
+{
+    uint32_t i;
+    if (a == b) return 1u;
+    for (i = 0; i < 8u; i++) if (POOL[(uint32_t)a * 16u + i] != POOL[(uint32_t)b * 16u + i]) return 0u;
+    return 1u;
+}
+uint8_t sq_beat_next(uint8_t genre, uint8_t func, uint8_t var, uint8_t len)
+{
+    const lib_part_t *p = part_of(genre, func);
+    const uint16_t *a;
+    uint32_t k, n;
+    if (!p || !p->n) return 0u;
+    n = p->n;
+    var = (uint8_t)(var % n);
+    a = VOFF[p->first + var];
+    for (k = 1u; k < n && len < SQ_LIB_STEPS; k++) {
+        const uint16_t *b = VOFF[p->first + (var + k) % n];
+        if (!pat_bar1_same(a[0], b[0]) || (a[1] != PAT_NONE && !pat_bar1_same(a[1], b[1]))) return (uint8_t)((var + k) % n);
+    }
+    return (uint8_t)((var + 1u) % n);
 }
 
 void sq_beat_kit_part(uint8_t genre, uint8_t part, uint8_t *func, uint8_t *note)
@@ -359,8 +415,7 @@ static void fill_bar(sq_step_t *bar, uint8_t genre, uint8_t func, uint8_t root)
 
 uint8_t sq_beat_load_len(sq_step_t *row, uint8_t genre, uint8_t func, uint8_t var, uint8_t note, uint8_t len)
 {
-    const char *nt, *r, *nt2, *r2;
-    uint32_t n, n2, bars, b, nb, off;
+    const char *nt, *r;
     uint8_t root, nv;
     if (!loadable(func)) return 0u;                   /* PROG and KIT are made elsewhere */
     r = sq_beat_text(genre, func, var, &nt);
@@ -368,22 +423,17 @@ uint8_t sq_beat_load_len(sq_step_t *row, uint8_t genre, uint8_t func, uint8_t va
     if (!len) return sq_beat_load_text(row, r, nt, func, note);
     if (len != 16u && len != 32u && len != 64u) len = 16u;
     root = root_of(func, note);
-    n = text_len(r);
-    if (n >= len) { load_steps(row, r, nt, len, func, root); return len; }   /* as written, or its first bars */
-    bars = len / 16u;
-    nb = n / 16u; if (!nb) nb = 1u;                   /* the variant's own bars, repeated in turn */
-    for (b = 0; b + 1u < bars; b++) {
-        off = (b % nb) * 16u;
-        load_steps(row + b * 16u, r + off, nt ? nt + off : 0, 16u, func, root);
-    }
-    nv = sq_beat_variants(genre, func);               /* the last bar: the next variant's, the bar the span reaches */
-    r2 = sq_beat_text(genre, func, (uint8_t)((var + 1u) % (nv ? nv : 1u)), &nt2);
-    if (!r2) { r2 = r; nt2 = nt; }
-    n2 = text_len(r2);
-    nb = n2 / 16u; if (!nb) nb = 1u;
-    off = ((bars - 1u) % nb) * 16u;
-    load_steps(row + (bars - 1u) * 16u, r2 + off, nt2 ? nt2 + off : 0, 16u, func, root);
-    if (sq_func_kind(func) == SQ_KIND_DRUM) fill_bar(row + (bars - 1u) * 16u, genre, func, root);
+    /* 0.34: the pattern is a phrase of two bars. One bar: its first; two: as written */
+    load_steps(row, r, nt, len < SQ_LIB_STEPS ? len : SQ_LIB_STEPS, func, root);
+    if (len <= SQ_LIB_STEPS) return len;
+    /* four bars: the phrase and the NEXT variation's as its answer (wrapping round; the variations are in order of
+     * likeness, so it is the nearest) - whole, so a note held over the bar line is held in both - and at its end the
+     * drums' fill */
+    nv = sq_beat_variants(genre, func);
+    r = sq_beat_text(genre, func, (uint8_t)((var + 1u) % (nv ? nv : 1u)), &nt);
+    if (!r) return 0u;
+    load_steps(row + SQ_LIB_STEPS, r, nt, SQ_LIB_STEPS, func, root);
+    if (sq_func_kind(func) == SQ_KIND_DRUM) fill_bar(row + 48u, genre, func, root);
     return len;
 }
 
@@ -391,15 +441,13 @@ uint8_t sq_len_made(uint8_t len) { return (uint8_t)(len >= 64u ? 64u : len >= 32
 
 uint8_t sq_beat_load_for(sq_step_t *row, uint8_t genre, uint8_t func, uint8_t var, uint8_t note, uint8_t len, uint8_t phrase)
 {
-    const char *nt, *r;
-    uint32_t n;
     uint8_t made = sq_len_made(len);
     if (!loadable(func)) return 0u;
-    r = sq_beat_text(genre, func, var, &nt);
-    if (!r || (sq_func_kind(func) != SQ_KIND_DRUM && !nt)) return 0u;
-    n = text_len(r);
-    if (n >= made || phrase) return sq_beat_load_len(row, genre, func, var, note, made);
-    return sq_beat_load_len(row, genre, func, var, note, (uint8_t)(n >= 32u ? 32u : 16u));   /* as written: the track repeats it */
+    /* 0.34: every pattern is a phrase of two bars. A track of one bar gets its first, one of two the phrase as written;
+     * one of four the phrase made longer (the library's way: sq_beat_load_len) or, not as a phrase, the two bars as
+     * written - the track repeats them */
+    if (made > SQ_LIB_STEPS && !phrase) made = (uint8_t)SQ_LIB_STEPS;
+    return sq_beat_load_len(row, genre, func, var, note, made);
 }
 
 /* ---- 0.8 progressions */

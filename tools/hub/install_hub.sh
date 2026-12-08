@@ -55,6 +55,9 @@ for f in sagga_banco.py sagga_testport.py sagga_hw_test.py sagga_hw_explore.py b
 done
 mkdir -p /opt/sagga/hub/patterns && install -m 644 "$HERE/hub/patterns/"*.txt /opt/sagga/hub/patterns/   # 0.11: the stock patterns (a genre's file is copied to the projects folder when it changes)
 mkdir -p /opt/sagga/hub/progressions && install -m 644 "$HERE/hub/progressions/"*.txt /opt/sagga/hub/progressions/   # 0.11: the stock progressions (the same way)
+# 0.34: the stock patterns as they were until 0.33 (bars of sixteen steps): the hub tells by them which patterns of a genre's
+# file of yours are the old stock's - they give way to 0.34's phrases of two bars - and which you kept yourself
+if [ -d "$HERE/hub/patterns/before-0.34" ]; then mkdir -p /opt/sagga/hub/patterns/before-0.34 && install -m 644 "$HERE/hub/patterns/before-0.34/"*.txt /opt/sagga/hub/patterns/before-0.34/; fi
 # 0.29: the four genres that left, as 0.28 gave them (the hub moves the patterns you kept in them to where they went)
 for d in patterns progressions; do
     if [ -d "$HERE/hub/$d/retired" ]; then mkdir -p "/opt/sagga/hub/$d/retired" && install -m 644 "$HERE/hub/$d/retired/"*.txt "/opt/sagga/hub/$d/retired/"; fi

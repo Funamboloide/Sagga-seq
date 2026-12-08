@@ -155,6 +155,13 @@ progressions by mood); from then on that file is yours.
 The SAGGA HUB page (port 8090) lists both, a genre at a time, deletes a line, and adds a progression typed in. The
 bridge logs every one it sends or keeps (`journalctl -u sagga-grid-bridge`).
 
+**0.34.** The library's variations are phrases of two bars, and so are the Pi's stock ones: a line of `patterns/` is now
+32 steps (`KICK	X...X...Xo..X...X...X...x...X...	-`). On a track of one bar its first bar plays. A pattern of 16 that you kept with SEQ + SAVE still loads as
+before (it goes round again in a longer track). The first time the 0.34 bridge starts, a genre file of yours is made
+again once: the stock lines of before 0.34 (kept in `/opt/sagga/hub/patterns/before-0.34/` to tell them from yours) give
+way to the new phrases, and the lines you added follow them, after a `# 0.34:` note. A stock line you had deleted comes
+back with the new stock.
+
 ### 1.1c Snapshot patches (0.8)
 
 A snapshot can bring back the synths' own patches: SAVE + black 11 (or the FX view's PATCHES pad) asks the bridge to
