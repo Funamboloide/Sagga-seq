@@ -159,7 +159,9 @@ parte di prima e i progetti con tracce di THEORY non cambiano. THEORY va rifatta
 
 ## La dimensione
 
-I numeri li dà GitHub quando compila il firmware: li scrivo qui appena ci sono.
+Il firmware scende di 16.636 byte: 489.908 su 581.564 (la 0.33.0: 506.544). I pattern sono lunghi il doppio, ma nel
+firmware sono scritti in forma compatta. La RAM fissa cresce di 112 byte: 85.408 su 98.304 (la 0.33.0: 85.296). Lo
+spazio grande, dove sta il progetto, non cambia: 341.980 su 344.064 byte.
 
 ## Cosa ho provato e cosa no
 
