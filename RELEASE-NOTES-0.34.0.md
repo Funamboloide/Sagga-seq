@@ -159,7 +159,7 @@ parte di prima e i progetti con tracce di THEORY non cambiano. THEORY va rifatta
 
 ## La dimensione
 
-SIZES
+I numeri li dà GitHub quando compila il firmware: li scrivo qui appena ci sono.
 
 ## Cosa ho provato e cosa no
 
@@ -195,5 +195,5 @@ numero e la riscrivo.
 
 Il firmware si ferma il 13 dicembre. Quello che quel giorno non è pronto e provato resta fuori.
 
-Mi servono ancora due risposte: sul punto 1 (in quale finestra i tasti non si accendono con SEL) e su scene e MORPH
-(le tengo o le tolgo).
+Mi servono ancora due risposte: in quale finestra i tasti non si accendono con SEL (il primo punto della tua lista), e
+se le scene e MORPH le tengo o le tolgo.
