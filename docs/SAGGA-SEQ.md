@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.35
+# SAGGA SEQ 0.36
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -12,15 +12,35 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.35.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.36.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.36
+
+0.36 ([RELEASE-NOTES-0.36.0.md](../RELEASE-NOTES-0.36.0.md), Italian) is two points of the player's list: **write a
+new pattern live, while the track plays on what it plays** (23), and **prepare the next section on the tablet while
+the FM-1 plays, then load it so it comes in on time** (6). ([The pattern you write](#the-pattern-you-write-036) and
+[the editor's patterns](#export-and-import-sysex) say all of it.)
+
+* **SEL + PRESETS: the pattern a track WRITES.** The track plays on what it plays; the step keys and knobs, REC, the
+  step tools, the SEQ tools, BEAT, the dice and the grid's steps go into the pattern written. The screen's first line
+  says `P2 W5` (P2 plays, P5 is written) in the warning's colour, SEL is lit, HOME's black keys show it dim. Launched
+  as any pattern (HOME + a black key, PRESETS: at the QUANTISE), it plays, and the track writes what it plays again.
+  SEL + PRESETS back to the pattern that plays: written where it plays.
+* **The grid**: PERF, **SHIFT + a pattern pad** - that track writes that pattern (violet). SHIFT + a pattern button
+  copies the pattern shown there and **writes it** (until 0.35 the track went on being written where it played).
+* **The editor sends patterns to the FM-1 while it plays.** The Tracce tab's **Dal vivo** box: the pattern shown, of
+  the tracks ticked, goes into the project the FM-1 plays (**Manda all'FM-1**) - never into the pattern a track is
+  playing: that one is left out, and said -, and with **Manda e lancia** they start together at the FM-1's QUANTISE.
+  UNDO on the FM-1 takes a sending back. SysEx 33-35; the bridge's `--patterns`.
+* Projects are as they were: the image has not changed, 0.35 opens what 0.36 saves.
+
 ## What is new in 0.35
 
-0.35 ([RELEASE-NOTES-0.35.0.md](../RELEASE-NOTES-0.35.0.md), Italian) is **THEORY made again**, from the player's words
+0.35 ([RELEASE-NOTES-0.35.0.md](storia/RELEASE-NOTES-0.35.0.md), Italian) is **THEORY made again**, from the player's words
 after 0.34: THEORY was "the library again, but worse" - a SOURCE that made a part from a seed, numbers in the place of
 names, a VARIATION that did little and at random. What was wanted: to move a few technical parameters live and so
 change the patterns without writing them, a knob that changes all the tracks in a sensible way, parts that answer each
@@ -447,7 +467,7 @@ style. **0.35**: the parts are always loaded - [THEORY](#theory-the-parts-bent-w
 | OCT - / + | page of 16 steps; SEL: octave of the keys; HOME / ENV / LFO / SEQ / ARP / SAVE / **GLO** held, **or their window open**: the pages. A dice waiting: OCT+ keeps it, OCT- puts it back. **FX + OCT-: the macros to 0. FX + OCT+: ECHO ALL on / off** (off: the repeats waiting go too). **GLO + SEL held: the track an octave down / up**. **PERF: GLO's pages; SEL + OCT-: the white keys mute, SEL + OCT+: solo** |
 | SELECT encoder | the track (LFO held: the LFO; SEQ held: the BEAT function) |
 | ALG encoder | the cursor; **a dice waiting: the rolls**; SEL + ALG: tempo; HOME + ALG: loop start; SEQ + ALG: BEAT variation; **the MOSSE: MOVES AT** |
-| PRESETS encoder | the track's pattern (queued while playing; **0.17: a PROPOSAL waiting is queued first**); PERF: the scene cursor (**the MOSSE: the progression**); SAVE + PRESETS: the slot; SEQ + PRESETS: the genre |
+| PRESETS encoder | the track's pattern (queued while playing; **0.17: a PROPOSAL waiting is queued first**); **SEL + PRESETS (0.36): the pattern WRITTEN** - the track plays on ([the pattern you write](#the-pattern-you-write-036)); PERF: the scene cursor (**the MOSSE: the progression**); SAVE + PRESETS: the slot; SEQ + PRESETS: the genre |
 | GLO | a tap: PERF on / off - **its window** (another window tapped leaves it; SEQ pressed leaves it). Held: its pages' knobs and the PERF keys. HOME + GLO: the song on / off. **SEL + GLO (0.17): PERF on page 3, the MOSSE; again: the studio** (0.12-0.16: VIAGGIO's keyboard; held: the journey off) |
 | SAVE | tap, then again within **1 s (0.33; 3 s until 0.32)**: saved. HOME + SAVE, twice: load the slot (0.14: an empty slot = a new project). SEL + SAVE: RELOAD |
 | **FX + HOME** | **PANIC**: sustain up, All Notes Off, All Sound Off on every channel; again within 2 s: the transport stops too |
@@ -656,6 +676,44 @@ What each generator makes of a track longer than a bar:
 | ACCENT, DENSITY, the ARP, EXPO | by step and by beat: the same on any length (POLY3 runs across the bars) |
 | the HARMONY, FOLLOW | by bars (0.25: of the metre): a track of 64 steps in 4/4 hears four bars of chords |
 | a BREAK's chops | written over the track's loop |
+
+## The pattern you write (0.36)
+
+A track can be **written in a pattern it does not play**. **SEL + PRESETS** (out of PERF) chooses it: `T1 WRITES P5,
+P1 PLAYS`. The track plays on what it plays; what writes a pattern writes that one:
+
+* the step keys, the step knobs (K1-K4, EDIT, SEL + EDIT), EDIT + the black keys (LOCK, COPY, PASTE, CLEAR, PLAIN,
+  TIE, SLIDE, FORCE, EARLIER / LATER, the extras), ENV's lanes and their tools, the PICK keys;
+* **REC**: the notes played (heard as they are played, as always) and the knobs and CCs recorded on the lanes, and
+  TAKE (REC held) - into the pattern written, at the place the track is in its loop;
+* the SEQ tools (CLEAR, REVERSE, SHIFT, RANDOM, COOK, INVERT, HUMANIZE, COPY / PASTE), BEAT, PROG, KIT and BAND (each
+  track the pattern it writes), the dice, SEQ + SAVE (the loop to the Pi);
+* the grid's step views (STEP, DRUM, CC, TRACK 2 / 3, BEAT's preview).
+
+On a pattern that does not play a tool works **at once** (WHEN is for what is heard), and EVERY keeps the tool it
+repeats. **DOUBLE is refused** there (`DOUBLE: NOT ON A PATTERN THAT DOES NOT PLAY`: the track would grow, and it
+plays); PASTE writes the whole of what it copied but does not make the track longer. The dice and COOK also change
+the track's sound where they always did (its swing and GROOVE, its CC bases, the LFOs aimed at it): those are heard
+at once - only the steps go to the pattern written.
+
+What plays stays on the pattern that plays: GENRE LIVE, THEORY's four knobs, the energy and the MOSSE, EVOLVE,
+EVERY's repeats, WRITE LIVE (it writes what is heard, into what plays), a scene stored (the patterns that play), a
+snapshot. The journey never takes the pattern written for a proposal or a LOOP.
+
+The screen's first line says `P1 W5` (P1 plays, P5 is written) in the warning's colour; **SEL is lit** while the
+selected track writes a pattern it does not play; with HOME held the black keys show the pattern that plays lit, the
+one queued blinking, the one written dim. The step keys show the pattern written as it is written (no live layer on
+it: it is not heard).
+
+**Launch it** as any pattern - HOME + its black key, PRESETS, a scene, the song, the grid - and it plays at the
+QUANTISE; from then the track writes what it plays again (the same when a scene or the song brings it). **Back
+without launching**: SEL + PRESETS to the pattern that plays (`T1 WRITES WHAT PLAYS: P1`). A project loaded: every
+track writes what it plays. A TAPE track has no patterns (`A TAPE TRACK HAS NO PATTERNS`).
+
+On the grid: the PERF view, **SHIFT + a pattern pad** (columns 3-10): that row's track is selected and writes that
+pattern; again on the same pad, it writes what it plays. **SHIFT + a pattern button** (16-23): the pattern shown is
+copied there (UNDO takes it back), and the track writes it (`P1 COPIED TO P2: WRITTEN, P1 PLAYS`); SHIFT + the button
+of the pattern that plays: written where it plays. The pattern written is **violet** on both.
 
 ## The metre
 
@@ -886,7 +944,17 @@ it as a `.sgq` file (`/boot/firmware/sagga/`). From the Pi, or any computer with
 python3 sagga_grid_bridge.py --export          # the current project -> a new .sgq file
 python3 sagga_grid_bridge.py --export 3        # saved slot 3
 python3 sagga_grid_bridge.py --import FILE.sgq # into the FM-1: it replaces the project there; SAVE keeps it
+python3 sagga_grid_bridge.py --patterns F.json # 0.36: patterns into the project that plays (the hub's editor writes F)
 ```
+
+**0.36, patterns while it plays**: the hub's editor (the Tracce tab, **Dal vivo**) sends a pattern of some tracks of a
+project of its library into the project the FM-1 plays - while it plays too - and may launch them at the QUANTISE. The
+FM-1 never writes the pattern a track is playing: it answers 1 and that track is left out. The pattern comes as the
+converter (`sagga_sgqjson patterns`, the firmware's core) has it: its 64 steps and what the engines knew of it; the
+track keeps its settings (length, channel ...) and the copies are made for its loop (as the Pi's project had them when
+the loop starts on the same step, else they are steps). Every piece is put in its ranges as it comes. The patterns of
+one sending (each less than 3 s after the one before) are one edit: UNDO takes them back together. The FM-1 says
+`PI: T3 P5 IN, P2 PLAYS` for each, and `PI: P5 ON 3 TRACKS AT THE QUANTISE` (or `NOW`) for a launch.
 
 Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, all of them are on port 2.
 
@@ -930,6 +998,9 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **30** | `on` | (from the Pi, 0.15) 1: send the positions for the next 6 s (the bridge asks again every 2 s while an editor page follows); 0: stop |
 | **31** | `play scene song clk*3 bpm*2 (step pat)*16` | (to the Pi) where everything is: every 16th while asked, and at START / STOP. song 127: no song (0.32.1: or the song's 128th entry - then the sixteenth place's step, which no track uses, is 1: the song is on); clk: clock ticks since START (24 a beat, 21 bits: a TAPE track's place in its loop); each track's step sounding (0-63) and the pattern it plays |
 | **32** | `t vel gate flags n note*n` | (from the Pi) play these notes on track t as the track plays a step (its channel, key, CHORD, voicing) for gate x 10 ms; flags bit 0: a TAPE note (the key only). A new one ends the one before; PANIC and STOP end it |
+| **33** | `t p idx cnt sz s l data... sum` | (from the Pi, 0.36) piece idx (0 .. cnt-1) of pattern p of track t: its 64 steps and its engines' record (`sq_thpat_t`), raw, 256 bytes a piece (the last: what is left) packed 8-to-7, LSB first; sz = the size of a step (22: both sides built from one core), cnt = 6; s l: the track's loop start and length in the Pi's project; sum = the sum of the data bytes & 7F. In order, each answered (34); a piece again whose answer was lost is answered again |
+| **34** | `code t p idx` | (to the Pi) the answer: 0 kept (the last piece: the pattern is in), 1 the track plays that pattern - not written, 2 a TAPE track, 3 a bad piece (sum, length, order: the pattern again from piece 0), 4 busy (a project coming in, a RELOAD), 5 not the same step (sz, cnt: the Pi's software and this firmware are not of one version). To a launch: t = 127, idx = the tracks it queued |
+| **35** | `p m m` | (from the Pi) pattern p on the tracks of m (14 bits, track 1 the lowest) at the QUANTISE, as HOME + a black key queues it (stopped, or QUANTISE NOW: at once); a TAPE track is skipped |
 
 The FM-1 sends 31 only while asked (30), with the same rule: a position that does not fit the USB queue is skipped.
 The FM-1 sends 50, 52, 53, 55 only after the Pi has sent a 51 or a 54 (the bridge's `Regista` class; `--regista`

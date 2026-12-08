@@ -14799,6 +14799,40 @@ def t036_pi_halfway():
     check(all(1 <= v <= 127 and 0 <= n <= 127 for _, n, v in late), "... P6 plays from the next loop, its notes and velocities in range (%d notes)" % len(late))
 
 
+def t036_beat_dice():
+    group("0.36 THE PATTERN YOU WRITE: BEAT and the dice write the pattern written, not the one that plays; the journey's "
+          "proposals never take it")
+    s = Script()
+    t = s.steps(100, [0, 4, 8, 12])
+    t0 = t + 100
+    s.tap_btn(t0, PLAY)
+    t = t0 + 200
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 2); s.release(t + 80, SEL); t += 150          # P3 written
+    s.press(t, SEQ); s.tap_key(t + 30, wk(9)); s.release(t + 100, SEQ); t += 200       # SEQ + white 10: BEAT
+    s.at(t, "probe"); t += 50
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 1); s.release(t + 80, SEL); t += 150          # P4 written
+    s.press(t, SEQ); s.tap_key(t + 30, bk(0)); s.release(t + 100, SEQ); t += 150       # SEQ + black 1: DICE SEQ
+    s.tap_btn(t, OCT_UP); t += 100                                                     # kept
+    s.at(t, "probe")
+    log = run(s, t0 + int(4 * 16 * STEP_MS))
+    pr = probes(log)
+    on = lambda i: [int(x) for x in pr[i]["T1"]["pon"].split("/")]
+    check(on(0)[0] == 4 and on(0)[2] > 0 and pr[0]["T1"]["wp"] == "3", "BEAT with P3 written: P3 gets the part, P1 as it was (%s)" % pr[0]["T1"]["pon"])
+    check(on(1)[0] == 4 and on(1)[3] > 0 and on(1)[2] == on(0)[2] and pr[1]["T1"]["wp"] == "4",
+          "a dice with P4 written: P4 rolled, P1 and P3 as they were (%s)" % pr[1]["T1"]["pon"])
+    L = t036_steps_by_loop(log, t0)
+    check(all(L.get(k) == {0, 4, 8, 12} for k in range(4)), "... P1 plays on as written (%s)" % ([sorted(L.get(k, [])) for k in range(4)],))
+    s = Script()
+    t = s.steps(100, [0, 8])
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 1); s.release(t + 80, SEL); t += 150          # P2 written (empty)
+    s.press(t, SEQ); s.tap_key(t + 30, wk(9), hold=700); s.release(t + 800, SEQ); t += 860   # SEQ + BEAT held: a proposal
+    s.at(t, "probe")
+    log = run(s, t + 200)
+    pr = probes(log)
+    check("IN P3" in pr[0]["G"]["msg"] and pr[0]["T1"]["wp"] == "2" and pr[0]["T1"]["pon"].split("/")[1] == "0",
+          "a proposal (BEAT held) with P2 written and empty: it goes to P3, never into the pattern written (%r %s)" % (pr[0]["G"]["msg"], pr[0]["T1"]["pon"]))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -14824,7 +14858,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t032_panel, t032_grid, t032_grid2, t032_grid3, t032_maps, t0321_tablet_banks, t0321_chord_names, t0321_knobs_far, t0326_early_bound,
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
-    t036_write_silent, t036_rec_tools, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway]
+    t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

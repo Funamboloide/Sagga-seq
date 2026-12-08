@@ -340,6 +340,26 @@ battute e quantize del loop sulla stessa riga. Nella scheda **Traccia** il **GRO
 **♪ ascolta**). Segui e ascolta passano dal bridge del grid: deve essere acceso, con l'FM-1 collegato. Dalla 0.15 il
 bridge gira anche senza i Launchpad (per la libreria e l'editor) e riparte da solo, col grid, quando li attacchi.
 
+**0.36, DAL VIVO: i pattern all'FM-1 mentre suona.** Nella scheda **Tracce**, sotto gli step, il riquadro **Dal vivo**:
+il pattern che stai guardando (P1-P8) delle tracce spuntate. All'inizio sono spuntate le tracce che hanno qualcosa in
+quel pattern; una TAPE non si può spuntare (non ha pattern).
+
+* **Manda all'FM-1**: salva le modifiche (se ce ne sono) e manda quel pattern di quelle tracce **nel progetto che
+  l'FM-1 sta suonando**, anche mentre suona. Quello che si sente non cambia. Il pattern che una traccia **sta
+  suonando** l'FM-1 non lo tocca mai: quella traccia resta fuori, e il riquadro lo dice (`T1: il P1 sta suonando`).
+  Sull'FM-1 leggi `PI: T3 P5 IN, P2 PLAYS`.
+* **Manda e lancia**: lo stesso, e poi i pattern **partono insieme alla QUANTISE** dell'FM-1 (fermo, o con QUANTISE
+  NOW: subito). Sull'FM-1: `PI: P5 ON 3 TRACKS AT THE QUANTISE`.
+
+Arrivano gli step (note, velocity, gate, condizioni, ratchet, lock, lane) e quello che i motori sapevano del pattern.
+Le impostazioni della traccia restano quelle dell'FM-1 (lunghezza, canale ...): le copie si fanno per il loop della
+traccia sull'FM-1. **UNDO** sull'FM-1 toglie tutto quello che è arrivato in una volta. Passa dal bridge del grid quando
+gira, altrimenti la pagina usa `sagga_grid_bridge.py --patterns`. Servono un FM-1 e un Pi della 0.36.
+
+Il modo di usarlo dal vivo: mentre l'FM-1 suona il P1, sul tablet scrivi la sezione dopo nel P5 delle tracce che
+cambiano (o copia il P1 nel P5 con **Copia in...** e cambialo), poi **Manda e lancia** alla fine della frase. Oppure
+**Manda all'FM-1** e lanci tu dall'FM-1, traccia per traccia (HOME + nero 5) o con una scena.
+
 **0.23.2: il vecchio piano roll non c'è più.** Accanto a ogni progetto c'era anche il link *piano roll* (la pagina
 della 0.11). Il suo *Salva* passava da un file MIDI, e il progetto che tornava non era lo stesso: una traccia TAPE su
 un canale MIDI diverso dal suo numero finiva sulla traccia con quel numero (che diventava una TAPE, svuotata, mentre
