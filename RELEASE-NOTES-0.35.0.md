@@ -121,7 +121,9 @@ sono tabelle e si correggono.
 
 ## La dimensione
 
-I numeri li dà GitHub quando compila il firmware: li scrivo qui appena ci sono.
+Il firmware cresce di 8.204 byte: 498.208 su 581.564 (la 0.34.1: 490.004). La RAM fissa cresce di 1.200 byte, per
+il piano di ogni traccia e per quello che THEORY ricorda mentre suona: 86.608 su 98.304. Lo spazio grande, dove sta il
+progetto, cresce di 8 byte (le quattro manopole): 341.988 su 344.064.
 
 ## Cosa resta
 
