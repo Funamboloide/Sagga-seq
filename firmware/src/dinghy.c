@@ -463,6 +463,8 @@ static void tl_set(uint8_t which, uint8_t v);
 static void tl_reset(void);
 static uint8_t tl_neutral(void);
 static uint8_t vg_color7(void);
+static uint8_t vg_roll_step(uint32_t t, sq_step_t *buf);  /* 0.37: the RISER's snare roll (sagga_viaggio.c) */
+static uint8_t vg_lift(uint32_t t);                       /* ... the kick and the bass rest before a RISER's or a DROP's one */
 static uint8_t vg_lfo_pct(void);
 static void vg_transport_start(void);
 static void vg_transport_stop(void);
@@ -1122,9 +1124,12 @@ static int32_t step_offset_us(uint32_t t, const sq_step_t *s, uint8_t idx, uint3
  * soft. Returns the step to play (s, or buf with the changes), and *hit. */
 static const sq_step_t *live_step(uint32_t t, const sq_step_t *s, sq_step_t *buf, uint8_t *hit)
 {
-    uint8_t ghost = 0u;
+    uint8_t ghost = 0u, r;
     *hit = live_hit(t, tr[t].step, (s->flags & SQ_STEP_ON) ? 1u : 0u, &ghost);
     live_ghost[t] = ghost;
+    r = vg_roll_step(t, buf);                          /* 0.37 RISER: the snare's roll in place of its steps */
+    if (r != 2u) { live_ghost[t] = 0u; *hit = r; return r ? buf : s; }
+    if (vg_lift(t)) { live_ghost[t] = 0u; *hit = 0u; return s; }   /* 0.37: the kick and the bass rest before the one */
     if (!*hit) return s;
     if (tl_added(t)) return tl_added_step(t, buf);   /* 0.35 THEORY: a hit on an empty step, from the last one written before it */
     if ((s->flags & SQ_STEP_SET) && !ghost) return s;
@@ -1226,6 +1231,34 @@ static uint8_t mfx_oct_step(uint32_t t, uint8_t which)
     case SQ_OCT_FOURTH: return (uint8_t)((i & 3u) == 3u);
     default:            return (uint8_t)(i & 1u);
     }
+}
+/* 0.37 ROLL, K4 HOW OFTEN: which steps of the bar roll - the ones that lead into a beat first, the bar's last of all,
+ * then the ones two steps before a beat, three ... the steps on the beat last (100 %: every one). K4 is the share of the
+ * bar's steps (of the track's own size) in that order: 1/16 of them the bar's last one, 25 % the step before each beat
+ * of 4/4, 50 % the eighths' offbeats too. The same every bar (0.29-0.36: a throw a step, rolls anywhere - the beat itself) */
+static uint8_t mfx_roll_here(uint32_t t, int32_t pct)
+{
+    uint32_t st = bar_st(), bt = bar_bt(), sl = eff_div_ticks(t) / 6u, p, q, n = 0u, rank = 0u, mine = 0u, allowed;
+    if (pct >= 100) return 1u;
+    if (pct <= 0) return 0u;
+    if (!sl) sl = 1u;
+    p = bar_into() / 6u;
+    if (p >= st) p = st - 1u;
+    for (q = p % sl; q < st; q += sl) {                /* each step of the bar on the track's grid: how far to the next beat */
+        uint32_t b = q + 1u, tier;
+        while (b < st && !((bt >> b) & 1u)) b++;
+        tier = (b - q + sl - 1u) / sl;
+        if (q == p) mine = tier;
+        n++;
+    }
+    for (q = p % sl; q < st; q += sl) {
+        uint32_t b = q + 1u, tier;
+        while (b < st && !((bt >> b) & 1u)) b++;
+        tier = (b - q + sl - 1u) / sl;
+        if (tier < mine || (tier == mine && q > p)) rank++;
+    }
+    allowed = ((uint32_t)pct * n + 99u) / 100u;
+    return (uint8_t)(rank < allowed);
 }
 static uint8_t mfx_degree(uint32_t t, uint8_t note, int32_t steps)   /* steps of the key (FREE: semitones) */
 {
@@ -1338,7 +1371,7 @@ static uint8_t mfx_run(uint32_t t, uint8_t ch, uint8_t slice_no, uint8_t *note, 
         }
         case SQ_MFX_ROLL: {                            /* 0.29: each note K2 hits in its step (FLAT, rising, falling), K4 how often */
             uint32_t pcs = a < 2 ? 2u : (uint32_t)a, per = ev[t].slice_us / pcs, r;
-            if ((int32_t)((h >> 13) % 100u) >= clamp_i32(mfx_scale(t, fb), 0, 100)) break;   /* (a step its own throw: the same at every pass) */
+            if (!mfx_roll_here(t, clamp_i32(mfx_scale(t, fb), 0, 100))) break;   /* (0.37: the steps into a beat first; 0.29-0.36: at random) */
             if (!per) per = 1u;
             for (i = 0; i < n0; i++) {
                 uint32_t v0 = mfx_ev[i].vel;

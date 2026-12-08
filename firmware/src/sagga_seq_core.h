@@ -978,20 +978,24 @@ uint8_t sq_expo_vel(const sq_expo_t *x, uint8_t vel, uint32_t k);   /* hit k's v
  * first (-). Pure. */
 uint32_t sq_expo_settle_gap(const sq_expo_t *x, uint32_t pos_us, uint32_t span_us, uint32_t beat_us, uint32_t *rng);
 
-/* the energy: what it does to the sound. Linear ramps from 0 to 100 (50 = nothing changes). */
+/* the energy: what it does to the sound. Linear ramps from 0 to 100 (50 = nothing changes). 0.37: over 50 it is a
+ * charge, not more of everything - the velocity a little louder (+12), the filter open, the notes as long as written;
+ * the hits it adds go to the hats and the percussion only (sagga_tlive.c); no seventh on the chords (TENSION's) */
 typedef struct {
-    int8_t vel;                  /* INTENSITY: -20..+20 */
+    int8_t vel;                  /* INTENSITY: -20..+12 (0.17-0.36: +20) */
     int8_t filt;                 /* FILTER: -40..+40 */
-    int8_t gate;                 /* GATE: -10..+10 */
+    int8_t gate;                 /* GATE: -10..0 (0.17-0.36: +10 at 100) */
     uint8_t density;             /* hits: 60..130 % (over 100: ghost hits on the rests) */
     uint8_t lfo_pct;             /* the LFOs' depth: 50..100 % */
-    uint8_t color7;              /* 1: triads get their 7th (energy >= 70) */
+    uint8_t color7;              /* 1: triads get their 7th (0.17-0.36: energy >= 70; 0.37: never - TENSION colours) */
 } sq_energy_fx_t;
 void sq_energy_map(uint8_t energy, sq_energy_fx_t *out);
 /* the energy applied at bar `bar` (0..bars-1) of a phrase that glides from `from` to `to` */
 uint8_t sq_energy_glide(uint8_t from, uint8_t to, uint8_t bar, uint8_t bars);
-/* RISER: in the last four bars (bar counts from the boundary) the energy climbs from `base` to 100 */
+/* RISER: in its last bars (bar counts from the boundary) the energy climbs from `base` to 100: four of a phrase of 8 or
+ * more, half of a shorter one (0.37: a phrase of 4 has a riser of 2) */
 uint8_t sq_energy_riser(uint8_t base, uint8_t bar, uint8_t bars);
+uint8_t sq_riser_bars(uint8_t bars);   /* 0.37: how many: 4, or half the phrase (at least 1) */
 
 /* the genres of the set: a name, the library genre the proposals come from (and a second one for variety), the energy
  * at which each role enters (the ladder), the swing, half-time (the beat on the 3) */

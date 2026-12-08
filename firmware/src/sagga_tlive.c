@@ -75,17 +75,34 @@ static uint8_t tl_fill(void)
     if (tl_writing || !vg_on() || !vg_fill || !vg_bars() || vg_bar + 1u < vg_bars()) return 0u;
     return bar_into() * 2u >= bar_ticks() ? 2u : 1u;
 }
+/* 0.37: the drums that a charge and a FILL make busier: the snare's family, the hats', the percussion's - never the
+ * kick, the crash, a bass, a chord, a tune (0.35-0.36: every part, and a busier bass and chords were a racket) */
+static uint8_t tl_busy_part(uint8_t func)
+{
+    uint8_t fam;
+    if (func >= SQ_FUNCS || func == SQ_FUNC_CRASH) return 0u;
+    fam = sq_func_family(func);
+    return (uint8_t)(fam == SQ_FUNC_SNARE || fam == SQ_FUNC_HAT || fam == SQ_FUNC_PERC);
+}
+/* the ENERGY's hits: under 50 every part thinner (-40 at 0; never the kick); over 50 the hats and the percussion busier
+ * (+40 at 100), the snare and the clap a ghost or two (+10), the rest as written */
+static int32_t tl_energy_density(uint8_t func)
+{
+    int32_t e = vg_on() ? (int32_t)vg_energy_cur - 50 : 0;
+    uint8_t fam = func < SQ_FUNCS ? sq_func_family(func) : 255u;
+    if (e < 0) return func == SQ_FUNC_KICK ? 0 : e * 40 / 50;
+    if (!tl_busy_part(func)) return 0;
+    return fam == SQ_FUNC_SNARE ? e * 10 / 50 : e * 40 / 50;
+}
 /* the density a track plays at now: DENSITY's (in the scope), the ENERGY's, a FILL's */
 static int32_t tl_density(uint32_t t, uint8_t func)
 {
-    int32_t d = tl_scoped(t) ? (int32_t)project.tl.density - 50 : 0, e;
+    int32_t d = tl_scoped(t) ? (int32_t)project.tl.density - 50 : 0;
     uint8_t f;
     if (tl_writing) return d;
-    e = vg_on() ? (int32_t)vg_fx.density - 100 : 0;      /* (the ENERGY: -40 .. +30; it never thins the kick) */
-    if (e < 0 && func == SQ_FUNC_KICK) e = 0;
-    d += e;
-    f = tl_fill();                                       /* the FILL bar: more - its second half all the more */
-    if (f && d < (f == 2u ? 50 : 25)) d = f == 2u ? 50 : 25;
+    d += tl_energy_density(func);
+    f = tl_fill();                                       /* the FILL bar: the drums more - its second half all the more */
+    if (f && tl_busy_part(func) && d < (f == 2u ? 50 : 25)) d = f == 2u ? 50 : 25;
     return clamp_i32(d, -50, 50);
 }
 static void tl_in(uint32_t t, sq_tl_t *x)

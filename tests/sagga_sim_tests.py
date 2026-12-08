@@ -4030,8 +4030,8 @@ def t09_viaggio_moves():
     v0 = [v for _, _, v in log.notes(ch=0, after=t0)]
     check(v100 and v0 and v50 and v100[0] == min(127, v50[0] + 20) and v0[0] == v50[0] - 20,
           "energy 100 plays 20 louder, 0 plays 20 softer (%s / %s / %s)" % (v100[:1], v50[:1], v0[:1]))
-    check(len(v100) > len(v50) >= len(v0) and min(v100) < v100[0], "energy 100 adds hits softer than the written ones (0.35: THEORY's DENSITY +30), 0 takes none from the kick (%d / %d / %d, %s < %s)" % (
-        len(v100), len(v50), len(v0), min(v100) if v100 else None, v100[:1]))
+    check(len(v100) == len(v50) == len(v0) == 4, "the kick as written at 100 (0.37: the energy adds to the hats and the percussion only) and at 0 (it never takes a kick's) (%d / %d / %d)" % (
+        len(v100), len(v50), len(v0)))
     # a target set while playing glides over the phrase: bar by bar
     s = Script()
     t = vg_on(s, 100)
@@ -4138,7 +4138,7 @@ def t09_viaggio_moves():
     check(v[0]["states"][:4] == "IIII", "four tracks in: %s" % v[0]["states"])
     check(v[1]["states"][:4].count("O") == 2 and v[1]["states"][0] == "I", "THIN: two tracks out, the kick stays (%s)" % v[1]["states"][:4])
     check(v[2]["states"][:4] == "IIII", "SWELL: both back (%s)" % v[2]["states"][:4])
-    check(v[3]["states"][:4] == "IIII" and v[3]["energy"] == 100 and v[3]["target"] == 100, "THIN then DROP: everything in, energy 100 at once (%s %s)" % (v[3]["states"][:4], v[3]["energy"]))
+    check(v[3]["states"][:4] == "IIII" and v[3]["energy"] == 85 and v[3]["target"] == 85, "THIN then DROP: the two taken out back in, energy 85 at once (0.37; until 0.36 100) (%s %s)" % (v[3]["states"][:4], v[3]["energy"]))
     # RISER: the last 4 bars of an 8-bar phrase ramp the energy; FILL: the last bar fills
     s = Script()
     t = vg_on(s, 100)
@@ -4154,7 +4154,7 @@ def t09_viaggio_moves():
     check(e[0] == 50 and e[1] > e[0] and e[2] > e[1] and e[3] > e[2] and e[4] == 100 and e[5] == 50, "RISER: bars 5-8 climb to 100, the boundary brings the target back (%s)" % e)
     n7 = len(log.notes(ch=0, after=t0 + 7 * BAR_MS - 10, before=t0 + 8 * BAR_MS - 10))
     n6 = len(log.notes(ch=0, after=t0 + 6 * BAR_MS - 10, before=t0 + 7 * BAR_MS - 10))
-    check(n7 > n6, "FILL: the last bar has more hits than the one before (%d vs %d)" % (n7, n6))
+    check(n6 == 4 and n7 == 2, "0.37: the RISER's last half bar, the kick rests (the FILL adds no kick) - %d hits, then %d" % (n6, n7))
     # INDIETRO: black 9 queues BACK (0.9-0.16: OCT-); at the boundary the phrase before comes back (track 2 out again)
     s = Script()
     t = vg_on(s, 100)
@@ -4443,6 +4443,7 @@ def t09_review_fixes():
     s = Script()
     t = vg_on(s, 100)
     t = vg_track_in_now(s, t, 0)
+    t = vg_track_in_now(s, t, 2); t = vg_track_in_now(s, t, 3)   # (0.37: T3 a bass, T4 a percussion - the FILL fills the drums, not the kick nor the bass)
     t = vg_bars4(s, t)
     s.tap_btn(t, PLAY); t0 = t
     t = vg_queue_track(s, t0 + 200, 1)
@@ -8326,7 +8327,7 @@ def t029_more():
     # ROLL: three a step, level; the step's note three times, a third of a step apart
     s = Script()
     t = s.steps(100, (0, 4))
-    t = home_page(s, t, 5, [(K1, FX_ROLL)])                            # ROLL READY: 3, LEVEL, always
+    t = home_page(s, t, 5, [(K1, FX_ROLL), (K2, 1), (K3, -1), (K4, 15)])   # ROLL READY: 3, LEVEL, always (0.37: from 2, RISING, 25 %)
     t = seq_page(s, t, 0, keys=[wk(5)]); s.at(t, "dump", 0)
     p = t + 100
     s.tap_btn(p, PLAY)
@@ -8339,7 +8340,7 @@ def t029_more():
     # ... five hits, rising: louder and louder up to the note's own
     s = Script()
     t = s.steps(100, (0,))
-    t = home_page(s, t, 5, [(K1, FX_ROLL), (K2, 2), (K3, 1)])          # 5, RISING
+    t = home_page(s, t, 5, [(K1, FX_ROLL), (K2, 3), (K4, 15)])         # 5, RISING, always (0.37: from 2, RISING, 25 %)
     t = seq_page(s, t, 0, keys=[wk(5)])
     p = t + 100
     s.tap_btn(p, PLAY)
@@ -8362,7 +8363,7 @@ def t029_more():
     d = tempfile.mkdtemp(); flash = os.path.join(d, "flash.bin")
     s = Script()
     t = s.steps(100, (0,))
-    t = home_page(s, t, 5, [(K1, FX_ROLL), (K2, 1), (K3, 2), (K4, -4)])   # 4, FALLING, 80 %
+    t = home_page(s, t, 5, [(K1, FX_ROLL), (K2, 2), (K3, 1), (K4, 11)])   # 4, FALLING, 80 % (0.37: from 2, RISING, 25 %)
     t = seq_page(s, t, 0, keys=[wk(5)])
     s.tap_btn(t, SAVE); s.tap_btn(t + 400, SAVE); t += 1200
     run(s, t, flash=flash)
@@ -14954,6 +14955,121 @@ def t037_modes():
     check(m[2:] == ["D", "D"], "the TAPE's K1 turned: DRUM, and it does not come back (%s)" % m[2:])
 
 
+
+def vg_band4(s, t):
+    """0.37: the MOSSE, and four tracks IN at once: T1 KICK, T3 BASS, T4 PERC, T5 SNARE (the genre's proposals)"""
+    t = vg_on(s, t)
+    for i in (0, 2, 3, 4):
+        t = vg_track_in_now(s, t, i)
+    return t
+
+
+def bar_hits(log, t0, b, ch):
+    """the 16ths (0-based, quarters of a step) of channel ch's notes in bar b (0-based) after t0, with their velocity"""
+    return [(round((tm - t0 - b * BAR_MS) / STEP_MS * 4) / 4, v) for tm, _, v in log.notes(ch=ch, after=t0 + b * BAR_MS - 5, before=t0 + (b + 1) * BAR_MS - 5)]
+
+
+def t037_moves():
+    group("0.37 THE ENERGY, RISER, DROP, FILL: the energy over 50 charges the hats and the percussion (the kick, the bass, the "
+          "chords as written; +12 velocity at 100); a RISER's snare rolls faster bar after bar and the kick and the bass rest "
+          "in its last half bar; a DROP brings back what was taken out (no proposal), at energy 85; a FILL fills the drums")
+    def energy_run(e):
+        s = Script()
+        t = vg_band4(s, 100)
+        t = vg_bars4(s, t)
+        s.enc(t, K1, e - 50); t += 60
+        s.tap_btn(t + 50, PLAY)
+        return run(s, t + 50 + 2 * BAR_MS + 20), t + 50
+    (l50, a50), (l100, a100), (l0, a0) = energy_run(50), energy_run(100), energy_run(0)
+    h = {e: {ch: bar_hits(lg, a, 1, ch) for ch in (0, 2, 3, 4)} for e, lg, a in ((50, l50, a50), (100, l100, a100), (0, l0, a0))}
+    pos = lambda e, ch: [x[0] for x in h[e][ch]]
+    check(pos(100, 0) == pos(50, 0) == pos(0, 0) and len(pos(50, 0)) == 4, "the kick: the same four hits at 0, 50, 100 (%s %s %s)" % (pos(0, 0), pos(50, 0), pos(100, 0)))
+    check(pos(100, 2) == pos(50, 2) and len(pos(0, 2)) <= len(pos(50, 2)), "the bass: as written at 100, thinner (or the same) at 0 (%s %s %s)" % (pos(0, 2), pos(50, 2), pos(100, 2)))
+    check(len(pos(100, 3)) > len(pos(50, 3)) > len(pos(0, 3)), "the percussion: busier at 100, thinner at 0 (%d %d %d)" % (len(pos(0, 3)), len(pos(50, 3)), len(pos(100, 3))))
+    check(len(pos(100, 4)) >= len(pos(50, 4)) and len(pos(100, 4)) <= len(pos(50, 4)) + 2, "the snare: a ghost or two at most (%s %s)" % (pos(50, 4), pos(100, 4)))
+    vb = [(a[1], b[1]) for a, b in zip(h[50][2], h[100][2])]
+    check(vb and all(b == min(127, a + 12) for a, b in vb), "the bass at 100: 12 louder (0.17-0.36: 20) (%s)" % vb)
+    # RISER on a phrase of 8: bars 5-8 the snare's roll - quarters, eighths, 16ths, 16ths and the last beat in 32nds -,
+    # louder and louder; the kick and the bass rest in the last half of bar 8; bar 9 as written
+    s = Script()
+    t = vg_band4(s, 100)
+    t = viaggio_knobs(s, t, [(K2, -1)])                       # 8 bars
+    s.tap_btn(t, PLAY); t0 = t
+    s.tap_key(t0 + 200, bk(2))                               # RISER
+    log = run(s, t0 + 9 * BAR_MS + 50)
+    sn = [bar_hits(log, t0, b, 4) for b in range(3, 9)]
+    check([x[0] for x in sn[0]] == [4.0, 12.0, 14.0], "bar 4: the snare's own pattern (%s)" % sn[0])
+    check([x[0] for x in sn[1]] == [0.0, 4.0, 8.0, 12.0] and [x[0] for x in sn[2]] == [float(2 * i) for i in range(8)]
+          and [x[0] for x in sn[3]] == [float(i) for i in range(16)], "bars 5, 6, 7: the roll in quarters, eighths, 16ths (%s / %s / %s)" % (
+          [x[0] for x in sn[1]], [x[0] for x in sn[2]], [x[0] for x in sn[3]]))
+    check([x[0] for x in sn[4]] == [float(i) for i in range(12)] + [12 + i / 2 for i in range(8)], "bar 8: 16ths, the last beat in 32nds (%s)" % [x[0] for x in sn[4]])
+    vv = [x[1] for b in sn[1:5] for x in b]
+    check(vv == sorted(vv) and vv[0] < 60 and vv[-1] >= 115, "the roll from soft to loud (%s .. %s)" % (vv[:3], vv[-3:]))
+    check([x[0] for x in sn[5]] == [4.0, 12.0, 14.0], "bar 9: the snare's own pattern again (%s)" % sn[5])
+    k8, k9, b8 = bar_hits(log, t0, 7, 0), bar_hits(log, t0, 8, 0), bar_hits(log, t0, 7, 2)
+    check([x[0] for x in k8] == [0.0, 4.0] and [x[0] for x in b8] == [2.0, 6.0] and len(k9) == 4, "the lift: bar 8's second half without the kick and the bass; bar 9 the kick (%s %s %s)" % (k8, b8, k9))
+    # RISER on a phrase of 4: its last 2 bars - eighths, then 16ths and the 32nds
+    s = Script()
+    t = vg_band4(s, 100)
+    t = vg_bars4(s, t)
+    s.tap_btn(t, PLAY); t0 = t
+    s.tap_key(t0 + 200, bk(2))
+    s.at(t0 + 300, "dump", 0); s.at(t0 + 2 * BAR_MS + 200, "dump", 0)
+    log = run(s, t0 + 4 * BAR_MS + 50)
+    sn = [[x[0] for x in bar_hits(log, t0, b, 4)] for b in (1, 2, 3)]
+    check(sn[0] == [4.0, 12.0, 14.0] and sn[1] == [float(2 * i) for i in range(8)] and sn[2] == [float(i) for i in range(12)] + [12 + i / 2 for i in range(8)],
+          "a phrase of 4 (0.37; until 0.36 none): bar 3 eighths, bar 4 16ths and 32nds (%s)" % sn)
+    check(log.viaggio[0]["queue"] == ["RISER/0/0"], "RISER queued on a phrase of 4 (%s)" % log.viaggio[0]["queue"])
+    check(log.states[-1]["msg"] == "RISER: T5 ROLLS, ENERGY UP", "the screen says which track rolls (%r)" % log.states[-1]["msg"])
+    # DROP: THIN takes two out; a proposal waits on T7; DROP: the lift in its last half bar, then the two back IN (the
+    # proposal not), energy 85 at once
+    s = Script()
+    t = vg_band4(s, 100)
+    t = vg_bars4(s, t)
+    t = vg_tap(s, t, 6)                                     # T7: a proposal
+    s.tap_btn(t, PLAY); t0 = t
+    s.tap_key(t0 + 200, bk(6))                               # THIN
+    s.at(t0 + 4 * BAR_MS + 100, "dump", 0)
+    s.tap_key(t0 + 4 * BAR_MS + 300, bk(3))                  # DROP
+    s.at(t0 + 8 * BAR_MS + 100, "dump", 0)
+    log = run(s, t0 + 9 * BAR_MS)
+    v = log.viaggio
+    out = [i for i in range(12) if v[0]["states"][i] == "O"]
+    check(len(out) == 2 and v[0]["states"][6] == "P", "THIN: two out, T7 a proposal (%s)" % v[0]["states"])
+    check(all(v[1]["states"][i] == "I" for i in out) and v[1]["states"][6] == "P" and v[1]["energy"] == 85 and v[1]["target"] == 85,
+          "DROP: the two back IN, the proposal still waiting, energy 85 (%s %s)" % (v[1]["states"], v[1]["energy"]))
+    k8 = bar_hits(log, t0, 7, 0)
+    check(0 not in out and [x[0] for x in k8] == [0.0, 4.0], "the DROP's lift: the kick rests in the last half bar (%s)" % k8)
+    check(any(st["msg"] == "DROP: 2 TRACKS BACK, ENERGY 85" for st in log.states), "the screen says it (%s)" % [st["msg"] for st in log.states])
+    check(len(bar_hits(log, t0, 8, 0)) == 4, "after the DROP the kick plays (%s)" % bar_hits(log, t0, 8, 0))
+
+
+def t037_roll():
+    group("0.37 THE MIDI FX ROLL: the steps that lead into a beat roll first - 1/32, rising, 25 % at first: the step before "
+          "each beat of 4/4; 5 %: the bar's last; 50 %: the eighths' offbeats too; 100 %: every note")
+    def roll_run(k4):
+        s = Script()
+        t = s.steps(100, tuple(range(16)))
+        t = home_page(s, t, 5, [(K1, FX_ROLL)] + ([(K4, k4)] if k4 else []))
+        t = seq_page(s, t, 0, keys=[wk(5)])
+        p = t + 100
+        s.tap_btn(p, PLAY)
+        log = run(s, p + int(16 * STEP_MS) - 20)
+        return mfx_steps(log, p)
+    def rolled(n):
+        return sorted({int(x[0]) for x in n if x[0] != int(x[0])})
+    n = roll_run(0)
+    check(rolled(n) == [3, 7, 11, 15] and len(n) == 20, "default: 1/32 on the steps 4, 8, 12, 16 (%s, %d notes)" % (rolled(n), len(n)))
+    r4 = [x for x in n if int(x[0]) == 3]
+    check(len(r4) == 2 and r4[0][2] < r4[1][2] == 100, "... rising: softer, then the note's own (%s)" % r4)
+    n = roll_run(-4)
+    check(rolled(n) == [15], "5 %%: the bar's last step only (%s)" % rolled(n))
+    n = roll_run(5)
+    check(rolled(n) == [2, 3, 6, 7, 10, 11, 14, 15], "50 %%: the eighths' offbeats too (%s)" % rolled(n))
+    n = roll_run(15)
+    check(rolled(n) == list(range(16)), "100 %%: every note (%s)" % rolled(n))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -14980,7 +15096,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
-    t037_modes]
+    t037_modes, t037_moves, t037_roll]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 
