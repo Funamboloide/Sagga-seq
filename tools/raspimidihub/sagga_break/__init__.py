@@ -12,10 +12,68 @@ TRIPLE, BUILD), ROLLS (how many steps the dice rolls), SWAP (how much the dice r
 
 Wire this plugin's OUT to the FM-1 (USB PORTS 2: its port 2); SAVE K2 on the FM-1 = REMOTE 13 + 14. The track must be a
 BREAK (HOME 4 K1, or SAGGA Motori's MODE): its PEN note is slice 1 on the sampler.
+
+0.34.2: the page is WIDE (a tablet held sideways): twelve places a row, four rows - the sixteen pads as on the tall
+page (four by four, slice 1 bottom left) on the left, each two places wide, the moves and the knobs beside them. TALL
+(four a row, seven rows) is still here: the Pi's page chooses (below: TALL or WIDE).
 """
+
+import dataclasses
+import os
 
 from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, Knob, LayoutCell, LayoutGrid, Radio
+
+# ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
+# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
+# the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
+# with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
+# again: a page is drawn when the hub starts. The cells are the same either way - their names, their numbers, the
+# labels and bindings the hub keeps of them - only their places change.
+def _pages():
+    words = {"larghe": "wide", "wide": "wide", "strette": "tall", "tall": "tall"}
+    own = os.environ.get("SAGGA_PAGINE")                  # (the tests: another file)
+    for path in ([own] if own else ["/boot/firmware/sagga/pagine.txt", "/boot/sagga/pagine.txt"]):
+        try:
+            with open(path) as f:
+                word = words.get(f.read(40).strip().lower())
+        except (OSError, ValueError):
+            continue
+        if word:
+            return word
+    return "wide"
+
+
+def _wide(cells, rows, cols, labels=None, wrap=()):
+    """the cells in their places on the wide page. rows is the page in words, a line a row: a cell's name; a dot, an
+    empty place; name*3, a cell three places wide. labels: the cells whose label is shorter here. A label is kept in
+    one line (its spaces do not break: a label in two lines pushes its knob or button down, under its neighbours')
+    but those of the cells in wrap. Every cell once and no row past the last column, or ValueError"""
+    by = {c.param.name: c for c in cells}
+    out, seen = [], set()
+    for r, line in enumerate(rows):
+        col = 1
+        for word in line.split():
+            name, _, n = word.partition("*")
+            n = int(n or 1)
+            if name != ".":
+                if name not in by or name in seen:
+                    raise ValueError("wide page: %s" % name)
+                seen.add(name)
+                c = by[name]
+                label = labels[name] if labels and name in labels else c.param.label
+                if name not in wrap:
+                    label = label.replace(" ", "\u00a0")
+                p = c.param if label == c.param.label else dataclasses.replace(c.param, label=label)
+                out.append(LayoutCell(p, col=col, row=r + 1, span_cols=n, channel=c.channel, cc=c.cc))
+            col += n
+        if col - 1 > cols:
+            raise ValueError("wide page: row %d is %d places wide" % (r + 1, col - 1))
+    if len(seen) != len(by):
+        raise ValueError("wide page: no place for %s" % sorted(set(by) - seen))
+    return out
+# ---- (the end of the lines that are the same in every SAGGA page) ------------------------------------------------
 
 CH13 = 12                                 # MIDI channel 13 (0-based)
 
@@ -53,6 +111,27 @@ CELLS = [
     knob("slices", "SLICES", 75, 4, 7, 0, 2, 1, SLICE_LABELS),
 ]
 
+# the WIDE page (0.34.2): twelve places a row, as the other wide pages (the hub draws a page as wide as its cells
+# ask, 900 points at the most: with fewer columns it would be a narrow page in the middle of the screen). The pads
+# where they are on the tall page - four by four, slice 1 bottom left - each two places wide; beside them the
+# moves (BACKWARDS two places wide: its label is longer than a place), TAKE, and the knobs in the last row (a row
+# with a knob is taller: there, the pads' rows above it are evenly apart)
+WIDE_COLS = 12
+WIDE_ROWS = (
+    "s12*2 s13*2 s14*2 s15*2   roll roll2 half double",
+    "s8*2 s9*2 s10*2 s11*2     back*2 dice reset",
+    "s4*2 s5*2 s6*2 s7*2       take",
+    "s0*2 s1*2 s2*2 s3*2       chop rolls swap slices",
+)
+
+PAGES = _pages()
+TALL = LayoutGrid("controller", "", cols=4, rows=7, labels_param="cell_labels", bindings_param="cell_bindings", cells=CELLS)
+try:
+    WIDE = LayoutGrid("controller", "", cols=WIDE_COLS, rows=len(WIDE_ROWS), labels_param="cell_labels", bindings_param="cell_bindings",
+                      cells=_wide(CELLS, WIDE_ROWS, WIDE_COLS))
+except Exception:                         # (never: the tests draw every page both ways. But a page that fails here is a
+    WIDE = TALL                           # page the hub does not load: its instances would be lost. Tall, then)
+
 
 class SaggaBreak(ControllerBase):
     """SAGGA SEQ's BREAK tracks: the slices as pads, the live moves, the chops."""
@@ -60,8 +139,11 @@ class SaggaBreak(ControllerBase):
     NAME = "SAGGA Break"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): 16 slice pads, ROLL / HALF / DOUBLE / BACKWARDS / DICE / RESET, the chops - jungle breaks live"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.12"
+    VERSION = "0.34.2"
     HELP = """\
+WIDE (0.34.2): the page is drawn for a tablet held sideways - the sixteen pads on the left (four by four, slice 1 bottom
+left, as before), the moves and the knobs beside them. For a phone held upright the Pi's own page (LE PAGINE DEL
+TABLET) puts the SAGGA pages back to four cells a row.
 The tablet's track (TRACK on SAGGA Live, Motori or Mod picks it; the FM-1's screen says TAB T5) in BREAK mode plays a
 drum break cut into slices on consecutive notes of your sampler
 (slice 1 = the track's PEN note). SLICE 1-16: a pad plays that slice now (with REC on the FM-1 it is written; TAKE writes
@@ -75,7 +157,7 @@ Channel 13: CC 76-91 pads, 65 ROLL, 71 ROLL/2, 66-70 the moves, 107 TAKE, 72-75 
 
     params = [
         Radio("bg", "Background", ControllerBase.BG_OPTIONS, default="Wine", config_only=True),
-        LayoutGrid("controller", "", cols=4, rows=7, labels_param="cell_labels", bindings_param="cell_bindings", cells=CELLS),
+        WIDE if PAGES == "wide" else TALL,
     ]
 
     cc_outputs = sorted({c.cc for c in CELLS})

@@ -13,10 +13,69 @@ is a placeholder the FM-1 ignores (the hub wants a CC on every cell).
 
 Wire this plugin's OUT to the FM-1 (USB PORTS 2: its port 2); SAVE K2 on the FM-1 = REMOTE 13 + 14. 0.18: the FM-1's port 2
 to this plugin's IN, and the knobs and switches follow the FM-1 (the tablet's LFO, its track's lanes, the MOSSE).
+
+0.34.2: the page is WIDE (a tablet held sideways): twelve cells a row, five rows - the LFO's six and the MOSSE's five
+in the first; L1-L8 and L9-L16 in two rows of eight with the four THROWS beside them; the eight lanes in two rows
+of four, each three places wide. TALL (four a row, thirteen rows: the rows said above) is still here: the Pi's page
+chooses (below: TALL or WIDE).
 """
+
+import dataclasses
+import os
 
 from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, Fader, Knob, LayoutCell, LayoutGrid, Radio
+
+# ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
+# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
+# the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
+# with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
+# again: a page is drawn when the hub starts. The cells are the same either way - their names, their numbers, the
+# labels and bindings the hub keeps of them - only their places change.
+def _pages():
+    words = {"larghe": "wide", "wide": "wide", "strette": "tall", "tall": "tall"}
+    own = os.environ.get("SAGGA_PAGINE")                  # (the tests: another file)
+    for path in ([own] if own else ["/boot/firmware/sagga/pagine.txt", "/boot/sagga/pagine.txt"]):
+        try:
+            with open(path) as f:
+                word = words.get(f.read(40).strip().lower())
+        except (OSError, ValueError):
+            continue
+        if word:
+            return word
+    return "wide"
+
+
+def _wide(cells, rows, cols, labels=None, wrap=()):
+    """the cells in their places on the wide page. rows is the page in words, a line a row: a cell's name; a dot, an
+    empty place; name*3, a cell three places wide. labels: the cells whose label is shorter here. A label is kept in
+    one line (its spaces do not break: a label in two lines pushes its knob or button down, under its neighbours')
+    but those of the cells in wrap. Every cell once and no row past the last column, or ValueError"""
+    by = {c.param.name: c for c in cells}
+    out, seen = [], set()
+    for r, line in enumerate(rows):
+        col = 1
+        for word in line.split():
+            name, _, n = word.partition("*")
+            n = int(n or 1)
+            if name != ".":
+                if name not in by or name in seen:
+                    raise ValueError("wide page: %s" % name)
+                seen.add(name)
+                c = by[name]
+                label = labels[name] if labels and name in labels else c.param.label
+                if name not in wrap:
+                    label = label.replace(" ", "\u00a0")
+                p = c.param if label == c.param.label else dataclasses.replace(c.param, label=label)
+                out.append(LayoutCell(p, col=col, row=r + 1, span_cols=n, channel=c.channel, cc=c.cc))
+            col += n
+        if col - 1 > cols:
+            raise ValueError("wide page: row %d is %d places wide" % (r + 1, col - 1))
+    if len(seen) != len(by):
+        raise ValueError("wide page: no place for %s" % sorted(set(by) - seen))
+    return out
+# ---- (the end of the lines that are the same in every SAGGA page) ------------------------------------------------
 
 CH12, CH13 = 11, 12                       # MIDI channels 12 and 13 (0-based)
 
@@ -81,6 +140,27 @@ for c in CELLS:
     if isinstance(c.param, Fader):
         c.span_cols = 2
 
+# the WIDE page (0.34.2): twelve cells a row. The LFO's knobs and the MOSSE's in one line; the sixteen LFO switches
+# in two lines of eight under the LFO's knobs, the four THROWS beside them (two places each, two a line as on the
+# tall page); the eight lanes in two lines of four, each three places wide (a longer fader than a throw's)
+WIDE_COLS = 12
+WIDE_ROWS = (
+    "lfo lfo_on shape rate depth dest  .  energy genre key prog harm",
+    " ".join("lfo_sw%d" % i for i in range(8)) + "   th_int*2 th_gate*2",
+    " ".join("lfo_sw%d" % i for i in range(8, 16)) + "   th_swing*2 th_filt*2",
+    "lane0*3 lane1*3 lane2*3 lane3*3",
+    "lane4*3 lane5*3 lane6*3 lane7*3",
+)
+WIDE_LABELS = {"prog": "PROGR."}          # (a cell is 67 points wide: PROGRESSION, 85, would lie over HARMONY's label)
+
+PAGES = _pages()
+TALL = LayoutGrid("controller", "", cols=4, rows=13, labels_param="cell_labels", bindings_param="cell_bindings", cells=CELLS)
+try:
+    WIDE = LayoutGrid("controller", "", cols=WIDE_COLS, rows=len(WIDE_ROWS), labels_param="cell_labels", bindings_param="cell_bindings",
+                      cells=_wide(CELLS, WIDE_ROWS, WIDE_COLS, WIDE_LABELS))
+except Exception:                         # (never: the tests draw every page both ways. But a page that fails here is a
+    WIDE = TALL                           # page the hub does not load: its instances would be lost. Tall, then)
+
 LFO_SW_NOTE = 100                         # L1-L16: notes 100-115 on channel 13 (on = note on, off = note off)
 
 
@@ -90,8 +170,11 @@ class SaggaMod(ControllerBase):
     NAME = "SAGGA Mod"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): the LFOs, the track's CC lanes, the THROWS that spring back, the MOSSE's energy, genre, key, harmony"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.30"
+    VERSION = "0.34.2"
     HELP = """\
+WIDE (0.34.2): the page is drawn for a tablet held sideways - twelve cells a row: the LFO's knobs and the MOSSE's in the
+first, L1-L16 in two rows of eight with the THROWS beside them, the eight lanes in two rows of four. For a phone
+held upright the Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA pages back to four cells a row.
 LFO picks one of the sixteen (the one the FM-1 shows under LFO); LFO ON, SHAPE (ENV: the envelope), RATE, DEPTH, DEST
 (MOD ONLY: a source for the MOD MATRIX, it sends nothing) set it.
 LANE 1-8: the base value of the CC lanes of the tablet's track (the one TRACK picks on SAGGA Live or Motori; the
@@ -105,7 +188,7 @@ wire OUT to it (USB PORTS 2: port 2)."""
 
     params = [
         Radio("bg", "Background", ControllerBase.BG_OPTIONS, default="Teal", config_only=True),
-        LayoutGrid("controller", "", cols=4, rows=13, labels_param="cell_labels", bindings_param="cell_bindings", cells=CELLS),
+        WIDE if PAGES == "wide" else TALL,
     ]
 
     cc_outputs = sorted({c.cc for c in CELLS} - {0})

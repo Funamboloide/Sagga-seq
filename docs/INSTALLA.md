@@ -8,9 +8,9 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file vanno **della stessa versione**. Oggi è la **0.34.1**: `sagga-0.34.1.fwsc` nell'FM-1 e `sagga-hub-0.34.1.zip`
-sul Pi (dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1: quelle versioni cambiavano solo il Pi o gli effetti
-del live). Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33 e della 0.34); il riferimento
+Di solito i due file hanno lo stesso numero. **Oggi no**: l'FM-1 è alla **0.34.1** (`sagga-0.34.1.fwsc`) e il Pi alla
+**0.34.2** (`sagga-hub-0.34.2.zip`). La 0.34.2 cambia solo il Pi (le pagine SAGGA larghe): un firmware 0.34.2 non
+esiste e l'FM-1 resta com'è. (Era già successo: dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33 e della 0.34); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
 
@@ -75,6 +75,10 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.34.2 è solo del Pi**: `sagga-hub-0.34.2.zip`, dalla pagina del Pi (AGGIORNA IL PI). Le sei pagine SAGGA di
+RaspiMIDIHub diventano **larghe**, per il tablet di traverso: dodici celle per riga invece di quattro. Non c'è niente da
+ricollegare: sono le stesse pagine, con le stesse celle. Per riaverle strette (un telefono in piedi): pagina del Pi,
+**LE PAGINE DEL TABLET → Strette**.
 **La 0.34.1**: `sagga-hub-0.34.1.zip` sul Pi, poi `sagga-0.34.1.fwsc` nell'FM-1. Rispetto alla 0.34.0 cambia solo
 l'FM-1 (la traccia 12 torna a essere scritta da KIT e BAND, come nella 0.33): il pacchetto del Pi è lo stesso con il
 numero nuovo, e se sul Pi hai già la 0.34.0 puoi saltare quel passo.

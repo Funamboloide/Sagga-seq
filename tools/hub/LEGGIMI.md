@@ -152,6 +152,28 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
+## LE PAGINE DEL TABLET (0.34.2)
+
+Le sei pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes) si disegnano in due modi:
+
+* **Larghe** (così arrivano): per il tablet di traverso. Dodici celle per riga, da quattro a sette righe: la pagina
+  sta quasi tutta nello schermo. RaspiMIDIHub disegna una pagina larga al massimo 900 punti, anche su uno schermo più
+  grande: una pagina di quattro colonne era una striscia stretta in mezzo allo schermo, da scorrere a lungo.
+* **Strette**: com'erano fino alla 0.34.1, quattro celle per riga. Per un telefono tenuto in piedi.
+
+Sono **le stesse pagine**: stesse celle, stessi numeri MIDI, stessi collegamenti nella matrice, stesse etichette che
+avevi cambiato. Cambia solo dove stanno le celle. Sulle pagine larghe qualche etichetta è più corta, perché deve stare
+nella sua cella (per esempio GRV AMT, FX AMT, STOP@BAR, MUTE Q, PAT 1, LEN 1).
+
+Per cambiare: sulla pagina del Pi, **LE PAGINE DEL TABLET**, tasto **Larghe** o **Strette**. Il Pi scrive la scelta
+(`pagine.txt` nella cartella `sagga` della scheda, con i progetti) e **fa ripartire RaspiMIDIHub**: per una decina di
+secondi il MIDI che passa dal Pi si ferma e le pagine di RaspiMIDIHub spariscono. Non farlo mentre suoni; se hai
+cambiato la matrice e non l'hai salvata, salvala prima. Tutte e sei le pagine cambiano insieme. La scelta resta anche
+dopo un aggiornamento del Pi.
+
+**SAGGA Mutes Wide** resta com'è, sempre larga: se l'hai nella matrice continua a funzionare. Con le pagine larghe è
+uguale a SAGGA Mutes: puoi tenerne una sola.
+
 ## PATTERN SUL PI (0.11; le frasi di due battute: 0.34)
 
 Il Pi tiene, per ogni genere, le variazioni **in più** di ogni parte: quelle che sull'FM-1 trovi con SEQ + ALG dopo

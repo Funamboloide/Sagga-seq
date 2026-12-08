@@ -8,10 +8,69 @@ they are on; RETRIG 1-12 send a track back to its first step on the next step. 0
 GROUPS - the drums, the bass, the melodic ones, all of them (the CCs of tracks 13-16 until 0.27): MUTE a group (it goes
 quiet if any of it plays, else it comes back; ALL ON: every track audible), KILL a group while on (the fourth: all but
 the tablet's track), RETRIG a group. Wire this plugin's OUT to the FM-1 in RaspiMIDIHub's matrix.
+
+0.34.2: the page is WIDE (a tablet held sideways): SAGGA Mutes Wide's four rows of sixteen - the MUTES, the SOLOS, the
+KILLS, the RETRIGS (RTRG); in each the twelve tracks, then the four groups - with its short labels. TALL (four a row,
+sixteen rows) is still here: the Pi's page chooses (below: TALL or WIDE). SAGGA Mutes Wide stays what it is, wide
+always: whoever has it in the matrix keeps it.
 """
+
+import dataclasses
+import os
 
 from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, LayoutCell, LayoutGrid, Radio
+
+# ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
+# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
+# the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
+# with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
+# again: a page is drawn when the hub starts. The cells are the same either way - their names, their numbers, the
+# labels and bindings the hub keeps of them - only their places change.
+def _pages():
+    words = {"larghe": "wide", "wide": "wide", "strette": "tall", "tall": "tall"}
+    own = os.environ.get("SAGGA_PAGINE")                  # (the tests: another file)
+    for path in ([own] if own else ["/boot/firmware/sagga/pagine.txt", "/boot/sagga/pagine.txt"]):
+        try:
+            with open(path) as f:
+                word = words.get(f.read(40).strip().lower())
+        except (OSError, ValueError):
+            continue
+        if word:
+            return word
+    return "wide"
+
+
+def _wide(cells, rows, cols, labels=None, wrap=()):
+    """the cells in their places on the wide page. rows is the page in words, a line a row: a cell's name; a dot, an
+    empty place; name*3, a cell three places wide. labels: the cells whose label is shorter here. A label is kept in
+    one line (its spaces do not break: a label in two lines pushes its knob or button down, under its neighbours')
+    but those of the cells in wrap. Every cell once and no row past the last column, or ValueError"""
+    by = {c.param.name: c for c in cells}
+    out, seen = [], set()
+    for r, line in enumerate(rows):
+        col = 1
+        for word in line.split():
+            name, _, n = word.partition("*")
+            n = int(n or 1)
+            if name != ".":
+                if name not in by or name in seen:
+                    raise ValueError("wide page: %s" % name)
+                seen.add(name)
+                c = by[name]
+                label = labels[name] if labels and name in labels else c.param.label
+                if name not in wrap:
+                    label = label.replace(" ", "\u00a0")
+                p = c.param if label == c.param.label else dataclasses.replace(c.param, label=label)
+                out.append(LayoutCell(p, col=col, row=r + 1, span_cols=n, channel=c.channel, cc=c.cc))
+            col += n
+        if col - 1 > cols:
+            raise ValueError("wide page: row %d is %d places wide" % (r + 1, col - 1))
+    if len(seen) != len(by):
+        raise ValueError("wide page: no place for %s" % sorted(set(by) - seen))
+    return out
+# ---- (the end of the lines that are the same in every SAGGA page) ------------------------------------------------
 
 CH = 13                                   # MIDI channel 14 (0-based)
 CH_TAB = 11                               # MIDI channel 12, the tablet's (0.33: the solos - CC 64-75, 76-78 the groups, 79 none)
@@ -38,14 +97,36 @@ CELLS = [
 ]
 
 
+# the WIDE page (0.34.2): SAGGA Mutes Wide's - sixteen cells a row, a row of MUTES, of SOLOS, of KILLS, of RETRIGS; in
+# each the twelve tracks, then the four groups; its labels (sixteen buttons in a row: short ones)
+WIDE_COLS = 16
+WIDE_ROWS = tuple(" ".join(["%s%d" % (x, i) for i in range(TRACKS)] + ["%sg%d" % (x, g) for g in range(4)]) for x in "mskr")
+WIDE_LABELS = {"mg2": "MUTE MEL", "sg2": "SOLO MEL", "kg2": "KILL MEL", "kg3": "KILL ALL-T", "rg3": "RTRG ALL",
+               **{"rg%d" % g: "RTRG " + ("DRUMS", "BASS", "MEL")[g] for g in range(3)},
+               **{"r%d" % i: "RTRG %d" % (i + 1) for i in range(TRACKS)}}
+WIDE_WRAP = frozenset("%sg%d" % (x, g) for x in "mskr" for g in range(4))   # (the groups' labels: two lines, a cell here is 49 points wide)
+
+PAGES = _pages()
+TALL = LayoutGrid("controller", "", cols=4, rows=16, labels_param="cell_labels", bindings_param="cell_bindings", cells=CELLS)
+try:
+    WIDE = LayoutGrid("controller", "", cols=WIDE_COLS, rows=len(WIDE_ROWS), labels_param="cell_labels", bindings_param="cell_bindings",
+                      cells=_wide(CELLS, WIDE_ROWS, WIDE_COLS, WIDE_LABELS, WIDE_WRAP))
+except Exception:                         # (never: the tests draw every page both ways. But a page that fails here is a
+    WIDE = TALL                           # page the hub does not load: its instances would be lost. Tall, then)
+
+
 class SaggaMutes(ControllerBase):
     """SAGGA SEQ's 12 mutes, kills and RETRIG on channel 14."""
 
     NAME = "SAGGA Mutes"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): mute, kill, retrigger the 12 tracks, on ch 14"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.33"
+    VERSION = "0.34.2"
     HELP = """\
+WIDE (0.34.2): the page is drawn for a tablet held sideways, as SAGGA Mutes Wide is - four rows of sixteen: the MUTES,
+the SOLOS, the KILLS, the RETRIGS (RTRG); in each the twelve tracks, then the groups (MEL: the melodic ones; KILL
+ALL-T: all but the tablet's track). For a phone held upright the Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA
+pages back to four cells a row.
 MUTE 1-12: a track's mute on / off (it waits for the QUANTISE if MUTE QUEUE is on in SAGGA SEQ). SOLO 1-12 (0.33): a
 track's solo on / off - only the tracks in solo play; SOLO DRUMS / BASS / MELODIC a group's, NO SOLO takes them all away
 (the solos go out on MIDI channel 12: the FM-1 hears them with REMOTE 13 + 14, SAVE + K2). KILL 1-12: the track
@@ -57,7 +138,7 @@ a group. CC 48-63, 64-79 and 90-105 on MIDI channel 14; wire OUT to the FM-1."""
 
     params = [
         Radio("bg", "Background", ControllerBase.BG_OPTIONS, default="Wine", config_only=True),
-        LayoutGrid("controller", "", cols=4, rows=16, labels_param="cell_labels", bindings_param="cell_bindings", cells=CELLS),
+        WIDE if PAGES == "wide" else TALL,
     ]
 
     cc_outputs = list(range(48, 64)) + list(range(64, 80)) + list(range(90, 106))

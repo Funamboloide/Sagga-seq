@@ -23,7 +23,16 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 the set in another order, and a library that thinks in two bars. Projects are as they were: the image has not changed,
 0.33 opens what 0.34 saves.
 
-**0.34.1** ([RELEASE-NOTES-0.34.1.md](../RELEASE-NOTES-0.34.1.md)) is the FM-1 alone, and one thing: **the spare track 12
+**0.34.2** ([RELEASE-NOTES-0.34.2.md](../RELEASE-NOTES-0.34.2.md)) is the Pi alone - the FM-1 stays at 0.34.1 - and one
+thing: **the six SAGGA pages of RaspiMIDIHub are WIDE**, for a tablet held sideways. RaspiMIDIHub draws a page as wide
+as its cells ask, 900 points at the most: a page of four columns is a strip in the middle of the screen, fourteen to
+nineteen rows long. Now SAGGA Live, Remote, Motori, Mod and Break are twelve cells a row (four to seven rows) and
+SAGGA Mutes sixteen (SAGGA Mutes Wide's page): the same cells and numbers, the wiring and the labels the hub keeps -
+only their places change ([tools/raspimidihub/README.md](../tools/raspimidihub/README.md) says where each one is). The
+tall pages are still there, for a phone held upright: the Pi's page, **LE PAGINE DEL TABLET**, Larghe / Strette (it
+starts RaspiMIDIHub again). And SAGGA Live's OCTAVES knob names its values X1, X2, X3 (1 was shown blank, 2 as X1).
+
+**0.34.1** ([RELEASE-NOTES-0.34.1.md](storia/RELEASE-NOTES-0.34.1.md)) is the FM-1 alone, and one thing: **the spare track 12
 is written again**, as in 0.33. 0.34.0 never wrote there - the player had said that track 12 was fine as it was, and it
 was read the other way. A part with no home goes there last: the sixth drum of 16 genres (techno's ride, the house's
 percussion). The rest of 0.34 is as below.

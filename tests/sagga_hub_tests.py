@@ -436,6 +436,87 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     page = get('/').read().decode()
     check('IL GRID' in page and "grid('scambia')" in page and "grid('riavvia')" in page and 'id="gst"' in page, 'the page has the grid: its state, the two buttons')
     del os.environ['SAGGA_GRID_STATE']
+    # 0.34.2: the tablet's pages wide or tall - the word written with the projects (the pages read it when RaspiMIDIHub
+    # starts), RaspiMIDIHub started again
+    ran = []
+    state.pages_run = lambda cmd: ran.append(cmd)
+    pf = os.path.join(pr, 'pagine.txt')
+    check(json.loads(get('/api/state').read())['pagine'] == 'larghe' and not os.path.exists(pf), 'no file: the pages are wide')
+
+    def post_pages(word, guard=True):
+        req = urllib.request.Request(base + '/api/pagine?come=' + word, data=b'', method='POST', headers={'X-Sagga-Hub': '1'} if guard else {})
+        try:
+            return urllib.request.urlopen(req, timeout=5).status, b''
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    def post_pages_json(word):
+        req = urllib.request.Request(base + '/api/pagine?come=' + word, data=b'', method='POST', headers={'X-Sagga-Hub': '1'})
+        try:
+            r = urllib.request.urlopen(req, timeout=5)
+            return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+    code, body = post_pages('strette', guard=False)
+    check(code == 403 and not ran and not os.path.exists(pf), 'only the page itself may ask (%s)' % code)
+    code, body = post_pages_json('larghe')
+    check(code == 200 and body == dict(ok=True, pagine='larghe', riparte=False) and not ran and not os.path.exists(pf),
+          'Larghe when they are wide: nothing written, RaspiMIDIHub left alone (%s %s)' % (code, body))
+    code, body = post_pages_json('strette')
+    check(code == 200 and body == dict(ok=True, pagine='strette', riparte=True) and open(pf).read() == 'strette\n'
+          and ran == [['systemctl', '--no-block', 'restart', 'raspimidihub']] and json.loads(get('/api/state').read())['pagine'] == 'strette',
+          'Strette: the word written with the projects, RaspiMIDIHub started again (its pages are drawn when it starts), the page says tall (%s %s %s)' % (code, body, ran))
+    code, body = post_pages_json('strette')
+    check(code == 200 and body['riparte'] is False and len(ran) == 1, 'Strette again: nothing to do')
+    code, body = post_pages_json('altro')
+    check(code == 400 and open(pf).read() == 'strette\n' and len(ran) == 1, 'any other word: refused (%s)' % code)
+    for what, patch in (('the banco running', 'banco_running'), ('an install running', 'busy')):
+        orig = getattr(state, patch)
+        setattr(state, patch, lambda: True)
+        code, body = post_pages_json('larghe')
+        setattr(state, patch, orig)
+        check(code == 409 and open(pf).read() == 'strette\n' and len(ran) == 1, 'with %s the pages stay as they are: RaspiMIDIHub is not started again under it (%s)' % (what, code))
+    orig = state.update_status
+    state.update_status = lambda: dict(running=True)
+    code, body = post_pages_json('larghe')
+    state.update_status = orig
+    check(code == 409 and len(ran) == 1, "with the Pi's update running: the same (%s)" % code)
+
+    def boom2(cmd):
+        raise OSError('no systemctl')
+    state.pages_run = boom2
+    code, body = post_pages_json('larghe')
+    check(code == 500 and b'non riparte' in body and open(pf).read() == 'larghe\n', 'RaspiMIDIHub that does not start again from here: said, the word is written (%s)' % code)
+    open(pf, 'w').write(' TALL \n')
+    check(json.loads(get('/api/state').read())['pagine'] == 'strette', 'a file written by hand: tall / wide are read too')
+    open(pf, 'w').write('boh')
+    check(json.loads(get('/api/state').read())['pagine'] == 'larghe', 'any other word in the file: wide, as the pages take it')
+    # both ends: the word the page writes is the word the pages read
+    sys.path.insert(0, os.path.join(ROOT, 'tests'))
+    import sagga_plugin_tests as P
+    P.stub_hub()
+    state.pages_run = lambda cmd: ran.append(cmd)
+    got = []
+    for word, want in (('strette', 'tall'), ('larghe', 'wide')):
+        post_pages_json(word)
+        os.environ['SAGGA_PAGINE'] = pf
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location('sagga_live', os.path.join(ROOT, 'tools', 'raspimidihub', 'sagga_live', '__init__.py'))
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            got.append((word, m.PAGES, m.PAGES == want))
+        finally:
+            del os.environ['SAGGA_PAGINE']
+    for k in [k for k in list(sys.modules) if k.startswith('raspimidihub')]:
+        del sys.modules[k]
+    check(all(g[2] for g in got) and len(got) == 2, "what the Pi's page writes is what a SAGGA page reads: strette -> tall, larghe -> wide (%s)" % got)
+    src = open(os.path.join(ROOT, 'tools', 'raspimidihub', 'sagga_live', '__init__.py')).read()
+    check('"/boot/firmware/sagga/pagine.txt"' in src and FW.PAGES_FILE == 'pagine.txt' and "--projects /boot/firmware/sagga " in open(os.path.join(HUB, 'sagga-fw.service')).read(),
+          "the pages look for the word where the Pi's page writes it: pagine.txt in /boot/firmware/sagga, the service's projects folder")
+    page = get('/').read().decode()
+    check('LE PAGINE DEL TABLET' in page and "pagine('larghe')" in page and "pagine('strette')" in page and 'id="pst"' in page and 'RaspiMIDIHub riparte' in page,
+          'the page has the tablet\'s pages: which they are, the two buttons, and that RaspiMIDIHub starts again')
     srv.shutdown()
 
 

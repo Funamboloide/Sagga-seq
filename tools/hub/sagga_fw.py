@@ -56,6 +56,10 @@ SYSTEMD_RUN = shutil.which('systemd-run')                                       
 HUB_TOP_RE = re.compile(r'^sagga-hub-([0-9][0-9A-Za-z.\-]*)$')
 HUB_NEEDS = ('install_hub.sh', 'hub/sagga_fw.py', 'hub/sagga-fw.service', 'fm1_install.py', 'sagga_grid_bridge.py')
 GRID_STATE, GRID_SIDES, GRID_SERVICE = '/run/sagga-grid.json', 'grid_sides.json', 'sagga-grid-bridge'   # 0.33 (sagga_grid_bridge.py)
+# 0.34.2: the SAGGA pages of RaspiMIDIHub wide or tall - the word the pages read when the hub starts (tools/raspimidihub:
+# _pages), in a file with the projects; RaspiMIDIHub's unit, started again when the word changes
+PAGES_FILE, HUB_SERVICE = 'pagine.txt', 'raspimidihub'
+PAGES_WORDS = {'larghe': 'larghe', 'wide': 'larghe', 'strette': 'strette', 'tall': 'strette'}
 GUARD = 'X-Sagga-Hub'          # 0.20.1: the page's own requests carry it (a form of another site cannot: no CSRF)
 BANCO = os.path.join(HERE, 'sagga_banco.py')                                    # 0.20.3: the banco's explorer
 BANCO_DIR = os.environ.get('SAGGA_BANCO_DIR', '/run/sagga-banco')               # ... its log and files (tmpfs)
@@ -680,10 +684,48 @@ class State:
             return ('non riesco a scrivere i lati del grid (%s: %s)' % (type(e).__name__, e), 500)
         return self.grid_restart(run)
 
+    # 0.34.2: THE TABLET'S PAGES. The SAGGA pages of RaspiMIDIHub are drawn WIDE (a tablet held sideways: twelve cells a
+    # row, the page in sight) or TALL (four a row, as they were until 0.34.1: a phone held upright). A page is drawn when
+    # RaspiMIDIHub starts, from the word in pagine.txt with the projects (no file: wide). The page writes the word and
+    # starts RaspiMIDIHub again; the cells, their numbers and what the hub keeps of them are the same either way
+    def pages_status(self):
+        try:
+            with open(os.path.join(self.proj_dir, PAGES_FILE)) as f:
+                return PAGES_WORDS.get(f.read(40).strip().lower(), 'larghe')
+        except (OSError, ValueError):
+            return 'larghe'
+
+    pages_run = None                                        # (a test's: what runs systemctl)
+
+    def pages_set(self, word, run=None):
+        """-> (None, True: RaspiMIDIHub starts again - False: the pages were so already), or ((what went wrong, the HTTP
+        code), False)"""
+        if word not in ('larghe', 'strette'):
+            return ('larghe o strette', 400), False
+        if self.banco_running():
+            return ("l'esploratore del banco sta usando le pagine: aspetta che finisca", 409), False
+        if self.busy():
+            return ("l'FM-1 si sta installando: cambia le pagine quando ha finito", 409), False
+        if (self.update_status() or {}).get('running'):
+            return ('un aggiornamento del Pi è in corso: cambia le pagine quando ha finito', 409), False
+        if word == self.pages_status():
+            return None, False
+        try:
+            BootWriter(self.proj_dir).write(os.path.join(self.proj_dir, PAGES_FILE), (word + '\n').encode())
+        except Exception as e:
+            return ('non riesco a scrivere la scelta (%s: %s)' % (type(e).__name__, e), 500), False
+        try:                                                # (--no-block: the answer goes back at once, the hub takes its seconds)
+            (run or self.pages_run or (lambda cmd: subprocess.run(cmd, check=True, capture_output=True, timeout=30)))(
+                ['systemctl', '--no-block', 'restart', HUB_SERVICE])
+        except Exception as e:
+            return ('la scelta è scritta, ma RaspiMIDIHub non riparte da qui (%s: %s): spegni e riaccendi il Pi' % (type(e).__name__, e), 500), False
+        return None, True
+
     def snapshot(self):
         return dict(packages=self.packages(), projects=self.projects(), busy=self.busy(), job=self.job,
                     result=self.result, log=self.log[-60:], device=self.device if self.watched else self.probe(), version=hub_version(),
-                    update=self.update_status(), banco=self.banco_status(), celle=self.keeper_status(), grid=self.grid_status())
+                    update=self.update_status(), banco=self.banco_status(), celle=self.keeper_status(), grid=self.grid_status(),
+                    pagine=self.pages_status())
 
 
 def watch_fm1(state, period=2.0, sleep=time.sleep):
@@ -713,6 +755,9 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <h2>IL GRID</h2><div class="dev" id="gst">...</div>
 <div class="row"><button class="sec" onclick="grid('scambia')">Scambia sinistro e destro</button><button class="sec" onclick="grid('riavvia')">Riavvia il grid</button><small id="gm"></small></div>
 <small>Il Launchpad di sinistra &egrave; quello attaccato alla <b>presa USB</b> che il Pi ricorda come sinistra: non conta pi&ugrave; l'ordine in cui li attacchi o li trova all'accensione. Se sono al contrario, <b>Scambia</b> (una volta: resta cos&igrave;). Se sposti un cavo in un'altra presa, il Launchpad che non hai mosso tiene il suo lato.</small>
+<h2>LE PAGINE DEL TABLET</h2><div class="dev" id="pst">...</div>
+<div class="row"><button class="sec" onclick="pagine('larghe')">Larghe</button><button class="sec" onclick="pagine('strette')">Strette</button><small id="pm"></small></div>
+<small>Le pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes). <b>Larghe</b>: per il tablet di traverso, dodici celle per riga, la pagina quasi tutta in vista. <b>Strette</b>: quattro celle per riga, com'erano fino alla 0.34.1, per un telefono in piedi. Le celle e i loro collegamenti sono gli stessi: cambia solo dove stanno. Quando cambi, <b>RaspiMIDIHub riparte</b>: per una decina di secondi il MIDI che passa dal Pi si ferma e le sue pagine spariscono. Non farlo mentre suoni; se hai cambiato la matrice e non l'hai salvata, salvala prima.</small>
 <h2>FIRMWARE</h2><div id="pk"></div>
 <form id="up" method="post" action="/api/upload" enctype="multipart/form-data" class="row"><input type="file" name="f" accept=".fwsc" required><button>Carica</button></form>
 <h2>INSTALLAZIONE</h2><pre id="log"></pre>
@@ -758,6 +803,7 @@ const h=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot
 async function tick(){let s;try{s=await (await fetch('/api/state')).json();}catch(e){document.getElementById('dev').innerHTML='<small>il Pi non risponde (le sue pagine si stanno riavviando?)</small>';return;}
 document.getElementById('ver').textContent=s.version||'';
 const g=s.grid||{};document.getElementById('gst').innerHTML=!g.alive?'<b>il bridge del grid non gira</b> <small>(Riavvia il grid; se non basta: Controlla la matrice, pi&ugrave; sotto)</small>':g.mode=='grid'?'<b>il grid funziona</b>'+(g.sides?` <small>sinistro: presa USB ${h(g.sides.left)} &middot; destro: presa USB ${h(g.sides.right)}</small>`:' <small>(prese USB non riconosciute: vale l\'ordine in cui il Pi li trova)</small>'):g.mode=='headless'?'<b>senza grid</b> <small>il Pi non vede due Launchpad: controlla i cavi (appena li vede tutti e due il grid si accende da solo)</small>':`<small>${h(g.mode||'?')}</small>`;
+PG=s.pagine||'larghe';document.getElementById('pst').innerHTML=PG=='strette'?'<b>strette</b> <small>quattro celle per riga: un telefono in piedi</small>':'<b>larghe</b> <small>dodici celle per riga: il tablet di traverso</small>';
 const u=s.update,upd_on=!!(u&&u.running);document.getElementById('ub').disabled=upd_on||s.busy;
 document.getElementById('ust').innerHTML=!u?'<small>nessun aggiornamento da quando il Pi &egrave; acceso</small>':u.running?`<b>aggiornamento ${h(u.version)} in corso</b> <small>(la pagina sparisce qualche secondo e torna)</small>`:u.rc===0?`<b>aggiornato a ${h(u.version)}</b>`:u.rc===null?`<b>aggiornamento ${h(u.version)} interrotto</b> <small>(il Pi si &egrave; spento? rifallo)</small>`:`<b>aggiornamento ${h(u.version)} non riuscito</b> <small>(exit ${u.rc}: il log qui sotto)</small>`;
 const ul=document.getElementById('ulog');ul.style.display=u?'':'none';ul.textContent=u?u.log.join('\n'):'';
@@ -781,6 +827,11 @@ async function upd(){const f=document.getElementById('hz').files[0],m=document.g
 if(!confirm('Aggiornare il Pi con '+f.name+'? Le sue pagine si riavviano: qualche secondo.'))return;
 m.textContent='carico...';const fd=new FormData();fd.append('f',f,f.name);
 try{const r=await fetch('/api/update',{method:'POST',body:fd,headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?'':await r.text();if(r.ok)document.getElementById('hz').value='';}catch(e){m.textContent='non arriva al Pi: '+e;}tick();}
+let PG='larghe';
+async function pagine(w){const m=document.getElementById('pm');if(w==PG){m.textContent='sono gi\u00e0 '+w;return;}
+if(!confirm('Pagine SAGGA '+w+'? RaspiMIDIHub riparte: per una decina di secondi il MIDI che passa dal Pi si ferma.'))return;
+m.textContent='...';try{const r=await fetch('/api/pagine?come='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});
+m.textContent=r.ok?((await r.json()).riparte?'fatto: RaspiMIDIHub riparte. Fra dieci secondi ricarica le sue pagine':'sono gi\u00e0 '+w):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
 async function grid(w){if(w=='scambia'&&!confirm('Scambio il Launchpad sinistro con il destro? Il grid si spegne un paio di secondi e riparte.'))return;
 const m=document.getElementById('gm');m.textContent='...';try{const r=await fetch('/api/grid?fai='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?(w=='scambia'?'scambiati':'riavviato'):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
 async function banco(m){const st=document.getElementById('bs').checked,n=document.getElementById('bn').value,k=document.getElementById('bk').value;
@@ -1027,8 +1078,14 @@ def make_handler(state):
             origin = self.headers.get('Origin')
             if origin is not None and urllib.parse.urlparse(origin).netloc != self.headers.get('Host', ''):
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
-            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid') and self.headers.get(GUARD) != '1':
+            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid', '/api/pagine') and self.headers.get(GUARD) != '1':
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
+            if u.path == '/api/pagine':                           # 0.34.2: the SAGGA pages wide or tall, RaspiMIDIHub started again
+                word = urllib.parse.parse_qs(u.query).get('come', [''])[0]
+                err, again = state.pages_set(word)
+                if err:
+                    return self.send(err[1], err[0], 'text/plain; charset=utf-8')
+                return self.send(200, json.dumps(dict(ok=True, pagine=word, riparte=again)), 'application/json')
             if u.path == '/api/grid':                             # 0.33: the grid's sides exchanged, its bridge started again
                 what = urllib.parse.parse_qs(u.query).get('fai', [''])[0]
                 err = state.grid_swap() if what == 'scambia' else state.grid_restart() if what == 'riavvia' else ('non so cosa fare', 400)

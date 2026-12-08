@@ -1,6 +1,7 @@
 # SAGGA SEQ 0.34.1
 
-(The FM-1's firmware is 0.34.1; the Pi's side - the hub's page, the banco, the grid's bridge, SAGGA Mutes - is 0.34.0's, with 0.34.1 on its label. 0.32.2
+(The FM-1's firmware is 0.34.1; the Pi's side is **0.34.2**: the six SAGGA pages of RaspiMIDIHub drawn WIDE, for a tablet
+held sideways - `sagga-hub-0.34.2.zip`, and no new firmware. 0.32.2
 and 0.32.3 changed only the Pi; 0.32.4 and 0.32.5 only the live effects: FIGO on norns (0.32.4), and on the Gills
 VARIAZIONI, FIGO and SCENA in one object, alone or beside Microcosm or Chroma Console (0.32.5).)
 
@@ -42,7 +43,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.34.1.md](RELEASE-NOTES-0.34.1.md): what changed in this version (Italian) - **the FM-1 alone**: the spare track 12 is written again, as in 0.33 (0.34.0 never wrote there: the player's answer had been read the wrong way) - a part with no home goes there last, the sixth drum of 16 genres; never a main part, never over what the player wrote there. And what is still to do.
+* [RELEASE-NOTES-0.34.2.md](RELEASE-NOTES-0.34.2.md): what changed in this version (Italian) - **the Pi alone**: the six SAGGA pages of RaspiMIDIHub are WIDE, for a tablet held sideways - twelve cells a row (the hub draws a page 900 points wide at the most: a page of four columns was a strip in the middle of the screen), the same cells and wiring; the tall pages still there for a phone (the Pi's page, LE PAGINE DEL TABLET). And what is still to do.
+* [docs/storia/RELEASE-NOTES-0.34.1.md](docs/storia/RELEASE-NOTES-0.34.1.md): 0.34.1 (Italian) - **the FM-1 alone**: the spare track 12 is written again, as in 0.33 (0.34.0 never wrote there: the player's answer had been read the wrong way) - a part with no home goes there last, the sixth drum of 16 genres; never a main part, never over what the player wrote there. And what is still to do.
 * [docs/storia/RELEASE-NOTES-0.34.0.md](docs/storia/RELEASE-NOTES-0.34.0.md): 0.34.0 (Italian) - **the FM-1 and the Pi**: THE LIBRARY IN TWO BARS - every variation of every part in the 22 genres is a phrase of 32 steps written as two bars (a chord every two bars, a bass that answers itself, a fill at the end of the second), never one bar twice but a four-on-the-floor kick; a track of one bar takes its first bar, one of four the phrase and the next one's (PHRASE) or the phrase twice (COPY). THE SET IN A NEW ORDER - drums on tracks 1 to 5, basses on 6 and 7, the rest on 8 to 11, each instrument on the MIDI channel it had in 0.33; (0.34.0: KIT and BAND never write on track 12;) the genre's main parts find a track first. The Pi's pattern files made again for the new library (yours kept); DA ABLETON's projects in the same track order. And what is not in it yet. (0.33's: [docs/storia](docs/storia/RELEASE-NOTES-0.33.0.md).)
 * [docs/MAPPA-GENERATORI.md](docs/MAPPA-GENERATORI.md): the map of the generators (Italian) - who makes a pattern, who changes it, who moves it while it plays; where two ways do the same thing; what was joined and hidden in 0.27 (RANDOM a roll of the dice, DRIFT inside EVOLVE, who is acting, the profile SEMPLICE).
 * [docs/TEORIA.md](docs/TEORIA.md): the THEORY engines - what each does, why, which instrument it is like - and
