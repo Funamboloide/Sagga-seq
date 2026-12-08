@@ -38,7 +38,7 @@ def build_project(s, t=100):
     t = S.program(s, t, [60, 62, 64, 67])                                    # steps 1-4: C D E G
     s.tap_key(t, S.bk(2)); t += 200                                          # track 3
     t = s.steps(t, (0,))
-    t = S.seq_page_turn(s, t, 4, [(S.K4, 1)])                                # SEQ 5/6: SHAPE OFF -> RAMP (8 hits, +4, 1 BAR)
+    t = S.seq_page_turn(s, t, 3, [(S.K4, 1)])                                # SEQ 4/5 (0.12; 5/6 before): SHAPE OFF -> RAMP (8 hits, +4, 1 BAR)
     s.tap_key(t, S.bk(3)); t += 200                                          # track 4: a TAPE of one bar with two notes played in
     t = S.kp(s, t, [(S.K4, 3)])                                              # 0.10 HOME 4/8 K1: FREE -> IN KEY -> DRUM -> TAPE (the page is left on 3)
     t = S.home_page(s, t, 6, [(S.K3, -3)], cur=2)                            # HOME 7/8 K3: TAPE BARS 1
@@ -94,6 +94,7 @@ def unpack7(s):
 
 def main():
     S.build()
+    S.Script.legacy_modes = True                 # (0.37: track 4 is a TAPE, made on the panel as 0.11-0.36 did: the simulator's old panel)
     # 1. the project, exported
     s = S.Script()
     t = build_project(s)
