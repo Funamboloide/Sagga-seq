@@ -208,24 +208,7 @@ static int32_t vg_vel_adj(uint32_t t)
 }
 static int32_t vg_filt_adj(void) { return vg_fx.filt; }
 static int32_t vg_gate_adj(void) { return vg_fx.gate; }
-/* the hits of a track under the energy (tracks with their own DENSITY algorithm keep it); h: a hash of the moment */
-static uint8_t vg_density_hit(uint32_t t, uint8_t on, uint32_t rel, uint32_t h, uint8_t *ghost)
-{
-    uint8_t dens = vg_fx.density;
-    if (!vg_on() || sq_track_algo_any(&project.track[t], SQ_ALGO_DENSITY)) return on;   /* (0.11: any slot) */
-    if (!track_has_notes(t)) return on;                              /* 0.9.1: no ghosts on a track with nothing in it */
-    if (project.th.pat[t][tr[t].pattern].style) dens = 100u;         /* 0.23: a pattern of the engines fills and empties itself (th_service) */
-    if (vg_fill && vg_bars() && vg_bar + 1u >= vg_bars()) {           /* the FILL bar: ghost hits on every track, more
-                                                                          * in its second half (the patterns' own FILL
-                                                                          * conditions play too: fill_active) */
-        uint32_t half = bar_into() * 2u >= bar_ticks() ? 1u : 0u;   /* (0.25: the metre's bar) */
-        uint8_t fd = (uint8_t)(half ? 160u : 130u);
-        if (fd > dens) dens = fd;
-    }
-    if (dens == 100u) return on;
-    if (dens < 100u && vg_role_of(t) == SQ_FUNC_KICK) return on;    /* the kick stays whole */
-    return sq_density_hit(on, dens, rel, h, ghost);
-}
+/* (0.35: the energy's hits - vg_density_hit until 0.34, at random - are THEORY's DENSITY now: sagga_tlive.c) */
 static uint8_t vg_color7(void) { return vg_on() ? vg_fx.color7 : 0u; }
 static uint8_t vg_lfo_pct(void) { return vg_on() ? vg_fx.lfo_pct : 100u; }
 static uint8_t vg_expo_hits(uint8_t h) { return vg_on() ? sq_expo_energy_hits(h, vg_energy_cur) : h; }   /* 0.10: the energy on EXPO */

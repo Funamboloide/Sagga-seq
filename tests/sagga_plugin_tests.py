@@ -210,8 +210,10 @@ def structural():
                                                                         or (c.channel == 11 and c.cc in MUTES_CH12 and name == "sagga_mutes")
                                                                         or (c.channel == 12 and c.cc == 0 and c.param.name.startswith("lfo_sw")))]   # (the LFO switches send notes)
         check(not bad, "%s: every cell a CC the FM-1 answers on channel 13 or 14 (%s)" % (name, bad[:4]))
-        check(cls.VERSION == "0.34.2" and cls.NAME.startswith("SAGGA ") and len(cls.HELP) > 100 and "WIDE (0.34.2)" in cls.HELP,
-              "%s: name, version (0.34.2: the six pages wide), help - which says the page is wide and how to have it tall (%s)" % (name, cls.VERSION))
+        want = "0.35.0" if name == "sagga_live" else "0.34.2"
+        check(cls.VERSION == want and cls.NAME.startswith("SAGGA ") and len(cls.HELP) > 100 and "WIDE (0.34.2)" in cls.HELP,
+              "%s: name, version (0.34.2: the six pages wide; 0.35.0: SAGGA Live's THEORY), help - which says the page is wide and how to have "
+              "it tall (%s)" % (name, cls.VERSION))
         p = cls()
         trig = [c for c in cells if c.param.__class__.__name__ == "Button" and c.param.trigger]
         if trig:
@@ -383,19 +385,20 @@ def structural():
     i = core.index("GROOVE_NAME[SQ_GROOVES]")
     check(m.GROOVE_LABELS == re.findall(r'"([^"]+)"', core[i:core.index("};", i)]), "SAGGA Live: GROOVE names as the FM-1's")
     check(m.RATE_LABELS == ["1/4", "1/2", "ROLL", "1", "2", "3", "4"] and d["arp_rate"].max == 6, "SAGGA Live: RATE in the FM-1's knob order")
-    # 0.23: the THEORY engines - the SOURCE, the next seed, the track's seed and variation, as sagga_tablet.c takes them
-    th = {n: (c.channel, c.cc) for c in cells for n in [c.param.name] if n in ("source", "next_seed", "seed", "variation")}
-    check(th == {"source": (11, 56), "next_seed": (11, 57), "seed": (11, 58), "variation": (11, 59)} and all(re.search(r"case %du:(?:\s*/\*.*?\*/)?\s*th_knobs\(" % cc, fwsrc) for cc in (56, 57, 58, 59)),
-          "SAGGA Live: SOURCE, NEXT SEED, SEED, VARIATION on channel 12 CC 56-59, which the FM-1 takes (%s)" % th)
+    # 0.35: THEORY's four knobs (0.23-0.34: the engines' SOURCE, the next seed, the track's seed and variation), as
+    # sagga_tablet.c takes them - the value itself, 0..100 - and gives them back
+    th = {n: (c.channel, c.cc, c.param.min, c.param.max, c.param.default) for c in cells for n in [c.param.name] if n in ("density", "listen", "mutate", "tension")}
+    tab = fwsrc[fwsrc.index("case 56u: case 57u: case 58u: case 59u:"):]
+    check(th == {"density": (11, 56, 0, 100, 50), "listen": (11, 57, 0, 100, 0), "mutate": (11, 58, 0, 100, 0), "tension": (11, 59, 0, 100, 50)}
+          and "tl_set((uint8_t)(cc - 56u), v);" in tab[:tab.index("return;\n    case 62u")]
+          and all(re.search(r"case %d: return th_legacy \? .* : project\.tl\.%s;" % (cc, k), fwsrc) for cc, k in ((56, "density"), (57, "listen"), (58, "mutate"), (59, "tension"))),
+          "SAGGA Live: DENSITY, LISTEN, MUTATE, TENSION on channel 12 CC 56-59 (0-100; 50, 0, 0, 50: as written), which the FM-1 takes and gives back (%s)" % th)
     ln = {n: (c.channel, c.cc, c.param.trigger) for c in cells for n in [c.param.name] if n in ("shorter", "longer")}
     check(ln == {"shorter": (11, 60, True), "longer": (11, 61, True)} and re.search(r"case 60u: lengths_ask\(-1\);", fwsrc) and re.search(r"case 61u: lengths_ask\(1\);", fwsrc),
           "SAGGA Live (0.25): SHORTER and LONGER, two taps on channel 12 CC 60 / 61, which the FM-1 takes (%s)" % ln)
-    check(d["seed"].max == 127 and m.SEED_LABELS[0] == "1" and m.SEED_LABELS[127] == "128" and d["variation"].max == 99,
-          "SAGGA Live: the seeds are shown from 1 as on the FM-1, the variation 0-99")
-    hdr = open(os.path.join(ROOT, "firmware", "src", "sagga_seq_core.h")).read()
-    srcs = re.findall(r"SQ_SRC_([A-Z]+)", hdr[hdr.index("enum { SQ_SRC_LIBRARY"):hdr.index("SQ_SRCS")])
-    check(d["source"].__class__.__name__ == "Knob" and d["source"].min == 0 and d["source"].max == 2 and m.SOURCE_LABELS == srcs == ["LIBRARY", "THEORY", "FREE"],
-          "SAGGA Live: SOURCE is a knob of three positions, named as the FM-1 names them: LIBRARY, THEORY, FREE (%s, %s)" % (m.SOURCE_LABELS, srcs))
+    check(d["density"].labels == d["tension"].labels == m.SIGNED_LABELS and m.SIGNED_LABELS[0] == "-50" and m.SIGNED_LABELS[50] == "0"
+          and m.SIGNED_LABELS[100] == "+50" and not d["listen"].labels and not d["mutate"].labels,
+          "SAGGA Live: DENSITY and TENSION shown -50 .. +50 as the FM-1 says them (0: as written), LISTEN and MUTATE 0-100")
     m, cls = load_plugin("sagga_mod")
     g = [c for p2 in cls.params if p2.__class__.__name__ == "LayoutGrid" for c in p2.cells if c.param.name == "genre"][0]
     check(g.param.max == 21 and m.GENRE_LABELS[21] == "MERENGUE" and m.GENRE_LABELS[14] == "BALANI", "SAGGA Mod: GENRE reaches MERENGUE (0.29: 22 genres)")
@@ -522,9 +525,10 @@ def wide_tests():
 
 
 # 0.34.2: the pages' TALL grids as 0.34.1 had them - (columns, rows, cells, a digest of every cell's name, place, span,
-# label, channel, CC and kind): a page that is put back to tall is the page it was
+# label, channel, CC and kind): a page that is put back to tall is the page it was. 0.35: SAGGA Live's row 10 is THEORY's
+# four knobs (0.34.1: the engines' SOURCE, seeds and variation) - the rest of it as it was
 TALL_0341 = {"sagga_remote": (4, 19, 71, "9e5f8ae883943362"), "sagga_mutes": (4, 16, 64, "70d10520437e4d1a"), "sagga_motori": (5, 13, 65, "8431818682e84bd7"),
-             "sagga_break": (4, 7, 28, "a3c5b08980c4784e"), "sagga_mod": (4, 13, 39, "6e62eb16ddf1ea4b"), "sagga_live": (4, 14, 54, "fcd40470a18aa5de")}
+             "sagga_break": (4, 7, 28, "a3c5b08980c4784e"), "sagga_mod": (4, 13, 39, "6e62eb16ddf1ea4b"), "sagga_live": (4, 14, 54, "5a72b9cfe244244f")}
 MUTES_WIDE_033 = (16, 4, 64, "e6363ee4e9bef4e2")                         # SAGGA Mutes Wide as 0.33 drew it (its labels with plain spaces)
 WIDE_GRID = {"sagga_remote": (12, 7), "sagga_mutes": (16, 4), "sagga_motori": (12, 6), "sagga_break": (12, 4), "sagga_mod": (12, 5), "sagga_live": (12, 5)}
 # How wide a label is, in points: a letter's width at the 12 points the hub writes a label with, measured in Chrome
@@ -564,7 +568,7 @@ def pages_tests():
         mt, ct = load_plugin(name, "tall")
         usedt = [p for p in ct.params if p.__class__.__name__ == "LayoutGrid"]
         check(len(usedt) == 1 and usedt[0] is mt.TALL and mt.PAGES == "tall", "%s: with 'strette' in the Pi's sagga folder the page is the tall one" % name)
-        check(digest(mt.TALL) == TALL_0341[name] == digest(m.TALL), "%s: the tall page is 0.34.1's, cell by cell (%s)" % (name, digest(mt.TALL)))
+        check(digest(mt.TALL) == TALL_0341[name] == digest(m.TALL), "%s: the tall page is 0.34.1's, cell by cell (0.35: SAGGA Live's THEORY row apart) (%s)" % (name, digest(mt.TALL)))
         for word, want in ((None, "wide"), ("LARGHE\n", "wide"), (" Strette \n", "tall"), ("tall", "tall"), ("wide", "wide"), ("boh\n", "wide"), ("", "wide")):
             mw, cw = load_plugin(name, word)
             check(mw.PAGES == want, "%s: %r in pagine.txt (None: no file) -> the %s page (%s)" % (name, word, want, mw.PAGES))

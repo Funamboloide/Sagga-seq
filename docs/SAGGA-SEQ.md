@@ -1,21 +1,50 @@
-# SAGGA SEQ 0.34
+# SAGGA SEQ 0.35
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
 tracks** on sixteen MIDI channels, eight patterns of up to 64 steps per track (a step: up to **six notes**, **eight CC
 lanes** a track), **32 scenes**, **sixteen snapshots**, a song of **128
 entries**, sixteen LFOs, **sixteen keys**, eight project slots, a library of **22 genres** (0.34: every pattern a phrase
-of two bars), the **THEORY engines** that make a band from a seed in each of them, in the bar of its metre, a bar in **any
+of two bars), **THEORY** - four knobs that bend every part while it plays, by its genre's rules: thinner or fuller,
+parts that answer each other, a drift that comes home, notes nearer the chord or farther -, a bar in **any
 metre** and tracks in **five or seven against four**, a **click** with a count-in, the keyboard's chords as the harmony,
 its pedal and wheels recorded, and **the journey**: every set is cut into phrases, the **MOSSE** (PERF's third page)
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.34.1` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.35.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
+
+## What is new in 0.35
+
+0.35 ([RELEASE-NOTES-0.35.0.md](../RELEASE-NOTES-0.35.0.md), Italian) is **THEORY made again**, from the player's words
+after 0.34: THEORY was "the library again, but worse" - a SOURCE that made a part from a seed, numbers in the place of
+names, a VARIATION that did little and at random. What was wanted: to move a few technical parameters live and so
+change the patterns without writing them, a knob that changes all the tracks in a sensible way, parts that answer each
+other in rhythm and melody. Now **SEQ 8 is four knobs for every track at once** - DENSITY, LISTEN, MUTATE, TENSION -,
+and they bend what PLAYS - your patterns, the library's, the Pi's - by the rules of its genre, without writing a step.
+At the middle every part is as written. ([THEORY](#theory-the-parts-bent-while-they-play) says what each does.)
+
+* **DENSITY** (K1, -50 .. +50): down, every part loses its light hits, never its backbone; up, it plays where its
+  genre plays it. One order, the same every loop - no dice.
+* **LISTEN** (K2, 0 .. 100): a part leaves room to the one it answers and answers it a 16th after - the hat and the
+  bass the kick, the percussion the clap, a tune the chords.
+* **MUTATE** (K3, 0 .. 100): the parts drift a bar at a time - a hit earlier or later, one more, one less, a note a
+  step away -, and come home when it is back at 0 (SEL + K3: at once).
+* **TENSION** (K4, -50 .. +50): the notes go to the chord or leave it - a chord takes its seventh and its ninth.
+* **SEL + K1**: the tracks the four act on - ALL, DRUMS, BASS, MELODIC, or two of them.
+* **The MOSSE's ENERGY and FILL move DENSITY's order** (until 0.34 they added and took hits at random, other ones
+  every loop): the energy on every track, the FILL in its bar, its second half most.
+* **WRITE LIVE** (SEQ + white 7) writes what DENSITY and MUTATE play.
+* **The tablet**: SAGGA Live's row of THEORY is DENSITY, LISTEN, MUTATE, TENSION (channel 12 CC 56-59, 0-100); the
+  grid's pad 12 of the genres' page 2 puts the four back to the middle.
+* **Gone from the panel: the engines** - the SOURCE, NEXT SEED, the track's SEED and VARIATION. A project of 0.23-0.34
+  made by them opens as the library's: its patterns as they were saved, nothing made again. Their rules are the ones
+  THEORY reads now.
+* The project keeps the four (a chunk of its own: 0.34 opens what 0.35 saves and skips it).
 
 ## What is new in 0.34
 
@@ -23,7 +52,7 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 the set in another order, and a library that thinks in two bars. Projects are as they were: the image has not changed,
 0.33 opens what 0.34 saves.
 
-**0.34.2** ([RELEASE-NOTES-0.34.2.md](../RELEASE-NOTES-0.34.2.md)) is the Pi alone - the FM-1 stays at 0.34.1 - and one
+**0.34.2** ([RELEASE-NOTES-0.34.2.md](storia/RELEASE-NOTES-0.34.2.md)) is the Pi alone - the FM-1 stays at 0.34.1 - and one
 thing: **the six SAGGA pages of RaspiMIDIHub are WIDE**, for a tablet held sideways. RaspiMIDIHub draws a page as wide
 as its cells ask, 900 points at the most: a page of four columns is a strip in the middle of the screen, fourteen to
 nineteen rows long. Now SAGGA Live, Remote, Motori, Mod and Break are twelve cells a row (four to seven rows) and
@@ -354,7 +383,7 @@ softest are dropped. **0.20**: nine effects (**0.29: eleven**, with ROLL and ACC
 | 5 EXPO 2 | VEL FLAT, FALL, RISE, BOUNCE, GRACE (the first hit at 75 %) | GATE 5-100 % | JITTER 0-50 % | NOTES CHORD, ARP, ARP +1 .. +3 OCT |
 | 6 TOOLS | random density 0-100 % | **WHEN**: NOW, BAR, 2, 4, 8, 16 BARS | **EVERY**: OFF, 1, 2, 4, 8, 16, 32 BARS | **GENRE**: FREE, ON, LIVE |
 | **7 BREAK** (0.12) | **CHOP**: the re-order written over the loop (16, one a white key: STRAIGHT .. BUILD; UNDO takes it back) | **ROLLS** 0-7: how many steps the dice rolls | **SWAP** 0-100 %: how much of the bar the dice re-orders | **SLICES** 8 / 16 / 32 |
-| **8 THEORY** (0.23) | **SOURCE**: LIBRARY (the patterns are loaded), THEORY (they are made by the genre's rules), FREE (made by the rules of no genre) | **NEXT SEED** 1-999: the seed of the next BEAT, KIT, BAND | **TRACK SEED**: the seed of the pattern this track plays - turned, it is another part at once | **VARIATION** 0-99 of that pattern, its size HEAT (COOK walks there a step at a time) |
+| **8 THEORY** (**0.35**, every track: [THEORY](#theory-the-parts-bent-while-they-play)) | **DENSITY** -50 .. +50 (0: as written; **SEL + K1: the tracks the four act on** - ALL, DRUMS, BASS, MELODIC, two of them) | **LISTEN** 0-100: the parts leave room to the one they answer and answer it | **MUTATE** 0-100: the parts drift a bar at a time (**SEL + K3: the drift goes, at once**) | **TENSION** -50 .. +50: the notes to the chord or away from it |
 
 (The harmony, SEQ 4 and SEQ 8 until 0.11, is **ARP 3-6**.)
 
@@ -397,16 +426,15 @@ for the bar line (the screen counts the bars); EVERY repeats the last tool used 
 |---|---|
 | white keys 1-16 | CLEAR, REVERSE, SHIFT <, SHIFT >, RANDOM (**0.27: a roll of the dice**: OCT+ keeps it, OCT- puts it back, ALG goes through the rolls), **EUCLID LIVE on / off** (**0.16: on SEQ 2 the slot's algorithm: the READY one starts, else the one playing stops; a MIDI FX READY on the track (HOME 6): it starts**), **WRITE LIVE**, UNDO (a dice waiting: BACK; **held 0.6 s: REDO**), COOK (by the track's role; **held: the random COOK**; on a BREAK: the next chop of the library's genre, held: one of them at random), BEAT, PROG, COPY, PASTE, DOUBLE, INVERT (on an empty row: all on), HUMANIZE. UNDO, COOK, DICE SEQ and KIT act when the key is let go. On a TAPE track: CLEAR, SHIFT <, SHIFT >, DOUBLE |
 | black keys 1-11 | DICE SEQ (**held: DICE PROG**; on a BREAK: the backbone kept), DICE CC, DICE LFO, DICE GROOVE, DICE ALL, SCOPE (next; held + white keys: the CUSTOM tracks), KIT (**held: BAND**), DRIFT (**0.27: EVOLVE's RETURN at 0**, and back to the one it had), EVOLVE on / off, FREEZE, REVERT |
-| SELECT / ALG / PRESETS | BEAT part (the genre's band, PROG, KIT) / variation 1-12 (1-6), **then the Pi's** (**0.23, SOURCE THEORY: the NEXT SEED**) / **the genre** (of everything; the harmony follows only what is loaded) |
+| SELECT / ALG / PRESETS | BEAT part (the genre's band, PROG, KIT) / variation 1-12 (1-6), **then the Pi's** (0.23-0.34, SOURCE THEORY: the NEXT SEED) / **the genre** (of everything; the harmony follows only what is loaded) |
 | SAVE | **the selected track's loop to the Pi** as a variation of its part (**ARP + SAVE**: the progression, the one being written on ARP 5 / 6, else the one playing) |
 
 BEAT on one track loads the part chosen for the track's length (0.24: the track keeps it; a pattern shorter than the track comes with its copies) (KIT: the genre's drums; they become drum tracks; BAND:
 the genre's whole band, on the tracks with those roles, else on free tracks; channels are kept); pressed again, the
 next variation. A BASS or ARP loaded while HARMONY is on gets FOLLOW; **0.25: a LEAD or a VOX follows as a MELODY** (ARP 4 K1). A loaded track remembers where it came from:
 GENRE LIVE reloads it from the new genre at the bar line. The tools apply to the scope (the screen says on how many
-tracks). **0.23, SOURCE THEORY** (SEQ 8 K1): the part is not loaded, the engines make it from NEXT SEED in the genre's
-style (pressed again: the next seed; SOURCE FREE, or GENRE FREE: the style of no genre); COOK walks to the next variation of the
-pattern's own seed; the machine's ENERGY fills and empties it ([THEORY](#theory-the-engines)).
+tracks). (0.23-0.34, SOURCE THEORY on SEQ 8 K1: the part was not loaded, the engines made it from a seed in the genre's
+style. **0.35**: the parts are always loaded - [THEORY](#theory-the-parts-bent-while-they-play) bends them as they play.)
 
 ### Other controls
 
@@ -648,33 +676,45 @@ project that never touches the page is as it was.
 | NUMERIC, EUCLID | NUMERIC's rhythm is fit to the bar; EUCLID spreads its pulses over the loop, as ever |
 | saved | with the project (the bar and a mask of its beats; 4/4 is written as nothing at all). The editor on the Pi has both (Project: METRO), the marks of the beats on every row, and a MIDI file carries the time signature |
 
-## THEORY: the engines
+## THEORY: the parts bent while they play
 
-SEQ 8 K1 chooses where BEAT, KIT, BAND, the dice and the proposals take a pattern from: the **LIBRARY** (the written
-variations, as until 0.22), the **THEORY** engines, which make it from the rules of the genre and a seed, or the engines
-**FREE** of the genre, which make it from the rules of no genre whatever the genre and its mode. In Italian,
-with what each engine does and why: [TEORIA.md](TEORIA.md); the rules of the 21 counted genres: [TEORIA-GENERI.md](TEORIA-GENERI.md).
+**0.35.** Until 0.34 THEORY was a SOURCE of patterns: SEQ 8 K1 on THEORY, and BEAT, KIT, BAND made their parts from
+the rules of the genre and a seed. Now SEQ 8 is four knobs for **every track at once** (or the ones SEL + K1 chooses),
+and they bend what PLAYS - your patterns, the library's, the Pi's - by the rules of its genre, without writing a step.
+At their middle (DENSITY 0, LISTEN 0, MUTATE 0, TENSION 0) every part is as written, and a project that never turns them
+plays as it always did. The screen and the grid show what plays: a step THEORY adds in cyan, one it silences dim. The
+rules are the genres' ([TEORIA.md](TEORIA.md), Italian): written by hand for TECHNO, HOUSE, DNB, DUBSTEP, REGGAETON and
+BALANI, counted from the library for the others ([TEORIA-GENERI.md](TEORIA-GENERI.md)); with GENRE FREE (SEQ 6 K4) the
+metre and the families of the parts.
 
-| | |
+| knob | what it does |
 |---|---|
-| a band, a kit, a part | BAND, KIT, BEAT as always: made from **NEXT SEED** (SEQ 8 K2, SEQ + ALG, the grid's BEAT view) in the genre's style; the next press takes the next seed. The screen: `REGGAETON BAND SEED 12: 9 TRACKS`, `TECHNO HAT SEED 3` |
-| another part on a track | SEQ 8 K3, the pattern's own seed: made again at once (the first turn is one UNDO) |
-| a variation | COOK walks the pattern towards variation n + 1 of its seed (`COOK HAT VAR 3 TO GO`, then `REACHED`), n + 2 after it; HEAT is how much of the part a variation makes again - up to 40 % the details, above it the big choices too (a motif's shape); the family of the part is the seed's and stays. SEQ 8 K4 goes there at once. A variation that would change nothing is passed over |
-| fuller, emptier | the machine's ENERGY (GLO 3 K1, the grid's energy row, RISER, DROP, remote CC 3 on channel 14, channel 13 CC 114): the patterns the engines made follow it, one a pass, the kicks first. Only the steps that differ between the two energies are written (a part that minds the kick - a rumble, a sub - is written whole) |
-| the dice | DICE SEQ: seeds of the dice on the scope (the rolls, OCT+ and OCT- as with the library); DICE PROG: a progression by the genre's rules in the DICE / PI slot, which plays |
-| the genre | GENRE LIVE: a new genre makes the engines' patterns again in its style from their seeds, at the bar |
-| no genre | **SOURCE FREE** (SEQ 8 K1, the click past THEORY): FREE's band (KICK SNARE HAT PERC BASS CHORD ARP LEAD; KIT: the first four) and its rules of no genre, no swing or groove of a genre, the tempo as it is; BEAT on several tracks (the scope) gives each the part of its ROLE - FREE has a rule for every role; DICE PROG rolls in any scale; a change of genre leaves the engines' patterns alone, GENRE LIVE or not (a track of the library takes the new genre's part from the library, as always). The screen: `FREE BAND SEED 3: 8 TRACKS`, `FREE HAT SEED 4`. **GENRE FREE** (SEQ 6 K4) does the same while the SOURCE is THEORY (the cell says THEORY, the line under it FREE); **HARMONY FREE** (ARP 4 K2) frees DICE PROG alone. A pattern keeps the style it was made in: the energy and COOK treat a FREE one as FREE until BEAT makes it again |
-| the parts listen (0.25) | a part is made WITH the part it answers: a **lead, a voice, an arpeggio** with the first track of chords, the **percussion** with the snare, a **bass** with the first lead, voice or arpeggio. Where the other part strikes, a note of this one that is not one of its fixed ones stays away two times in three; right after it, a note is likelier. The part answered is read as it sounds: an engines' pattern from its seed (at the middle energy, so that the answer does not change with every move of the energy), a library pattern or one of yours from its steps. When it is made again by BEAT, a seed, the dice or UNDO, the parts that answer it are made again within a moment, from their own seed - changes made to them by hand are lost then |
-| the melody (0.25) | a LEAD or a VOX gets FOLLOW's **MELODY** way: it stays where the engine wrote it and its strong notes go to the chord playing (ARP 4 K1) |
-| the metre (0.25, **0.26: in the bar**) | a part is made IN the bar of the metre: every step stands for a 16th of a 4/4 bar - the bar's two halves are that bar's, the beats of a half the first and its answer - and the style's rules are read there, every choice by the step's own place: a kick on every beat of a 7/8, no beat the copy of another. An odd bar is felt one of two ways (the long beat of 2+2+3 whole, or split): the band's, by its seed. A 16th a part is built on that has no step in the bar (the snare of dubstep on three, in three beats) is carried by the nearest beat. One, two or four BARS OF THE METRE, as the track has. It follows a new metre: made again in the new bar - a pattern of 0.25 too -, and back in the old one it is what it was |
-| an answer has notes (0.26) | **a bass under a tune** takes the tune's notes: off the beat, where the tune has no attack, the note it had an 8th or a beat before - as readily as its style's own bass uses that note (a bass of roots stays one). **A tune over chords** plays, on the 16ths right after a chord, a note of it - its third, its fifth, its seventh - and FOLLOW MELODY takes that note to the chord that plays. The part answered is heard as it IS (with the part it answers itself). Only patterns made new by 0.26: one of 0.25 is made again as 0.25 made it (what the engines keep of a pattern says which) |
-| the length | **0.24: the track's.** A track of 16 steps (or less) gets a bar, one of 32 .. 63 a bar and its answer, one of 64 the two again with the genre's fill in the last; what the track has more than that is the pattern again (its copies). SEQ 8 K3 makes it again for the track as it is now |
+| **K1 DENSITY** -50 .. +50 | 0: as written. **Down**, each part loses its light hits - the hits of the lightest places of its genre first, the softest of them first - and never its backbone (a techno kick's four, a pad's chord, a step LOCKed). **Up**, each plays where its genre plays it most - a place it already plays in another bar first -, softer than what is written (a ghost, a soft hit, a hit: 45, 70, 90 % of the velocity of the hit before it, whose notes it plays). How much, by the part: a hat and a percussion breathe (at -50 all their light hits go, at +50 they play every place they may), a kick, a sub, a pad hold, a crash is never added, nor a pad. **One order**: what plays at +20 plays at +30; the same every loop (it is no dice) |
+| **K2 LISTEN** 0 .. 100 | 0: every part by itself. Up, a part leaves room to the one it answers where that one plays, and answers it a 16th or two after: the **hat, the open hat, the ride, the bass, the rumble, the log drum** answer the kick; the **percussion, the shaker, the conga, the tom, the cowbell** the snare or the clap; a **lead, a voice, a balafon** the chords; an **arpeggio** the tune. A tune that answers a tune takes its note. The kick, the snare, the chords lead. The choices stay for a phrase of the MOSSE and are others in the next |
+| **K3 MUTATE** 0 .. 100 | 0: the parts as written. Up, they drift, a bar at a time: a hit a 16th earlier or later, one more, one less; a note of a tune a step of the key up or down (never on a beat). Never the backbone, never a LOCKed step; at most eight changes a track - past that the oldest goes back. Back at 0, what drifted comes home, a change at a time; **SEL + K3**: all at once (`MUTATE: THE PARTS AS WRITTEN AGAIN`) |
+| **K4 TENSION** -50 .. +50 | 0: as written. Down, the notes go to the chord playing (a FOLLOW track's; else the key's first chord): a tune's strong notes first, then all of them; a chord loses the notes that are not the chord's (a minor seventh becomes its triad); a bass's strong notes go to the root. Up, they leave it: a weak note steps to its neighbour in the key, from +25 the strong ones too; a chord takes its seventh, from +35 its ninth; a bass moves off its root. Tracks IN KEY or FOLLOW, never a drum; no key: the minor of the root, as FOLLOW's |
+| **SEL + K1** | the tracks THEORY acts on: ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC (`THEORY ACTS ON: DRUMS`) |
 
-What the engines know of a pattern (its seed, style, part, variation, energy) is kept with the pattern: saved with the
-project, restored by UNDO, RELOAD and the dice's BACK, copied with the pattern. A pattern that is pasted, doubled,
-cleared, recorded over by a tool that writes it whole or loaded from the library is nobody's again: the energy leaves
-it alone. A TAPE or BREAK track's pattern is never the engines'. With SOURCE LIBRARY the patterns the engines made
-earlier still follow the energy. The SOURCE is saved with the project (0 LIBRARY, 1 THEORY, 2 FREE).
+* **The MOSSE.** The ENERGY (GLO 3 K1, RISER, DROP, the grid's energy row, the remote) adds and takes hits in
+  DENSITY's order - from -40 to +30, never a kick's hit taken -, on every track, whatever SEL + K1 says; the FILL's
+  bar plays more (+25 at least), its second half the most (+50 at least), each part in the places of that bar. Until
+  0.34 both added and took hits at random, other ones every loop.
+* **WRITE LIVE** (SEQ + white 7) writes what DENSITY and MUTATE play into the patterns of the SCOPE's tracks (a hit
+  THEORY added comes with the notes and the velocity it played); then DENSITY - one knob for all the tracks - is 0
+  again and the written tracks' drift is gone: `LIVE WRITTEN TO 1 TRACK, DENSITY BACK TO 0`. TENSION and LISTEN are not
+  written: they play with the music.
+* **Left alone**: a track whose rhythm is not its pattern's - EUCLID LIVE, an algorithm that makes the rhythm (TURING
+  on the rhythm, CELL, DENSITY) -, a TAPE, a BREAK.
+* **The tablet**: SAGGA Live's DENSITY, LISTEN, MUTATE, TENSION (channel 12 CC 56-59, the value itself, 0-100:
+  DENSITY and TENSION are 0 at 50); the FM-1 sends its own back. **The grid**: the BEAT view, the genres' page 2, pad
+  12 - cyan while THEORY bends something - puts the four back to the middle and the drift away
+  (`THEORY: EVERY PART AS WRITTEN`).
+* **Saved** with the project (chunk 7: an older firmware skips it). The drift is not saved: a project opens as written.
+  A project of 0.23-0.34 made by the engines opens as the library's - its patterns as they were saved, playing as they
+  are written; nothing is made again.
+* **Until 0.34**, THEORY was the engines ([RELEASE-NOTES-0.23.md](storia/RELEASE-NOTES-0.23.md)): a part made from a
+  seed by the rules of its style, its variations, the energy filling and emptying it. They are on no panel now; their
+  rules are the ones THEORY reads.
 
 ## The journey and the MOSSE
 
@@ -908,7 +948,9 @@ tail of chunks `tag len*2 data`, ended by a 0. Chunk 1 (0.13) holds what 0.13 ad
 LISTs, MOTION, LIVE IN): 780 bytes, 796 from 0.15 (the GROOVE in two bytes that were reserved, the name at the end); it is
 written only when it is not at its defaults, and a firmware reads as much of it as it knows. A later version can add chunks; 0.11 skips the ones it does
 not know. Chunk 2 (0.23) is the THEORY engines': the SOURCE, the next seed (two bytes), a count, then ten bytes for each pattern the engines made
-(track, pattern, seed, style + 1 with the length in bits 5-6, part, variation, its size, energy, a reserved byte); written only when there is something to say. An `SGQA` image is read with 80-byte tracks, 18-byte progressions (four) and 24-byte generators, the rest
+(track, pattern, seed, style + 1 with the length in bits 5-6, part, variation, its size, energy, a reserved byte); written only when there is something to say
+(0.35 reads it and makes its patterns the library's). Chunk 7 (0.35) is THEORY's four knobs and the tracks they act on: DENSITY, LISTEN, MUTATE, TENSION
+(0-100) and a mask of DRUMS, BASS, MELODIC, five bytes; written only when one of them is off its middle. An `SGQA` image is read with 80-byte tracks, 18-byte progressions (four) and 24-byte generators, the rest
 put to what 0.10 did. SGQ3 .. SGQ9 images are refused.
 
 ## SAGGA REMOTE: the commands on MIDI channel 14
@@ -995,8 +1037,8 @@ All on the tablet's track. A switch: 64-127 on, 0-63 off. A tap: it acts at 64-1
 | 25 | FOLLOW (a switch) | 26 / 27 | COOK, BEAT (taps; this track only, now) |
 | 28 | PROPOSAL (as SEQ + BEAT held) | 29 | QUEUE the proposal (as PRESETS) |
 | 30 | RETRIG | 31 / 32 | DICE SEQ, UNDO (taps; this track only) |
-| 40-51 | MUTE of track 1-12 (switches; 0.28: 52-55 nothing) | 56 | **SOURCE** (0.23): 0 LIBRARY, 1 THEORY, 2 FREE (a higher value, a switch's "on": THEORY from LIBRARY, a SOURCE on FREE stays) |
-| 57 | NEXT SEED 0-127 (seeds 1-128) | 58 / 59 | the SEED 0-127 of the pattern the tablet's track plays (made again at once) / its VARIATION 0-99 |
+| 40-51 | MUTE of track 1-12 (switches; 0.28: 52-55 nothing) | 56 | **DENSITY** (0.35, every track): 0-100, 50 as written (a higher value: 100) |
+| 57 | **LISTEN** (0.35) 0-100 | 58 / 59 | **MUTATE** 0-100 / **TENSION** 0-100, 50 as written (0.35; 0.23-0.34: 56-59 were the engines' SOURCE, NEXT SEED, the track's SEED and VARIATION) |
 | 60 | **SHORTER** (0.25; a tap): every track half as long, at the next bar (stopped: at once) | 61 | **LONGER** (0.25; a tap): every track twice as long. Each takes the other back |
 | 62 / 63 | **LANE 7 / 8** (0.28.1, SAGGA Mod): the lane's base value, sent at once (lanes 1-6: channel 13 CC 101-106) | 64-75 | **SOLO of track 1-12** (0.33, SAGGA Mutes; taps - again: off) |
 | 76 / 77 / 78 | **the SOLO of a group** (0.33): the drums, the bass, the melodic ones (taps) | 79 | **NO SOLO** (0.33; a tap) |
@@ -1018,8 +1060,7 @@ A value the tablet has just moved is left alone for 0.4 s (no fight with the han
 LENGTH past the pattern, an OCTAVE on a drum track) comes back corrected after that.
 
 * channel 12: CC 1-10, 12-15, 17-25 (the tablet's track as above), 40-55 (the mutes as meant: MUTE QUEUE's waiting ones
-  included, a BREAK's silence not), 56-59 (0.23: THEORY, the next seed, the track's seed and variation - a seed past
-  128 shows as 128; nothing for a pattern that is not the engines'), 62 / 63 (0.28.1: lanes 7 and 8; nothing for a lane
+  included, a BREAK's silence not), 56-59 (0.35: THEORY's DENSITY, LISTEN, MUTATE, TENSION, 0-100), 62 / 63 (0.28.1: lanes 7 and 8; nothing for a lane
   with no base), 37 / 39 (0.32.1: the tablet's banks of scenes and snapshots);
 * channel 13: CC 33-48 (the patterns: the one queued, else the one playing), 49-64 (the lengths: the one waiting for
   the bar, else the length), 73-75 (0.21: the BREAK's SWAP, ROLLS and SLICES 0-2 of the tablet's track), 92-97 (the tablet's LFO), 101-106 (the tablet's track's lanes), 112 (the tablet's track),
@@ -1041,11 +1082,10 @@ FM-1 (tools/raspimidihub/README.md). With one USB port nothing goes back (port 1
 
 ## Limits you should know
 
-* The THEORY engines: a part answers ONE other part (a lead the first track of chords, not the bass too), and by its
-  rhythm only - no call and response of notes; they write sixteens in four beats and the metre lays them on its bar
-  (a 7/8 of theirs is a 4/4 re-barred, not a rhythm thought in seven); a phrase is two bars (four bars: the two
-  again, with the fill); a motif is one voice; the counted genres play like their library, not better. The tablet
-  reaches seeds 1-128, the panel all 999.
+* THEORY (0.35): a part answers ONE group of parts (the hat the kick, not the snare too), the first audible track of
+  it; its rules are read in sixteens of a 4/4 bar - in another metre DENSITY ranks the places by the metre alone (the
+  one, the beats, their 8ths); a step of a 32nd is never added. MUTATE's drift and LISTEN's answers are not saved,
+  and WRITE LIVE does not write LISTEN nor TENSION. The counted genres' rules are their library's habits, not more.
 * The metre (0.25): one metre for the whole project (a track in another metre is a track of another length: a
   polymetre); a track exactly one bar long follows the bar back and forth (a track of 14 in 4/4, the bar made 14 and
   then 16 again: 16); the BEATS cell holds nine characters (the line under it and the message have them whole); the

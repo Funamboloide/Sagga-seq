@@ -299,7 +299,7 @@ TAB_KNOBS = [(3, "PATTERN", (1, 3)), (4, "LENGTH", (8, 32)), (5, "OCTAVE", (2, 5
              (8, "GROOVE AMT", (40,)), (9, "MIDI FX", (3, 1, 10, 11)), (10, "FX AMOUNT", (14, 9)), (12, "ALGO", (1, 2)), (13, "A", (40,)),
              (14, "B", (90,)), (15, "C", (127,)), (17, "PULSES", (3, 7)), (18, "ROTATION", (2,)), (20, "ARP", (1, 8)),
              (21, "OCTAVES", (2,)), (22, "RATE", (0, 4)), (23, "RUN", (2, 3)), (24, "CHORD", (5, 13, 33)),   # (0.29: DEMBOW, ROLL, ACCENT, 7b9)
-             (56, "SOURCE", (0, 1, 2)), (57, "NEXT SEED", (4, 60)), (58, "SEED", (9, 100)), (59, "VARIATION", (2, 40)),   # 0.23: the THEORY engines
+             (56, "DENSITY", (20, 90)), (57, "LISTEN", (60, 0)), (58, "MUTATE", (40, 0)), (59, "TENSION", (10, 85)),   # 0.35: THEORY (0.23-0.34: the engines' SOURCE and seeds)
              (62, "LANE 7", (30, 100)), (63, "LANE 8", (64,)),                  # 0.28.1: SAGGA Mod's lanes 7 and 8 (the base values)
              (37, "SCENES", (1, 3, 0)), (39, "SNAPS", (1, 0))]                  # 0.32.1: SAGGA Remote's banks of scenes and snapshots
 TAB_SWITCHES = [(1, "MUTE"), (2, "SOLO"), (19, "EUCLID"), (25, "FOLLOW"), (40, "MUTE 1"), (47, "MUTE 8")]
@@ -496,8 +496,9 @@ def sit_house_lock(s):
 
 
 def sit_balani_fermo(s):
-    """0.29: a BALANI band (the new genre: the balafon, the djembe, 6/8 over 4/4), stopped (until 0.28: AMAPIANO's)"""
-    t = _genre(s, 200, 14)
+    """0.29: a BALANI band (the new genre: the balafon, the djembe, 6/8 over 4/4), stopped (until 0.28: AMAPIANO's). 0.35:
+    13 clicks of the genre - EXPERIMENT has no place on the knob since 0.33, and 14 was FOOTWORK"""
+    t = _genre(s, 200, 13)
     return _band(s, t) + 100
 
 
@@ -614,60 +615,63 @@ def sit_tablet2(s):                                         # ... with USB PORTS
     return _play(s, t + 100)
 
 
-def _theory(s, t):
-    """0.23: SEQ 8 K1, the SOURCE on THEORY - BEAT, KIT, BAND and the dice MAKE their patterns; back on SEQ 1"""
-    t = S.pg(s, t, S.SEQ, 7, [(S.K1, 1)])
+def _theory(s, t, d=15, l=25, m=10, ten=10):
+    """0.35: THEORY's four knobs (SEQ 8, every track) - by default DENSITY +30, LISTEN 50, MUTATE 20, TENSION +20 -; back
+    on SEQ 1. (0.23-0.34: SEQ 8 K1 put the SOURCE on THEORY - the engines made the patterns; they are on no panel now)"""
+    t = S.pg(s, t, S.SEQ, 7, [(k, v) for k, v in ((S.K1, d), (S.K2, l), (S.K3, m), (S.K4, ten)) if v])
     return S.pg(s, t, S.SEQ, 0)
 
 
+TH_WANT = {"tld": 80, "tll": 50, "tlm": 20, "tlt": 70}        # (what _theory's defaults promise: checked by the probe)
+
+
 def sit_theory_techno(s):
-    """0.23: THEORY, a TECHNO band the engines made (rules written by hand), in play"""
-    t = _theory(s, 200)
-    t = _band(s, t)
+    """0.35: a TECHNO band, THEORY bending it - fuller, the parts answering the kick and the clap, drifting, the chords
+    with their sevenths -, in play"""
+    t = _band(s, 200)
+    t = _theory(s, t)
     return _play(s, t + 100)
 
 
 def sit_theory_live(s):
-    """0.23: THEORY, REGGAETON (0.29: rules written by hand; counted from the library until then), GENRE LIVE (a change of
-    genre makes the band again), in play"""
+    """0.35: REGGAETON, GENRE LIVE (a change of genre loads the band again), THEORY on the parts as they come, in play"""
     t = _genre(s, 200, 8)                                   # (0.29: REGGAETON is number 8)
-    t = _theory(s, t)
     t = S.tools_knobs(s, t, [(S.K4, 1)])                    # TOOLS (SEQ 6): GENRE ON -> LIVE
     t = S.pg(s, t, S.SEQ, 0)
     t = _band(s, t)
+    t = _theory(s, t)
     return _play(s, t + 100)
 
 
-def sit_theory_free(s):
-    """0.23: the SOURCE on FREE (SEQ 8 K1, two clicks: the engines with the rules of no genre): a band of no genre, four
-    bars a pattern (the answers, the fills), stopped. Until 0.23 LIBRARY LENGTH 64 (SAVE 2 K4) made them four bars;
-    0.24: the length is the TRACK's - every track 64 steps first (the MOSSE's LONGER, twice). (0.24 as it was first
-    written left this set-up alone: SAVE 2 K4 is LONG PATTERNS now, the tracks stayed 16 steps, and the situation
-    explored one bar under the name of four; `lens` is there so that a name cannot say that again)"""
+def sit_theory_long(s):
+    """0.35: tracks of four bars (the MOSSE's LONGER, twice: the library's phrase and the next one), THEORY on the DRUMS
+    alone (SEL + K1) thinner - DENSITY -30 - and drifting, MUTATE 40; stopped. (0.23-0.34: the SOURCE on FREE, a band
+    of the engines of no genre; `lens` is there so that a name cannot promise what a set-up does not make)"""
     t = _longer(s, 200, 2)
-    t = S.pg(s, t, S.SEQ, 7, [(S.K1, 2)])                   # LIBRARY -> THEORY -> FREE
-    t = S.pg(s, t, S.SEQ, 0)
-    return _band(s, t) + 100
+    t = _band(s, t)
+    t = S.pg(s, t, S.SEQ, 7, [(S.K1, 1)], sel=True)         # SEL + K1: THEORY ACTS ON: DRUMS
+    t = _theory(s, t, d=-15, l=0, m=20, ten=0)
+    return t + 100
 
 
 def sit_theory_mosse(s):
-    """0.23: THEORY, a HOUSE band, the MOSSE (SEL + GLO): the journey's moves - RISER, DROP, the energy - fill and empty
-    what the engines made; in play"""
+    """0.35: a HOUSE band, THEORY, the MOSSE (SEL + GLO): the journey's moves - RISER, DROP, the energy, a FILL - move
+    DENSITY's order, on every track; in play"""
     t = _genre(s, 200, 3)
-    t = _theory(s, t)
     t = _band(s, t)
+    t = _theory(s, t)
     s.press(t, S.SEL); s.tap_btn(t + 30, S.GLO); s.release(t + 90, S.SEL); t += 150
     return _play(s, t)
 
 
 def sit_theory_tablet(s):
-    """0.23: THEORY, a band of counted rules with many parts, the tablet and the grid, in play (0.29: GQOM's ten, with
-    the afro house's percussion; until 0.28 AMAPIANO's eleven)"""
+    """0.35: THEORY on a band with many parts, the tablet (its DENSITY, LISTEN, MUTATE, TENSION) and the grid, in play
+    (GQOM's ten, with the afro house's percussion)"""
     s.press(150, S.SAVE); s.enc(180, S.K2, 1); s.release(250, S.SAVE)
     s.raw(300, "attach")
     t = _genre(s, 400, 10)
-    t = _theory(s, t)
     t = _band(s, t)
+    t = _theory(s, t)
     return _play(s, t + 100)
 
 
@@ -687,13 +691,13 @@ def sit_024_lengths(s):
 
 
 def sit_025_78(s):
-    """0.25: THE METRE. A bar of 14 steps - 7/8 as 2+2+3 (GLO 4 K1 two down; stopped: at once) -; THEORY, a TECHNO band
-    the engines make in it (their sixteens re-barred); track 2 at 28 (two bars: the second the pattern's copies), track
+    """0.25: THE METRE. A bar of 14 steps - 7/8 as 2+2+3 (GLO 4 K1 two down; stopped: at once) -; a TECHNO band in it,
+    THEORY on it (0.35: its rules read in the bar; 0.25-0.34: the engines made the band in it); track 2 at 28 (two bars: the second the pattern's copies), track
     9 at 19 (a polymetre against the 14; 0.33: the 9 - the 8 is empty in the set); the MOSSE with the moves AT THE BAR, so that what is asked is there when the
     probe looks; in play"""
     t = S.pg(s, 200, S.GLO, 3, [(S.K1, -2)])
-    t = _theory(s, t)
     t = _band(s, t)
+    t = _theory(s, t)
     s.enc(t, S.E_SEL, 1); t += 60                           # track 2
     t = S.pg(s, t, S.HOME, 0, [(S.K2, 14)])                 # ... LENGTH 28
     s.enc(t, S.E_SEL, 7); t += 60                           # track 9 (0.33: the stab's; the 8, the lead's, is empty in the set)
@@ -717,13 +721,14 @@ def sit_025_54(s):
 
 
 def sit_026(s):
-    """0.26: a bar of 20 steps (5/4); the SOURCE on FREE: a band the engines make IN five, its answers with notes (the
-    bass under the arpeggio, the lead over the chords, FOLLOW MELODY); the scenes bring their metre (GLO 4 K3); THE
-    CLICK while it plays, a note on MIDI channel 10 (SAVE 5); the keyboard's chords are the harmony (SAVE 4: CHORDS);
-    in play"""
+    """0.26: a bar of 20 steps (5/4); a TRANCE band in it - the lead on track 8 FOLLOWs as a MELODY -, THEORY's LISTEN
+    and TENSION on it (0.26-0.34: the SOURCE on FREE, a band the engines made IN five, its answers with notes); the
+    scenes bring their metre (GLO 4 K3); THE CLICK while it plays, a note on MIDI channel 10 (SAVE 5); the keyboard's
+    chords are the harmony (SAVE 4: CHORDS); in play"""
     t = S.pg(s, 200, S.GLO, 3, [(S.K1, 4), (S.K3, 1)])      # the bar: 20; SCENE METRE: BRING IT
-    t = S.pg(s, t, S.SEQ, 7, [(S.K1, 2)])                   # LIBRARY -> THEORY -> FREE
+    t = _genre(s, t, 15)                                    # TRANCE (15 clicks: EXPERIMENT has no place on the knob)
     t = _band(s, t)
+    t = _theory(s, t, d=0, l=40, m=0, ten=10)                # LISTEN 80, TENSION +20
     t = S.pg(s, t, S.SAVE, 4, [(S.K1, 2), (S.K3, 10)])      # SAVE 5: CLICK PLAY, CLICK OUT channel 10
     t = S.pg(s, t, S.SAVE, 3, [(S.K2, 3)])                  # SAVE 4: KEYBOARD CHORDS
     t = S.pg(s, t, S.SAVE, 0)
@@ -732,11 +737,11 @@ def sit_026(s):
 
 
 def sit_027(s):
-    """0.27: the profile SEMPLICE (SAVE 1 K4: the lab's pages hidden while off); a band of the engines with no key (the
-    arpeggio on the root with the rest); EVOLVE running with RETURN 50 (SEQ 3 SEL + K2: half way between EVOLVE and
+    """0.27: the profile SEMPLICE (SAVE 1 K4: the lab's pages hidden while off); a band with no key, THEORY's MUTATE on it
+    (0.35; 0.27-0.34: a band of the engines); EVOLVE running with RETURN 50 (SEQ 3 SEL + K2: half way between EVOLVE and
     DRIFT), on the bank; in play"""
-    t = S.pg(s, 200, S.SEQ, 7, [(S.K1, 1)])                 # THEORY
-    t = _band(s, t)
+    t = _band(s, 200)
+    t = _theory(s, t, d=0, l=0, m=15, ten=0)                 # MUTATE 30
     t = S.pg(s, t, S.SEQ, 0, keys=[S.bk(5)])                # the SCOPE: the bank
     t = S.pg(s, t, S.SEQ, 2, [(S.K3, 2)])                   # EVOLVE every 16 bars (it runs, but changes nothing while a
                                                             # gesture is looked at: a change of its would be the gesture's) ...
@@ -764,12 +769,13 @@ def sit_028(s):
 
 
 def sit_029(s):
-    """0.29: a BALANI band of the engines (THEORY: the balafon, the djembe, 6/8 over 4/4); the scale HUNGARIAN MINOR
-    (HOME 3 K3, the 17th - one of the five new ones), the genre's PROG 7 (ARP 3 K2: one of the two new ones), the groove
-    MALI on track 1 (HOME 7 K3); ROLL and ACCENT in the chain of track 3 (HOME 6 K1, SEQ + white 6, twice); in play"""
-    t = _genre(s, 200, 14)                                  # BALANI
-    t = _theory(s, t)
+    """0.29: a BALANI band (the balafon, the djembe, 6/8 over 4/4), THEORY on it (0.35; 0.29-0.34: the engines made it);
+    the scale HUNGARIAN MINOR (HOME 3 K3, the 17th - one of the five new ones), the genre's PROG 7 (ARP 3 K2: one of the
+    two new ones), the groove MALI on track 1 (HOME 7 K3); ROLL and ACCENT in the chain of track 3 (HOME 6 K1, SEQ + white
+    6, twice); in play. (0.35: 13 clicks of the genre - EXPERIMENT has no place on the knob since 0.33: 14 was FOOTWORK)"""
+    t = _genre(s, 200, 13)                                  # BALANI
     t = _band(s, t)
+    t = _theory(s, t)
     t = S.home_page(s, t, 2, [(S.K3, 16)])                  # the scale: HUNGARIAN MINOR
     t = S.home_page(s, t, 6, [(S.K3, 10)])                  # track 1: the groove MALI
     t = S.harm_knobs(s, t, [(S.K2, 6)])                     # HARMONY (ARP 3): PROG 7 (the band left it on)
@@ -897,13 +903,13 @@ def sit_025_poly(s):
 
 
 def sit_025_melody(s):
-    """0.25: THE MELODY KNOWS THE CHORD. The SOURCE on FREE: its band has a LEAD on track 8, which follows as a MELODY
-    (the makers give a tune that way; BAND starts the harmony); the harmony on a USER progression i bVI bVII i that
-    changes inside the bar (3+3+2), so that the lead's long notes meet the changes; track 8 left selected: the track's
-    knobs turn on the tune; in play"""
-    t = S.pg(s, 200, S.SEQ, 7, [(S.K1, 2)])                 # LIBRARY -> THEORY -> FREE
-    t = S.pg(s, t, S.SEQ, 0)
+    """0.25: THE MELODY KNOWS THE CHORD. A TRANCE band: its LEAD on track 8 follows as a MELODY (0.25-0.34: the SOURCE on
+    FREE, the engines' band); the harmony on a USER progression i bVI bVII i that changes inside the bar (3+3+2), so that
+    the lead's long notes meet the changes; THEORY's TENSION up (0.35); track 8 left selected: the track's knobs turn on
+    the tune; in play"""
+    t = _genre(s, 200, 15)                                  # TRANCE (15 clicks: EXPERIMENT has no place on the knob)
     t = _band(s, t)
+    t = _theory(s, t, d=0, l=0, m=0, ten=15)                 # TENSION +30
     t = S.uprog_knobs(s, t, [(S.K3, 1), (S.K2, 1), (S.K3, 9), (S.K2, 1), (S.K3, 11), (S.K2, 1), (S.K3, 1)])   # USER 1: i bVI bVII i (ARP 5)
     t = S.harm_knobs(s, t, [(S.K2, 8)])                     # HARMONY (ARP 3): USER 1 (the band left it ON; 0.29: past the genre's eight)
     t = S.harm2_knobs(s, t, [(S.K4, 4)])                    # HARMONY 2 (ARP 4): 3+3+2
@@ -930,30 +936,30 @@ SITUAZIONI = [
     Situazione("grid attaccato, band in play", sit_grid, grid=True),
     Situazione("0.18 tablet e grid, band in play", sit_tablet, grid=True, tablet=True),
     Situazione("0.18 tablet e grid, 2 porte USB, band in play", sit_tablet2, grid=True, tablet=True, hw=False),
-    Situazione("0.23 THEORY: TECHNO band dei motori, in play", sit_theory_techno),
-    Situazione("0.23 THEORY: REGGAETON (regole scritte a mano), GENRE LIVE, in play", sit_theory_live),
-    Situazione("0.23 THEORY: SOURCE FREE (nessun genere), pattern di 4 battute, fermo", sit_theory_free,
-               lens={1: (64, 64), 2: (64, 64), 8: (64, 64)}),
-    Situazione("0.23 THEORY: GQOM, tablet e grid, in play", sit_theory_tablet, grid=True, tablet=True),
-    Situazione("0.23 THEORY: HOUSE, le MOSSE (RISER, DROP, energia), in play", sit_theory_mosse),
+    Situazione("0.35 THEORY: TECHNO band, DENSITY +30, LISTEN 50, MUTATE 20, TENSION +20, in play", sit_theory_techno, want={"G": TH_WANT}),
+    Situazione("0.35 THEORY: REGGAETON, GENRE LIVE, le quattro manopole su, in play", sit_theory_live, want={"G": TH_WANT}),
+    Situazione("0.35 THEORY: tracce di 4 battute, solo la batteria (DENSITY -30, MUTATE 40), fermo", sit_theory_long,
+               lens={1: (64, 32), 2: (64, 32)}, want={"G": {"tld": 20, "tlm": 40, "tls": 1}}),
+    Situazione("0.35 THEORY: GQOM, tablet e grid, le quattro manopole su, in play", sit_theory_tablet, grid=True, tablet=True, want={"G": TH_WANT}),
+    Situazione("0.35 THEORY: HOUSE, le MOSSE (RISER, DROP, energia, FILL) sull'ordine di DENSITY, in play", sit_theory_mosse, want={"G": TH_WANT}),
     Situazione("0.24 le lunghezze: traccia 1 da 32 e traccia 9 da 19 con le copie, le MOSSE alla battuta, in play", sit_024_lengths,
                lens={1: (32, 16), 2: (16, 16), 9: (19, 16)}),      # (0.33: the 9 - in the set TECHNO's band leaves the 8, the lead's, empty)
-    Situazione("0.25 il metro: 7/8 (2+2+3), band dei motori THEORY, traccia 2 da 28 e traccia 9 da 19, le MOSSE alla battuta, in play", sit_025_78,
+    Situazione("0.25 il metro: 7/8 (2+2+3), band TECHNO con THEORY, traccia 2 da 28 e traccia 9 da 19, le MOSSE alla battuta, in play", sit_025_78,
                lens={1: (14, 14), 2: (28, 14), 9: (19, 14)}),
     Situazione("0.25 il metro: 5/4, HOUSE band della libreria, armonia, traccia 1 da 40, in play", sit_025_54,
                lens={1: (40, 20), 2: (20, 20)}),
     Situazione("0.25 i poliritmi: traccia 3 a 1/4 5:4 (5 step), traccia 5 a 1/16 7:4, TURING lungo la traccia, band in play", sit_025_poly,
                lens={3: (5, 5), 5: (16, 16)}),
-    Situazione("0.25 la melodia conosce l'accordo: band FREE dei motori, armonia USER 3+3+2, il LEAD (traccia 8) in MELODY, in play", sit_025_melody,
-               want={8: {"fm": 3, "follow": 1}, "G": {"harm": 1, "hlock": 0}}),
-    Situazione("0.26 i motori nella battuta: 5/4, band FREE nata in cinque, il CLICK su un canale MIDI, KEYBOARD CHORDS, le scene portano il metro, in play", sit_026,
-               lens={1: (20, 20), 3: (20, 20)}, want={8: {"fm": 3, "thv": 3}, 3: {"thv": 3}, "G": {"harm": 1}}),      # (0.34: the hat is track 3 - the 5, the cymbals', is empty in FREE's band)
-    Situazione("0.27 il profilo SEMPLICE: band dei motori senza tonalita', EVOLVE ogni 16 battute con RITORNO 50 sul banco, in play", sit_027,
-               want={"G": {"prof": 2, "evo": 1, "ret": 50}}),
+    Situazione("0.25 la melodia conosce l'accordo: band TRANCE, armonia USER 3+3+2, il LEAD (traccia 8) in MELODY, TENSION +30, in play", sit_025_melody,
+               want={8: {"fm": 3, "follow": 1}, "G": {"harm": 1, "hlock": 0, "tlt": 80}}),
+    Situazione("0.26 il metro di cinque: 5/4, band TRANCE, il LEAD in MELODY, LISTEN e TENSION, il CLICK su un canale MIDI, KEYBOARD CHORDS, le scene portano il metro, in play", sit_026,
+               lens={1: (20, 20), 3: (20, 20)}, want={8: {"fm": 3}, "G": {"harm": 1, "tll": 80, "tlt": 70}}),
+    Situazione("0.27 il profilo SEMPLICE: band senza tonalita' con MUTATE, EVOLVE ogni 16 battute con RITORNO 50 sul banco, in play", sit_027,
+               want={"G": {"prof": 2, "evo": 1, "ret": 50, "tlm": 30}}),
     Situazione("0.28 dodici tracce: la traccia 12 (la banca 9-12), un accordo di sei note, i lock delle lane 7 e 8, band in play", sit_028,
                want={12: {"poly": 6, "lx": 1}, "G": {"sel": 12}}),
-    Situazione("0.29 BALANI dei motori (il BALAFON), la scala HUNGARIAN MINOR, PROG 7, il groove MALI, ROLL e ACCENT in catena sulla traccia 3, in play", sit_029,
-               want={3: {"mfxnew": "60"}, "G": {"scale": 16, "hprog": 6, "thsrc": 1}}),
+    Situazione("0.29 BALANI (il BALAFON) con THEORY, la scala HUNGARIAN MINOR, PROG 7, il groove MALI, ROLL e ACCENT in catena sulla traccia 3, in play", sit_029,
+               want={3: {"mfxnew": "60"}, "G": {"scale": 16, "hprog": 6, "genre": 14, "tld": 80}}),
     Situazione("0.30 32 scene e 16 snapshot: le scene 17 e 32, la song di 70 entrate dalla 65, le snapshot 9 e 16 nella banca 9-16, tablet e grid, band in play", sit_030,
                grid=True, tablet=True, want={"G": {"scene": 31, "sbank": 8, "son": 1, "spos": 64, "slen": 70}}),
     Situazione("0.31 i gruppi e la banca 9-12: la traccia 10, la T9 muta dal bottone 12, un LFO VEL sul gruppo BASS, il LOOP senza la batteria, tablet e grid, band in play", sit_031,

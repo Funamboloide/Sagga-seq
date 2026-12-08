@@ -10,15 +10,21 @@ Non è stato tolto niente: i progetti salvati e i gesti che usi restano.
 I numeri: 43 pagine di manopole (HOME 8, SEQ 8, ENV 6, LFO 6, ARP 6, SAVE 5, GLO 4) e circa 3.000 gesti diversi sul
 pannello. Nel profilo SEMPLICE le pagine sono 41: SEQ 2 e SEQ 3 restano nascoste finché non suonano.
 
+> **0.35: i motori THEORY non sono più sul pannello.** SEQ 8 è **THEORY**: DENSITY, LISTEN, MUTATE, TENSION, per tutte
+> le tracce insieme. Rispondono alla domanda 3 (*muovilo mentre suona*): piegano le parti con le regole del genere e
+> non scrivono niente (WRITE LIVE scrive quello che fanno DENSITY e MUTATE). Nelle tabelle qui sotto le righe dei
+> motori (SEME, VARIAZIONE, BEAT con i motori) sono la storia fino alla 0.34; l'ENERGIA e il FILL delle MOSSE usano
+> l'ordine di DENSITY.
+
 ## In una riga
 
 Tutti i generatori rispondono a una di **tre domande**:
 
 | la domanda | chi risponde |
 | --- | --- |
-| **1. Fammi un pattern** (da zero) | BEAT, KIT, BAND, i DADI (RANDOM compreso), i motori THEORY |
-| **2. Cambia il pattern che c'è** (lo riscrive) | COOK, EVOLVE (DRIFT è EVOLVE senza ritorno), la VARIAZIONE dei motori |
-| **3. Muovilo mentre suona** (non lo riscrive) | EUCLID LIVE, i quattro algoritmi, i MIDI FX, l'ENERGIA, le MOSSE |
+| **1. Fammi un pattern** (da zero) | BEAT, KIT, BAND, i DADI (RANDOM compreso); fino alla 0.34 i motori THEORY |
+| **2. Cambia il pattern che c'è** (lo riscrive) | COOK, EVOLVE (DRIFT è EVOLVE senza ritorno); fino alla 0.34 la VARIAZIONE dei motori |
+| **3. Muovilo mentre suona** (non lo riscrive) | EUCLID LIVE, i quattro algoritmi, i MIDI FX, l'ENERGIA, le MOSSE, **THEORY (0.35)** |
 
 La confusione nasceva perché ogni domanda ha più risposte, messe in posti diversi. Dalla 0.27 due coppie sono unite
 (RANDOM con i dadi, DRIFT con EVOLVE) e lo schermo dice su cosa lavora chi rende la musica più piena o più vuota.
@@ -35,15 +41,16 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 | **COOK** | SEQ + bianco 9 | un tocco: qualche passo verso la variazione dopo. Tenuto: cucina a caso, battuta per battuta | sì, pochi passi alla volta | UNDO |
 | **EVOLVE** | SEQ + nero 9, pagina SEQ 3 | COOK da solo, ogni 1-16 battute. **RETURN** (SEQ 3, SEL + K2) dice quanto torna al pattern di partenza: 100 resta vicino, 0 si allontana | sì | REVERT (nero 11), FREEZE lo ferma |
 | **DRIFT** | SEQ + nero 8 | **dalla 0.27 è una scorciatoia**: EVOLVE con RETURN a 0; premuto di nuovo, il RETURN di prima | sì | REVERT |
-| **VARIAZIONE** dei motori | SEQ 8 K4 | salta subito alla variazione N dello stesso seme | sì | UNDO, o rigiri K4 |
-| **SEME** dei motori | SEQ 8 K3 | un'altra parte, da un altro seme | sì | UNDO, o rigiri K3 |
+| **THEORY** (0.35): DENSITY, LISTEN, MUTATE, TENSION | pagina SEQ 8 (SEL + K1: su quali tracce); il tablet, SAGGA Live | piega tutte le parti mentre suonano, con le regole del genere: più vuote o più piene, che si rispondono, che si spostano e tornano, note verso l'accordo o lontano | no (WRITE LIVE scrive DENSITY e MUTATE) | rimetti le manopole al centro; il pad 12 del grid (BEAT, pagina 2 dei generi) |
+| ~~VARIAZIONE dei motori~~ | fino alla 0.34: SEQ 8 K4 | saltava alla variazione N dello stesso seme | sì | - |
+| ~~SEME dei motori~~ | fino alla 0.34: SEQ 8 K3 | un'altra parte, da un altro seme | sì | - |
 | **EUCLID LIVE** (EUCLID, TRESILLO, NUMERIC) | pagina SEQ 1, parte con SEQ + bianco 6 | un ritmo sopra il pattern: colpi distribuiti, o uno dei sedici ritmi | no (WRITE LIVE lo scrive) | lo spegni |
 | **TURING** | pagina SEQ 2 | un giro di colpi che muta piano; può muovere il ritmo, le note o tutti e due | no (WRITE LIVE) | lo spegni |
 | **CELL** | pagina SEQ 2 | un ritmo che cambia a ogni generazione, con una regola | no (WRITE LIVE) | lo spegni |
 | **ACCENT** | pagina SEQ 2 | accenti sopra il pattern: sul tempo, sul levare, 3+3+2, a caso | no | lo spegni |
 | **DENSITY** | pagina SEQ 2 | toglie o lascia colpi: più pieno, più vuoto. Lo schermo: `THIS TRACK ONLY` | no | lo spegni |
 | **MIDI FX** (CHANCE, RANDOM NOTE, GLITCH...) | pagina HOME 6 | cambiano le note mentre escono. CHANCE, sullo schermo: `THIS TRACK ONLY` | no | li spegni |
-| **ENERGIA** | GLO 3 K1, le mosse | muove tutto il set, e riempie e svuota i pattern fatti dai motori. Lo schermo: `THE WHOLE SET + 4 ENGINE PARTS` | sì, solo i passi che cambiano | riabbassi l'energia |
+| **ENERGIA** | GLO 3 K1, le mosse | muove tutto il set: velocità, filtro, e (0.35) i colpi nell'ordine di DENSITY, su tutte le tracce. Fino alla 0.34 riempiva e svuotava a caso, e riscriveva i pattern dei motori | no (0.35) | riabbassi l'energia |
 | **MOSSE** (FILL, BREAK, RISER, DROP, THIN, SWELL...) | PERF pagina 3 | muovono tutto il set a fine frase. THIN e SWELL, sullo schermo: `THE WHOLE SET` | alcune sì | INDIETRO |
 | **gli attrezzi delle lane** (0.32: RAMPA SU e GIÙ, SU E GIÙ, A CASO, A TESTA IN GIÙ, UN PASSO PRIMA / DOPO, AMMORBIDITA, A METÀ VERSO LA BASE, SVUOTA) | ENV + neri 9-11; il grid, vista CC, riga 8 | riscrivono in un colpo i lock di una lane lungo il loop del pattern | sì, quella lane | UNDO |
 
@@ -54,9 +61,9 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 | **A** | **RANDOM** e **DADO SEQ** con il genere su FREE | **Sì.** Il dado, senza genere, fa "una battuta a caso e la sua frase": è RANDOM. **0.27: unite**, RANDOM ora è un tiro e ricorda i tiri come il dado |
 | **B** | **COOK tenuto** e **EVOLVE** | **Quasi.** EVOLVE è COOK a caso fatto da solo ogni N battute. Stesse regole |
 | **C** | **EVOLVE** e **DRIFT** | **Quasi.** Stessa cosa, con o senza il ritorno al punto di partenza. **0.27: unite**, DRIFT è EVOLVE con RETURN a 0 |
-| **D** | **COOK** (un tocco) e **VARIAZIONE** (SEQ 8 K4) | **Stessa meta, passo diverso.** COOK ci cammina, K4 ci salta |
-| **E** | **BEAT** con i motori, **SEME** (SEQ 8 K3), **DADO SEQ** con i motori | **Quasi.** Tutti e tre danno "un'altra parte da un altro seme". BEAT prende il seme dopo, K3 lo scegli tu, il dado lo tira |
-| **F** | **DENSITY**, **ENERGIA**, **THIN / SWELL**, **CHANCE** | **Stesso effetto, quattro mani.** Tutti fanno "più pieno / più vuoto": su una traccia (DENSITY, CHANCE), sui pattern dei motori (ENERGIA), su tutto il set (THIN, SWELL). **0.27: lo schermo dice su cosa lavora ognuna** |
+| **D** | **COOK** (un tocco) e **VARIAZIONE** (SEQ 8 K4) | **Stessa meta, passo diverso.** COOK ci cammina, K4 ci saltava (fino alla 0.34) |
+| **E** | **BEAT** con i motori, **SEME** (SEQ 8 K3), **DADO SEQ** con i motori | **Quasi** (fino alla 0.34). Tutti e tre davano "un'altra parte da un altro seme" |
+| **F** | l'algoritmo **DENSITY**, **ENERGIA**, **THIN / SWELL**, **CHANCE**, **THEORY DENSITY** (0.35) | **Stesso effetto, più mani.** Tutti fanno "più pieno / più vuoto": su una traccia a caso (l'algoritmo DENSITY, CHANCE), su tutto il set (THIN, SWELL), su tutte le parti con le regole del genere e sempre nello stesso ordine (THEORY DENSITY, e dalla 0.35 l'ENERGIA). **0.27: lo schermo dice su cosa lavora ognuna** |
 | **G** | **TURING sulle note**, **RANDOM NOTE**, **COOK** sulle note | **Simili.** Tutti muovono le note dentro la tonalità; TURING con memoria, RANDOM NOTE senza, COOK riscrivendo |
 | **H** | **EUCLID** come strumento e **EUCLID LIVE** | **Stessa idea, due momenti.** Uno scrive subito, l'altro suona sopra finché non lo scrivi |
 | **I** | **FILL** (mossa), la **chiusura** dei motori, **LONG PATTERNS su PHRASE** | **Simili.** Tre modi di chiudere una frase |

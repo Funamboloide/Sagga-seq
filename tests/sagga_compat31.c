@@ -5,6 +5,8 @@
  *   - a project of 0.32 goes 0.32 -> 0.31 -> 0.32 and comes back with the knob on the TEMPO, the rest as it was;
  *   - a project without the ENERGY is saved by 0.31 and by 0.32 byte for byte;
  *   - 0.31's own projects open in 0.32 and are saved again byte for byte.
+ * 0.35: the projects of chance carry THEORY's four knobs too (chunk 7), which 0.31 - as 0.34 - skips: they come back at
+ * their middle.
  * Built twice by tests/sagga_compat31.sh: against this core ("write", "check") and against 0.31's as released ("relay",
  * -DOLD31).
  *   write DIR   0.32's projects (c32_N), what must come back after 0.31 (e32_N), projects 0.31 can hold whole (p32_N)
@@ -54,11 +56,13 @@ static void chance(sq_project_t *p, uint32_t k)
 }
 
 #ifndef OLD31
-/* what 0.31 keeps of a project of 0.32: the MASTER knob on the TEMPO if it was on the ENERGY */
+/* what 0.31 keeps of a project of 0.32: the MASTER knob on the TEMPO if it was on the ENERGY. 0.35: and no THEORY
+ * (chunk 7, skipped by every firmware before it: the four at their middle, the tracks all of them) */
 static uint32_t less_than_32(sq_project_t *p)
 {
     uint32_t n = p->live.master_fn == SQ_MK_ENERGY;
     if (n) p->live.master_fn = SQ_MK_TEMPO;
+    sq_tlive_default(&p->tl);
     sq_project_sanitize(p);
     return n;
 }

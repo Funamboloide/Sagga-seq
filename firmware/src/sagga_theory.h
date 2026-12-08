@@ -95,4 +95,60 @@ uint8_t sq_th_minds_kick(const sq_th_t *t, uint8_t func);   /* 1: the part minds
 /* a progression of the style: the steps of the key its roots are on, their colours, the bars a chord lasts */
 void sq_th_prog(sq_uprog_t *u, const sq_th_t *t);
 
+
+/* ---- 0.35 THEORY LIVE (sagga_theory.c): the parts as they are written, bent while they play. One track with its own
+ * pattern here; the tracks together are the firmware's (sagga_tlive.c). */
+typedef struct {
+    const sq_step_t *row;        /* the pattern that plays */
+    uint8_t start, len;          /* its loop: steps start .. len - 1 */
+    uint8_t ticks;               /* a step in clock ticks (6: a 16th) */
+    uint8_t style;               /* the genre's style (SQ_TH_*); SQ_TH_FREE: no genre - the metre and the families */
+    uint8_t func;                /* the track's part (SQ_FUNC_*); 255: none (the metre alone) */
+    uint8_t bar16;               /* the metre's bar in 16ths (0: 16) */
+    uint32_t beats;              /* ... its beats, a bit a 16th that begins one (0: 4/4) */
+    int8_t density;              /* -50 .. +50: fewer hits .. more. DENSITY, the ENERGY and a FILL together */
+    uint8_t fill;                /* the MOSSE's FILL bar: 1 its first half, 2 its second (0: none). The hits are added in
+                                  * the bar the step is in (2: in that half) - not where the loop would add them first -,
+                                  * and every part but a crash and a pad takes more of them */
+} sq_tl_t;
+/* THE PLAN of a whole loop under DENSITY: which steps play, made once and read a step at a time (the firmware keeps
+ * one a track and makes it again when its key - everything it is made from - changes). Fewer: the hits of the lightest
+ * places go first, the softest of them first, never the backbone, never a LOCKed one; more: the empty steps the part's
+ * genre plays most, a place the pattern plays in another bar first. Every hit there at a density is there at every
+ * higher one: the knob moves through one order (a FILL ranks the steps of its bar - its half - alone). */
+typedef struct {
+    uint32_t key;                /* sq_tl_key of the description it was made from (0: none yet) */
+    const void *rule;            /* the part's rule (0: the metre alone) */
+    uint64_t cov;                /* the steps a written note holds over */
+    uint64_t on, add;            /* the steps that play; of them, the ones DENSITY plays on an empty step */
+    uint32_t lev[4];             /* ... their level (TH: 1 a ghost, 2 soft, 3 a hit), 2 bits a step */
+} sq_tl_plan_t;
+uint32_t sq_tl_key(const sq_tl_t *x);
+void sq_tl_plan(const sq_tl_t *x, sq_tl_plan_t *p);
+/* step j in the plan: 0 silent, 1 as written, 2 a hit on an empty step (*lev its level) */
+uint8_t sq_tl_at(const sq_tl_plan_t *p, uint32_t j, uint8_t *lev);
+/* the weight 0..15 of a hit on step j - how likely the genre has the part there - and whether it is the part's
+ * backbone there (*fix: always there; DENSITY never takes it away, MUTATE never moves it) */
+uint8_t sq_tl_weight(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_t *fix);
+/* an empty step j a hit may be played on (the part has a weight there, *w; no written note holds over it, not LOCKed,
+ * a part whose notes stand apart not beside one of its hits) */
+uint8_t sq_tl_room(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_t *w);
+/* the step a hit played on an empty step j takes its notes from: the last written hit before it, round the loop
+ * (255: none) */
+uint8_t sq_tl_source(const sq_tl_t *x, uint32_t j);
+/* LISTEN: the group of the parts a part answers (255: nobody - it leads), and the group a part leads */
+enum { SQ_TL_KICK = 0, SQ_TL_SNARE, SQ_TL_CHORDS, SQ_TL_TUNE, SQ_TL_GROUPS };
+uint8_t sq_tl_answers(uint8_t func);
+uint8_t sq_tl_group(uint8_t func);
+/* MUTATE: one change of a pattern - a hit MOVEs to an empty step beside it (step -> to), one is ADDed, one DROPped, a
+ * note of a tune steps by `deg` degrees of the key (never on a beat). Never the backbone, never a LOCKed step.
+ * Returns 0 when there is nothing to change. */
+enum { SQ_TLM_NONE = 0, SQ_TLM_MOVE, SQ_TLM_ADD, SQ_TLM_DROP, SQ_TLM_NOTE };
+typedef struct { uint8_t kind, step, to; int8_t deg; } sq_tl_mut_t;
+uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, uint32_t rnd, sq_tl_mut_t *m);
+/* TENSION -50..+50 on the notes of a step (in the key: root, scale) against the chord c: notes holds SQ_POLY_OUT,
+ * returns how many. `strong`: on a beat, or long; `bass`: a bass part; h: a number of the step (the same each loop) */
+uint8_t sq_tl_tension(uint8_t *notes, uint8_t n, uint8_t root, uint8_t scale, const sq_hchord_t *c, int8_t tension,
+                      uint8_t strong, uint8_t bass, uint32_t h);
+
 #endif

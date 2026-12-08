@@ -220,7 +220,7 @@ Seven things, and the technical check of 0.23 - 0.25. The projects of before ope
 * **The engines make a part IN the bar**: in 7/8, in 5/4 a part of the THEORY engines is made in seven, in five - every
   step of the bar has its place in the metre - and no longer a 4/4 re-barred.
 * **An answer has notes**: a bass takes the notes of the tune it answers, a tune plays the notes of the chord it
-  answers. Both: [THEORY](../SAGGA-SEQ.md#theory-the-engines). In 4/4 the engines make what 0.25 made, bit for bit; a pattern of
+  answers. Both: [THEORY](../SAGGA-SEQ.md#theory-the-parts-bent-while-they-play). In 4/4 the engines make what 0.25 made, bit for bit; a pattern of
   0.25 is made again as 0.25 made it.
 
 On the Pi: the editor and the converter know all of it (Project: IL CLICK, the two new ways of KEYBOARD, SMOOTH).

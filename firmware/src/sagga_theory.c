@@ -1251,6 +1251,436 @@ void sq_th_prog(sq_uprog_t *u, const sq_th_t *t)
     if (n == 1u) u->bars = 4u;
     while (n * u->bars > 16u) u->bars = (uint8_t)(u->bars / 2u);         /* (the whole round in 16 bars at most) */
 }
+
+/* ================================================================== 0.35 THEORY LIVE: the parts as written, bent as they play
+ * What THEORY was (0.23-0.34: a part MADE from a seed by the rules of a style) is not on the panel any more: it was the
+ * library again, with numbers in the place of names. Now the rules of the styles bend what PLAYS - the player's patterns,
+ * the library's, the Pi's - without writing them: DENSITY thins a part or fills it where its genre would play, LISTEN
+ * lets a part leave room to the one it answers and answer it, MUTATE lets the parts drift and come back, TENSION moves
+ * the notes towards the chord or away from it. Here what one track does with its own pattern; what the tracks do with
+ * each other, and when, is the firmware's (sagga_tlive.c). */
+
+/* how much of a part DENSITY may take away (0) and add (1; 2 in a FILL: halfway to all of it), in %, by the part: a kick
+ * and a pad hold, a hat and a percussion breathe, a crash is never added */
+static uint32_t tl_elastic(uint8_t func, uint32_t add)
+{
+    uint32_t rm = 60u, ad = 50u;
+    switch (func) {
+    case SQ_FUNC_KICK: rm = 35u; ad = 25u; break;
+    case SQ_FUNC_SNARE: case SQ_FUNC_CLAP: rm = 55u; ad = 45u; break;
+    case SQ_FUNC_RIM: rm = 80u; ad = 70u; break;
+    case SQ_FUNC_HAT: case SQ_FUNC_SHAKER: rm = 100u; ad = 100u; break;
+    case SQ_FUNC_OHAT: rm = 80u; ad = 60u; break;
+    case SQ_FUNC_RIDE: rm = 90u; ad = 80u; break;
+    case SQ_FUNC_PERC: case SQ_FUNC_CONGA: rm = 100u; ad = 90u; break;
+    case SQ_FUNC_TOM: case SQ_FUNC_COWBELL: rm = 90u; ad = 70u; break;
+    case SQ_FUNC_CRASH: rm = 100u; ad = 0u; break;
+    case SQ_FUNC_BASS: rm = 65u; ad = 55u; break;
+    case SQ_FUNC_SUB: rm = 50u; ad = 30u; break;
+    case SQ_FUNC_RUMBLE: rm = 70u; ad = 60u; break;
+    case SQ_FUNC_LOGDRUM: rm = 80u; ad = 70u; break;
+    case SQ_FUNC_CHORD: rm = 55u; ad = 35u; break;
+    case SQ_FUNC_STAB: rm = 70u; ad = 50u; break;
+    case SQ_FUNC_PIANO: rm = 60u; ad = 45u; break;
+    case SQ_FUNC_PAD: rm = 30u; ad = 0u; break;
+    case SQ_FUNC_LEAD: rm = 65u; ad = 45u; break;
+    case SQ_FUNC_VOX: rm = 60u; ad = 40u; break;
+    case SQ_FUNC_BALAFON: rm = 70u; ad = 55u; break;
+    case SQ_FUNC_ARP: rm = 80u; ad = 70u; break;
+    default: break;
+    }
+    if (add == 2u) return ad ? (ad + 100u) / 2u : 0u;
+    return add ? ad : rm;
+}
+/* step j of the loop: the 16th of its bar it falls on (255: between two 16ths, a step of a 32nd), and which bar */
+static uint32_t tl_pos(const sq_tl_t *x, uint32_t j, uint32_t *bar)
+{
+    uint32_t b16 = x->bar16 >= SQ_BAR_MIN && x->bar16 <= SQ_BAR_MAX ? x->bar16 : 16u, tk = (j - x->start) * (x->ticks ? x->ticks : 6u);
+    *bar = tk / (6u * b16);
+    if (tk % 6u) return 255u;
+    return (tk / 6u) % b16;
+}
+static uint32_t tl_44(const sq_tl_t *x) { return (x->bar16 == 16u || !x->bar16) && (x->beats == SQ_BEATS_44 || !x->beats); }
+/* the steps DENSITY ranks together: the whole loop; in a FILL the bar step i is in - in the FILL's second half, that half
+ * of it */
+static uint32_t tl_wid(const sq_tl_t *x, uint32_t i)
+{
+    uint32_t b16, bar, ti;
+    if (!x->fill) return 0u;
+    b16 = x->bar16 >= SQ_BAR_MIN && x->bar16 <= SQ_BAR_MAX ? x->bar16 : 16u;
+    bar = 6u * b16;
+    ti = (i - x->start) * (x->ticks ? x->ticks : 6u);
+    return (ti / bar) * 2u + (x->fill >= 2u && (ti % bar) * 2u >= bar ? 1u : 0u);
+}
+/* the weight of the metre alone: the one, the beats, their 8ths, the 16ths between */
+static uint32_t tl_metric(const sq_tl_t *x, uint32_t s)
+{
+    uint32_t beats = x->beats ? x->beats : SQ_BEATS_44, b = 0u, k;
+    if (s == 255u) return 1u;
+    if (s == 0u) return 13u;
+    if ((beats >> s) & 1u) return 10u;
+    for (k = 0; k <= s; k++) if ((beats >> k) & 1u) b = k;
+    return ((s - b) & 1u) ? 3u : 6u;
+}
+/* the weight 0..15 of a hit of rule q on step j (*fix: always there; *lv: its level in the library, 0 none) */
+static uint32_t tl_w(const th_rule_t *q, const sq_tl_t *x, uint32_t j, uint8_t *fix, uint8_t *lv)
+{
+    static const uint8_t LV[4] = {TH_X, TH_X, TH_O, TH_G};   /* (a hit, an accent - an added hit is never one -, soft, a ghost) */
+    uint32_t bar, s = tl_pos(x, j, &bar), w, c;
+    const th_rule_t *qb;
+    *fix = 0u; *lv = 0u;
+    if (!q || s == 255u || !tl_44(x)) {
+        w = tl_metric(x, s);
+        if (s == 0u) *fix = 1u;                          /* (no rule: the one is the part's backbone) */
+        return w;
+    }
+    qb = (bar & 1u) && (q->kick & TH_K_TWO) ? q + 1 : q;
+    if ((qb->never >> s) & 1u) return 0u;
+    if (q->kick & TH_K_LV) *lv = LV[(qb->lv >> (2u * s)) & 3u];
+    if (((qb->fixA | qb->fixx) >> s) & 1u) { *fix = 1u; return 15u; }
+    w = th_nib(qb->w, s);
+    c = q->cls[s & 3u];                                  /* (a class of 16ths: the beats, the 'e's, the '&'s, the 'a's) */
+    c = c >= 255u ? 14u : c / 18u;
+    if (c > w) w = c;
+    if (((qb->mid >> s) & 1u) && w < 12u) w = 12u;
+    return w;
+}
+/* the rule of the track's part that fits its written hits best (a bass of the off-beat family keeps that family): the
+ * style's own for the part, else its family's, else FREE's; 0: a track with no part (the metre alone) */
+static const th_rule_t *tl_rule(const sq_tl_t *x)
+{
+    uint32_t pass, i, j;
+    const th_rule_t *best = 0;
+    int32_t bs = 0;
+    uint8_t fam, st;
+    if (x->func >= SQ_FUNCS || x->func == SQ_FUNC_PROG || SQ_FUNC_IS_SET(x->func)) return 0;
+    fam = sq_func_family(x->func);
+    st = x->style < SQ_TH_STYLES ? x->style : SQ_TH_FREE;
+    for (pass = 0; pass < 3u && !best; pass++) {
+        uint8_t sty = pass < 2u ? st : SQ_TH_FREE, f = pass == 0u ? x->func : fam;
+        if (pass == 1u) for (i = 0; i < TH_N_RULES; i++) if (TH_RULES[i].style == sty && sq_func_family(TH_RULES[i].func) == fam) { f = TH_RULES[i].func; break; }
+        for (i = 0; i < TH_N_RULES; i++) {
+            const th_rule_t *q = &TH_RULES[i];
+            int32_t sc = 0;
+            if (q->style != sty || q->func != f) continue;
+            for (j = x->start; j < x->len; j++) {
+                uint8_t fx, lv;
+                uint32_t w;
+                if (!(x->row[j].flags & SQ_STEP_ON)) continue;
+                w = tl_w(q, x, j, &fx, &lv);
+                sc += fx ? 20 : w ? (int32_t)w : -8;
+            }
+            if (!best || sc > bs) { best = q; bs = sc; }
+        }
+    }
+    return best;
+}
+/* the steps a written note holds over (a note longer than its step, or tied into the next) */
+static uint64_t tl_covered(const sq_tl_t *x)
+{
+    uint64_t m = 0u;
+    uint32_t j, k, span;
+    for (j = x->start; j < x->len; j++) {
+        const sq_step_t *st = &x->row[j];
+        if (!(st->flags & SQ_STEP_ON)) continue;
+        span = st->length >= 102u ? (uint32_t)st->length - 100u : st->length == 101u ? 2u : 1u;
+        if ((st->flags & SQ_STEP_LEGATO) && span < 2u) span = 2u;
+        for (k = 1; k < span && j + k < x->len; k++) m |= (uint64_t)1u << (j + k);
+    }
+    return m;
+}
+static uint32_t tl_tie(uint32_t j) { return th_mix(j * 0x9E3779B1u + 0x35u) & 0xFFu; }
+/* the order DENSITY takes the hits away in (the lowest first): the lightest place, then the softest hit */
+static uint32_t tl_key_rm(const th_rule_t *q, const sq_tl_t *x, uint32_t j, uint8_t *fix)
+{
+    uint8_t lv;
+    uint32_t w = tl_w(q, x, j, fix, &lv), v = x->row[j].velocity & 127u;
+    return (w << 24) | (v << 16) | (tl_tie(j) << 8) | j;
+}
+/* ... and the empty steps it plays, the likeliest first: the heaviest place, then a place the pattern plays in another
+ * of its bars (the part grows its own way; pos: the places of the bar it plays, a bit a 16th) */
+static uint32_t tl_key_add(const sq_tl_t *x, uint32_t j, uint32_t w, uint32_t pos)
+{
+    uint32_t bar, s = tl_pos(x, j, &bar), sim = s < 32u && ((pos >> s) & 1u) ? 1u : 0u;
+    return (w << 24) | (sim << 23) | (tl_tie(j + 64u) << 8) | j;
+}
+/* an empty step DENSITY may play: the part has a weight there, no written note holds over it, it is not LOCKed; a part
+ * whose notes stand apart (a pad, a sub) not beside one of its hits */
+static uint32_t tl_cand(const th_rule_t *q, const sq_tl_t *x, uint32_t j, uint64_t cov, uint32_t *w)
+{
+    uint8_t fix, lv;
+    if (x->row[j].flags & (SQ_STEP_ON | SQ_STEP_LOCK)) return 0u;
+    if ((cov >> j) & 1u) return 0u;
+    *w = tl_w(q, x, j, &fix, &lv);
+    if (*w < 2u) return 0u;
+    if ((q && (q->kick & TH_K_APART)) || x->func == SQ_FUNC_PAD) {
+        if (j > x->start && (x->row[j - 1u].flags & SQ_STEP_ON)) return 0u;
+        if (j + 1u < x->len && (x->row[j + 1u].flags & SQ_STEP_ON)) return 0u;
+    }
+    return 1u;
+}
+
+uint32_t sq_tl_key(const sq_tl_t *x)
+{
+    uint32_t h = 2166136261u, i;
+#define TLK(v) (h = (h ^ (uint32_t)(v)) * 16777619u)
+    TLK(x->start); TLK(x->len); TLK(x->ticks); TLK(x->style); TLK(x->func); TLK(x->bar16); TLK(x->beats); TLK((uint8_t)x->density); TLK(x->fill);
+    if (x->row && x->len <= SQ_STEPS)
+        for (i = x->start; i < x->len; i++) TLK((uint32_t)x->row[i].flags | (uint32_t)x->row[i].velocity << 8 | (uint32_t)x->row[i].length << 16);
+#undef TLK
+    return h | 1u;                                       /* (never 0: a plan not made yet) */
+}
+
+void sq_tl_plan(const sq_tl_t *x, sq_tl_plan_t *p)
+{
+    const th_rule_t *q;
+    uint32_t key[SQ_STEPS], i, k, total, past, n, w, bar, pos = 0u;
+    uint8_t wid[SQ_STEPS], fix, lv;
+    p->key = sq_tl_key(x); p->rule = 0; p->cov = 0u; p->on = 0u; p->add = 0u;
+    for (i = 0; i < 4u; i++) p->lev[i] = 0u;
+    if (!x->row || x->len > SQ_STEPS || x->start >= x->len) return;
+    for (i = x->start; i < x->len; i++) if (x->row[i].flags & SQ_STEP_ON) p->on |= (uint64_t)1u << i;
+    q = tl_rule(x);
+    p->rule = q;
+    p->cov = tl_covered(x);
+    if (!x->density) return;
+    if (x->density < 0) {                                /* fewer: the hits of the lightest places go first, never the backbone */
+        for (total = 0u, i = x->start; i < x->len; i++) {
+            key[i] = 0xFFFFFFFFu;
+            if (!(x->row[i].flags & SQ_STEP_ON) || (x->row[i].flags & SQ_STEP_LOCK)) continue;
+            k = tl_key_rm(q, x, i, &fix);
+            if (fix) continue;
+            key[i] = k; total++;
+        }
+        n = (total * (uint32_t)(-(int32_t)x->density) * tl_elastic(x->func, 0u) + 2500u) / 5000u;
+        for (i = x->start; i < x->len; i++) {
+            if (key[i] == 0xFFFFFFFFu) continue;
+            for (past = 0u, k = x->start; k < x->len; k++) if (key[k] < key[i]) past++;
+            if (past < n) p->on &= ~((uint64_t)1u << i);
+        }
+        return;
+    }
+    for (i = x->start; i < x->len; i++) {                /* more: the empty steps the part would play, the likeliest first */
+        uint32_t s = tl_pos(x, i, &bar);
+        if ((x->row[i].flags & SQ_STEP_ON) && s < 32u) pos |= 1u << s;
+    }
+    for (i = x->start; i < x->len; i++) {
+        key[i] = 0u; wid[i] = (uint8_t)tl_wid(x, i);
+        if (tl_cand(q, x, i, p->cov, &w)) key[i] = tl_key_add(x, i, w, pos);
+    }
+    for (i = x->start; i < x->len; i++) {
+        if (!key[i]) continue;
+        for (total = 0u, past = 0u, k = x->start; k < x->len; k++) {
+            if (!key[k] || wid[k] != wid[i]) continue;
+            total++;
+            if (key[k] > key[i]) past++;
+        }
+        n = (total * (uint32_t)x->density * tl_elastic(x->func, x->fill ? 2u : 1u) + 2500u) / 5000u;
+        if (past >= n) continue;
+        p->on |= (uint64_t)1u << i; p->add |= (uint64_t)1u << i;
+        tl_w(q, x, i, &fix, &lv);
+        w = key[i] >> 24;
+        if (!lv) lv = w >= 10u ? TH_X : w >= 5u ? TH_O : TH_G;
+        p->lev[i >> 4] |= (uint32_t)(lv & 3u) << ((i & 15u) * 2u);
+    }
+}
+
+uint8_t sq_tl_at(const sq_tl_plan_t *p, uint32_t j, uint8_t *lev)
+{
+    *lev = 0u;
+    if (j >= SQ_STEPS || !((p->on >> j) & 1u)) return 0u;
+    if (!((p->add >> j) & 1u)) return 1u;
+    *lev = (uint8_t)((p->lev[j >> 4] >> ((j & 15u) * 2u)) & 3u);
+    return 2u;
+}
+
+uint8_t sq_tl_weight(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_t *fix)
+{
+    uint8_t lv;
+    *fix = 0u;
+    if (!x->row || j < x->start || j >= x->len) return 0u;
+    return (uint8_t)tl_w((const th_rule_t *)p->rule, x, j, fix, &lv);
+}
+
+uint8_t sq_tl_room(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_t *w)
+{
+    uint32_t ww = 0u, r;
+    *w = 0u;
+    if (!x->row || j < x->start || j >= x->len || x->len > SQ_STEPS) return 0u;
+    r = tl_cand((const th_rule_t *)p->rule, x, j, p->cov, &ww);
+    *w = (uint8_t)ww;
+    return (uint8_t)r;
+}
+
+uint8_t sq_tl_source(const sq_tl_t *x, uint32_t j)
+{
+    uint32_t k, n;
+    if (!x->row || j < x->start || j >= x->len) return 255u;
+    n = x->len - x->start;
+    for (k = 1; k <= n; k++) {
+        uint32_t i = x->start + (j - x->start + n - (k % n)) % n;
+        if (x->row[i].flags & SQ_STEP_ON) return (uint8_t)i;
+    }
+    return 255u;
+}
+
+uint8_t sq_tl_answers(uint8_t func)
+{
+    switch (func) {
+    case SQ_FUNC_HAT: case SQ_FUNC_OHAT: case SQ_FUNC_RIDE: case SQ_FUNC_BASS: case SQ_FUNC_RUMBLE: case SQ_FUNC_LOGDRUM:
+        return SQ_TL_KICK;
+    case SQ_FUNC_PERC: case SQ_FUNC_SHAKER: case SQ_FUNC_CONGA: case SQ_FUNC_TOM: case SQ_FUNC_COWBELL:
+        return SQ_TL_SNARE;
+    case SQ_FUNC_LEAD: case SQ_FUNC_VOX: case SQ_FUNC_BALAFON:
+        return SQ_TL_CHORDS;
+    case SQ_FUNC_ARP:
+        return SQ_TL_TUNE;
+    default:
+        return 255u;
+    }
+}
+uint8_t sq_tl_group(uint8_t func)
+{
+    switch (func) {
+    case SQ_FUNC_KICK: return SQ_TL_KICK;
+    case SQ_FUNC_SNARE: case SQ_FUNC_CLAP: return SQ_TL_SNARE;
+    case SQ_FUNC_CHORD: case SQ_FUNC_STAB: case SQ_FUNC_PIANO: return SQ_TL_CHORDS;
+    case SQ_FUNC_LEAD: case SQ_FUNC_VOX: case SQ_FUNC_BALAFON: return SQ_TL_TUNE;
+    default: return 255u;
+    }
+}
+
+/* MOVE: the empty step a hit of step i goes to - a 16th away, or two; the heavier place first, never one its genre does
+ * not play it on (255: none) */
+static uint32_t tl_move_to(const th_rule_t *q, const sq_tl_t *x, uint32_t i, uint64_t cov, uint32_t odd)
+{
+    static const int8_t D[4] = {-1, 1, -2, 2};
+    uint32_t best = 255u, bw = 0u, k, w;
+    uint8_t fix, lv;
+    for (k = 0; k < 4u; k++) {
+        int32_t to = (int32_t)i + D[(k + odd) & 3u];
+        if (to < (int32_t)x->start || to >= (int32_t)x->len) continue;
+        if (x->row[to].flags & (SQ_STEP_ON | SQ_STEP_LOCK)) continue;
+        if ((cov >> to) & 1u) continue;
+        w = tl_w(q, x, (uint32_t)to, &fix, &lv);
+        if (w > bw) { bw = w; best = (uint32_t)to; }
+    }
+    return best;
+}
+
+uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, uint32_t rnd, sq_tl_mut_t *m)
+{
+    static const uint8_t KM[4] = {SQ_TLM_NOTE, SQ_TLM_MOVE, SQ_TLM_ADD, SQ_TLM_DROP};   /* (a tune: a note first, half the time) */
+    const th_rule_t *q = (const th_rule_t *)p->rule;
+    const uint8_t *K = melodic ? KM : KM + 1;
+    uint32_t i, n = 0u, pick, kind, tries, nk = melodic ? 4u : 3u, first;
+    uint8_t list[SQ_STEPS], fix, lv;
+    uint64_t cov = p->cov;
+    m->kind = SQ_TLM_NONE; m->step = 0u; m->to = 0u; m->deg = 0;
+    if (!x->row || x->len > SQ_STEPS || x->start >= x->len) return 0u;
+    kind = (rnd >> 8) % 100u;
+    first = melodic ? (kind < 50u ? 0u : kind < 70u ? 1u : kind < 85u ? 2u : 3u) : (kind < 45u ? 0u : kind < 75u ? 1u : 2u);
+    for (tries = 0; tries < nk; tries++) {               /* (the kind drawn; if it finds nothing to change, the next one) */
+        kind = K[(first + tries) % nk];
+        n = 0u;
+        for (i = x->start; i < x->len; i++) {
+            const sq_step_t *st = &x->row[i];
+            uint32_t w;
+            if (st->flags & SQ_STEP_LOCK) continue;
+            if (kind == SQ_TLM_ADD) { if (tl_cand(q, x, i, cov, &w)) list[n++] = (uint8_t)i; continue; }
+            if (!(st->flags & SQ_STEP_ON)) continue;
+            tl_w(q, x, i, &fix, &lv);
+            if (fix) continue;                           /* (the backbone does not drift) */
+            if (kind == SQ_TLM_NOTE) {
+                uint32_t bar, s = tl_pos(x, i, &bar), beats = x->beats ? x->beats : SQ_BEATS_44;
+                if (s != 255u && ((beats >> s) & 1u)) continue;   /* (a note on a beat stays: the tune keeps its frame) */
+            }
+            if (kind == SQ_TLM_MOVE && tl_move_to(q, x, i, cov, rnd & 1u) == 255u) continue;
+            list[n++] = (uint8_t)i;
+        }
+        if (!n) continue;
+        pick = list[(rnd >> 16) % n];
+        m->kind = (uint8_t)kind; m->step = (uint8_t)pick; m->to = (uint8_t)pick;
+        if (kind == SQ_TLM_NOTE) {
+            uint32_t r = rnd % 10u;
+            m->deg = (int8_t)(r < 4u ? 1 : r < 8u ? -1 : r < 9u ? 2 : -2);
+            return 1u;
+        }
+        if (kind == SQ_TLM_MOVE) m->to = (uint8_t)tl_move_to(q, x, pick, cov, rnd & 1u);
+        return 1u;
+    }
+    m->kind = SQ_TLM_NONE;
+    return 0u;
+}
+
+/* TENSION: the notes of a step against the chord. Below 0 they go to it - the strong ones first, then every note: at
+ * -50 a tune of chord tones; a chord loses the notes that are not the chord's. Above 0 they leave it - a weak note of
+ * the chord steps up or down the key (a passing note, a neighbour), from +25 the strong ones too (an appoggiatura); a
+ * chord takes its seventh, from +35 its ninth. A bass keeps its strong notes, and they go to the root. */
+uint8_t sq_tl_tension(uint8_t *notes, uint8_t n, uint8_t root, uint8_t scale, const sq_hchord_t *c, int8_t tension,
+                      uint8_t strong, uint8_t bass, uint32_t h)
+{
+    uint8_t pc[SQ_POLY_OUT], np, k, j, out = n;
+    uint32_t a, u = th_mix(h) % 100u, u2 = th_mix(h ^ 0x5bd1e995u) % 100u;
+    if (!n || !tension || !c) return n;
+    np = sq_harm_tones(root, scale, c, pc);
+    if (!np) return n;
+    if (tension < 0) {
+        a = (uint32_t)(-(int32_t)tension) * 2u;          /* 0..100 */
+        if (n >= 2u) {                                   /* a chord: the notes that are not the chord's go */
+            if (a < 50u) return n;
+            for (k = 0, out = 0; k < n; k++) {
+                uint8_t is = 0u;
+                for (j = 0; j < np; j++) if (notes[k] % 12u == pc[j]) is = 1u;
+                if (is || k == 0u) notes[out++] = notes[k];
+            }
+            return out;
+        }
+        if (u < (strong ? (a * 2u > 100u ? 100u : a * 2u) : a)) {
+            if (bass && strong) {                        /* (a bass on its strong notes: the root) */
+                uint8_t r = pc[0], best = notes[0];
+                int32_t d, bd = 99;
+                for (d = -6; d <= 6; d++) {
+                    int32_t v = (int32_t)notes[0] + d;
+                    if (v >= 0 && v <= 127 && (uint32_t)v % 12u == r && (d < 0 ? -d : d) < bd) { bd = d < 0 ? -d : d; best = (uint8_t)v; }
+                }
+                notes[0] = best;
+            } else notes[0] = sq_harm_melody(notes[0], root, scale, c);
+        }
+        return n;
+    }
+    a = (uint32_t)tension * 2u;
+    if (n >= 2u) {                                       /* a chord: its seventh, then its ninth, above its root */
+        uint8_t lo = notes[0], have7 = 0u, have9 = 0u, r = pc[0], base;
+        int32_t v;
+        for (k = 1; k < n; k++) if (notes[k] < lo) lo = notes[k];
+        base = (uint8_t)(lo - (uint8_t)((lo + 12u - r) % 12u));            /* the chord's root at or under its lowest note */
+        for (k = 0; k < n; k++) {
+            uint8_t iv = (uint8_t)((notes[k] + 12u - r) % 12u);
+            if (iv == 10u || iv == 11u) have7 = 1u;
+            if (iv == 2u) have9 = 1u;
+        }
+        if (!have7 && u < a && out < SQ_POLY_OUT) {
+            v = (int32_t)sq_scale_degree(base, root, scale, 6);
+            while (v < (int32_t)lo) v += 12;
+            if (v <= 127) notes[out++] = (uint8_t)v;
+        }
+        if (!have9 && a > 70u && u2 < a && out < SQ_POLY_OUT) {
+            v = (int32_t)sq_scale_degree(base, root, scale, 8);
+            while (v < (int32_t)lo) v += 12;
+            if (v <= 127) notes[out++] = (uint8_t)v;
+        }
+        return out;
+    }
+    if (bass && strong) return n;
+    if (u < (strong ? (a > 50u ? a - 50u : 0u) : a)) {
+        uint8_t is = 0u;
+        for (j = 0; j < np; j++) if (notes[0] % 12u == pc[j]) is = 1u;
+        if (is) notes[0] = sq_scale_degree(notes[0], root, scale, (u2 & 1u) ? 1 : -1);
+    }
+    return n;
+}
+
 #undef TB
 #undef TW
 #undef TW0

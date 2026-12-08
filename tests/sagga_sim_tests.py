@@ -127,7 +127,22 @@ TICK_US = 60000000 // (BPM * 24)           # 19531
 STEP_MS = TICK_US * 6 / 1000.0             # a 1/16 step: 117.186 ms
 
 
+def legacy_theory(fn):
+    """0.35: a test of what the THEORY engines of 0.23-0.34 make, reached through SEQ 8's SOURCE and seeds, which the panel
+    has not had since 0.35 (SEQ 8 is THEORY LIVE's): its runs ask the simulator for them back ("thlegacy 1")"""
+    def run_legacy():
+        Script.legacy = True
+        try:
+            return fn()
+        finally:
+            Script.legacy = False
+    run_legacy.__name__ = fn.__name__
+    return run_legacy
+
+
 class Script:
+    legacy = False                 # 0.35: the tests of the THEORY of 0.23-0.34 (its SOURCE and seeds on SEQ 8): the simulator has it back
+
     def __init__(self):
         self.lines = []
         self.pages = {}            # 0.12: the page each button is on (the firmware remembers them; a run starts on page 1)
@@ -285,6 +300,8 @@ def run(script, end, flash=None, shots=None, testboot=False, std=False):
     env = dict(os.environ)
     if std:
         env["HOST_STD"] = "1"
+    if Script.legacy:
+        env["HOST_THLEGACY"] = "1"                              # (0.35: from the boot on - a power cycle keeps the engines' patterns)
     if flash:
         env["HOST_FLASH"] = flash
     if testboot:
@@ -3993,7 +4010,8 @@ def t09_viaggio_moves():
     v0 = [v for _, _, v in log.notes(ch=0, after=t0)]
     check(v100 and v0 and v50 and v100[0] == min(127, v50[0] + 20) and v0[0] == v50[0] - 20,
           "energy 100 plays 20 louder, 0 plays 20 softer (%s / %s / %s)" % (v100[:1], v50[:1], v0[:1]))
-    check(len(v100) > len(v50) >= len(v0) and min(v100) < 40, "energy 100 adds ghost hits (density 130 %%), 0 takes none from the kick (%d / %d / %d)" % (len(v100), len(v50), len(v0)))
+    check(len(v100) > len(v50) >= len(v0) and min(v100) < v100[0], "energy 100 adds hits softer than the written ones (0.35: THEORY's DENSITY +30), 0 takes none from the kick (%d / %d / %d, %s < %s)" % (
+        len(v100), len(v50), len(v0), min(v100) if v100 else None, v100[:1]))
     # a target set while playing glides over the phrase: bar by bar
     s = Script()
     t = vg_on(s, 100)
@@ -8929,6 +8947,7 @@ def th_dumps(log):
             for m in re.finditer(r"^\s*(\d+) ms  theory T(\d+) P(\d+) style (\d+) len (\d+) func (\d+) seed (\d+) var (\d+) vary (\d+) energy (\d+) src (\d+) next (\d+) now (\d+)$", log.text, re.M)]
 
 
+@legacy_theory
 def t023_theory():
     group("0.23 THEORY: the SOURCE (SEQ 8 K1) - BEAT, KIT, BAND make the patterns from a seed; COOK walks to the next variation; the machine's ENERGY fills and empties them; SEQ 8 K3 / K4 the track's seed and variation; GENRE FREE and LIVE; the dice; UNDO, RELOAD, a power cycle")
     tool = os.path.join(tempfile.gettempdir(), "sagga_theory_%d" % os.getpid())
@@ -9175,6 +9194,7 @@ def t023_theory():
         except OSError: pass
 
 
+@legacy_theory
 def t023_theory_genres():
     group("0.23 THEORY, every genre of the FM-1: BAND makes the band of each of the 22 (0.29) by its rules (six written by hand, 16 counted from the library); a genre fills and empties with the ENERGY, keeps what it always plays, cooks, rolls its chords")
     tool = os.path.join(tempfile.gettempdir(), "sagga_theory_%d" % os.getpid())
@@ -9346,6 +9366,7 @@ def t023_theory_genres():
         except OSError: pass
 
 
+@legacy_theory
 def t023_theory_free():
     group("0.23 THEORY free of the genre: the SOURCE on FREE (SEQ 8 K1, past THEORY) - BAND, KIT, BEAT, COOK, the ENERGY and DICE PROG by the rules of no genre, whatever the genre and its mode; a change of genre leaves those patterns alone; GENRE FREE does the same to SOURCE THEORY; the harmony FREE frees the progression alone; the tablet's SOURCE knob has the three positions")
     tool = os.path.join(tempfile.gettempdir(), "sagga_theory_%d" % os.getpid())
@@ -10261,6 +10282,7 @@ def t024_longer_shorter():
           "SHIFT + HALF and NOW while it plays: 16 again at the bar, the pattern as it was, in time (%s)" % d[3]["length"])
 
 
+@legacy_theory
 def t024_makers():
     group("0.24 whoever brings a pattern keeps the track's length (17: the pattern and its first step; 12: the pattern waits); RANDOM, DICE, COOK and the engines make a phrase for it")
     def seqkey(s, t, key, hold=40): s.press(t, SEQ); s.tap_key(t + 30, key, hold=hold); s.release(t + 60 + hold, SEQ); return t + 140 + hold
@@ -10524,6 +10546,7 @@ def t025_polyrhythm():
           "PLAY at 1/16 7:4: from the first step on the line, seven in the time of four 16ths (%s)" % [round(x[0], 1) for x in c7[:4]])
 
 
+@legacy_theory
 def t025_listen():
     group("0.25 THE PARTS LISTEN: in a band of the engines a lead answers the chords, the percussion the snare, a bass the lead - whatever order they were made in; the part it answers made again, it answers again; UNDO brings back the answer with the call")
     tool = os.path.join(tempfile.gettempdir(), "sagga_theory_l_%d" % os.getpid())
@@ -10601,6 +10624,7 @@ def t025_listen():
             pass
 
 
+@legacy_theory
 def t025_melody():
     group("0.25 THE MELODY KNOWS THE CHORD: FOLLOW MODE MELODY - a tune stays where it is written, its strong notes (on a beat, long, held through a change) go to the nearest tone of the chord playing; the makers' leads follow so")
     BAR = 16 * STEP_MS
@@ -10743,6 +10767,7 @@ SRC_78 = [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 14, 15]      # 7/8 as 2+2+3: t
 def rebar78(on16): return "".join(on16[k] for k in SRC_78)
 
 
+@legacy_theory
 def t025_metre_makers():
     group("0.25 THE METRE and whoever makes a pattern: the library and the engines make it in the metre's bars; the engines' patterns follow a new metre (not one changed by hand); RANDOM's phrase")
     def seqkey(s, t, key, hold=40): s.press(t, SEQ); s.tap_key(t + 30, key, hold=hold); s.release(t + 60 + hold, SEQ); return t + 140 + hold
@@ -10974,6 +10999,7 @@ def rownts(log):
     return [dict(track=int(m.group(1)), nt=m.group(2)) for m in re.finditer(r"^\s*\d+ ms  rownt T(\d+) NT:(.*)$", log.text, re.M)]
 
 
+@legacy_theory
 def t026_engines():
     group("0.26 THE ENGINES IN THE BAR, THE ANSWER WITH NOTES: a band made in 7/8 is made in seven (a kick on every beat of the bar) and fills with the ENERGY; a new metre makes the patterns again IN the new bar, the old one brings back what they were; a bass takes the notes of the tune it answers; a band of 0.25 is made again as 0.25 made it")
     text, done = theory_tool("eng")
@@ -11136,6 +11162,7 @@ def t026_engines():
         done()
 
 
+@legacy_theory
 def t026_tune_answers():
     group("0.26 THE ANSWER HAS NOTES, when it plays: a tune of the engines plays a note of the chord right after the chord - and when the progression has moved FOLLOW MELODY takes that note to the chord that plays; a tune of 0.25 plays as it is written there")
     def band(s, t): s.press(t, SEQ); s.tap_key(t + 30, bk(6), hold=700); s.release(t + 800, SEQ); return t + 900
@@ -11363,6 +11390,7 @@ def t026_take_poly():
     check(log.states[0]["msg"].startswith("TAKE: 1 NOTES INTO T1"), "... it looks back over the polyrhythm's loop (at 1/16 5:4 a quarter): a note 22 ticks before TAKE is taken (%r)" % log.states[0]["msg"])
 
 
+@legacy_theory
 def t026_smooth():
     group("0.26 THE CHORDS MOVE LITTLE: FOLLOW MODE SMOOTH - a chord's notes go to the nearest notes of the chord playing (the ones two chords share stay); held chords slide; the makers' PAD and PIANO follow so")
     BAR = 16 * STEP_MS
@@ -11919,6 +11947,7 @@ def band_hold(s, t):
     return t + 900
 
 
+@legacy_theory
 def t027_keyless_band():
     group("0.27 A BAND IN A PROJECT WITH NO KEY (the scale CHROMA, as a new project is): every melodic part starts from "
           "the project's root - the arpeggio was written a fifth above the rest (from G4)")
@@ -12107,6 +12136,7 @@ def t027_mark():
     check(log.dumps[0]["pen"] == 36 and log.dumps[0]["on"][:2] == "xx" and n == [36],
           "KIT, ENV K1 turned down on an empty step, then the step on: it plays the kick, 36 (%s, pen %s)" % (n, log.dumps[0]["pen"]))
 
+@legacy_theory
 def t027_who_acts():
     group("0.27 MORE FULL, MORE EMPTY - WHO IS ACTING: the screen says what each hand works on - the ENERGY the whole set "
           "(and the engines' parts), THIN and SWELL the whole set, DENSITY and CHANCE this track only")
@@ -12794,7 +12824,7 @@ def t031_grid():
           "the 16 snapshots and the twelve mutes with the GROUPS, DRUM rows 5-8 the force of the steps, EUCLID rows 5-8 the "
           "rotation and the family; the rows of the tracks' pads 13-16 the groups (FX LOOP and KILL, MOSSE dice and in / out, "
           "BEAT's CUSTOM scope, the LFO's target, FOLLOW); PROJ row 4 the channels; BEAT page 2 pads 11-12 a genre at random and "
-          "the SOURCE; and two fixes: CC's lanes 7-8 lit, BEAT row 3's HARMONY and bars back")
+          "THEORY as written (0.23-0.34: the SOURCE); and two fixes: CC's lanes 7-8 lit, BEAT row 3's HARMONY and bars back")
     s = Script()
     t = band_hold(s, 100)                                                  # TECHNO on the set (0.34): T1-T5 drums, T6-T7 bass, T8-T12 the rest
     s.raw(t, "attach"); t += 50
@@ -12854,7 +12884,9 @@ def t031_grid():
     s.pad(t, 6, 2); t += 100; P("harm")                                    # row 3 pad 7: HARMONY on / off (0.29-0.30: progression 7)
     s.pad(t, 7, 2); t += 100; P("hb")                                      # pad 8: its bars (0.29-0.30: progression 8)
     s.pad(t, 12, 0); t += 100                                              # row 1 pad 13: the genres' page 2
-    s.pad(t, 11, 0); t += 100; P("src")                                    # pad 12: the SOURCE
+    t = pg(s, t, SEQ, 7, [(K2, 10)]); t += 60; P("lis")                    # 0.35: SEQ 8 K2, LISTEN up - THEORY bends the parts
+    t_lis = t
+    s.pad(t, 11, 0); t += 100; P("src")                                    # pad 12: THEORY, every part as written (0.23-0.34: the SOURCE)
     t_beat = t
     s.pad(t, 10, 0); t += 100; P("rnd")                                    # pad 11: a genre at random
     t = view(s, t, GC_VPERF, alt=True)                                     # LFO
@@ -12923,10 +12955,13 @@ def t031_grid():
     check(g("harm", "harm") != G[marks["harm"] - 1]["harm"] and g("hb", "hbars") != g("harm", "hbars"),
           "row 3 pad 7: HARMONY on / off again, pad 8 its bars (0.29-0.30: progressions 7 and 8) (%s -> %s, %s -> %s)" % (
               G[marks["harm"] - 1]["harm"], g("harm", "harm"), g("harm", "hbars"), g("hb", "hbars")))
-    check(g("src", "thsrc") == "1" and g("src", "msg") == "SOURCE THEORY: MADE BY THE GENRE'S RULES" and g("rnd", "genre") != g("src", "genre"),
-          "BEAT page 2: pad 12 the SOURCE (THEORY), pad 11 another genre (%s %s %s -> %s)" % (g("src", "thsrc"), g("src", "msg"), g("src", "genre"), g("rnd", "genre")))
+    check(g("lis", "tll") not in ("0", None) and g("src", "tll") == "0" and g("src", "msg") == "THEORY: EVERY PART AS WRITTEN" and g("rnd", "genre") != g("src", "genre"),
+          "BEAT page 2: pad 12 THEORY back to every part as written (0.23-0.34: the SOURCE), pad 11 another genre (%s -> %s %s %s -> %s)" % (
+              g("lis", "tll"), g("src", "tll"), g("src", "msg"), g("src", "genre"), g("rnd", "genre")))
+    p0, _ = log.leds(until=t_lis)
     p, _ = log.leds(until=t_beat)
-    check(p.get(10) == GL_YELLOW and p.get(11) == GL_CYAN, "... pad 11 yellow, pad 12 cyan (THEORY) (%s %s)" % (p.get(10), p.get(11)))
+    check(p.get(10) == GL_YELLOW and p0.get(11) == GL_CYAN and p.get(11) == GL_DIM, "... pad 11 yellow, pad 12 cyan while THEORY bends the parts, dim with every part as written (%s %s %s)" % (
+        p.get(10), p0.get(11), p.get(11)))
     check(g("lfo", "lfot", "lfod", "msg") == ("18", "1", "LFO ON MELODIC"), "LFO row 7 pad 15: VEL on the melodic ones (%s)" % (g("lfo", "lfot", "lfod", "msg"),))
     check(g("ch10", "chs") == "9999956789A9" and g("chown", "chs") == "0123456789AB" and g("chp", "chs") == "012345678AAB" and g("chp", "msg") == "T10 CHANNEL 11",
           "PROJ row 4 pad 14: the drums on channel 10; 13: each on its own; 16: T10 on 11 (%s %s %s)" % (g("ch10", "chs"), g("chown", "chs"), g("chp", "chs")))
@@ -14248,6 +14283,254 @@ def t033_euclid_steps():
           "in play the new number waits for the bar line, as the LENGTH of HOME does (%s %s)" % ([len(x["on"]) for x in d], sc[2]["lines"][3] if len(sc) > 2 else None))
 
 
+
+# ---- 0.35 THEORY LIVE: the parts as they are written, bent while they play - SEQ 8's four knobs for every track (the
+# tablet's channel 12 CC 56-59). The scenes: a new project (the set), TECHNO's BAND, a loop of two bars
+TL_LOOP = 32 * STEP_MS
+TL_DRUMS = (0, 3, 4, 5, 6, 11)                         # TECHNO's band in the set, by channel: kick, clap, hat, percussion, open hat, ride
+TL_KEYS = (1, 2, 8, 9)                                 # ... bass, rumble, stab, pad
+
+
+def tl_seqkey(s, t, key, hold=40): s.press(t, SEQ); s.tap_key(t + 30, key, hold=hold); s.release(t + 60 + hold, SEQ); return t + 160 + hold
+def tl_band(s, t=300): return tl_seqkey(s, t, bk(6), hold=700)   # BAND (SEQ + black 7 held): TECHNO's ten parts on their tracks
+
+
+def tl_play(knobs=(), sel=(), loops=3, during=None, flash=None, tail=300):
+    """TECHNO's band, SEQ 8 (SEL + the knobs `sel`, then the knobs `knobs`), the twelve tracks dumped, a probe, PLAY;
+    `during(s, t0)` adds what happens while it plays (it returns the time of its last action). Returns (log, t0)"""
+    s = Script()
+    t = tl_band(s)
+    if sel:
+        t = pg(s, t, SEQ, 7, sel, sel=True)
+    if knobs:
+        t = pg(s, t, SEQ, 7, knobs)
+    for k in range(12):
+        s.at(t + 10 * k, "dump", k)
+    t += 140
+    s.at(t, "probe"); t += 40
+    s.tap_btn(t, PLAY); t0 = t
+    end = int(t0 + 100 + loops * TL_LOOP + tail)
+    if during:
+        end = max(end, during(s, t0) + tail)
+    return run(s, end, std=True, flash=flash), t0
+
+
+def tl_loops(log, t0, ch):
+    """channel ch's notes, a loop of two bars at a time, from the kick's first note on: {loop: [(step, note, velocity)]}"""
+    k = log.notes(ch=0, after=t0)
+    start = k[0][0] if k else t0
+    out = {}
+    for tt, n, v in log.notes(ch=ch, after=t0):
+        st = int(round((tt - start) / STEP_MS))
+        out.setdefault(st // 32, []).append((st % 32, n, v))
+    return out
+
+
+def tl_got(log, t0, loop=1, chans=None):
+    """the steps each channel plays in a loop: {channel: [step ...]}"""
+    return {ch: sorted(set(st for st, _, _ in tl_loops(log, t0, ch).get(loop, []))) for ch in (chans or TL_DRUMS + TL_KEYS)}
+
+
+def tl_written(log):
+    """the steps each track of the band has written, by its channel (the dumps before PLAY)"""
+    return {d["ch"] - 1: [i for i, c in enumerate(d["on"]) if c == "x"] for d in log.dumps[:12] if d["ch"] - 1 in TL_DRUMS + TL_KEYS}
+
+
+def t035_density():
+    group("0.35 THEORY LIVE - DENSITY (SEQ 8 K1, -50 .. +50): down, every part loses its light hits - the kick and the pad "
+          "their backbone never -; up, it plays where its genre plays it, the pad never; one order (what plays at +20 plays at "
+          "+30), the same every loop; SEL + K1 the tracks it acts on (DRUMS)")
+    base, t0 = tl_play()
+    W = tl_written(base)
+    g0 = tl_got(base, t0)
+    pr = probes(base)[0]["G"]
+    check(len(W) == 10 and g0 == W and sum(len(x) for x in W.values()) > 60 and (pr["tld"], pr["tll"], pr["tlm"], pr["tlt"], pr["tls"]) == ("50", "0", "0", "50", "7"),
+          "a new project, TECHNO's band: every part plays as written (DENSITY 0, LISTEN 0, MUTATE 0, TENSION 0, every track: %s)" % (
+              [(ch, len(W.get(ch, [])), len(g0.get(ch, []))) for ch in TL_DRUMS + TL_KEYS],))
+    lo, t1 = tl_play([(K1, -25)])
+    gl = tl_got(lo, t1)
+    pr = probes(lo)[0]["G"]
+    check(pr["tld"] == "0" and pr["msg"] == "DENSITY -50: THE LIGHT HITS GO", "K1 down 25 clicks: DENSITY -50 (%s, %s)" % (pr["tld"], pr["msg"]))
+    check(all(set(gl[ch]) <= set(W[ch]) for ch in W) and gl[0] == W[0] and gl[9] == W[9]
+          and sum(len(x) for x in gl.values()) <= sum(len(x) for x in W.values()) - 20 and len(gl[11]) < len(W[11]) and len(gl[5]) < len(W[5]),
+          "... the parts lose hits and gain none; the kick and the pad keep theirs (the backbone); the ride and the percussion lose the most (%s)" % (
+              [(ch, len(W[ch]), len(gl[ch])) for ch in W],))
+    hi, t2 = tl_play([(K1, 25)])
+    gh, gh2 = tl_got(hi, t2), tl_got(hi, t2, 2)
+    check(probes(hi)[0]["G"]["msg"] == "DENSITY +50: THE PARTS PLAY WHERE THEIR GENRE WOULD" and all(set(W[ch]) <= set(gh[ch]) for ch in W)
+          and gh[9] == W[9] and sum(len(x) for x in gh.values()) >= sum(len(x) for x in W.values()) + 30 and gh == gh2,
+          "DENSITY +50: every part keeps its hits and plays more where its genre plays them, the pad as it is; the next loop the same (%s)" % (
+              [(ch, len(W[ch]), len(gh[ch])) for ch in W],))
+    vel = dict(((st, v) for st, _, v in tl_loops(hi, t2, 4).get(1, [])))
+    wvel = dict(((st, v) for st, _, v in tl_loops(base, t0, 4).get(1, [])))
+    add = [st for st in gh[4] if st not in W[4]]
+    check(add and all(vel[st] < max(wvel.values()) for st in add), "... the hat's new hits softer than its written ones (%s < %s)" % ([vel[st] for st in add][:8], max(wvel.values()) if wvel else None))
+    a, ta = tl_play([(K1, 10)])
+    b, tb = tl_play([(K1, 15)])
+    ga, gb = tl_got(a, ta), tl_got(b, tb)
+    check(all(set(ga[ch]) <= set(gb[ch]) <= set(gh[ch]) for ch in W) and sum(len(x) for x in ga.values()) < sum(len(x) for x in gb.values()),
+          "one order: what plays at +20 plays at +30, and at +50 (%s)" % ([(ch, len(ga[ch]), len(gb[ch]), len(gh[ch])) for ch in W],))
+    dr, td = tl_play([(K1, -25)], sel=[(K1, 1)])
+    gd = tl_got(dr, td)
+    msgs = [x["msg"] for x in dr.states] + [p["G"]["msg"] for p in probes(dr)]
+    check(all(gd[ch] == W[ch] for ch in TL_KEYS) and all(set(gd[ch]) <= set(W[ch]) for ch in TL_DRUMS) and gd[0] == W[0]
+          and sum(len(gd[ch]) for ch in TL_DRUMS) < sum(len(W[ch]) for ch in TL_DRUMS) and probes(dr)[0]["G"]["tls"] == "1",
+          "SEL + K1: THEORY acts on the DRUMS - their light hits go, the bass, the rumble, the stab and the pad play as written (%s)" % (
+              [(ch, len(W[ch]), len(gd[ch])) for ch in W],))
+
+
+def t035_listen_tension():
+    group("0.35 THEORY LIVE - LISTEN (SEQ 8 K2, 0 .. 100): a part leaves room to the one it answers and answers it a 16th "
+          "after - the hat, the bass and the ride the kick, the percussion the clap; the kick and the clap lead; the same "
+          "for a phrase. TENSION (K4): +50 a chord takes its seventh and its ninth, the bass leaves its root; -50 the pad "
+          "loses its seventh; the drums never")
+    base, t0 = tl_play()
+    W = tl_written(base)
+    li, t1 = tl_play([(K2, 50)])
+    gl, gl2 = tl_got(li, t1), tl_got(li, t1, 2)
+    pr = probes(li)[0]["G"]
+    kick1 = set(x + 1 for x in W[0])
+    answers = {ch: [st for st in gl[ch] if st in kick1 and st not in W[ch]] for ch in (1, 4, 6, 11)}
+    on_kick = lambda g: len([st for st in g[11] if st in W[0]])
+    check(pr["tll"] == "100" and pr["msg"] == "LISTEN 100: THE PARTS LEAVE ROOM AND ANSWER", "K2 up 50 clicks: LISTEN 100 (%s %s)" % (pr["tll"], pr["msg"]))
+    check(gl[0] == W[0] and gl[3] == W[3] and gl[9] == W[9] and sum(len(x) for x in answers.values()) >= 8 and len(answers[1]) >= 4,
+          "... the kick and the clap lead, as written; the bass, the hat, the open hat and the ride answer the kick a 16th after it (%s)" % (answers,))
+    check(on_kick(gl) < on_kick(tl_got(base, t0)), "... the ride leaves room on the kick's steps (%d hits there, %d as written)" % (on_kick(gl), on_kick(tl_got(base, t0))))
+    perc = [st for st in gl[5] if st not in W[5] and st - 1 in W[3]]
+    check(perc and gl == gl2, "... the percussion answers the clap (steps %s); the next loop is the same (one phrase)" % perc)
+    hi, t2 = tl_play([(K4, 25)])
+    lo, t3 = tl_play([(K4, -25)])
+    def chords(log, t0, ch):
+        out = {}
+        for st, n, _ in tl_loops(log, t0, ch).get(1, []):
+            out.setdefault(st, []).append(n)
+        return {st: sorted(ns) for st, ns in out.items()}
+    sw, sh, sl = chords(base, t0, 8), chords(hi, t2, 8), chords(lo, t3, 8)
+    pw, ph, pl = chords(base, t0, 9), chords(hi, t2, 9), chords(lo, t3, 9)
+    check(probes(hi)[0]["G"]["msg"] == "TENSION +50: THE NOTES LEAVE THE CHORD" and sw and all(sh[st] == sorted(sw[st] + [70, 74]) for st in sw)
+          and all(ph[st] == sorted(pw[st] + [74]) for st in pw),
+          "TENSION +50: the stab's C minor takes its seventh and its ninth, the pad (a C minor 7) its ninth (%s -> %s; %s -> %s)" % (
+              list(sw.values())[:1], list(sh.values())[:1], list(pw.values())[:1], list(ph.values())[:1]))
+    bw, bh = [n for _, n, _ in tl_loops(base, t0, 1).get(1, [])], [n for _, n, _ in tl_loops(hi, t2, 1).get(1, [])]
+    check(len(bw) == len(bh) and sum(1 for a, b in zip(bw, bh) if a != b) >= len(bw) // 2 and all(abs(a - b) <= 2 for a, b in zip(bw, bh)),
+          "... the bass's notes leave the root a step of the key, its rhythm the same (%s -> %s)" % (bw[:6], bh[:6]))
+    check(probes(lo)[0]["G"]["msg"] == "TENSION -50: THE NOTES GO TO THE CHORD" and sl == sw and all(pl[st] == [60, 63, 67] for st in pw),
+          "TENSION -50: the stab's triad stays, the pad loses its seventh (%s)" % (list(pl.values())[:1],))
+    drums = lambda log, t0: [tl_loops(log, t0, ch).get(1, []) for ch in TL_DRUMS]
+    check(drums(hi, t2) == drums(base, t0) and drums(lo, t3) == drums(base, t0), "... the drums as they were, notes and velocities")
+
+
+def t035_mutate():
+    group("0.35 THEORY LIVE - MUTATE (SEQ 8 K3, 0 .. 100): up, the parts drift a bar at a time - a hit earlier or later, "
+          "one more, one less -, never the kick's backbone; at 0 what drifted comes back, a change at a time; SEL + K3 at "
+          "once")
+    base, t0 = tl_play()
+    W = tl_written(base)
+    marks = {}
+    def during(s, t0):
+        t = t0 + int(8 * TL_LOOP) + 60
+        s.at(t, "probe"); marks["m8"] = t; t += 40
+        t = pg(s, t, SEQ, 7, [(K3, -50)])                                         # MUTATE 0: back, a change at a time
+        t = int(t0 + 12 * TL_LOOP) + 60
+        s.at(t, "probe"); t += 40
+        t = pg(s, t, SEQ, 7, [(K3, 1)], sel=True)                                  # SEL + K3: all of it at once
+        s.at(t, "probe")
+        return int(t0 + 16 * TL_LOOP)
+    mu, t1 = tl_play([(K3, 50)], during=during)
+    pr = [p["G"] for p in probes(mu)]
+    loops = [tl_got(mu, t1, n) for n in range(1, 16)]
+    differ = [n + 1 for n, g in enumerate(loops[:8]) if g != W]
+    check(pr[0]["tlm"] == "100" and pr[0]["msg"] == "MUTATE 100: THE PARTS DRIFT, A BAR AT A TIME" and len(differ) >= 5 and int(pr[1]["tlmut"]) >= 10,
+          "K3 up 50 clicks: MUTATE 100 - the parts drift: %d of the first 8 loops are not as written, %s changes after 16 bars" % (len(differ), pr[1]["tlmut"]))
+    check(all(set(W[0]) <= set(g[0]) for g in loops[:8]) and all(g[9] == W[9] for g in loops[:8]),
+          "... the kick's four on the floor stay, the pad's chord (its backbone) too")
+    check(int(pr[2]["tlmut"]) < int(pr[1]["tlmut"]) and pr[3]["tlmut"] == "0" and pr[3]["msg"] == "MUTATE: THE PARTS AS WRITTEN AGAIN"
+          and all(g == W for g in loops[12:15]),
+          "MUTATE 0: the changes go back a few a bar (%s -> %s); SEL + K3: all at once - the next loops as written" % (pr[1]["tlmut"], pr[2]["tlmut"]))
+
+
+def t035_write_tablet_save():
+    group("0.35 THEORY LIVE - WRITE LIVE writes what DENSITY plays (DENSITY back to 0); the tablet's CC 56-59 set the four "
+          "(0 .. 100) and the panel's go back to it; the four are saved with the project; a project of 0.23-0.34 made by "
+          "the engines comes as the library's - its patterns as they are")
+    hi, t0 = tl_play([(K1, 25)])
+    want = tl_got(hi, t0, chans=(4,))[4]
+    s = Script()
+    t = tl_band(s)
+    t = pg(s, t, SEQ, 7, [(K1, 25)])
+    s.enc(t, E_SEL, 2); t += 100                                                   # track 3: the hat
+    t = tl_seqkey(s, t, wk(6))                                                     # WRITE LIVE
+    s.at(t, "dump", 2); s.at(t + 20, "probe"); t += 80
+    s.tap_btn(t, PLAY); t1 = t
+    log = run(s, int(t1 + 100 + 2 * TL_LOOP + 200), std=True)
+    pr = probes(log)[0]["G"]
+    on = [i for i, c in enumerate(log.dumps[0]["on"]) if c == "x"]
+    check(on == want and pr["tld"] == "50" and pr["msg"].startswith("LIVE WRITTEN TO ") and pr["msg"].endswith(", DENSITY BACK TO 0")
+          and tl_got(log, t1, chans=(4,))[4] == want,
+          "WRITE LIVE at DENSITY +50: the hat's track has the hits it played written, DENSITY is 0 again, it plays them (%s; %s)" % (pr["msg"], log.dumps[0]["on"]))
+    # the tablet
+    s = Script()
+    t = remote13_on(s, 100)
+    t = usb2(s, t)
+    t = tl_band(s, t)
+    for cc, v in ((56, 80), (57, 30), (58, 20), (59, 70)):
+        s.raw(t, "midi 0xBB %d %d 2" % (cc, v)); t += 60
+    s.at(t, "probe"); t += 40
+    s.raw(t, "midi 0xBB 56 127 2"); t += 60
+    s.at(t, "probe"); t += 40
+    t1 = t + 300
+    t = pg(s, t1, SEQ, 7, [(K1, -5), (K4, 3)])
+    s.at(t + 200, "probe")
+    log = run(s, t + 900, std=True)
+    pr = [p["G"] for p in probes(log)]
+    check([(p["tld"], p["tll"], p["tlm"], p["tlt"]) for p in pr] == [("80", "30", "20", "70"), ("100", "30", "20", "70"), ("90", "30", "20", "76")],
+          "the tablet (channel 12 CC 56-59): DENSITY 80, LISTEN 30, MUTATE 20, TENSION 70 as sent; 127 is 100; the panel's clicks from there (%s)" % (
+              [(p["tld"], p["tll"], p["tlm"], p["tlt"]) for p in pr],))
+    back = [(cc, v) for (tm, st, cc, v), port in zip(log.msgs, log.port) if port == 2 and st == 0xBB and cc in (56, 59) and tm > t1]
+    check((56, 90) in back and (59, 76) in back, "... and the panel's DENSITY and TENSION go back to the page (%s)" % back[:6])
+    # saved with the project; after a power cycle
+    d = tempfile.mkdtemp(); flash = os.path.join(d, "flash.bin")
+    s = Script()
+    t = tl_band(s)
+    t = pg(s, t, SEQ, 7, [(K1, 1)], sel=True)                                     # DRUMS
+    t = pg(s, t, SEQ, 7, [(K1, 10), (K2, 15), (K3, 10), (K4, 5)])
+    s.tap_btn(t, SAVE); s.tap_btn(t + 400, SAVE); t += 1200
+    s.at(t, "probe")
+    run(s, t + 300, std=True, flash=flash)
+    s = Script()
+    s.at(300, "probe")
+    log = run(s, 600, std=True, flash=flash)
+    p = probes(log)[0]["G"]
+    check((p["tld"], p["tll"], p["tlm"], p["tlt"], p["tls"]) == ("70", "30", "20", "60", "1"),
+          "saved with the project: after a power cycle DENSITY +20, LISTEN 30, MUTATE 20, TENSION +10 on the DRUMS (%s)" % ((p["tld"], p["tll"], p["tlm"], p["tlt"], p["tls"]),))
+    # a project of 0.34: the SOURCE THEORY, the engines' band; saved; opened by 0.35
+    d = tempfile.mkdtemp(); flash = os.path.join(d, "flash.bin")
+    Script.legacy = True
+    try:
+        s = Script()
+        t = pg(s, 300, SEQ, 7, [(K1, 1)])                                          # (0.23-0.34) SEQ 8 K1: the SOURCE THEORY
+        t = tl_band(s, t + 100)
+        for k in range(12):
+            s.at(t + 10 * k, "dump", k)
+        t += 140
+        s.at(t, "probe"); t += 40
+        s.tap_btn(t, SAVE); s.tap_btn(t + 400, SAVE); t += 1200
+        old = run(s, t + 300, std=True, flash=flash)
+    finally:
+        Script.legacy = False
+    s = Script()
+    for k in range(12):
+        s.at(300 + 10 * k, "dump", k)
+    s.at(500, "probe")
+    s.tap_btn(600, PLAY)
+    new = run(s, int(700 + TL_LOOP * 2), std=True, flash=flash)
+    th_old = [h for h in th_dumps(old) if h["style"]]
+    check(probes(old)[0]["G"]["thsrc"] == "1" and len(th_old) >= 8, "(0.34: the SOURCE THEORY, BAND - the engines' parts on %d tracks)" % len(th_old))
+    check(probes(new)[0]["G"]["thsrc"] == "0" and not [h for h in th_dumps(new) if h["style"]] and [d["on"] for d in new.dumps[:12]] == [d["on"] for d in old.dumps[:12]],
+          "0.35 opens it: the SOURCE is the library, no pattern is the engines' any more - each as it was saved (%s)" % probes(new)[0]["G"]["thsrc"])
+    W = tl_written(new)
+    check(tl_got(new, 600) == W, "... and plays as written")
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -14271,7 +14554,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t026_smooth, t026_live_chords, t026_scene_metre, t026_click, t026_expression, t029_more,
     t029_viaggio_progs, t030_banks, t030_tape, t031_panel, t031_lfo_group, t031_grid, t031_group_retrig,
     t032_panel, t032_grid, t032_grid2, t032_grid3, t032_maps, t0321_tablet_banks, t0321_chord_names, t0321_knobs_far, t0326_early_bound,
-    t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout]
+    t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
+    t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

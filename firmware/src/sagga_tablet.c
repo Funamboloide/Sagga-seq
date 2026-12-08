@@ -220,14 +220,19 @@ static void live12_cc(uint8_t cc, uint8_t v)
         ui_dirty = grid_dirty = 1u;
         return;
     case 25u: follow_set(t, on); return;
-    /* 0.23 THEORY: what SEQ 8 does at the panel, with values in the place of turns (the tablet's track) */
-    case 56u:                                          /* (0 LIBRARY, 1 THEORY, 2 FREE; more - a switch's "on": the engines, THEORY from LIBRARY) */
-        th_knobs(t, (int32_t)(v < SQ_SRCS ? v : project.th.src == SQ_SRC_LIBRARY ? SQ_SRC_THEORY : project.th.src) - (int32_t)project.th.src, 0, 0, 0, 1, 1);
-        ui_dirty = grid_dirty = 1u;
+    /* 0.35 THEORY: SEQ 8's four knobs - DENSITY, LISTEN, MUTATE, TENSION - with values 0..100 in the place of turns, for every
+     * track (0.23-0.34: the SOURCE, the next seed, the track's seed and variation) */
+    case 56u: case 57u: case 58u: case 59u:
+        if (th_legacy) {                               /* (the simulator's old tests: the SOURCE, the seeds of 0.23-0.34) */
+            if (cc == 56u) th_knobs(t, (int32_t)(v < SQ_SRCS ? v : project.th.src == SQ_SRC_LIBRARY ? SQ_SRC_THEORY : project.th.src) - (int32_t)project.th.src, 0, 0, 0, 1, 1);
+            else if (cc == 57u) th_knobs(t, 0, (int32_t)v - (int32_t)project.th.seed, 0, 0, 1, 1);
+            else if (cc == 58u) th_knobs(t, 0, 0, (int32_t)v - (int32_t)project.th.pat[t][tr[t].pattern].seed, 0, 1, 1);
+            else th_knobs(t, 0, 0, 0, (int32_t)(v > 99u ? 99u : v) - (int32_t)project.th.pat[t][tr[t].pattern].var, 1, 1);
+            ui_dirty = grid_dirty = 1u;
+            return;
+        }
+        tl_set((uint8_t)(cc - 56u), v);
         return;
-    case 57u: th_knobs(t, 0, (int32_t)v - (int32_t)project.th.seed, 0, 0, 1, 1); ui_dirty = grid_dirty = 1u; return;
-    case 58u: th_knobs(t, 0, 0, (int32_t)v - (int32_t)project.th.pat[t][tr[t].pattern].seed, 0, 1, 1); ui_dirty = grid_dirty = 1u; return;
-    case 59u: th_knobs(t, 0, 0, 0, (int32_t)(v > 99u ? 99u : v) - (int32_t)project.th.pat[t][tr[t].pattern].var, 1, 1); ui_dirty = grid_dirty = 1u; return;
     case 62u: case 63u: tab_lane_base(t, cc - 56u, v); return;   /* 0.28.1: lanes 7 and 8 (SAGGA Mod; 1-6: channel 13 CC 101-106) */
     case 37u:                                          /* 0.32.1: the tablet's bank of scenes (0-3, or 0-127 over the four) */
         tab_scene_bank = (uint8_t)(v < SQ_SCENES / 8u ? v : (uint32_t)v * (SQ_SCENES / 8u) / 128u);
@@ -272,7 +277,7 @@ static const fb_one_t FB_ONES[] = {
     {TB_CH, 9, 0}, {TB_CH, 10, 0}, {TB_CH, 12, 0}, {TB_CH, 13, FBF_SCALED}, {TB_CH, 14, FBF_SCALED}, {TB_CH, 15, FBF_SCALED},
     {TB_CH, 17, 0}, {TB_CH, 18, 0}, {TB_CH, 19, 0}, {TB_CH, 20, 0}, {TB_CH, 21, 0}, {TB_CH, 22, 0}, {TB_CH, 23, 0},
     {TB_CH, 24, 0}, {TB_CH, 25, 0},
-    {TB_CH, 56, 0}, {TB_CH, 57, 0}, {TB_CH, 58, 0}, {TB_CH, 59, 0},      /* 0.23 THEORY: the SOURCE, the next seed, the track's seed and variation */
+    {TB_CH, 56, 0}, {TB_CH, 57, 0}, {TB_CH, 58, 0}, {TB_CH, 59, 0},      /* 0.35 THEORY: DENSITY, LISTEN, MUTATE, TENSION */
     {TB_CH, 62, 0}, {TB_CH, 63, 0},                                      /* 0.28.1: lanes 7 and 8 of the tablet's track */
     {TB_CH, 37, 0}, {TB_CH, 39, 0},                                      /* 0.32.1: the tablet's banks of scenes and snapshots */
     {12, 92, 0}, {12, 93, 0}, {12, 94, 0}, {12, 95, 0}, {12, 96, 0}, {12, 97, 0},
@@ -340,10 +345,10 @@ static uint8_t fb_value(uint32_t k)
         case 23: return arp_run_of(c);
         case 24: return c->chord;
         case 25: return (c->flags & SQ_TF_FOLLOW) ? 127u : 0u;
-        case 56: return project.th.src;
-        case 57: return u7(project.th.seed);            /* (the page's knobs hold seeds 1-128: a higher one shows as 128) */
-        case 58: return project.th.pat[tt][tr[tt].pattern].style ? u7(project.th.pat[tt][tr[tt].pattern].seed) : 255u;
-        case 59: return project.th.pat[tt][tr[tt].pattern].style ? u7(project.th.pat[tt][tr[tt].pattern].var) : 255u;
+        case 56: return th_legacy ? project.th.src : project.tl.density;   /* 0.35 THEORY (the simulator's old tests: 0.23-0.34's) */
+        case 57: return th_legacy ? u7(project.th.seed) : project.tl.listen;
+        case 58: return th_legacy ? (project.th.pat[tt][tr[tt].pattern].style ? u7(project.th.pat[tt][tr[tt].pattern].seed) : 255u) : project.tl.mutate;
+        case 59: return th_legacy ? (project.th.pat[tt][tr[tt].pattern].style ? u7(project.th.pat[tt][tr[tt].pattern].var) : 255u) : project.tl.tension;
         case 62: case 63: return c->lane_base[num - 56u] <= 127u ? c->lane_base[num - 56u] : 255u;
         case 37: return tab_scene_bank;
         case 39: return tab_snap_bank ? 1u : 0u;

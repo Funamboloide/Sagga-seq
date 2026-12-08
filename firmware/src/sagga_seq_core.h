@@ -665,6 +665,21 @@ typedef struct __attribute__((packed)) {
                                   * plain steps (a 0.23 firmware, which skips the chunk, plays them); a copied rest is not there */
 void sq_theory_default(sq_theory_t *h);
 void sq_theory_sanitize(sq_theory_t *h);
+/* 0.35 THEORY LIVE (sagga_theory.h, sagga_tlive.c): the four knobs of SEQ 8 - the parts as written, bent while they
+ * play - and the groups of tracks they act on. Chunk 7 of the image when they are not as new (an older firmware skips
+ * it: the knobs are gone there, the patterns are what they always were) */
+#define SQ_CHUNK_TL 7u
+typedef struct __attribute__((packed)) {
+    uint8_t density;             /* 0..100: 50 as written; below, the light hits go; above, the parts play where their genre would */
+    uint8_t listen;              /* 0..100: 0 every part by itself; up, a part leaves room to the one it answers and answers it */
+    uint8_t mutate;              /* 0..100: 0 no drift (what drifted comes back); up, the parts change a little every bar */
+    uint8_t tension;             /* 0..100: 50 as written; below, the notes go to the chord; above, they leave it */
+    uint8_t scope;               /* the groups they act on: a bit each - 1 << SQ_TG_DRUMS, _BASS, _MELODIC (7: all) */
+    uint8_t reserved[3];
+} sq_tlive_t;                    /* 8 bytes */
+#define SQ_TL_ALL 7u
+void sq_tlive_default(sq_tlive_t *l);
+void sq_tlive_sanitize(sq_tlive_t *l);
 void sq_thpat_sanitize(sq_thpat_t *m);
 void sq_ext_default(sq_ext_t *x);
 void sq_ext_sanitize(sq_ext_t *x);
@@ -1060,6 +1075,7 @@ struct sq_project {
     sq_viaggio_t viaggio;        /* 0.9 */
     sq_ext_t ext;                /* 0.13: chunk 1 of the image */
     sq_theory_t th;              /* 0.23: chunk 2 of the image */
+    sq_tlive_t tl;               /* 0.35: chunk 7 */
     uint16_t tape_cnt[SQ_TRACKS];                /* events of each track, in tape_ev one track after the other */
     uint16_t tape_n;                             /* events in tape_ev in all (the sum of tape_cnt) */
     uint16_t tape_reserved;                      /* (keeps the struct a multiple of 4: no padding bytes to compare) */
