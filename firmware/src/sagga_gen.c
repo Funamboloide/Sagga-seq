@@ -54,6 +54,16 @@ static uint8_t gen_target_index(void)
 
 static uint8_t track_drum(uint32_t t) { return (project.track[t].flags & SQ_TF_DRUM) ? 1u : 0u; }
 #define TRACK_MODES 5u
+/* 0.37: the panel (HOME 4 K1, the grid, PICK, the tablet's CC 113) chooses FREE, IN KEY or DRUM. A TAPE or a BREAK track
+ * (a project made before, a MIDI file through the Pi) plays as it did and keeps its pages; its mode changed, it is one of
+ * the three and stays so. The simulator's tests of TAPE and BREAK have the five back ("HOST_MODES5"; never on the FM-1). */
+#ifdef DINGHY_HOST
+static uint8_t modes_legacy;
+#define TRACK_MODES_PANEL (modes_legacy ? TRACK_MODES : 3u)
+#else
+#define modes_legacy 0u
+#define TRACK_MODES_PANEL 3u
+#endif
 static uint8_t track_mode(uint32_t t) { return (project.track[t].flags & SQ_TF_BREAK) ? 4u : (project.track[t].flags & SQ_TF_TAPE) ? 3u : track_drum(t) ? 2u : track_in_key(t) ? 1u : 0u; }   /* FREE, KEY, DRUM, TAPE, BREAK (0.12) */
 static void track_realign(uint32_t t);               /* (dinghy.c) */
 static void track_cfg_back(uint32_t t, const sq_track_cfg_t *was, uint8_t pat);

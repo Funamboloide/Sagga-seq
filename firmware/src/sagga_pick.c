@@ -111,7 +111,7 @@ static void pick_desc(int g, uint32_t k, pick_t *d)
             if (k == 2u) PK(PK_LIST, 0, SQ_SCALES - 1, 1, project.key_scale);
             PK(PK_SEMI, -24, 24, 1, project.key_shift);
         } else if (pg == 3u) {
-            if (k == 0u) PK(PK_LIST, 0, TRACK_MODES - 1, 1, track_mode(t));
+            if (k == 0u) PK(PK_LIST, 0, (int32_t)TRACK_MODES_PANEL - 1, 1, track_mode(t));   /* (0.37: FREE IN KEY DRUM) */
             if (k == 1u) PK(PK_LIST, 0, SQ_ROLE_COUNT - 1, 1, cfg->role);
             if (k == 2u) PK(PK_LIST, 0, SQ_CH_COUNT - 1, 1, cfg->chord);
             PK(PK_LIST, -1, SQ_KEYS - 1, 1, cfg->key_slot == SQ_KEY_FOLLOW ? -1 : (int32_t)cfg->key_slot);

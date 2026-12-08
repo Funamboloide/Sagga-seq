@@ -127,6 +127,19 @@ TICK_US = 60000000 // (BPM * 24)           # 19531
 STEP_MS = TICK_US * 6 / 1000.0             # a 1/16 step: 117.186 ms
 
 
+def legacy_modes(fn):
+    """0.37: a test of TAPE or BREAK, which it makes on the panel as 0.11-0.36 did (HOME 4 K1, the grid, PICK, CC 113) and
+    whose SEQ 7 BREAK is always there; the panel has neither since 0.37: its runs ask the simulator for them ("HOST_MODES5")"""
+    def run_modes():
+        Script.legacy_modes = True
+        try:
+            return fn()
+        finally:
+            Script.legacy_modes = False
+    run_modes.__name__ = fn.__name__
+    return run_modes
+
+
 def legacy_theory(fn):
     """0.35: a test of what the THEORY engines of 0.23-0.34 make, reached through SEQ 8's SOURCE and seeds, which the panel
     has not had since 0.35 (SEQ 8 is THEORY LIVE's): its runs ask the simulator for them back ("thlegacy 1")"""
@@ -142,6 +155,7 @@ def legacy_theory(fn):
 
 class Script:
     legacy = False                 # 0.35: the tests of the THEORY of 0.23-0.34 (its SOURCE and seeds on SEQ 8): the simulator has it back
+    legacy_modes = False           # 0.37: the tests of TAPE and BREAK (0.11-0.36 chose them on the panel): the simulator has them back
 
     def __init__(self):
         self.lines = []
@@ -300,6 +314,8 @@ def run(script, end, flash=None, shots=None, testboot=False, std=False):
     env = dict(os.environ)
     if std:
         env["HOST_STD"] = "1"
+    if Script.legacy_modes:
+        env["HOST_MODES5"] = "1"                                # (0.37: TAPE and BREAK on the panel, SEQ 7 always there)
     if Script.legacy:
         env["HOST_THLEGACY"] = "1"                              # (0.35: from the boot on - a power cycle keeps the engines' patterns)
     if flash:
@@ -349,7 +365,10 @@ def pg(s, t, btn, page, encs=(), keys=(), sel=False):
     (0-based), SEL held too if asked, the encoders [(enc, delta)], the keys tapped, let go; returns the time after"""
     s.press(t, btn); t += 30
     cur = s.pages.get(btn, 0)
-    for _ in range(abs(page - cur)):
+    n = abs(page - cur)
+    if btn == SEQ and not Script.legacy_modes and not getattr(s, "break_shown", False):
+        n = len([q for q in (range(cur + 1, page + 1) if page > cur else range(page, cur)) if q != 6])   # (0.37: SEQ 7 BREAK is skipped)
+    for _ in range(n):
         s.tap_btn(t, OCT_UP if page > cur else OCT_DOWN, hold=20); t += 40
     s.pages[btn] = page
     if sel:
@@ -1459,6 +1478,7 @@ def t010_chain():
     check(n[:3] == [60, 60, 60], "without CHAIN pattern 1 plays alone (%s)" % n[:3])
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t011_tape():
     group("0.11 TAPE: a track records what is played with its timing and length, loops it; QUANT pulls it to the grid; CLEAR; saved")
     def tape_track(s, t):
@@ -5787,6 +5807,7 @@ def t011_pi_progressions():
     check(log.states[-1]["msg"] == "PI: NO ANSWER (THE GRID BRIDGE?)", "no answer: said (%s)" % log.states[-1]["msg"])
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t011_in_time_after():
     group("0.11 (found by the explorer): a direction there and back, a mode to TAPE and back, an UNDO of a loop start: the track where the bar says")
     probe_ok = lambda log: [m.group(2) for m in re.finditer(r"PROBE T(\d+) .* ok=(\S+) ", log.text)]
@@ -5857,6 +5878,7 @@ def pick(s, t, btn, key, hold=40):
     return t + 60 + hold + 120
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t012_pick():
     group("0.12 PICK: a group + SEL + a key sets the knob in focus (the knob last turned; black 11: the next); the LEDs, the mark, the maps")
     # HOME 1: K2 turned: LENGTH is the focus; SEL + white 8 = 32, black 1 = 3 (the lengths that are not multiples of 4)
@@ -6050,6 +6072,7 @@ def t012_studio_viaggio():
     check(st == ["E", "I", "E"], "track 3: EMPTY, written in the studio: IN, cleared: EMPTY (%s)" % st)
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t012_break():
     group("0.12 BREAK: a track of slices - the chops (SEQ 7 K1; ARP + white 1-16: tapped it stays, held it comes back), REC + whites play slices, the black keys ROLL / HALF / DOUBLE / BACKWARDS / DICE / RESET, COOK walks the genre's chops")
     BAR = 16 * STEP_MS
@@ -6174,6 +6197,7 @@ def remote13_on(s, t):
     return t + 160
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t012_remote13():
     group("0.12: the remote's channel 13 - patterns and lengths a track, the BREAK moves and pads, the LFOs, the lanes, TAKE, THROWS, the track and its mode, VIAGGIO's knobs")
     BAR = 16 * STEP_MS
@@ -6285,6 +6309,7 @@ def t012_remote13():
           "CC 114-118: ENERGY 100, HOUSE, D, HARMONY LOCK, progression 3 (%s %s %s %s)" % (v["target"], v["genre"], c["key"][0], harm11(log)[0]["prog"]))
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t012_review():
     group("0.12 review: TAKE after STOP, the roll's track and release, SEL+GLO with a key, ENERGY / PHRASE by key, PERF+SEL screen, two hold keys, a lock under a chop, a 0.11 image's BREAK settings")
     BAR = 16 * STEP_MS
@@ -6624,6 +6649,7 @@ def t012_grid_pick():
     check(gv == [0, 4, 1, 2], "FOLLOW: the steps, the LFOs, PERF; TRACK by hand stays (%s)" % gv)
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t012_window():
     group("0.12 WINDOWS: a tap on HOME / SEQ / EDIT / ENV / LFO / ARP / FX keeps the button held (knobs, keys, OCT pages, SEL + key PICK); again or another: closed; a button held wins; GLO's window is PERF")
     # a tap on SEQ: its page stays on the screen, the knobs are its, OCT+ turns its pages; a tap again: the steps are back
@@ -7266,6 +7292,7 @@ def t015_names_clear():
     check(len(log.saves) == 2 and v and v[0]["slots"][3] == (False, "") and not slot_headers(flash, 3), "a slot saved twice, cleared: no copy of it left (%s %s)" % (log.saves, slot_headers(flash, 3)))
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t015_groove():
     group("0.15 GROOVE (HOME 7 K3 / K4 on a track that is not TAPE): each 16th early or late, louder or softer; PICK; saved")
     def run_groove(encs):
@@ -8564,6 +8591,7 @@ def t022_deep():
     check(len(fb) > 20, "the values still go back to the hub in the last minute (%d messages)" % len(fb))
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t022_unrun():
     group("0.22: what no test had ever run (gcov): a TAPE track on the grid; every source and destination of the MOD MATRIX; the harmony's rhythms 3+5, 3+1, 2 BARS; the conditions 1:4, 4:4, NOT FILL")
     # a TAPE track's STEP view: the loop on 64 pads; a pad erases what starts under it; row 5 the bars, row 6 TAPE QUANT,
@@ -11797,6 +11825,7 @@ def t026_click():
     check(a == b and a != c, "the click's settings are saved with the project (%s %s, a new one %s)" % (a, b, c))
     shutil.rmtree(d, ignore_errors=True)
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t026_expression():
     group("0.26 THE KEYBOARD'S EXPRESSION: the pedal, the wheels and the aftertouch go where the keyboard's notes go; recorded - the wheels in the lanes, the pedal as the length of the notes; nothing is left on a channel")
     def outs(log, kinds=(0xB0, 0xE0, 0xD0, 0xA0), after=0):
@@ -12655,6 +12684,7 @@ def t030_banks():
     check(st[5]["msg"] == "PROGRAMS OF SCENE 16", "TRACK 2 row 5 pad 8 with the cursor in 9-16: the programs of scene 16 (%s)" % st[5]["msg"])
 
 
+@legacy_modes                                  # (0.37: TAPE / BREAK made on the panel, as 0.11-0.36 did)
 def t030_tape():
     group("0.30 THE TAPES HOLD 3072 EVENTS (1536 until 0.29): 1600 notes played in on a TAPE track of 16 bars are all kept; "
           "past 3072, TAPE FULL")
@@ -14833,6 +14863,97 @@ def t036_beat_dice():
           "a proposal (BEAT held) with P2 written and empty: it goes to P3, never into the pattern written (%r %s)" % (pr[0]["G"]["msg"], pr[0]["T1"]["pon"]))
 
 
+
+def t037_modes():
+    group("0.37 TAPE AND BREAK OFF THE PANEL: HOME 4 K1, PICK, the grid and CC 113 choose FREE, IN KEY, DRUM; a TAPE and a BREAK "
+          "track of a project saved before play as they did, SEQ 7 BREAK is there for a BREAK track only; their mode changed, "
+          "they do not come back")
+    # HOME 4 K1: FREE -> IN KEY -> DRUM, and no further; PICK: white 3 DRUM, white 5 nothing (3 choices)
+    s = Script()
+    t = pg(s, 100, HOME, 3, [(K1, 1)]); s.at(t, "dump", 0); t += 20
+    t = pg(s, t, HOME, 3, [(K1, 1)]); s.at(t, "dump", 0); t += 20
+    t = pg(s, t, HOME, 3, [(K1, 1)]); s.at(t, "dump", 0); t += 20
+    t = pg(s, t, HOME, 3, [(K1, 5)]); s.at(t, "dump", 0); t += 20
+    t = pg(s, t, HOME, 3, [(K1, -5)]); s.at(t, "dump", 0); t += 20       # FREE again
+    t = pick(s, t, HOME, wk(2)); s.at(t, "dump", 0); t += 20              # white 3: DRUM
+    t = pick(s, t, HOME, wk(4)); s.at(t, "dump", 0); t += 20              # white 5: was BREAK
+    log = run(s, t + 100)
+    m = [d["mode"] for d in log.dumps]
+    check(m == ["K", "D", "D", "D", "F", "D", "D"], "HOME 4 K1: FREE, IN KEY, DRUM and no TAPE or BREAK after it; PICK: white 3 DRUM, white 5 nothing (%s)" % m)
+    check(log.states[-1]["msg"] == "MODE: 3 CHOICES", "white 5 on MODE: the screen says there are three (%r)" % log.states[-1]["msg"])
+    # the grid: TRACK row 4 pad 14 and PROJ row 4 (a pad a track) go round FREE, IN KEY, DRUM
+    s = Script()
+    s.raw(100, "attach"); t = view(s, 200, GC_VTRACK)
+    for _ in range(4):
+        s.pad(t, 13, 3); t += 100; s.at(t, "dump", 0); t += 20
+    t = view(s, t, GC_REC, alt=True)                                     # PROJ
+    for _ in range(4):
+        s.pad(t, 1, 3); t += 100; s.at(t, "dump", 1); t += 20           # row 4 pad 2: track 2
+    log = run(s, t + 100)
+    m = [d["mode"] for d in log.dumps]
+    check(m == ["K", "D", "F", "K", "K", "D", "F", "K"], "the grid: TRACK pad 14 and PROJ row 4 go FREE, IN KEY, DRUM, FREE (%s)" % m)
+    # CC 113 (the tablet's MODE): 0-2 the three; 3 and 4 (TAPE, BREAK until 0.36) FREE; 0-127 over the three
+    s = Script()
+    t = remote13_on(s, 100)
+    for v in (2, 3, 1, 4, 127, 64):
+        s.raw(t, "midi 0xBC 113 %d" % v); t += 50; s.at(t, "dump", 0); t += 20
+    log = run(s, t + 100)
+    m = [d["mode"] for d in log.dumps]
+    check(m == ["D", "F", "K", "F", "D", "K"], "CC 113: 2 DRUM, 3 FREE, 1 IN KEY, 4 FREE, 127 DRUM, 64 IN KEY (%s)" % m)
+    # a project of 0.36 with a TAPE (track 1) and a BREAK (track 2), saved; 0.37 plays it as it was
+    d = tempfile.mkdtemp(); flash = os.path.join(d, "flash.bin")
+    beat = 4 * STEP_MS
+    Script.legacy_modes = True
+    try:
+        s = Script()
+        t = kp(s, 100, [(K4, 3)])                                        # track 1: TAPE (as 0.36 did)
+        t = home_page(s, t, 6, [(K3, -3)])                              # TAPE BARS 1
+        s.press(t, SEL); s.tap_btn(t + 30, REC); s.release(t + 80, SEL); t += 150    # REC FREE
+        s.tap_btn(t, REC); t += 100
+        t0 = t
+        s.tap_btn(t0, PLAY)
+        s.raw(t0 + int(1.5 * beat), "midi 0x90 67 90"); s.raw(t0 + int(1.5 * beat) + 120, "midi 0x80 67 0")
+        s.tap_btn(t0 + int(1.3 * BAR_MS), PLAY); t = t0 + int(1.3 * BAR_MS) + 200
+        s.tap_btn(t, REC); t += 100
+        s.tap_key(t, bk(1)); t += 100                                    # track 2
+        t = pg(s, t, HOME, 3)
+        t = pick(s, t, HOME, wk(4))                                     # BREAK (white 5, as 0.36 did)
+        t = break_knobs(s, t, [(K1, 1)])                                # END ROLL
+        s.tap_key(t, bk(0)); t += 100                                    # track 1 again
+        s.tap_btn(t, SAVE); s.tap_btn(t + 400, SAVE); t += 1200
+        s.at(t, "dump", 0); s.at(t, "dump", 1)
+        log0 = run(s, t + 100, flash=flash)
+    finally:
+        Script.legacy_modes = False
+    m0 = [x["mode"] for x in log0.dumps]
+    check(m0 == ["T", "B"] and any(n == 67 for _, n, _ in log0.notes(ch=0)), "0.36 (the simulator's old panel): a TAPE with a note, a BREAK, saved (%s)" % m0)
+    s = Script()
+    t0 = 300
+    s.tap_btn(t0, PLAY); s.tap_btn(t0 + int(2 * BAR_MS) - 30, PLAY); t = t0 + int(2 * BAR_MS) + 100
+    s.at(t, "dump", 0); s.at(t, "dump", 1)
+    s.tap_key(t, bk(1)); t += 100                                        # track 2, the BREAK: from SEQ 6 one page on is SEQ 7
+    t = pg(s, t, SEQ, 5)
+    s.press(t, SEQ); s.tap_btn(t + 30, OCT_UP, hold=20); s.at(t + 100, "ui"); s.release(t + 160, SEQ); t += 220
+    s.tap_key(t, bk(2)); t += 100                                        # track 3: back one, on one: SEQ 8
+    s.press(t, SEQ); s.tap_btn(t + 30, OCT_DOWN, hold=20); s.tap_btn(t + 90, OCT_UP, hold=20); s.at(t + 160, "ui"); s.release(t + 220, SEQ); t += 280
+    s.pages[SEQ] = 7
+    s.tap_key(t, bk(0)); t += 100                                        # track 1, the TAPE: K1 left is DRUM, and right stays DRUM
+    t = pg(s, t, HOME, 3, [(K1, -1)]); s.at(t, "dump", 0); t += 20
+    t = pg(s, t, HOME, 3, [(K1, 2)]); s.at(t, "dump", 0); t += 20
+    log = run(s, t + 100, flash=flash)
+    tape = [(round((tt - t0) / beat, 1), n) for tt, n, _ in log.notes(ch=0, after=t0)]
+    brk = [n for tt, n, _ in log.notes(ch=1, after=t0) if tt < t0 + BAR_MS - 20]
+    check(tape[:2] == [(1.5, 67), (5.5, 67)], "the TAPE of 0.36 plays its note where it was played, every bar (%s)" % tape)
+    check(brk[:14] == list(range(60, 74)) and brk[14:] == [74, 74, 74, 74], "the BREAK of 0.36 plays its chop: END ROLL (%s)" % brk)
+    m = [x["mode"] for x in log.dumps]
+    check(m[:2] == ["T", "B"], "loaded: still a TAPE and a BREAK (%s)" % m[:2])
+    sc = log.screens()
+    h = [x["lines"][2] for x in sc]
+    check(len(sc) == 2 and "SEQ 7/8" in h[0] and sc[0]["cells"][0][0].endswith("CHOP"), "a BREAK selected: SEQ 7 BREAK is there (%s %s)" % (h[:1], sc[0]["cells"][:1] if sc else sc))
+    check(len(sc) == 2 and "SEQ 8/8" in h[1], "another track: from SEQ 6 the next page is SEQ 8 (%s)" % h[1:])
+    check(m[2:] == ["D", "D"], "the TAPE's K1 turned: DRUM, and it does not come back (%s)" % m[2:])
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -14858,7 +14979,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t032_panel, t032_grid, t032_grid2, t032_grid3, t032_maps, t0321_tablet_banks, t0321_chord_names, t0321_knobs_far, t0326_early_bound,
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
-    t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway]
+    t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
+    t037_modes]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

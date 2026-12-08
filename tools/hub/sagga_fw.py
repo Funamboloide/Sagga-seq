@@ -792,7 +792,7 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <label><small>slice</small> <select name="slices"><option>8</option><option selected>16</option><option>32</option></select></label>
 <label><small>BPM</small> <input name="bpm" size="5" placeholder="auto"></label><label><small>battute</small> <input name="bars" size="3" placeholder="auto"></label>
 <label><small>prima nota</small> <input name="pen" size="3" value="36"></label><button>Taglia</button></form>
-<small>Un loop di batteria in WAV: trovo inizio, battute e tempo, taglio sulla griglia spostando ogni taglio sul colpo vicino. Torna uno zip: le slice (01.wav ...), il loop con i cue, un .sfz per sfizz / Zynthian (dalla prima nota in su, una alla volta) e LEGGIMI.txt con cosa impostare sull'FM-1 (traccia BREAK, la PEN = la prima nota, SEQ 7 SLICES).</small>
+<small>Un loop di batteria in WAV: trovo inizio, battute e tempo, taglio sulla griglia spostando ogni taglio sul colpo vicino. Torna uno zip: le slice (01.wav ...), il loop con i cue, un .sfz per sfizz / Zynthian (dalla prima nota in su, una alla volta) e LEGGIMI.txt con cosa impostare sull'FM-1 (una traccia DRUM, la PEN = la prima slice: le slice sono le note da lì in su).</small>
 <h2>PATTERN SUL PI</h2><div class="row"><select id="pg" onchange="pats()"></select><small id="pn"></small></div><div id="pl"></div>
 <small>Sull'FM-1: SEQ + ALG oltre l'ultima variazione arriva a queste, BEAT le carica; SEQ + SAVE ci aggiunge il pattern della traccia.</small>
 <h2>PROGRESSIONI SUL PI</h2><div class="row"><select id="qg" onchange="progs()"></select><select id="qm" onchange="progs()"></select><small id="qn"></small></div><div id="ql"></div>

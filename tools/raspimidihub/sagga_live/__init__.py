@@ -82,7 +82,7 @@ CH14 = 13                                 # channel 14: SAGGA REMOTE (KEEP / BAC
 
 TRACKS = 12                               # 0.28: the FM-1's tracks (until 0.27: sixteen; CC 52-55 stay unsent)
 TRACK_LABELS = ["T%d" % (i + 1) for i in range(TRACKS)]
-MODE_LABELS = ["FREE", "IN KEY", "DRUM", "TAPE", "BREAK"]
+MODE_LABELS = ["FREE", "IN KEY", "DRUM"]                  # (0.37: TAPE and BREAK no more)
 PATTERN_LABELS = ["P%d" % (i + 1) for i in range(8)]
 OCT_LABELS = ["-3", "-2", "-1", "0", "+1", "+2", "+3"]
 GROOVE_LABELS = ["OFF", "HOUSE", "GARAGE", "DILLA", "AFRO", "SAMBA", "LAID BACK", "PUSH", "HUMAN", "TRAP",
@@ -116,7 +116,7 @@ def knob(name, label, cc, col, row, lo, hi, default, labels=None, ch=CH12):
 
 CELLS = [
     knob("track", "TRACK", 112, 1, 1, 0, TRACKS - 1, 0, TRACK_LABELS, ch=CH13),
-    knob("mode", "MODE", 113, 2, 1, 0, 4, 0, MODE_LABELS, ch=CH13),
+    knob("mode", "MODE", 113, 2, 1, 0, 2, 0, MODE_LABELS, ch=CH13),       # 0.37: FREE IN KEY DRUM
     switch("mute", "MUTE", 1, 3, 1),
     switch("solo", "SOLO", 2, 4, 1, "yellow"),
 

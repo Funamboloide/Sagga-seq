@@ -651,7 +651,7 @@ static void ui_build(void)
         } else if (seq_page == 5u) {
             p = put_s(p, "TOOLS: WHEN THEY APPLY, HOW OFTEN");
         } else if (seq_page == 6u) {
-            p = put_s(p, track_break(t) ? "BREAK  ARP+KEYS: SLICES, BLACK: ROLL.." : "BREAK: HOME 4 K1 MAKES THE TRACK ONE");
+            p = put_s(p, track_break(t) ? "BREAK  ARP+KEYS: SLICES, BLACK: ROLL.." : modes_legacy ? "BREAK: HOME 4 K1 MAKES THE TRACK ONE" : "BREAK: NOT A BREAK TRACK");   /* (0.37) */
         } else if (th_legacy && beat_func != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) {   /* (the simulator's old tests) */
             p = put_s(p, th_style_now(beat_genre) == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, bf_name(beat_func));
             p = put_s(p, " SEED "); p = put_u(p, (uint32_t)project.th.seed + 1u);

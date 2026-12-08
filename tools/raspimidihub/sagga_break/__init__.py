@@ -11,7 +11,8 @@ STRAIGHT, END ROLL, RUSH, REPEAT, DOUBLE, HALF, BACKWARDS, GHOST, LOW, HIGH, SHU
 TRIPLE, BUILD), ROLLS (how many steps the dice rolls), SWAP (how much the dice re-orders), SLICES (8, 16, 32).
 
 Wire this plugin's OUT to the FM-1 (USB PORTS 2: its port 2); SAVE K2 on the FM-1 = REMOTE 13 + 14. The track must be a
-BREAK (HOME 4 K1, or SAGGA Motori's MODE): its PEN note is slice 1 on the sampler.
+BREAK: its PEN note is slice 1 on the sampler. 0.37: the FM-1 makes no new BREAK tracks (HOME 4 K1 and MODE choose FREE,
+IN KEY, DRUM): this page is for the BREAK track of a project made before; on any other track the pads play its notes.
 
 0.34.2: the page is WIDE (a tablet held sideways): twelve places a row, four rows - the sixteen pads as on the tall
 page (four by four, slice 1 bottom left) on the left, each two places wide, the moves and the knobs beside them. TALL

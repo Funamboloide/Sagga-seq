@@ -93,7 +93,7 @@ static void remote13_cc(uint8_t cc, uint8_t v)
     case 110u: macro_set(2u, ((int32_t)v - 64) * 25 / 63); throw_mark(2u, 1u); return;
     case 111u: macro_set(3u, (int32_t)v - 64); throw_mark(3u, 1u); return;
     case 112u: if (v < 16u) { if (v < SQ_TRACKS) select_track(v); } else select_track((uint8_t)((uint32_t)v * SQ_TRACKS / 128u)); return;
-    case 113u: set_track_mode(t, (uint8_t)(v < TRACK_MODES ? v : (uint32_t)v * TRACK_MODES / 128u)); status_msg(track_mode_name(t)); ui_dirty = grid_dirty = 1u; return;
+    case 113u: set_track_mode(t, (uint8_t)(v < TRACK_MODES_PANEL ? v : (uint32_t)v * TRACK_MODES_PANEL / 128u));   /* (0.37: 0-2; 3 and 4, TAPE and BREAK: FREE) */ status_msg(track_mode_name(t)); ui_dirty = grid_dirty = 1u; return;
     case 114u: vg_energy_set((uint8_t)(((uint32_t)v * 100u + 63u) / 127u)); return;
     case 115u: { int32_t want = v < SQ_SET_GENRES ? v : (int32_t)((uint32_t)v * SQ_SET_GENRES / 128u); int32_t d = want - vg_genre_shown(); if (d) vg_genre_turn(d); return; }
     case 116u: { int32_t want = v < 12u ? v : (int32_t)((uint32_t)v * 12u / 128u); int32_t d = want - vg_key_shown(); if (d) vg_key_turn(d); return; }

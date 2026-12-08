@@ -148,7 +148,7 @@ static void break_knobs(uint32_t t, int32_t d1, int32_t d2, int32_t d3, int32_t 
     uint8_t sl = (uint8_t)SQ_BRK_SL(c->brk_cfg), roll = (uint8_t)SQ_BRK_ROLL(c->brk_cfg), swap = (uint8_t)SQ_BRK_SWAP(c->brk_cfg);
     (void)f2; (void)f3;
     if (d1) {
-        if (!track_break(t)) { status_msg("HOME 4 K1: MAKE THE TRACK A BREAK FIRST"); return; }
+        if (!track_break(t)) { status_msg(modes_legacy ? "HOME 4 K1: MAKE THE TRACK A BREAK FIRST" : "NOT A BREAK TRACK"); return; }   /* (0.37: none is made) */
         brk_chop_apply(t, change_u8(c->brk_chop, d1, 0u, SQ_BRK_CHOPS - 1u));
     }
     if (d2) { roll = change_u8(roll, d2, 0u, 7u); status_num("DICE ROLLS ", roll); }

@@ -110,6 +110,8 @@ const ARPRATE = ['ROLL','1','2','3','4','1/2','1/4'];   // 0.18: 5 = a note ever
 const MACROS = ['INTENSITY','GATE','SWING','FILTER'];
 const NN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const MODES = [['FREE',0],['IN KEY',1],['DRUM',2],['TAPE',0x20],['BREAK',0x40]];
+// 0.37: the FM-1's panel chooses FREE, IN KEY, DRUM; a TAPE or BREAK track (a project made before, a MIDI file) shows its own too
+function modeList(t) { return MODES.map((m, i) => i).filter(i => i < 3 || MODES[i][1] === modeOf(t)); }
 const MODE_BITS = 0x01 | 0x02 | 0x20 | 0x40;
 const ON = 1, SET = 2, LOCK = 4, XOFF = 8, TIE = 16, SLIDE = 32, F_CHAIN = 0x10, F_FOLLOW = 0x04, F_EUC = 0x08;
 const GHOST = 64;                                     // 0.24: a COPY - the pattern going round again in a track longer than it (the FM-1 and the Pi's converter keep them)
@@ -278,7 +280,7 @@ document.addEventListener('change', ev => {
 });
 // fields whose change touches more than one value
 const SPECIAL = {
-  'track.mode': (d, v) => { const t = d.i, f = get('track', t, 'flags', '-'); set('track', t, 'flags', '-', (f & ~MODE_BITS) | MODES[v][1]); },   // (0.15: the mode's bits, not its place in the list)
+  'track.mode': (d, v) => { const t = d.i, f = get('track', t, 'flags', '-'), m = MODES[modeList(t)[v]]; if (m) set('track', t, 'flags', '-', (f & ~MODE_BITS) | m[1]); },   // (0.15: the mode's bits, not its place in the list; 0.37: of the list shown)
   'track.arpm': (d, v) => { const t = d.i, c = get('track', t, 'chord_mode', '-'); set('track', t, 'chord_mode', '-', (c & 0x30) | v); },
   'track.arpo': (d, v) => { const t = d.i, c = get('track', t, 'chord_mode', '-'); set('track', t, 'chord_mode', '-', (c & 0x0F) | ((v - 1) << 4)); },
   'chain.mode': (d, v) => { const t = d.i, f = get('track', t, 'flags', '-');
@@ -536,7 +538,7 @@ function clearStep(t, p, s) { copyInto(t + ',' + p + ',' + s, P.step_default); c
 function rTraccia() {
   const t = V.t, c = P.track[t], g = 'track';
   let o = '<div class="row">' + trackSel() + '</div><h3>TRACCIA</h3><div class="grid">' +
-    L('modo', vsel(g, t, 'mode', '-', MODES.map(m => m[0]), MODES.findIndex(m => m[1] === modeOf(t)))) +
+    L('modo', vsel(g, t, 'mode', '-', modeList(t).map(i => MODES[i][0]), modeList(t).findIndex(i => MODES[i][1] === modeOf(t)))) +
     L('canale', sel(g, t, 'channel', '-', range(1, 16))) + L('ruolo', sel(g, t, 'role', '-', N.role || [])) + L('nota PEN', notesel(g, t, 'pen')) +
     L('lunghezza <small title="0.24: al Salva i pattern della traccia si adattano come sull\'FM-1: più lunga, il pattern gira ancora (le copie); più corta, il resto aspetta dopo il loop">i pattern si adattano al Salva</small>', num(g, t, 'length', '-', 1, 64)) + L('primo step', num(g, t, 'start', '-', 0, 63)) + L('divisione', sel(g, t, 'division', '-', DIV)) +
     L('direzione', sel(g, t, 'direction', '-', DIR)) + L('pattern iniziale', sel(g, t, 'initial_pattern', '-', range(1, 8))) +

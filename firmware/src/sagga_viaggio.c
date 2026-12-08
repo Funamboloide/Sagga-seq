@@ -46,6 +46,7 @@ static uint8_t vg_edit_keys(void) { return vg_prof()->edit_keys; }
 static uint8_t vg_seq_shown(uint8_t page)                 /* 0.27: SEMPLICE hides SEQ 2 and 3 while nothing of theirs plays */
 {
     uint32_t k;
+    if (page == 6u) return (modes_legacy || track_break(selected_track)) ? 1u : 0u;   /* 0.37: SEQ 7 BREAK, for a BREAK track only */
     if (page >= 8u || !((vg_prof()->seq_hide >> page) & 1u)) return 1u;
     if (page == 2u) return evo_run ? 1u : 0u;
     for (k = 0; k < SQ_ALGO_SLOTS; k++) if (SQ_ALGO_AT(&project.track[selected_track], k)->algo != SQ_ALGO_OFF) return 1u;

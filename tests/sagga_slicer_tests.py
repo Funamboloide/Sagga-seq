@@ -145,7 +145,7 @@ def t_tempo_start_cuts():
     keys = [int(x.split('key=')[1]) for x in sfz.splitlines() if x.startswith('<region>')]
     check(keys == list(range(36, 52)) and 'off_by=1' in sfz and 'one_shot' in sfz, 'the sfz: C1..D#2, one at a time, one shot (%s)' % keys[:3])
     txt = z.read('LEGGIMI.txt').decode()
-    check('136.0 BPM' in txt and 'SEQ 7 SLICES = 16' in txt and 'BREAK' in txt and 'una ogni 1/16' in txt, 'LEGGIMI says the tempo and the FM-1 setup')
+    check('136.0 BPM' in txt and 'HOME 4 K1 = DRUM' in txt and 'SEQ 7 SLICES = 16' in txt and 'una ogni 1/16' in txt, 'LEGGIMI says the tempo and the FM-1 setup (0.37: a DRUM track)')
     # the slice begins with silence or the hit, never in the middle of the one before: its first samples are quiet
     s3 = sl.read_wav(z.read('03.wav')).data[0]
     check(max(abs(v) for v in s3[:20]) < 0.05, 'slice 3 starts before its hat (%.3f)' % max(abs(v) for v in s3[:20]))

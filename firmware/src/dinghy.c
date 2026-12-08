@@ -5054,8 +5054,8 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             if (d3) set_key_scale(d3);
             if (d4) set_key_shift(d4);
         } else if (home_page == 3u) {                                           /* 0.10 TRACK: mode, role, chord, key slot */
-            if (d1) {                                                           /* FREE / IN KEY / DRUM / TAPE */
-                set_track_mode(selected_track, change_u8(track_mode(selected_track), d1, 0u, TRACK_MODES - 1u));
+            if (d1) {                                                           /* FREE / IN KEY / DRUM (0.37: TAPE and BREAK no more) */
+                set_track_mode(selected_track, change_u8(track_mode(selected_track), d1, 0u, (uint8_t)(TRACK_MODES_PANEL - 1u)));
                 status_msg(track_mode_name(selected_track));
             }
             if (d2) {
@@ -5793,6 +5793,9 @@ static void app_host_probe(void)
 /* "T thlegacy 1": SEQ 8, the tablet's CC 56-59 and the grid's pad 12 as 0.23-0.34 had them - the SOURCE, the seeds -, and a
  * project that comes keeps its engines' patterns as such: for the tests of what the engines make (0.35 has them on no panel) */
 static void app_host_legacy(int on) { th_legacy = on ? 1u : 0u; }
+/* "HOST_MODES5": the panel chooses TAPE and BREAK as 0.11-0.36 did (HOME 4 K1, the grid, PICK, CC 113) and SEQ 7 BREAK is
+ * always there: for the tests of what TAPE and BREAK do (0.37 has them on no panel) */
+static void app_host_modes(int on) { modes_legacy = on ? 1u : 0u; }
 static void app_host_theory(int packed, int seed)
 {
     uint8_t style = (uint8_t)(packed & 31), pat = (uint8_t)((packed >> 5) & 15), energy = (uint8_t)((packed >> 9) & 127);
