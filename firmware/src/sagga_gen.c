@@ -24,6 +24,10 @@ static const char *const TOOL_NAME[TOOL_COUNT] = {"CLEAR", "REVERSE", "SHIFT LEF
                                                   "WRITE LIVE", "UNDO", "COOK", "BEAT", "PROG", "COPY", "PASTE", "DOUBLE",
                                                   "INVERT", "HUMANIZE"};
 static const char *const SCOPE_NAME[SQ_SCOPES] = {"THIS TRACK", "BANK", "ALL", "DRUMS", "MELODIC", "CUSTOM"};
+static uint8_t tool_every_now;                         /* 0.27: the tool running is EVERY's repeat */
+/* 0.36: the pattern a tool, BEAT, PROG, the dice write: the one the track writes (pat_w) - EVERY's repeat works on
+ * what plays, as the live layers do */
+static uint8_t tool_pat(uint32_t t) { return tool_every_now ? tr[t].pattern : pat_w(t); }
 #define GEN_TARGET_SETS 6u
 static const uint8_t TARGET_SET[GEN_TARGET_SETS] = {SQ_GT_RHYTHM, SQ_GT_RHYTHM | SQ_GT_NOTES, SQ_GT_RHYTHM | SQ_GT_CC,
                                                     SQ_GT_RHYTHM | SQ_GT_NOTES | SQ_GT_CC, SQ_GT_RHYTHM | SQ_GT_CC | SQ_GT_LFO,
@@ -1651,7 +1655,7 @@ static uint8_t prog_onto_x(uint8_t t, uint8_t pat, uint8_t genre, uint8_t var, u
     if (!project.gen.harm_on) project.gen.harm_on = 1u;
     return n;
 }
-static void prog_onto(uint8_t t, uint8_t var) { prog_onto_x(t, tr[t].pattern, beat_genre, var, 1u, 0); }
+static void prog_onto(uint8_t t, uint8_t var) { prog_onto_x(t, tool_pat(t), beat_genre, var, 1u, 0); }
 
 /* the track's settings a loaded pattern asks for (0.9: a proposal keeps them until it enters: vg_prop_cfg) */
 static void beat_cfg_for(const sq_track_cfg_t *c, uint8_t genre, uint8_t func, uint8_t n, uint8_t note, beat_cfg_t *o)
@@ -2212,7 +2216,7 @@ static uint8_t beat_onto_x(uint8_t t, uint8_t pat, uint8_t genre, uint8_t func, 
 static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
 {
     if (func == SQ_FUNC_PROG) { prog_onto(t, var); return; }
-    beat_onto_x(t, tr[t].pattern, beat_genre, func, var, 1u, 0);
+    beat_onto_x(t, tool_pat(t), beat_genre, func, var, 1u, 0);
 }
 
 /* 0.11 BAND (SEQ + black 7 held) and KIT (SEQ + black 7): the genre's band - KIT: its drums - on the tracks; 0.33: KIT +
@@ -2233,7 +2237,7 @@ static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
 enum { BL_BAND = 0, BL_KIT, BL_KITBASS, BL_KEYS };
 static uint8_t row_written(uint32_t t)
 {
-    const sq_step_t *row = project.step[t][tr[t].pattern];
+    const sq_step_t *row = project.step[t][pat_w(t)];
     uint32_t i;
     for (i = 0; i < SQ_STEPS; i++) if (row[i].flags & (SQ_STEP_ON | SQ_STEP_SET)) return 1u;
     return 0u;
@@ -2321,11 +2325,11 @@ static void band_load(uint8_t mode)
             continue;
         }
         if (style != 255u && !nv) nv = 1u;
-        undo_add(tt, tr[tt].pattern);
+        undo_add(tt, tool_pat(tt));
         start_pen(tt, fn);
         beat_onto(tt, fn, (uint8_t)(style != 255u ? 0u : v < nv ? v : nv - 1u));
         project.track[tt].role = sq_func_role(fn);                       /* 0.33: the track is that instrument now */
-        activate_row(tt, project.step[tt][tr[tt].pattern]);
+        activate_row(tt, project.step[tt][tool_pat(tt)]);
     }
     finish(p);
     status_msg(msg_buf);
@@ -2357,7 +2361,8 @@ static uint8_t cook_towards(uint8_t t)
 {
     static sq_step_t target[SQ_STEPS];
     sq_track_cfg_t *c = &project.track[t];
-    sq_step_t *row = project.step[t][tr[t].pattern];
+    uint8_t pat = tool_pat(t);                           /* 0.36: the pattern the track writes */
+    sq_step_t *row = project.step[t][pat];
     uint8_t g = c->src_genre < SQ_GENRES ? c->src_genre : beat_genre, fn = c->src_func, nv, next, left, steps, len = c->length, n, i;
     char *p = msg_buf;
     sq_row_keep(row);                                    /* 0.24: the walk moves the steps of the loop, the copies as any other */
@@ -2365,14 +2370,14 @@ static uint8_t cook_towards(uint8_t t)
          * variation is (and, as for the library, how many steps move a press). A variation that is the pattern as it
          * is - a part with little to vary, a small HEAT - is passed over: the next ones, then larger ones, until one
          * differs. The walk keeps its target until it is there. */
-        sq_thpat_t *m = &project.th.pat[t][tr[t].pattern];
+        sq_thpat_t *m = &project.th.pat[t][pat];
         if (m->style && !track_tape(t)) {
             sq_th_t h;
             th_walk_t *wk = &th_walk[t];
             uint8_t vy = tool_heat, tries, found = 0u;
-            if (wk->on && wk->pat == tr[t].pattern && wk->base == m->var && wk->seed == m->seed) {   /* the walk goes on */
+            if (wk->on && wk->pat == pat && wk->base == m->var && wk->seed == m->seed) {   /* the walk goes on */
                 next = wk->next; vy = wk->vary;
-                th_set_as(&h, m, next, vy, m->energy, t, tr[t].pattern);       /* (0.26: the same engines, the same bar: only the variation moves) */
+                th_set_as(&h, m, next, vy, m->energy, t, pat);       /* (0.26: the same engines, the same bar: only the variation moves) */
                 n = th_load_as(target, &h, m, t);
                 found = n ? 1u : 0u;
             }
@@ -2380,7 +2385,7 @@ static uint8_t cook_towards(uint8_t t)
                 uint32_t r = sq_rng_state;               /* (looking only: the dice's numbers stay where they are) */
                 next = (uint8_t)(1u + ((uint32_t)m->var + tries % 3u) % 250u);
                 vy = (uint8_t)(tries < 3u ? tool_heat : tries < 6u ? (tool_heat > 60u ? tool_heat : 60u) : 100u);
-                th_set_as(&h, m, next, vy, m->energy, t, tr[t].pattern);
+                th_set_as(&h, m, next, vy, m->energy, t, pat);
                 n = th_load_as(target, &h, m, t);                         /* (0.25: in the metre's bars) */
                 if (!n) break;
                 for (i = n; i < len; i++) target[i] = target[i % n];
@@ -2390,7 +2395,7 @@ static uint8_t cook_towards(uint8_t t)
                 for (i = n; i < len; i++) target[i] = target[i % n];
                 steps = (uint8_t)(1u + ((uint32_t)tool_heat * len) / 800u);
                 left = sq_row_approach(row, target, len, steps, &sq_rng_state);
-                wk->on = left ? 1u : 0u; wk->pat = tr[t].pattern; wk->base = m->var; wk->next = next; wk->vary = vy; wk->seed = m->seed;
+                wk->on = left ? 1u : 0u; wk->pat = pat; wk->base = m->var; wk->next = next; wk->vary = vy; wk->seed = m->seed;
                 if (!left) { m->var = next; m->vary = (uint8_t)((m->vary & SQ_THPV_NOTES) | h.vary); if (!h.gen) m->metre = metre_id_now(); sq_row_again(row, 0u, n, len); }   /* (there: the pattern and its copies again; 0.26: one made in its bar keeps its metre) */
                 p = put_s(p, "COOK "); p = put_s(p, sq_func_name(m->func)); p = put_s(p, " VAR "); p = put_u(p, next);
                 if (left) { p = put_s(p, ": "); p = put_u(p, left); p = put_s(p, " TO GO"); }
@@ -2486,7 +2491,7 @@ static void gen_phrase(uint8_t t, sq_step_t *part, uint8_t len)
 static void tool_one(uint8_t tool, uint8_t t)
 {
     sq_track_cfg_t *cfg = &project.track[t];
-    sq_step_t *row = project.step[t][tr[t].pattern];
+    sq_step_t *row = project.step[t][tool_pat(t)];
     uint8_t lo = cfg->start, len = (uint8_t)(cfg->length - cfg->start), tg = project.gen.targets, drum = track_drum(t);
     uint8_t own = sq_row_own(row, lo, cfg->length), bar = (uint8_t)(len > bar_st() ? bar_st() : len);   /* (0.25: the metre's bar) */
     sq_step_t *part = row + lo;
@@ -2535,7 +2540,7 @@ static void tool_one(uint8_t tool, uint8_t t)
     case TOOL_WRITE:  for (i = 0; i < len; i++) part[i].flags |= SQ_STEP_ON; break;   /* (not reached: live_write) */
     default: break;
     }
-    if (tool != TOOL_COOK && tool != TOOL_HUMAN && tool != TOOL_WRITE) th_forget(t, tr[t].pattern);   /* 0.23: cleared, turned, written at random: the player's */
+    if (tool != TOOL_COOK && tool != TOOL_HUMAN && tool != TOOL_WRITE) th_forget(t, tool_pat(t));   /* 0.23: cleared, turned, written at random: the player's */
     if (own && own < cfg->length && (tool != TOOL_COOK || cook_random)) sq_row_again(row, lo, own, cfg->length);
     gh_st[t].pat = 255u;
     activate_row(t, row);
@@ -2553,7 +2558,6 @@ static void tool_status(uint8_t tool, uint16_t mask)
 }
 
 static void tool_apply_x(uint8_t tool, uint8_t now);
-static uint8_t tool_every_now;                         /* 0.27: the tool running is EVERY's repeat */
 static void dice_roll(uint8_t kind);
 static const uint8_t WHEN_BARS[SQ_WHENS] = {0u, 1u, 2u, 4u, 8u, 16u};
 static const uint8_t EVERY_BARS[SQ_EVERYS] = {0u, 1u, 2u, 4u, 8u, 16u, 32u};
@@ -2608,7 +2612,8 @@ static void tool_bar_tick(void)                         /* every bar line: the t
 static void tool_apply(uint8_t tool)
 {
     if (tool >= TOOL_COUNT) return;
-    if (tool_schedulable(tool)) {
+    if (tool_schedulable(tool) && !wr_silent(selected_track)) {   /* (0.36: on a pattern written and not played: at once - nobody
+                                                                   *  hears it - and EVERY keeps the tool it repeats) */
         project.gen.every_tool = tool;                    /* EVERY repeats the last tool used */
         if (project.gen.when && playing && !track_tape(selected_track)) {   /* WHEN: at the bar line asked */
             uint32_t bar = bar_no(), n = WHEN_BARS[project.gen.when < SQ_WHENS ? project.gen.when : SQ_WHEN_BAR];   /* (never 0 bars: n divides) */
@@ -2632,7 +2637,7 @@ static void tool_apply_x(uint8_t tool, uint8_t now)
 }
 static void tool_apply_x_(uint8_t tool, uint8_t now)
 {
-    uint8_t t = selected_track, pat = tr[selected_track].pattern;
+    uint8_t t = selected_track, pat = tool_pat(selected_track);
     sq_track_cfg_t *cfg = &project.track[t];
     uint8_t lo = cfg->start, len = (uint8_t)(cfg->length - cfg->start);
     sq_step_t *row = project.step[t][pat], *part = row + lo;
@@ -2656,13 +2661,15 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
     }
     if (tool == TOOL_PASTE && !clip_valid) { status_msg("NOTHING COPIED"); return; }
     if (tool == TOOL_PASTE || tool == TOOL_DOUBLE) {      /* (these two: the selected track only) */
+        if (tool == TOOL_DOUBLE && wr_silent(t)) { status_msg("DOUBLE: NOT ON A PATTERN THAT DOES NOT PLAY"); return; }   /* 0.36: (the track would grow) */
         undo_begin();
         undo_add(t, pat);
         th_forget(t, pat);                               /* 0.23 */
         if (tool == TOOL_PASTE) {
             uint8_t n = clip_len < (uint8_t)(SQ_STEPS - lo) ? clip_len : (uint8_t)(SQ_STEPS - lo);
             memcpy(part, clip_row, (uint32_t)n * sizeof(sq_step_t));
-            if (n > len) set_length(t, (uint8_t)(lo + n));          /* (0.3 lengthened it but copied only `len` steps) */
+            if (n > len && !wr_silent(t)) set_length(t, (uint8_t)(lo + n));   /* (0.3 lengthened it but copied only `len` steps; 0.36: not
+                                                                          *  for a pattern that does not play - the track plays on as it is) */
         } else {
             uint8_t nl;
             sq_row_keep(row);                            /* 0.24: DOUBLE writes steps: the loop as it sounds, twice, the player's */
@@ -2730,9 +2737,9 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
         undo_begin();
         for (k = 0; k < SQ_TRACKS; k++) {
             if (!(mask & (1u << k)) || (track_drum(k) && mask != (uint16_t)(1u << k))) continue;
-            undo_add((uint8_t)k, tr[k].pattern);
+            undo_add((uint8_t)k, tool_pat(k));
             prog_onto((uint8_t)k, (uint8_t)(nv ? beat_var % nv : 0u));
-            activate_row(k, project.step[k][tr[k].pattern]);
+            activate_row(k, project.step[k][tool_pat(k)]);
             if (tr[k].step >= project.track[k].length) tr[k].step = 0u;
             any = 1u;
         }
@@ -2747,12 +2754,12 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
         for (k = 0; k < SQ_TRACKS; k++) {
             uint8_t fn;
             if (!(mask & (1u << k))) continue;
-            undo_add((uint8_t)k, tr[k].pattern);
+            undo_add((uint8_t)k, tool_pat(k));
             fn = project.track[k].role ? sq_role_func(project.track[k].role) : sq_beat_role(track_drum(k), PEN(k));
             if (fn != SQ_FUNC_PROG && th_style_now(beat_genre) != SQ_TH_FREE) fn = sq_genre_part_for(beat_genre, fn);   /* 0.11: the genre's part for it */
             if (fn == 255u) continue;
             beat_onto((uint8_t)k, fn, (uint8_t)(th_style_now(beat_genre) != 255u && fn != SQ_FUNC_PROG ? 0u : v));   /* (THEORY: one seed for all) */
-            activate_row(k, project.step[k][tr[k].pattern]);
+            activate_row(k, project.step[k][tool_pat(k)]);
             if (tr[k].step >= project.track[k].length) tr[k].step = 0u;
         }
         if (th_style_now(beat_genre) != 255u) project.th.seed = (uint16_t)((project.th.seed + 1u) % SQ_TH_SEEDS);
@@ -2760,7 +2767,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
     } else {
         for (k = 0; k < SQ_TRACKS; k++) {
             if (!(mask & (1u << k))) continue;
-            undo_add((uint8_t)k, tr[k].pattern);
+            undo_add((uint8_t)k, tool_pat(k));
             tool_one(tool, (uint8_t)k);
         }
     }
@@ -2795,9 +2802,9 @@ static void dice_save(uint16_t mask)
     }
     for (t = 0; t < SQ_TRACKS; t++) {
         if (!(mask & ~dsnap_mask & (1u << t))) continue;
-        dsnap_pat[t] = tr[t].pattern;
-        dsnap_th[t] = project.th.pat[t][tr[t].pattern];
-        memcpy(dsnap_row[t], project.step[t][tr[t].pattern], sizeof dsnap_row[t]);
+        dsnap_pat[t] = pat_w(t);                        /* (0.36: the pattern the track writes) */
+        dsnap_th[t] = project.th.pat[t][dsnap_pat[t]];
+        memcpy(dsnap_row[t], project.step[t][dsnap_pat[t]], sizeof dsnap_row[t]);
         dsnap_cfg[t] = project.track[t];
         dsnap_mask |= (uint16_t)(1u << t);
     }
@@ -2875,7 +2882,7 @@ static void dice_seq(uint16_t mask)
         own = fn = project.track[t].role ? sq_role_func(project.track[t].role) : sq_beat_role(track_drum(t), PEN(t));
         if (fn != SQ_FUNC_PROG) fn = sq_genre_part_for(beat_genre, fn);   /* 0.11: the genre's part for the track */
         nv = fn < SQ_FUNCS ? sq_beat_variants(beat_genre, fn) : 0u;
-        row = project.step[t][tr[t].pattern];
+        row = project.step[t][pat_w(t)];
         if (track_break(t)) { brk_dice_track(t); continue; }   /* 0.12: the slices re-ordered, the backbone kept */
         if (style != 255u && own != SQ_FUNC_PROG && own < SQ_FUNCS && !track_tape(t)) {   /* 0.23 THEORY: the part from a seed of the dice */
             if (style == SQ_TH_FREE || fn >= SQ_FUNCS) fn = own;
@@ -2924,7 +2931,7 @@ static void dice_cc(uint16_t mask)
             send_cc(track_ch(t), c->lane_cc[l], lane_val(l, (uint8_t)b));   /* heard at once: the synth's sound moves */
         }
         if (project.gen.targets & SQ_GT_CC) {
-            sq_step_t *row = project.step[t][tr[t].pattern];
+            sq_step_t *row = project.step[t][pat_w(t)];
             sq_row_cook_lanes(row + c->start, (uint8_t)(c->length - c->start), tool_heat, lanes, c->lane_base, &sq_rng_state);
         }
     }
@@ -2937,7 +2944,7 @@ static void dice_groove(uint16_t mask)
     uint8_t heat = tool_heat;
     for (t = 0; t < SQ_TRACKS; t++) {
         sq_track_cfg_t *c = &project.track[t];
-        sq_step_t *row = project.step[t][tr[t].pattern];
+        sq_step_t *row = project.step[t][pat_w(t)];
         uint8_t drum = track_drum(t);
         if (!(mask & (1u << t))) continue;
         {   /* 0.16: the part's swing and GROOVE (the track's part: where it came from, else its role), a little off */

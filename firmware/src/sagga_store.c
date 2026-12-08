@@ -876,7 +876,7 @@ static void app_sysex(const uint8_t *p, uint32_t n)
     case 0x61u: case 0x63u: case 0x65u: pipat_in(p[3], p + 4, n - 4u); break;   /* 0.11 the Pi's patterns (sagga_pipat.c) */
     case 0x67u: case 0x69u: case 0x6Bu: piprog_in(p[3], p + 4, n - 4u); break;  /* 0.11 the Pi's progressions */
     case 0x70u: tst_sysex_in(p + 4, n - 4u); break;                             /* 0.11 the PC test (sagga_test.c) */
-    case 0x30u: case 0x32u: link_sysex_in(p[3], p + 4, n - 4u); break;          /* 0.15 the Pi's editor (sagga_link.c) */
+    case 0x30u: case 0x32u: case 0x33u: case 0x35u: link_sysex_in(p[3], p + 4, n - 4u); break;   /* 0.15 the Pi's editor (sagga_link.c; 0.36: its patterns) */
     default: break;
     }
 }

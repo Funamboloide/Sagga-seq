@@ -72,6 +72,18 @@ static sq_step_t undo_row[U_ROWS][SQ_STEPS] __attribute__((section(".pool")));
 static sq_step_t clip_row[SQ_STEPS] __attribute__((section(".pool")));      /* COPY / PASTE */
 static uint8_t clip_len, clip_valid;
 static sq_track_rt_t tr[SQ_TRACKS];
+/* 0.36 THE PATTERN YOU WRITE: a track can be written in a pattern that does not play (SEL + PRESETS, HOME + SEL + a
+ * black key, the grid). wr_pat[t]: that pattern + 1, or 0 - the track is written where it plays, as always (0: what
+ * the memory holds at power-on too). What writes a pattern (the step keys and knobs, REC, the step tools, the grid's
+ * steps, BEAT and the tools, the dice) writes pat_w(t); the music, the live layers (GENRE LIVE, THEORY LIVE, the
+ * energy, EVOLVE, EVERY), the journey keep tr[t].pattern. When the track comes to play the pattern written, the two
+ * are one again (wr_tick) */
+static uint8_t wr_pat[SQ_TRACKS];
+static uint8_t pat_w(uint32_t t)                    /* (t: a track, 0 .. SQ_TRACKS - 1) */
+{
+    return wr_pat[t] && wr_pat[t] <= SQ_PATTERNS ? (uint8_t)(wr_pat[t] - 1u) : tr[t].pattern;
+}
+static uint8_t wr_silent(uint32_t t) { return (uint8_t)(pat_w(t) != tr[t].pattern); }
 
 /* the step being played by a track */
 typedef struct {
@@ -321,6 +333,8 @@ static uint16_t fx_pos_prev;               /* the time FX held at the last tick 
 #define FX_POS ((1u << FX_HALF) | (1u << FX_DOUBLE) | (1u << FX_REV) | (1u << FX_FREEZE) | (1u << FX_RND))
 static uint16_t sl_on;                     /* 0.10: a loop between two steps is on (bit per track): EXIT puts the loop back */
 static sq_ghost_t gh_st[SQ_TRACKS];        /* 0.24: what the copies of the pattern each track plays were made from (ghost_service) */
+static sq_ghost_t gh_wr;                   /* 0.36: ... of the pattern the selected track writes and does not play */
+static uint8_t gh_wr_t = 255u;              /* (the track gh_wr belongs to) */
 static uint8_t gh_at;                      /* the track that service looks at next */
 static int8_t lens_pend;                   /* 0.25: LONGER (+1) / SHORTER (-1) asked from the tablet waits for the bar (lengths_ask) */
 static uint8_t sl_prev_start[SQ_TRACKS], sl_prev_len[SQ_TRACKS];
@@ -828,6 +842,7 @@ static void project_runtime_reset(uint8_t boot)
         const sq_track_cfg_t *c = &project.track[t];
         tr[t].step = c->direction == SQ_DIR_REV ? (uint8_t)(c->length - 1u) : c->start;
         if (boot) tr[t].pattern = c->initial_pattern < SQ_PATTERNS ? c->initial_pattern : 0u;
+        if (boot) wr_pat[t] = 0u;                             /* 0.36: a project loaded is written where it plays */
         tr[t].pending_pattern = SQ_NO_PENDING;
         tr[t].ping_dir = 1;
         tr[t].div_accum = (uint16_t)(sq_div_tuplet(c->division) ? 0u : sq_div_ticks(c->division) - 1u);   /* the first tick after the start plays step 1 */
@@ -1913,12 +1928,22 @@ static void ghost_service(void)
 {
     uint32_t t = gh_at;
     const sq_track_cfg_t *c = &project.track[t];
-    gh_at = (uint8_t)((gh_at + 1u) % SQ_TRACKS);
     uint8_t r;
-    if (track_tape(t) || (sl_on & (1u << t))) return;
-    r = sq_ghost_service(project.step[t][tr[t].pattern], c->start, c->length, tr[t].pattern, &gh_st[t]);
-    if (r == SQ_GH_NONE || t != selected_track) return;
-    if (r == SQ_GH_KEPT) status_msg("THE COPIES ARE YOUR STEPS NOW");    /* (one of them was written: the pattern is as long as the track) */
+    gh_at = (uint8_t)((gh_at + 1u) % SQ_TRACKS);
+    if (!track_tape(t) && !(sl_on & (1u << t))) {
+        r = sq_ghost_service(project.step[t][tr[t].pattern], c->start, c->length, tr[t].pattern, &gh_st[t]);
+        if (r != SQ_GH_NONE && t == selected_track) {
+            if (r == SQ_GH_KEPT) status_msg("THE COPIES ARE YOUR STEPS NOW");    /* (one of them was written: the pattern is as long as the track) */
+            ui_dirty = grid_dirty = 1u;
+        }
+    }
+    t = selected_track;                                 /* 0.36: and the pattern it writes and does not play, every pass */
+    c = &project.track[t];
+    if (!wr_silent(t) || track_tape(t) || (sl_on & (1u << t))) { gh_wr_t = 255u; return; }
+    if (gh_wr_t != t) { gh_wr_t = (uint8_t)t; gh_wr.pat = 255u; }
+    r = sq_ghost_service(project.step[t][pat_w(t)], c->start, c->length, pat_w(t), &gh_wr);
+    if (r == SQ_GH_NONE) return;
+    if (r == SQ_GH_KEPT) status_msg("THE COPIES ARE YOUR STEPS NOW");
     ui_dirty = grid_dirty = 1u;
 }
 
@@ -2917,6 +2942,42 @@ static void queue_pattern(uint8_t t, uint8_t p)
     ui_dirty = grid_dirty = 1u;
 }
 
+/* 0.36 THE PATTERN YOU WRITE: track t writes pattern p and plays on what it plays (p the one that plays: the track is
+ * written where it plays again). A TAPE track has no patterns */
+static void write_pattern(uint8_t t, uint8_t p)
+{
+    char *q = msg_buf;
+    if (t >= SQ_TRACKS || p >= SQ_PATTERNS) return;
+    if (track_tape(t)) { status_msg("A TAPE TRACK HAS NO PATTERNS"); return; }
+    wr_pat[t] = p == tr[t].pattern ? 0u : (uint8_t)(p + 1u);
+    q = put_s(q, "T"); q = put_u(q, (uint32_t)t + 1u);
+    if (wr_pat[t]) {
+        q = put_s(q, " WRITES P"); q = put_u(q, (uint32_t)p + 1u);
+        q = put_s(q, ", P"); q = put_u(q, (uint32_t)tr[t].pattern + 1u); q = put_s(q, " PLAYS");
+    } else { q = put_s(q, " WRITES WHAT PLAYS: P"); q = put_u(q, (uint32_t)p + 1u); }
+    finish(q);
+    status_msg(msg_buf);
+    if (gh_wr_t == t) gh_wr.pat = 255u;                    /* (the copies of another pattern: learnt again) */
+    ui_dirty = grid_dirty = 1u;
+}
+/* ... the same, but the pattern written already (and not the one that plays) again: written where it plays */
+static void write_pattern_key(uint8_t t, uint8_t p)
+{
+    if (t < SQ_TRACKS && wr_silent(t) && pat_w(t) == p) p = tr[t].pattern;
+    write_pattern(t, p);
+}
+/* once a pass: a track that has come to play the pattern it writes (a launch, a scene, the song) is one again - what
+ * it plays next is written too */
+static void wr_tick(void)
+{
+    uint32_t t;
+    for (t = 0; t < SQ_TRACKS; t++)
+        if (wr_pat[t] && (wr_pat[t] > SQ_PATTERNS || (uint8_t)(wr_pat[t] - 1u) == tr[t].pattern || track_tape(t))) {
+            wr_pat[t] = 0u;
+            ui_dirty = grid_dirty = 1u;
+        }
+}
+
 /* solo: the tracks that go silent stop their notes now; the others play on (0.3 stopped every note) */
 /* 0.28: the other bank of the tracks (1-8, 9-12): the same place in it, or its last track */
 static uint8_t track_other_bank(uint8_t t)
@@ -3732,7 +3793,7 @@ static void rec_close_note(uint8_t src);
  * the velocity and the gate stay). 0.10-0.31: nothing. */
 static void step_tool_032(int bi)
 {
-    uint8_t t = selected_track, pat = tr[t].pattern, v;
+    uint8_t t = selected_track, pat = pat_w(t), v;
     sq_track_cfg_t *c = &project.track[t];
     sq_step_t *row = project.step[t][pat], *s = &row[cursor_step];
     char *p = msg_buf;
@@ -3784,7 +3845,7 @@ static uint32_t lane_rs = 0x5A6B11u;
 static void lane_tool(uint8_t t, uint8_t l, uint8_t kind)
 {
     sq_track_cfg_t *c = &project.track[t];
-    sq_step_t *row = project.step[t][tr[t].pattern];
+    sq_step_t *row = project.step[t][pat_w(t)];
     uint32_t lo = c->start < c->length ? c->start : 0u, hi = c->length ? c->length : SQ_STEPS, n = hi - lo, i, locks = 0u;
     uint8_t keep[SQ_STEPS];
     char *p = msg_buf;
@@ -3796,7 +3857,7 @@ static void lane_tool(uint8_t t, uint8_t l, uint8_t kind)
         return;
     }
     undo_begin();
-    undo_add(t, tr[t].pattern);
+    undo_add(t, pat_w(t));
     for (i = 0; i < SQ_STEPS; i++) keep[i] = row[i].lane[l];
     for (i = lo; i < hi; i++) {
         uint32_t k = i - lo, v;
@@ -3890,7 +3951,7 @@ static void lfo_black(int bi)
 
 static void step_tool(int bi)
 {
-    uint8_t t = selected_track, pat = tr[t].pattern;
+    uint8_t t = selected_track, pat = pat_w(t);
     sq_step_t *s = &project.step[t][pat][cursor_step];
     if (bi == 0) { s->flags ^= SQ_STEP_LOCK; status_msg((s->flags & SQ_STEP_LOCK) ? "STEP LOCKED: EVOLVE/DICE IGNORE IT" : "STEP UNLOCKED"); ui_dirty = grid_dirty = 1u; return; }
     if (bi == 4) { s->flags ^= SQ_STEP_XOFF; status_msg((s->flags & SQ_STEP_XOFF) ? "STEP PLAIN: NO EXPO FROM HERE" : "STEP IN THE CURVE"); ui_dirty = grid_dirty = 1u; return; }   /* 0.10 */
@@ -3961,7 +4022,7 @@ static void rec_open_note(uint8_t src, uint8_t t, uint8_t stp)
     }
     o = &rec_open[i];
     o->on_us = sq_micros(); o->slot_us = ev[t].slot_dur_us;
-    o->src = src; o->t = t; o->pat = tr[t].pattern; o->step = stp;
+    o->src = src; o->t = t; o->pat = pat_w(t); o->step = stp;
 }
 
 static void rec_close_note(uint8_t src)
@@ -4016,7 +4077,7 @@ static int record_note(uint8_t t, uint8_t note, uint8_t vel)   /* the step it we
         srec_next = 1u;
         stp = cursor_step;
     }
-    s = &project.step[t][tr[t].pattern][stp];
+    s = &project.step[t][pat_w(t)][stp];
     if (!(s->flags & SQ_STEP_SET) || !(s->flags & SQ_STEP_ON) || (!playing && fresh)) {   /* the note played is its note */
         for (n = 0; n < SQ_POLY; n++) s->note[n] = SQ_NOTE_NONE;
         s->flags |= SQ_STEP_SET;
@@ -4211,7 +4272,7 @@ static int key_is_in(const uint8_t *a, uint32_t n, uint32_t k)
 static void note_entry(uint32_t k)
 {
     uint32_t t = selected_track;
-    sq_step_t *s = &project.step[t][tr[t].pattern][cursor_step];
+    sq_step_t *s = &project.step[t][pat_w(t)][cursor_step];
     uint8_t note = clamp_note((int32_t)SQ_KEY0 + (int32_t)k + 12 * key_octave);
     uint32_t n;
     int fresh = (uint32_t)(fm1_ms - chord_entry_ms) > 450u;
@@ -4252,7 +4313,7 @@ static void set_loop(uint8_t t, uint8_t first, uint8_t last);
 /* the note of a two-step gesture: steps a (held) and b of track t; a_prev: step a before it was pressed */
 static void note_span(uint8_t t, uint8_t a, uint8_t b, const sq_step_t *a_prev)
 {
-    sq_step_t *row = project.step[t][tr[t].pattern], *s;
+    sq_step_t *row = project.step[t][pat_w(t)], *s;
     uint8_t first = a < b ? a : b, last = a < b ? b : a, n = (uint8_t)(last - first + 1u);
     char *p = msg_buf;
     row[a] = *a_prev;
@@ -4272,14 +4333,14 @@ static void note_span(uint8_t t, uint8_t a, uint8_t b, const sq_step_t *a_prev)
 static void step_key_down(uint32_t k, int wi)
 {
     uint8_t stn = (uint8_t)(page * 16u + (uint8_t)wi);
-    sq_step_t *s = &project.step[selected_track][tr[selected_track].pattern][stn];
+    sq_step_t *s = &project.step[selected_track][pat_w(selected_track)][stn];
     if (hold_key < 27u && (uint32_t)(fm1_ms - hold_since) >= SQ_LOOPHOLD_MS && !span_is_loop()) {
         note_span(selected_track, hold_step, stn, &hold_prev);    /* 0.11: the note between them */
         hold_key = 254u;
         return;
     }
     if (hold_key < 27u && (uint32_t)(fm1_ms - hold_since) >= SQ_LOOPHOLD_MS) {
-        project.step[selected_track][tr[selected_track].pattern][hold_step] = hold_prev;
+        project.step[selected_track][pat_w(selected_track)][hold_step] = hold_prev;
         set_loop(selected_track, hold_step, stn);
         cursor_step = project.track[selected_track].start;
         page = cursor_step / 16u;
@@ -4951,6 +5012,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
 
     if (dp) {
         if (held & (1u << BTN_SEQ)) gen_genre_set(genre_step(beat_genre, dp));   /* SEQ + PRESETS: genre (0.33: never EXPERIMENT) */
+        else if (held & (1u << BTN_SEL)) write_pattern(selected_track, change_u8(pat_w(selected_track), dp, 0u, 7u));   /* 0.36 SEL + PRESETS: the pattern WRITTEN */
         else if (!vg_prop_queue(selected_track))                             /* 0.17: a proposal waiting: PRESETS queues it first */
             queue_pattern(selected_track, change_u8(tr[selected_track].pending_pattern < SQ_PATTERNS ? tr[selected_track].pending_pattern : tr[selected_track].pattern, dp, 0u, 7u));
     }
@@ -4970,7 +5032,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
         else cursor_to((uint8_t)kstep(cursor_step, dalg, fa, 0, 63));
     }
 
-    s = &project.step[selected_track][tr[selected_track].pattern][cursor_step];
+    s = &project.step[selected_track][pat_w(selected_track)][cursor_step];
     if (held & (1u << BTN_HOME)) {
         if (home_page == 0u) {                                           /* TRACK: channel, length, step, transpose */
             if (d1) cfg->channel = change_u8(cfg->channel, d1, 0u, (uint8_t)(ch_limit() - 1u));
@@ -5579,29 +5641,32 @@ static void update_leds(void)
                 if ((project.song.e[i].scene & ~7u) == SCENE_BANK) fm1_led_key(KEY_LED(black_key[project.song.e[i].scene & 7u]), 1);
             fm1_led_key(KEY_LED(black_key[8]), project.song.loop);
         } else {                                               /* 0.33: the pattern on the blacks - the one that plays lit, the one that waits blinks */
-            for (i = 0; i < SQ_PATTERNS; i++)
-                fm1_led_key(KEY_LED(black_key[i]), tr[selected_track].pattern == i ? 1u : tr[selected_track].pending_pattern == i ? blink : 0u);
+            for (i = 0; i < SQ_PATTERNS; i++) {                /* (0.36: the one written and not played: dim) */
+                if (tr[selected_track].pattern != i && tr[selected_track].pending_pattern != i && wr_silent(selected_track) && pat_w(selected_track) == i)
+                    fm1_led_key_dim(KEY_LED(black_key[i]), 1);
+                else fm1_led_key(KEY_LED(black_key[i]), tr[selected_track].pattern == i ? 1u : tr[selected_track].pending_pattern == i ? blink : 0u);
+            }
         }
     } else if (held & ((1u << BTN_EDIT) | (1u << BTN_ENV))) {  /* the steps, the cursor blinks; EDIT: black 2-4 COPY, PASTE, CLEAR */
         uint8_t base = (uint8_t)(page * 16u);
         for (i = 0; i < 16u; i++) {
-            sq_step_t *s = &project.step[selected_track][tr[selected_track].pattern][base + i];
+            sq_step_t *s = &project.step[selected_track][pat_w(selected_track)][base + i];
             fm1_led_key(KEY_LED(white_key[i]), base + i == cursor_step ? blink : (s->flags & SQ_STEP_ON) != 0u);
         }
         leds_note_tails();                                     /* 0.12: the keys a long note covers glow */
         if (held & (1u << BTN_EDIT)) {
-            fm1_led_key(KEY_LED(black_key[0]), (project.step[selected_track][tr[selected_track].pattern][cursor_step].flags & SQ_STEP_LOCK) != 0u);
+            fm1_led_key(KEY_LED(black_key[0]), (project.step[selected_track][pat_w(selected_track)][cursor_step].flags & SQ_STEP_LOCK) != 0u);
             fm1_led_key(KEY_LED(black_key[1]), 1);
             fm1_led_key(KEY_LED(black_key[2]), step_clip_ok);
             fm1_led_key(KEY_LED(black_key[3]), 1);
             {   /* 0.13: PLAIN, TIE, SLIDE lit on the cursor step that has them */
-                uint8_t f = project.step[selected_track][tr[selected_track].pattern][cursor_step].flags;
+                uint8_t f = project.step[selected_track][pat_w(selected_track)][cursor_step].flags;
                 fm1_led_key(KEY_LED(black_key[4]), (f & SQ_STEP_XOFF) != 0u);
                 fm1_led_key(KEY_LED(black_key[5]), (f & SQ_STEP_TIE) != 0u);
                 fm1_led_key(KEY_LED(black_key[6]), (f & SQ_STEP_SLIDE) != 0u);
             }
             {   /* 0.32: FORCE (lit: an accent, dim: a step that plays), the step earlier / later, its extras (lit: it has some) */
-                const sq_step_t *cs = &project.step[selected_track][tr[selected_track].pattern][cursor_step];
+                const sq_step_t *cs = &project.step[selected_track][pat_w(selected_track)][cursor_step];
                 if ((cs->flags & SQ_STEP_ON) && cs->velocity >= 110u) fm1_led_key(KEY_LED(black_key[7]), 1); else fm1_led_key_dim(KEY_LED(black_key[7]), 1);
                 fm1_led_key_dim(KEY_LED(black_key[8]), 1);
                 fm1_led_key_dim(KEY_LED(black_key[9]), 1);
@@ -5656,7 +5721,9 @@ static void update_leds(void)
         for (k = 0; k < 27u; k++) if (in_notes() & (1u << k)) fm1_led_key(KEY_LED(k), 1);
     } else {                                                   /* the steps as they are heard (EUCLID, the algorithm) */
         uint8_t base = (uint8_t)(page * 16u);
-        for (i = 0; i < 16u; i++) fm1_led_key(KEY_LED(white_key[i]), live_preview(selected_track, (uint8_t)(base + i)));
+        for (i = 0; i < 16u; i++)                              /* (0.36: a pattern written and not played: its steps as written) */
+            fm1_led_key(KEY_LED(white_key[i]), wr_silent(selected_track) ? (project.step[selected_track][pat_w(selected_track)][base + i].flags & SQ_STEP_ON) != 0u
+                                                                        : live_preview(selected_track, (uint8_t)(base + i)));
         leds_note_tails();                                     /* 0.12: the keys a long note covers glow */
         for (i = 0; i < 8u; i++) {
             uint32_t t = (selected_track & 8u) + i;
@@ -5679,7 +5746,7 @@ static void update_leds(void)
     fm1_led_key(BTN_HOME, HELD(BTN_HOME));
     fm1_led_key(BTN_EDIT, HELD(BTN_EDIT));
     fm1_led_key(BTN_ENV, HELD(BTN_ENV));
-    fm1_led_key(BTN_SEL, HELD(BTN_SEL));
+    fm1_led_key(BTN_SEL, HELD(BTN_SEL) || wr_silent(selected_track));   /* 0.36: lit while the track writes a pattern it does not play */
     fm1_led_key(BTN_SAVE, HELD(BTN_SAVE));
     fm1_led_key(BTN_OCT_DOWN, HELD(BTN_OCT_DOWN));
     fm1_led_key(BTN_OCT_UP, HELD(BTN_OCT_UP));
@@ -6042,6 +6109,7 @@ static void app_main(void)
         live_service();
         vg_service();                                  /* 0.9: a track key held = the dice */
         metre_sync();                                  /* 0.25: the metre as it is now, whoever changed it */
+        wr_tick();                                     /* 0.36: the pattern written that has come to play: one again */
         th_service();                                  /* 0.23: the engines' patterns follow the energy (0.25: and the metre), a track a pass */
         ghost_service();                               /* 0.24: the copies of a pattern follow it, a track a pass */
         regia_service();                               /* 0.9: STATO, TOCCATA, REGIA TASTO to the Pi */

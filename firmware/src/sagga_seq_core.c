@@ -868,6 +868,7 @@ static void sanitize_step(sq_step_t *s)
     s->nudge = (int8_t)clampi(s->nudge, -(int32_t)SQ_NUDGE_MAX, (int32_t)SQ_NUDGE_MAX);
     s->ramp = (int8_t)clampi(s->ramp, -100, 100);
 }
+void sq_step_sanitize(sq_step_t *s) { sanitize_step(s); }      /* 0.36: a step from outside (the Pi's patterns while it plays) */
 
 static void sanitize_algo(sq_algo_t *s)
 {
