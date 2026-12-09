@@ -496,6 +496,23 @@ def rules_of_the_comparison():
           "the boot message at the first probe: no COSTRUZIONE, and a later message still compared (%s / %s)" % (f1[:1], f2[:1]))
 
 
+def rules_0371():
+    """0.37.1 (the FM-1 completo of 0.37.0, s035): a frame of the test sent again a second later - its events taken late,
+    all at once. bunched_late finds them in the two gestures before the probe (two or more over 100 ms late, on the
+    session's own offset), and only then: one late event, or none, is not a heap"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import sagga_explore_hw as H
+    evs = [[100 * i, 1, 0, 0] for i in range(14)]
+    probes = [(3, "gesto 1"), (7, "gesto 2"), (13, "gesto 3")]
+    def session(late):
+        return {"eventi": evs, "fm1": {"presi": {str(i): [5000 + 100 * i + late.get(i, 2), 0] for i in range(14)}}}
+    check(H.bunched_late(session({}), probes, 13) is None, "every event on time: no heap")
+    check(H.bunched_late(session({9: 150}), probes, 13) is None, "one event late: no heap")
+    b = H.bunched_late(session({8: 407, 9: 300, 10: 210, 11: 110}), probes, 13)
+    check(b == (4, 405), "four events late together before the probe: a heap of 4, 405 ms at the worst (the usual 2 ms off) (%s)" % (b,))
+    check(H.bunched_late(session({1: 407, 2: 300}), probes, 13) is None, "a heap three gestures back is not this probe's")
+
+
 def rules_027():
     """After 0.27, what the comparison learnt from the 0.27 banco and FM-1 completo on the real FM-1: a probe read a clock
     tick apart, whatever it shows, equal again at the very next probe (s021, b020); a polyrhythm's step one apart for
@@ -696,6 +713,7 @@ def main():
     check(rc == 0 and data and len(data["sessioni"]) == 1, "the same plan and a 0.18.1 FM-1: it runs (%s)" % rc)
     rules_of_the_comparison()
     rules_027()
+    rules_0371()
     print("sagga hw explore: %d checks, %d failures" % (CHECKS[0], len(FAILS)))
     return 1 if FAILS else 0
 

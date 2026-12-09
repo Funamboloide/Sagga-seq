@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.37.0"
+#define SQ_VERSION "0.37.1"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -671,6 +671,16 @@ static void status_num(const char *label, uint32_t v)       /* "LEN 24" */
     p = put_s(p, label);
     p = put_u(p, v);
     finish(p);
+    status_msg(msg_buf);
+}
+/* 0.37.1: status_msg keeps the pointer, so its text must stay: a constant, or msg_buf. A text that does not stay (the
+ * screen's formatters write in eight buffers they take in turn, f_gate's among them; loop_name's own buffer is the
+ * screen's too) is copied: the banco's b028 of 0.37.0 - the gate of a grid pad, "31 STEP", read "51" a moment later on
+ * the message line, the screen's next number in the same buffer */
+static void status_copy(const char *s)
+{
+    char *p = msg_buf;
+    if (s != msg_buf) { p = put_s(p, s ? s : ""); finish(p); }
     status_msg(msg_buf);
 }
 static void status_note(const char *label, uint8_t note)    /* "NOTE C#3" */
@@ -2867,7 +2877,7 @@ static void loop_press(uint16_t ticks, uint8_t src, uint16_t mask)
     loop_len = ticks;
     lp_held |= 1u << src;
     lp_t[src] = fm1_ms;
-    status_msg(loop_name(ticks));
+    status_copy(loop_name(ticks));                 /* (0.37.1: its buffer is the screen's too) */
     ui_dirty = grid_dirty = 1u;
 }
 
@@ -2887,7 +2897,7 @@ static void loop_release(uint8_t src)
     if (loop_latched) {                            /* a REPEAT over a LOOP: the LOOP goes on at its length */
         if (loop_len != latched_len && (global_clock - loop_t0) >= latched_len) { loop_restore(); loop_t0 = global_clock; }
         loop_len = latched_len;
-        status_msg(loop_name(loop_len));
+        status_copy(loop_name(loop_len));
         ui_dirty = grid_dirty = 1u;
         return;
     }

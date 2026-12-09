@@ -12,7 +12,7 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.37.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.37.1` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
@@ -20,7 +20,8 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.37
 
-0.37 ([RELEASE-NOTES-0.37.0.md](../RELEASE-NOTES-0.37.0.md), Italian) is the last points of the player's list before the
+0.37 ([storia/RELEASE-NOTES-0.37.0.md](storia/RELEASE-NOTES-0.37.0.md), Italian; 0.37.1,
+[RELEASE-NOTES-0.37.1.md](../RELEASE-NOTES-0.37.1.md), keeps the message line's text) is the last points of the player's list before the
 firmware stops for the live: **TAPE and BREAK off the panel** (34, 35, 36), **RISER, DROP, the ENERGY and the ROLL made
 over** (32, 37), **BEAT and COOK go on into the Pi's patterns** (9).
 
