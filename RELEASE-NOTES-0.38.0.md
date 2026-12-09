@@ -110,7 +110,9 @@ e i loro pattern sul Pi (dalla #13 in poi) sono rifatti. Tutto il resto della li
 
 ## La dimensione
 
-(arriva con la compilazione di GitHub)
+Il firmware cresce di 2.756 byte: 509.864 su 581.564 (la 0.37.1: 507.108). Sono la libreria e le regole di THEORY dei
+due generi nuovi, più ricchi dei due che escono. La RAM fissa e lo spazio grande, dove sta il progetto, non cambiano:
+88.656 su 98.304 e 341.988 su 344.064.
 
 ## Cosa resta
 
