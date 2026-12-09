@@ -17,7 +17,7 @@ Lo schermo dice `SAGGA SEQ 0.38.0` per tre secondi dopo l'accensione.
 | **DUB** | 11 | 11 scatti | pagina 1, pad 12 (di nuovo acceso) | EXPERIMENT (dalla 0.33 non si sceglieva) |
 | **HYPERPOP** | 12 | 12 scatti | pagina 2, pad 1 | ELECTRO |
 
-Si scelgono anche con GLO 3 K3, dalle MOSSE e con il genere a caso del grid. Dalla 0.33 alla 0.37 SEQ + PRESETS
+Si scelgono anche dalle MOSSE (GLO 3 K3) e con il genere a caso del grid. Dalla 0.33 alla 0.37 SEQ + PRESETS
 saltava EXPERIMENT: ora non salta più niente, quindi dopo GQOM viene DUB e i generi dopo sono a uno scatto in più di
 prima (BALANI 14, TRANCE 16, MERENGUE 21).
 
@@ -70,7 +70,7 @@ Principali: cassa, rullante, hat, sub, accordi, lead e arpeggio. La traccia 10 r
 Tutti e due hanno quello che ha ogni genere: otto progressioni (e quelle del Pi: DUB scure, tristi, malinconiche,
 sognanti; HYPERPOP euforiche, cariche, sognanti, tristi), il suo GROOVE (DUB: rim, basso, skank e lead un po' indietro,
 gli hat umani, le percussioni AFRO; HYPERPOP: gli hat TRAP, il resto preciso), il suo BREAK, le regole di THEORY
-(contate dalla sua libreria, come per ogni genere dalla 0.33) e la scala d'energia per le MOSSE.
+(contate dalla sua libreria) e la scala d'energia per le MOSSE.
 
 ## Quello che resta di ELECTRO
 
