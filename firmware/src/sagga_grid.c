@@ -944,7 +944,7 @@ static void gr_pad_track3(uint8_t x, uint8_t y)
         sq_step_t *cs = &gr_row()[cursor_step];
         cs->length = gr_shift() ? (uint8_t)(117u + x) : GR_LONG[x];
         if (cs->flags & SQ_STEP_ON) regia_touched(t);        /* (0.33: a gate does not light a step) */
-        status_msg(f_gate(cs->length));
+        status_copy(f_gate(cs->length));                   /* (0.37.1: f_gate's buffer is the screen's: copied) */
         break;
     }
     default:

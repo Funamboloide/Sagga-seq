@@ -15165,6 +15165,29 @@ def t037_pi_beat_cook():
     check(msgs[0] == "PI: NO ANSWER - COOK GOES ON WITH THE FM-1'S" and msgs[1].startswith("COOK KICK #1"), "no answer: said; COOK walks to the FM-1's #1 (%s)" % msgs)
 
 
+def t0371_msg_kept():
+    group("0.37.1 A MESSAGE KEEPS ITS TEXT: the gate of a grid pad (TRACK 3, row 7) and a LOOP's length in bars were "
+          "texts of the screen's own buffers, and the message line showed the next numbers the screen wrote there (the "
+          "banco's b028 of 0.37.0: \"31 STEP\" read \"51\"); copied now, they stay for their 1.6 s")
+    s = Script()
+    s.raw(100, "attach")
+    s.tap_btn(150, PLAY)                                        # (playing: the screen draws its numbers again and again)
+    t = view(s, 300, GC_VTRACK); t = view(s, t, GC_VTRACK); t = view(s, t, GC_VTRACK)   # TRACK 3
+    shift(s, t + 20, 1); s.pad(t + 40, 14, 6); shift(s, t + 140, 0)                # SHIFT + pad 15 of row 7: 31 steps
+    for k in range(6):
+        s.at(t + 260 + 200 * k, "dump", 0)
+    t += 1700
+    s.press(t, FX); s.tap_key(t + 30, bk(6), hold=60); s.release(t + 150, FX)      # FX + black 7: a LOOP of 2 bars
+    for k in range(5):
+        s.at(t + 300 + 250 * k, "dump", 0)
+    log = run(s, t + 1700)
+    msgs = [st["msg"] for st in log.states]
+    check(len(msgs) == 11 and all(m == "31 STEP" for m in msgs[:6]),
+          "the gate's message stays \"31 STEP\" while the screen draws on (%s)" % msgs[:6])
+    check(len(msgs) == 11 and len(set(msgs[6:])) == 1 and msgs[6] != "31 STEP",
+          "the LOOP's message stays the same for its 1.6 s (%s)" % msgs[6:])
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -15191,7 +15214,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
-    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook]
+    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

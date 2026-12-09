@@ -274,6 +274,25 @@ def msg_expiry(x):
     return f == "G.msg" and (not a or not b)
 
 
+BUNCH_LATE_MS = 100                                    # an event taken this much after its moment came late (a frame sent again)
+
+
+def bunched_late(session, probes, i):
+    """0.37.1: the events of the two gestures before probe i (and their probes) that the FM-1 took more than BUNCH_LATE_MS
+    after their moment -> (how many, the worst ms) when two or more did, else None. Their moment: the plan's ms plus the
+    session's own offset (the median of taken - planned: GO and the first frame)"""
+    taken, evs = session["fm1"].get("presi") or {}, session["eventi"]
+    offs = sorted(int(v[0]) - evs[int(k)][0] for k, v in taken.items() if int(k) < len(evs))
+    if not offs:
+        return None
+    off = offs[len(offs) // 2]
+    before = [j for j, _ in probes if j < i][-2:]
+    lo = before[0] if before else 0
+    late = [int(taken[str(j)][0]) - evs[j][0] - off for j in range(lo, i + 1) if str(j) in taken and j < len(evs)]
+    late = [x for x in late if x > BUNCH_LATE_MS]
+    return (len(late), max(late)) if len(late) >= 2 else None
+
+
 def steps_only(d):
     """the steps moved, or a track's "ok" could not be asked on one side ("-": a realign due at the next tick, a length
     waiting for the bar): where the probe fell, not what the machine does"""
@@ -732,8 +751,20 @@ def compare(session, heard=None):
         k = role.split()[-1] if role.startswith("gesto") else None
         upto = session["gesti"][:int(k)] if k else session["gesti"]
         what = "; ".join("%s FM-1 %s, simulatore %s" % (f, b, a) for f, a, b in d[:6]) + (" (e altri %d)" % (len(d) - 6) if len(d) > 6 else "")
-        found.append(("SIMULATORE", "ERRORE", "dalla sonda '%s' l'FM-1 e' diverso dal simulatore: %s (gli ultimi gesti: %s)" %
-                      (role, what, " -> ".join(upto[-6:]))))
+        level, why = "ERRORE", ""
+        bunch = bunched_late(session, probes, i)
+        if bunch and hw.get("rimandati"):
+            # 0.37.1 (the FM-1 completo of 0.37.0, s035): a frame of the test lost on the road and sent again a second
+            # later - its events came late, all at once, and the FM-1 took a gesture's keys and the knob of the gesture
+            # before in one pass (SEQ let go, PRESETS +1, FX and SEL down: SEL + PRESETS wrote a pattern). No hand does
+            # that; the two machines read such a heap each its own way - from there the comparison says nothing
+            level = "DA GUARDARE"
+            why = (" - ma i suoi eventi sono arrivati in ritardo, tutti insieme (il Pi ha rimandato %s del test: %d "
+                   "eventi presi fino a %d ms dopo il loro momento): tasti e manopole letti nello stesso giro, in un ordine che "
+                   "una mano non fa, e da li' FM-1 e simulatore li leggono ognuno a modo suo" % (
+                       "un pacchetto" if hw["rimandati"] == 1 else "%d pacchetti" % hw["rimandati"], bunch[0], bunch[1]))
+        found.append(("SIMULATORE", level, "dalla sonda '%s' l'FM-1 e' diverso dal simulatore: %s (gli ultimi gesti: %s)%s" %
+                      (role, what, " -> ".join(upto[-6:]), why)))
     # the rules on the FM-1's own data
     roles = dict((r, i) for i, r in probes)
     pb = hw_p.get(roles.get("battuta"))
