@@ -585,7 +585,9 @@ static void t_mate(uint32_t seeds)
  * 0.29: a number a style (until then one for all of them), in 0.29's numbering, of the 26 parts 0.25 had. Seventeen
  * genres and FREE are 0.25's still (the two progressions a genre has more are not counted for its chords). UK GARAGE, REGGAETON, BATIDA and GQOM changed: their libraries took in the genres
  * that left (their rules are counted from them, or - REGGAETON - written by hand now); BALANI is new: theirs are 0.29's
- * numbers. And GOLD29: the same with the BALAFON, every style - what 0.30 must go on making. */
+ * numbers. And GOLD29: the same with the BALAFON, every style - what 0.30 must go on making.
+ * 0.38: EXPERIMENTAL and ELECTRO left; DUB and HYPERPOP took their places (their rules counted from their libraries):
+ * theirs are 0.38's numbers, and sixteen styles are 0.25's still. */
 static uint32_t h32(uint32_t h, const char *s) { while (*s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
 static void golden(uint8_t gen, uint32_t *acc25, uint32_t *acc29)
 {
@@ -632,16 +634,16 @@ static void t_golden(void)
     static const uint32_t GOLD25[SQ_TH_STYLES] = {
         0x69fedb6bu /* TECHNO */, 0xac1a49bau /* HARDTECHNO */, 0x350ded70u /* DUBTECHNO */, 0x873f1276u /* HOUSE */,
         0u /* UKG: 0.29 */, 0xce6ae3efu /* UKFUNKY */, 0xf5f4c31au /* DUBSTEP */, 0x6dffd7a8u /* JUNGLE */,
-        0u /* REGGAETON: 0.29 */, 0u /* BATIDA: 0.29 */, 0u /* GQOM: 0.29 */, 0xee03795eu /* EXPERIMENTAL */,
-        0xa801c0d0u /* ELECTRO */, 0x176eba4fu /* DNB */, 0u /* BALANI: 0.29 */, 0xab225476u /* FOOTWORK */,
+        0u /* REGGAETON: 0.29 */, 0u /* BATIDA: 0.29 */, 0u /* GQOM: 0.29 */, 0u /* DUB: 0.38 */,
+        0u /* HYPERPOP: 0.38 */, 0x176eba4fu /* DNB */, 0u /* BALANI: 0.29 */, 0xab225476u /* FOOTWORK */,
         0x46dbaa8eu /* TRANCE */, 0x8f755a8eu /* UKDRILL */, 0xac4e9fecu /* HARDCORE */, 0x101c740eu /* PHONK */,
         0x5902a6ddu /* BAILEFUNK */, 0x827c71f5u /* MERENGUE */, 0x937b6065u /* FREE */
     };
     static const uint32_t GOLD29[SQ_TH_STYLES] = {
         0xda69cc0cu /* TECHNO */, 0xbc97ad7fu /* HARDTECHNO */, 0x4f38255cu /* DUBTECHNO */, 0xb009357cu /* HOUSE */,
         0xbfa4859fu /* UKG */, 0x66ca1bc0u /* UKFUNKY */, 0xf2a2cb8fu /* DUBSTEP */, 0x9ce25562u /* JUNGLE */,
-        0x8e8dea8cu /* REGGAETON */, 0x59193f94u /* BATIDA */, 0x1ef1869bu /* GQOM */, 0xb5545368u /* EXPERIMENTAL */,
-        0x9991e9d7u /* ELECTRO */, 0x12b0d092u /* DNB */, 0x2b58098bu /* BALANI */, 0x58872efcu /* FOOTWORK */,
+        0x8e8dea8cu /* REGGAETON */, 0x59193f94u /* BATIDA */, 0x1ef1869bu /* GQOM */, 0x115b173cu /* DUB: 0.38 */,
+        0xddfd00f6u /* HYPERPOP: 0.38 */, 0x12b0d092u /* DNB */, 0x2b58098bu /* BALANI */, 0x58872efcu /* FOOTWORK */,
         0x520609e8u /* TRANCE */, 0x2390746au /* UKDRILL */, 0xd6b779deu /* HARDCORE */, 0xe3ceb0cfu /* PHONK */,
         0xbaa521d1u /* BAILEFUNK */, 0xf7113e96u /* MERENGUE */, 0x8746bea5u /* FREE */
     };
@@ -656,7 +658,7 @@ static void t_golden(void)
         if (b25[st] != a25[st] || b29[st] != a29[st]) { failed++; printf("FAIL %s: a part made in the bar of 4/4 is not the part of 0.25: %08x\n", sq_th_name((uint8_t)st), (unsigned)b29[st]); }
         if (c25[st] != a25[st] || c29[st] != a29[st]) { failed++; printf("FAIL %s: a part made in a bar that is not said (4/4) is not the part of 0.25: %08x\n", sq_th_name((uint8_t)st), (unsigned)c29[st]); }
     }
-    if (kept != 18u) { failed++; printf("FAIL the styles that are 0.25's: %u, not 18\n", (unsigned)kept); }
+    if (kept != 16u) { failed++; printf("FAIL the styles that are 0.25's: %u, not 16\n", (unsigned)kept); }
     if (getenv("SAGGA_GOLDEN")) for (st = 0; st < SQ_TH_STYLES; st++) printf("golden %u %08x %08x\n", (unsigned)st, (unsigned)a25[st], (unsigned)a29[st]);
 }
 

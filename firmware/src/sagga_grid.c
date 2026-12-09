@@ -746,11 +746,10 @@ static void gr_pad_beat(uint8_t x, uint8_t y)
     case 0:
         if (x < 12u) {
             uint8_t g = (uint8_t)(g_genre_page * 12u + x);
-            if (g < SQ_GENRES && genre_hidden(g)) status_msg("NO GENRE HERE (EXPERIMENT IS GONE)");   /* 0.33 */
-            else if (g < SQ_GENRES) gen_genre_set(g);
+            if (g < SQ_GENRES) gen_genre_set(g);          /* (0.33-0.37: EXPERIMENT's pad said no genre; 0.38: DUB's) */
             else if (g == SQ_GENRES) {                    /* 0.31: page 2's pad 11 - a genre at random (another one) */
                 uint8_t r = beat_genre, tries = 0u;
-                while ((r == beat_genre || genre_hidden(r)) && tries++ < 64u) r = (uint8_t)grand(SQ_GENRES);   /* (0.33: never EXPERIMENT) */
+                while (r == beat_genre && tries++ < 64u) r = (uint8_t)grand(SQ_GENRES);
                 gen_genre_set(r);
             } else if (g == SQ_GENRES + 1u) {             /* ... pad 12 - 0.35 THEORY: every part as written (0.23-0.34: the SOURCE) */
                 if (th_legacy) {                          /* (the simulator's old tests) */
@@ -2203,7 +2202,7 @@ static void gr_render_beat(void)
             gr_put(x, 0, gn == SQ_GENRES ? GL_YELLOW                                       /* 0.31: a genre at random, the SOURCE */
                        : gn == SQ_GENRES + 1u ? (th_legacy ? (project.th.src == SQ_SRC_THEORY ? GL_CYAN : project.th.src == SQ_SRC_FREE ? GL_VIOLET : GL_DIM)
                                                  : tl_neutral() ? GL_DIM : GL_CYAN)                  /* (0.35: THEORY bends the parts: lit) */
-                       : gn >= SQ_GENRES ? GL_OFF : gn == beat_genre ? GL_WHITE : genre_hidden((uint8_t)gn) ? GL_OFF : GL_DIM);   /* (0.33: EXPERIMENT's pad dark) */
+                       : gn >= SQ_GENRES ? GL_OFF : gn == beat_genre ? GL_WHITE : GL_DIM);   /* (0.33-0.37: EXPERIMENT's pad dark; 0.38: DUB's lit) */
         }
         else gr_put(x, 0, x == 12u ? (g_genre_page == 2u ? GL_VIOLET : g_genre_page ? GL_CYAN : GL_BLUE) :   /* (0.16: page 3, the merengue) */
                       x == 13u ? GL_ACCENT : x == 14u ? GL_ORANGE : GL_PLAY);

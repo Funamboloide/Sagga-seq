@@ -50,8 +50,8 @@ GENRES = {
     'REGGAETON':    (['SAD', 'EUPHORIC', 'MELANCHOLY', 'SATISFYING', 'DREAMY'], 'plain'),   # (0.29: + the amapiano's)
     'BATIDA':       (['ENERGETIC', 'DARK', 'SAD'], 'plain'),
     'GQOM':         (['DARK', 'TENSE', 'SUSPENDED', 'MELANCHOLY'], 'plain'),   # (0.29: + the afro house's)
-    'EXPERIMENTAL': (['TENSE', 'DARK', 'SUSPENDED', 'DREAMY'], 'plain'),
-    'ELECTRO':      (['DARK', 'TENSE', 'SAD', 'ENERGETIC'], 'plain'),
+    'DUB':          (['DARK', 'SAD', 'MELANCHOLY', 'DREAMY'], 'dub'),               # 0.38: in EXPERIMENTAL's place
+    'HYPERPOP':     (['EUPHORIC', 'ENERGETIC', 'DREAMY', 'SAD'], 'trance'),          # 0.38: in ELECTRO's place (the added ninths)
     'DNB':          (['MELANCHOLY', 'DREAMY', 'SAD', 'EPIC'], 'dub'),
     'BALANI':       (['EUPHORIC', 'SATISFYING', 'ENERGETIC'], 'plain'),        # 0.29: the balafon's few, bright chords
     'FOOTWORK':     (['MELANCHOLY', 'DREAMY', 'ENERGETIC', 'TENSE'], 'jazz'),

@@ -5213,17 +5213,17 @@ def t010_viaggio2():
     # every genre of the library is a VIAGGIO genre: GLO 3 K3 walks all 22 (0.16: the merengue last; 0.29: 22), each with a kick proposal
     s = Script()
     t = vg_on(s, 100)
-    for g in range(20):                                            # (0.33: EXPERIMENT is passed over - twenty clicks, not 21)
+    for g in range(21):                                            # (0.33: EXPERIMENT was passed over, twenty clicks; 0.38: DUB is a genre to choose - 21)
         t = viaggio_knobs(s, t, [(K3, 1)])
     s.at(t, "dump", 0)
     vg_tap(s, t + 50, 0)
     s.at(t + 150, "dump", 0)
     log = run(s, t + 250)
-    check(log.viaggio[0]["genre"] == 21 and "MERENGUE" in log.states[0]["msg"], "K3 x 20: MERENGUE, the last genre (%s)" % log.states[0]["msg"])
+    check(log.viaggio[0]["genre"] == 21 and "MERENGUE" in log.states[0]["msg"], "K3 x 21: MERENGUE, the last genre (%s)" % log.states[0]["msg"])
     check(log.viaggio[1]["states"][0] == "P" and log.dumps[1]["on"].count("x") == 0 and log.states[1]["msg"].startswith("T1 KICK P2"), "a MERENGUE kick proposed (%s)" % log.states[1]["msg"])
     s = Script()
     t = vg_on(s, 100)
-    for g in range(18):                                            # (0.29: PHONK is the 20th; 0.33: a click fewer, no EXPERIMENT)
+    for g in range(19):                                            # (0.29: PHONK is the 20th; 0.38: 19 clicks, DUB is a genre to choose)
         t = viaggio_knobs(s, t, [(K3, 1)])
     t = home_page(s, t, 3, [(K2, 7)])                              # role ARP: the cowbell riff
     vg_tap(s, t, 0); t += 100
@@ -5233,7 +5233,7 @@ def t010_viaggio2():
     # a genre with no proposal of a role falls back: UK DRILL's chord
     s = Script()
     t = vg_on(s, 100)
-    for g in range(16):                                            # (0.29: UK DRILL is the 18th; 0.33: a click fewer, no EXPERIMENT)
+    for g in range(17):                                            # (0.29: UK DRILL is the 18th; 0.38: 17 clicks, DUB is a genre to choose)
         t = viaggio_knobs(s, t, [(K3, 1)])
     t = home_page(s, t, 3, [(K2, 6)])                              # role CHORD
     vg_tap(s, t, 0); t += 100
@@ -7478,7 +7478,7 @@ def t016_genre_groove():
     check(h and (h[0]["groove"], h[0]["amt"], h[0]["swing"]) == (G_HOUSE, 100, 54), "HOUSE hat: HOUSE 100 %% on the genre's swing 54 (%s)" % h[:1])
     check(k and (k[0]["groove"], k[0]["swing"]) == (G_OFF, 54) and b and (b[0]["groove"], b[0]["amt"]) == (G_HUMAN, 30),
           "HOUSE: the kick the anchor, the bass HUMAN 30 %% (%s %s)" % (k[:1], b[:1]))
-    tr = band(15)                                                        # TRANCE: on the grid (0.29: number 16; 0.33: fifteen clicks, EXPERIMENT is passed over)
+    tr = band(16)                                                        # TRANCE: on the grid (0.29: number 16; 0.38: sixteen clicks - DUB is a genre to choose)
     check(tr and all(x["groove"] == G_OFF for x in tr.values() if x["role"]), "TRANCE: no GROOVE anywhere (%s)" % sorted((x["role"], x["groove"]) for x in tr.values()))
     # DICE GROOVE (SEQ + black 4): the part's template stays, its amount and the swing move a little
     def dice(s, t):
@@ -7607,7 +7607,7 @@ def t016_merengue():
     ROLE_CONGA, ROLE_PIANO, ROLE_LEAD, ROLE_VOX, G_PUSH = 12, 22, 23, 24, 7
     s = Script()
     t = kp(s, 100, [(K2, 1), (K4, 1)])                                   # C major, IN KEY
-    s.press(t, SEQ); s.enc(t + 30, E_PRE, 21); s.release(t + 100, SEQ); t += 300   # (0.33: twenty clicks reach it, EXPERIMENT passed over - the knob stops at the last genre)
+    s.press(t, SEQ); s.enc(t + 30, E_PRE, 21); s.release(t + 100, SEQ); t += 300   # (0.38: twenty-one clicks reach it - DUB is a genre to choose; the knob stops at the last genre)
     s.press(t, SEQ); s.tap_key(t + 30, bk(6), hold=700); s.release(t + 800, SEQ); t += 900     # BAND
     for k in range(12):
         s.at(t + 10 * k, "dump", k)
@@ -9263,14 +9263,12 @@ def t023_theory_genres():
                  "TOM": 14, "RIM": 15, "CRASH": 16, "COWBELL": 17, "RUMBLE": 18, "SUB": 19, "LOG DRUM": 20, "STAB": 21, "PAD": 22, "PIANO": 23, "LEAD": 24, "VOX": 25,
                  "BALAFON": 26}
         bad, sizes, counted, left_out = [], [], 0, []
-        for g in range(22):                                     # (a new project each: a band wants free tracks for its roles)
-            if g == 11:                                         # 0.33: EXPERIMENT is no genre to choose - SEQ + PRESETS passes over it
-                continue                                        # (its engine: the theory tests, style by style)
-            s = Script()
+        for g in range(22):                                     # (a new project each: a band wants free tracks for its roles; 0.38: all 22 - DUB and
+            s = Script()                                        # HYPERPOP took EXPERIMENT's and ELECTRO's places, and DUB is a genre to choose)
             t = lib64(s, 100)
             t = pg(s, t, SEQ, 7, [(K1, 1), (K2, g)])            # SOURCE THEORY, the next seed g + 1
             if g:
-                s.press(t, SEQ); s.enc(t + 30, E_PRE, g - (g > 11)); s.release(t + 100, SEQ); t += 200      # the genre
+                s.press(t, SEQ); s.enc(t + 30, E_PRE, g); s.release(t + 100, SEQ); t += 200      # the genre
             t = band(s, t)
             t = look(s, t, range(12))
             log = run(s, t + 300)
@@ -9305,8 +9303,8 @@ def t023_theory_genres():
                     bad.append("%s %s: empty" % (names[g], name))
                 else:
                     counted += 1
-        check(not bad, "BAND in each of the 21 genres one can choose: every part is the engines' part of that seed in the genre's style (%d parts; %s)" % (counted, bad[:4]))
-        check(len(sizes) == 21 and min(sizes) >= 8 and max(sizes) <= 11 and counted >= 170, "... the bands are the genres' own, 8 to 11 parts (%s, %d parts on their tracks)" % (sizes, counted))
+        check(not bad, "BAND in each of the 22 genres: every part is the engines' part of that seed in the genre's style (%d parts; %s)" % (counted, bad[:4]))
+        check(len(sizes) == 22 and min(sizes) >= 8 and max(sizes) <= 11 and counted >= 170, "... the bands are the genres' own, 8 to 11 parts (%s, %d parts on their tracks)" % (sizes, counted))
         DRUMS_ = ("KICK", "SNARE", "CLAP", "RIM", "HAT", "OPEN HAT", "RIDE", "CRASH", "SHAKER", "PERC", "CONGA", "TOM", "COWBELL")
         check(0 < len(left_out) <= 30 and all(name in DRUMS_ and name not in lib_mains(gn) for gn, name in left_out),
               "0.33: every part is on its track of the set; a genre with more drums than the set has drum tracks (five) leaves some out, and "
@@ -9550,7 +9548,7 @@ def t023_theory_free():
                 t = seqkey(s, t, wk(9))                         # BEAT: a kick of no genre there
                 t = look(s, t, [1])
             t = pg(s, t, SEQ, 5, [(K4, 1)])                     # GENRE LIVE
-            s.press(t, SEQ); s.enc(t + 30, E_PRE, 12); s.release(t + 100, SEQ); t += 300    # the genre: DRUM+BASS (0.29: number 13; 0.33: 12 clicks, no EXPERIMENT)
+            s.press(t, SEQ); s.enc(t + 30, E_PRE, 13); s.release(t + 100, SEQ); t += 300    # the genre: DRUM+BASS (0.29: number 13; 0.38: 13 clicks, DUB is a genre to choose)
             t = look(s, t, [0, 1])
             log = run(s, t + 300)
             got.append((at(log, 0, 0), at(log, 0, 1), at(log, 1, 0), at(log, 1, -1), [x["msg"] for x in log.states]))
@@ -11986,8 +11984,8 @@ def t027_keyless_band():
         s.press(t, SEQ); s.enc(t + 30, E_PRE, n); s.release(t + 100, SEQ)
         return t + 200
     res = {}
-    for name, setup in (("FREE", lambda s, t: seq_page(s, t, 7, encs=[(K1, 2)])), ("TRANCE", lambda s, t: genre(s, t, 15)),     # (0.29: TRANCE 16; 0.33: 15 clicks, no EXPERIMENT)
-                        ("TRANCE THEORY", lambda s, t: seq_page(s, genre(s, t, 15), 7, encs=[(K1, 1)]))):
+    for name, setup in (("FREE", lambda s, t: seq_page(s, t, 7, encs=[(K1, 2)])), ("TRANCE", lambda s, t: genre(s, t, 16)),     # (0.29: TRANCE 16; 0.38: 16 clicks again)
+                        ("TRANCE THEORY", lambda s, t: seq_page(s, genre(s, t, 16), 7, encs=[(K1, 1)]))):
         s = Script()
         t = setup(s, 100)
         t = band_hold(s, t)
@@ -13892,7 +13890,7 @@ def t033_set():
           "kick's track - its role stays the player's (%s, %s)" % (m[2], log.dumps[2]["role"]))
     # ---- the same tracks in every genre, by the list: KIT, KIT+BASS, IN KEY, BAND
     PLACES = {}
-    for g, name in ((0, "TECHNO"), (3, "HOUSE"), (6, "DUBSTEP"), (9, "BATIDA"), (13, "BALANI")):   # (the turns of SEQ + PRESETS: EXPERIMENT is passed over)
+    for g, name in ((0, "TECHNO"), (3, "HOUSE"), (6, "DUBSTEP"), (9, "BATIDA"), (14, "BALANI")):   # (the turns of SEQ + PRESETS: 0.38, every genre is one)
         s = Script()
         t = genre(s, 300, g) if g else 300
         t = seqkey(s, t, bk(6), hold=700)                                     # BAND
@@ -14021,14 +14019,12 @@ def t034_old_layout():
     for q, k in (("KICK", 0), ("SNARE", 1), ("HAT", 2), ("PERC", 3), ("OPEN HAT", 4), ("BASS", 5), ("SUB", 6), ("LEAD", 7), ("CHORD", 8), ("PAD", 9), ("ARP", 10)):
         new_roles[k] = q
     bad, wrong_kind, model, placed, seen = [], [], [], 0, {}
-    for gi, key in enumerate(library()):
-        if key == "EXPERIMENTAL":
-            continue
+    for gi, key in enumerate(library()):                                     # (0.38: every genre - DUB in EXPERIMENT's place is one to choose)
         band = library()[key][:gband[gi]]
         names = [show(q) for q, _ in band]
         s = Script()
         t = layout(s, 300)
-        t = genre(s, t, gi - (gi > 11)) if gi else t
+        t = genre(s, t, gi) if gi else t
         t = look(s, t)                                                        # (the roles the band finds: the genre renamed the empty homes)
         t = seqkey(s, t, bk(6), hold=700)                                     # BAND
         t = look(s, t)
@@ -14066,7 +14062,7 @@ def t034_old_layout():
                 nr[cl] = next((q for q in c if q in mains), c[0])
         if place_parts(names, shown[gi], nr) != set_tracks(names, shown[gi]):
             model.append(shown[gi])
-    check(not bad and placed >= 170, "BAND in each of the 21 genres on the tracks of 0.33: every part on the track the roles say, with its "
+    check(not bad and placed >= 170, "BAND in each of the 22 genres on the tracks of 0.33: every part on the track the roles say, with its "
           "pattern (the first bar: these tracks are 16 steps) - the first with no home on the spare 12; the screen says how many and names "
           "the ones with no track (%d parts; %s)" % (placed, bad[:3]))
     check(not wrong_kind, "... a drum never on the bass's, the sub's or a synth's track, a tune never on a drum's: each machine gets what it "
@@ -14097,11 +14093,9 @@ def t034_set_phrases():
     gband = [int(x) for x in re.search(r"GBAND\[SQ_GENRES\] = \{([^}]*)\}", src).group(1).split(",")]
     show = lambda q: {"OHAT": "OPEN HAT", "LOGDRUM": "LOG DRUM"}.get(q, q)
     bad, left, placed, mirrors, spare = [], [], 0, 0, {}
-    for gi, key in enumerate(library()):
-        if key == "EXPERIMENTAL":
-            continue                                                           # (no genre to choose since 0.33)
+    for gi, key in enumerate(library()):                                     # (0.38: every genre)
         s = Script()
-        t = genre(s, 300, gi - (gi > 11)) if gi else 300
+        t = genre(s, 300, gi) if gi else 300
         t = seqkey(s, t, bk(6), hold=700)                                     # BAND
         t = look(s, t)
         log = run(s, t + 100, std=True)
@@ -14129,7 +14123,7 @@ def t034_set_phrases():
         used = {tk[k] + 1 for k in range(len(names)) if tk[k] is not None}
         if any(r[k]["on"].count("x") for k in range(1, 13) if k not in used):
             bad.append("%s: a pattern on a track no part went to" % shown[gi])
-    check(not bad and placed >= 180, "BAND in each of the 21 genres, a new project: every part that has a track is on its track of the set with its "
+    check(not bad and placed >= 180, "BAND in each of the 22 genres, a new project: every part that has a track is on its track of the set with its "
           "first phrase, 32 steps as the library writes them; the screen says how many and names the ones with no track "
           "(%d parts; %s)" % (placed, bad[:3]))
     on12 = {g: q for g, q in spare.items() if q}
@@ -14196,8 +14190,8 @@ def t034_set_phrases():
 
 def t033_panel():
     group("0.33 ON THE PANEL: HOME held + a black key 1-8 is the track's PATTERN, in every window (the whites are the track); FX has a "
-          "second page, the MIDI FX - the white keys switch them; SEL with a window says how many keys choose; EXPERIMENT is no genre "
-          "to choose; the tablet's SOLOS")
+          "second page, the MIDI FX - the white keys switch them; SEL with a window says how many keys choose; EXPERIMENT was no genre "
+          "to choose (0.38: DUB in its place is one); the tablet's SOLOS")
     # HOME + black: the pattern - stopped at once, in play at the quantise; with a window open the window stays
     s = Script()
     t = s.steps(100, [0, 4])
@@ -14250,7 +14244,7 @@ def t033_panel():
     check(kl and kl[0][WHITE[2]] == "X" and kl[0][WHITE[0]] == "." and len(n) > 2, "... its key lit; in play the two notes have their echoes (%d notes; %s)" % (len(n), kl[:1]))
     check(len(sc) == 5 and sc[3]["lines"][2].startswith("FX 2/2 MIDI FX") and sc[3]["cells"][0][0] == "MIDI FX READY" and sc[4]["lines"][2] == "OCT-:MACROS 0  OCT+:MIDI FX",
           "white 3 again: off; OCT-: FX 1, the macros (%s)" % ([(x["cells"][0], x["lines"][2]) for x in sc[3:]],))
-    # PICK says how many; EXPERIMENT is passed over; the solos
+    # PICK says how many; DUB, after GQOM, is a genre (0.33 - 0.37: EXPERIMENT was passed over); the solos
     s = Script()
     s.tap_btn(300, HOME); t = 500
     s.press(t, SEL); s.at(t + 60, "ui"); s.at(t + 80, "leds"); s.release(t + 120, SEL); t += 200
@@ -14265,8 +14259,8 @@ def t033_panel():
           "the HOME window, SEL down: the screen says what the keys choose and how many are lit - fourteen channels, and black 11 (%s, %d lit)"
           % (sc[0]["lines"][3:5] if sc else None, kl[0].count("X") if kl else 0))
     m = [x["msg"] for x in log.states]
-    check(len(m) == 3 and m[0].startswith("GENRE GQOM") and m[1].startswith("GENRE ELECTRO") and m[2].startswith("GENRE GQOM"),
-          "SEQ + PRESETS: after GQOM comes ELECTRO, before ELECTRO GQOM - EXPERIMENT is passed over (%s)" % [x[:14] for x in m])
+    check(len(m) == 3 and m[0].startswith("GENRE GQOM") and m[1].startswith("GENRE DUB") and m[2].startswith("GENRE GQOM"),
+          "SEQ + PRESETS: after GQOM comes DUB, before DUB GQOM - 0.38: DUB, in EXPERIMENT's place, is a genre to choose (%s)" % [x[:14] for x in m])
     s = Script()
     t = remote13_on(s, 100)
     t = usb2(s, t)
@@ -15188,6 +15182,30 @@ def t0371_msg_kept():
           "the LOOP's message stays the same for its 1.6 s (%s)" % msgs[6:])
 
 
+def t038_dub_hyperpop():
+    group("0.38 DUB AND HYPERPOP, in EXPERIMENT's and ELECTRO's places: the grid's BEAT view - page 1 pad 12 is DUB, lit "
+          "again (0.33-0.37: EXPERIMENT's, dark), page 2 pad 1 HYPERPOP -; their tempos; DUB's kicks: the one drop first")
+    s = Script()
+    s.raw(100, "attach")
+    t = view(s, 200, GC_VTRACK, alt=True)                                  # BEAT
+    t += 300
+    s.pad(t, 11, 0); s.at(t + 100, "dump", 0); t += 300                     # page 1, pad 12
+    s.pad(t, 12, 0); t += 150                                              # PAGE: page 2
+    s.pad(t, 0, 0); s.at(t + 100, "dump", 0); t += 300                      # page 2, pad 1
+    log = run(s, t + 100)
+    m = [x["msg"] for x in log.states]
+    check(len(m) == 2 and m[0] == "GENRE DUB 70-95" and m[1] == "GENRE HYPERPOP 140-180",
+          "page 1 pad 12 chooses DUB (70-95 BPM), page 2 pad 1 HYPERPOP (140-180) (%s)" % m)
+    before, _ = log.leds(until=495)
+    after, _ = log.leds(until=790)
+    check(before.get(0) == GL_WHITE and before.get(11) == GL_DIM and after.get(11) == GL_WHITE and after.get(0) == GL_DIM,
+          "page 1: DUB's pad lit like every genre's (TECHNO's white, the one playing), white once DUB is the genre (%s %s)"
+          % (before.get(11), after.get(11)))
+    kicks = [on_of(lib_text("DUB", "KICK", v)[0]) for v in range(12)]
+    check(all(k[:16] == "........x......." for k in kicks[:4]) and all(k[:16] == "x...x...x...x..." for k in kicks[8:11]),
+          "DUB's KICK #1-#4 are the one drop - the kick alone on the third beat -, #9-#11 the steppers' four on the floor (%s)" % kicks[:1])
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -15214,7 +15232,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
-    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept]
+    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept, t038_dub_hyperpop]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

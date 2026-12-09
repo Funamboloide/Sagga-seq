@@ -85,9 +85,10 @@ RATE_LABELS = ["16 BAR", "8 BAR", "4 BAR", "3 BAR", "2 BAR", "1.5 BAR", "1 BAR",
                "1/2 BAR", "3/8 BAR", "1/4 BAR", "3/16", "1/8 BAR", "3/32", "1/16", "1/32",
                "1/4T", "1/8T", "1/16T", "1/32T"]                     # 0.13: the triplets (the FM-1's LFO RATE after 1/32)
 DEST_LABELS = ["CC", "VEL", "GATE", "CHANCE", "TIMING", "SWING", "MOD ONLY"]          # 0.28.1: + MOD ONLY (the panel's since 0.20)
-# 0.29: 22 (GRIME into DUBSTEP, BASSLINE into UK GARAGE, AMAPIANO into REGGAETON, AFRO HOUSE out, BALANI in)
+# 0.29: 22 (GRIME into DUBSTEP, BASSLINE into UK GARAGE, AMAPIANO into REGGAETON, AFRO HOUSE out, BALANI in);
+# 0.38: DUB in EXPERIMENT's place, HYPERPOP in ELECTRO's
 GENRE_LABELS = ["TECHNO", "HARDTECHNO", "DUB TECHNO", "HOUSE", "UK GARAGE", "UK FUNKY", "DUBSTEP", "JUNGLE",
-                "REGGAETON", "BATIDA", "GQOM", "EXPERIMENT", "ELECTRO", "DRUM+BASS", "BALANI",
+                "REGGAETON", "BATIDA", "GQOM", "DUB", "HYPERPOP", "DRUM+BASS", "BALANI",
                 "FOOTWORK", "TRANCE", "UK DRILL", "HARDCORE", "PHONK", "BAILE FUNK",
                 "MERENGUE"]
 KEY_LABELS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]

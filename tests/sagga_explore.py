@@ -497,8 +497,8 @@ def sit_house_lock(s):
 
 def sit_balani_fermo(s):
     """0.29: a BALANI band (the new genre: the balafon, the djembe, 6/8 over 4/4), stopped (until 0.28: AMAPIANO's). 0.35:
-    13 clicks of the genre - EXPERIMENT has no place on the knob since 0.33, and 14 was FOOTWORK"""
-    t = _genre(s, 200, 13)
+    0.38: 14 clicks of the genre again - DUB, in EXPERIMENT's place, has one on the knob (0.33 - 0.37: 13)"""
+    t = _genre(s, 200, 14)
     return _band(s, t) + 100
 
 
@@ -726,7 +726,7 @@ def sit_026(s):
     scenes bring their metre (GLO 4 K3); THE CLICK while it plays, a note on MIDI channel 10 (SAVE 5); the keyboard's
     chords are the harmony (SAVE 4: CHORDS); in play"""
     t = S.pg(s, 200, S.GLO, 3, [(S.K1, 4), (S.K3, 1)])      # the bar: 20; SCENE METRE: BRING IT
-    t = _genre(s, t, 15)                                    # TRANCE (15 clicks: EXPERIMENT has no place on the knob)
+    t = _genre(s, t, 16)                                    # TRANCE (0.38: 16 clicks - DUB has a place on the knob)
     t = _band(s, t)
     t = _theory(s, t, d=0, l=40, m=0, ten=10)                # LISTEN 80, TENSION +20
     t = S.pg(s, t, S.SAVE, 4, [(S.K1, 2), (S.K3, 10)])      # SAVE 5: CLICK PLAY, CLICK OUT channel 10
@@ -772,8 +772,8 @@ def sit_029(s):
     """0.29: a BALANI band (the balafon, the djembe, 6/8 over 4/4), THEORY on it (0.35; 0.29-0.34: the engines made it);
     the scale HUNGARIAN MINOR (HOME 3 K3, the 17th - one of the five new ones), the genre's PROG 7 (ARP 3 K2: one of the
     two new ones), the groove MALI on track 1 (HOME 7 K3); ROLL and ACCENT in the chain of track 3 (HOME 6 K1, SEQ + white
-    6, twice); in play. (0.35: 13 clicks of the genre - EXPERIMENT has no place on the knob since 0.33: 14 was FOOTWORK)"""
-    t = _genre(s, 200, 13)                                  # BALANI
+    6, twice); in play. (0.38: 14 clicks of the genre - DUB, in EXPERIMENT's place, has one on the knob)"""
+    t = _genre(s, 200, 14)                                  # BALANI
     t = _band(s, t)
     t = _theory(s, t)
     t = S.home_page(s, t, 2, [(S.K3, 16)])                  # the scale: HUNGARIAN MINOR
@@ -907,7 +907,7 @@ def sit_025_melody(s):
     FREE, the engines' band); the harmony on a USER progression i bVI bVII i that changes inside the bar (3+3+2), so that
     the lead's long notes meet the changes; THEORY's TENSION up (0.35); track 8 left selected: the track's knobs turn on
     the tune; in play"""
-    t = _genre(s, 200, 15)                                  # TRANCE (15 clicks: EXPERIMENT has no place on the knob)
+    t = _genre(s, 200, 16)                                  # TRANCE (0.38: 16 clicks - DUB has a place on the knob)
     t = _band(s, t)
     t = _theory(s, t, d=0, l=0, m=0, ten=15)                 # TENSION +30
     t = S.uprog_knobs(s, t, [(S.K3, 1), (S.K2, 1), (S.K3, 9), (S.K2, 1), (S.K3, 11), (S.K2, 1), (S.K3, 1)])   # USER 1: i bVI bVII i (ARP 5)

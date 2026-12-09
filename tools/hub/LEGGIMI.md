@@ -212,6 +212,15 @@ avevi salvato tu restano**, nello stesso ordine, ma sull'FM-1 il loro numero cre
 quella parte (un tuo basso DUB TECHNO che era #25 diventa #31). Dalla pagina un pattern del vocabolario si cancella
 come gli altri.
 
+**Dalla 0.38 ci sono DUB e HYPERPOP**, due generi interi (sull'FM-1 e qui: `DUB.txt`, `HYPERPOP.txt`), al posto di
+EXPERIMENT ed ELECTRO. Il vocabolario della 0.37.2 resta dov'è: il materiale principale del dub e dell'hyperpop ora è
+nei due generi. **I pattern che avevi salvato tu** in EXPERIMENT passano in FOOTWORK, quelli di ELECTRO in TECHNO:
+una volta, al primo avvio, in fondo al file del genere, dopo una riga che comincia con `# 0.29:` e dice da dove
+vengono; ognuno sotto la sua parte, o sotto quella della stessa famiglia (un tuo basso va nel SUB di FOOTWORK). Le
+progressioni salvate fanno la stessa strada. Le righe di serie dei due generi tolti restano in `patterns/retired/` (servono
+solo a riconoscere le tue). In TECHNO (ARP), PHONK e BAILE FUNK (SUB) i pattern di serie del Pi sono rifatti: dentro
+ci sono gli arpeggi e i bassi migliori di ELECTRO.
+
 ## IL PI NON DISTURBA LA MUSICA (0.23.2)
 
 RaspiMIDIHub rifà tutta la sua matrice ogni volta che sul Pi un programma apre o chiude una porta MIDI (per ALSA: un

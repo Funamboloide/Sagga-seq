@@ -65,8 +65,10 @@ BANDS = {
     'REGGAETON':    ('KICK* SNARE* HAT* SHAKER RIM CONGA* PERC BASS* LOGDRUM* CHORD* LEAD', dict(LEAD='ARP'), ''),   # (0.29: + the amapiano's SHAKER, LOG DRUM)
     'BATIDA':       ('KICK* SNARE* HAT* SHAKER CONGA* PERC* RIM TOM BASS* CHORD* LEAD', dict(LEAD='ARP'), ''),   # (0.29: + the afro house's RIM)
     'GQOM':         ('KICK* SNARE* HAT* SHAKER PERC* CONGA TOM* BASS* PAD VOX', dict(PAD='CHORD'), 'ARP'),   # (0.29: + the afro house's SHAKER, CONGA)
-    'EXPERIMENTAL': ('KICK* SNARE* HAT* PERC* CRASH TOM BASS* PAD* ARP*', dict(PAD='CHORD'), ''),
-    'ELECTRO':      ('KICK* SNARE* CLAP HAT* OHAT COWBELL BASS* STAB ARP*', dict(STAB='CHORD'), 'PERC'),
+    # 0.38: DUB (in EXPERIMENT's place): the rim is the snare (0.10's SNARE its seeds), the melodica the LEAD (the ARP's)
+    'DUB':          ('KICK* RIM* HAT* PERC* SHAKER OHAT BASS* SUB CHORD* LEAD* PAD', dict(RIM='SNARE', LEAD='ARP'), ''),
+    # 0.38: HYPERPOP (in ELECTRO's place): the 808 is the SUB (the BASS's seeds), the BASS its own (one that bites)
+    'HYPERPOP':     ('KICK* SNARE* CLAP HAT* PERC CRASH BASS SUB* CHORD* LEAD* ARP*', dict(SUB='BASS', BASS=None), ''),
     'DNB':          ('KICK* SNARE* HAT* RIDE SHAKER PERC* SUB* BASS* PAD* LEAD', dict(PAD='CHORD', LEAD='ARP'), ''),
     # 0.29: the djembe as the low CONGA and the PERC, the BALAFON its own part (its ostinatos are the genre's ARP)
     'BALANI':       ('KICK* CLAP* HAT* SHAKER PERC* CONGA TOM BASS* BALAFON* VOX', dict(CLAP='SNARE', BALAFON='ARP'), 'CHORD'),
@@ -123,8 +125,17 @@ OWN = {
     ('BATIDA', 'TOM'): ["......x.......x.", "......x..x....xx"],
     ('GQOM', 'TOM'): ["x..x..x...x..x..", "x..x..x.x..x..x.", "..x..x....x..x..", "x.....x.....x...x...x.....x.x..."],
     ('GQOM', 'VOX'): [("......x.........", "......0........."), ("...x......x.....", "...7......5.....")],
-    ('ELECTRO', 'COWBELL'): ["..x...x...x.x.x.", "x..x..x...x..x..", "..x.x..x..x...x."],
-    ('ELECTRO', 'CLAP'): ["....x.......x...", "....x..x....x..."],
+    # 0.38 dub: the shaker of a rockers groove, the open hat on the offbeat, the sub that drops, the organ held, the
+    # melodica's lines
+    ('DUB', 'SHAKER'): ["xoxoxoxoxoxoxoxo", "..o...o...o...o.", "x.ox..ox..ox..ox"],
+    ('DUB', 'OHAT'): ["......x.......x.", "..x.......x.....", "......x.....x.x."],
+    ('DUB', 'SUB'): [("x---------------", "0..............."), ("x-------x---x---", "0.......7...5..."), ("x-----..........", "0...............")],
+    ('DUB', 'PAD'): [("x---------------x---------------", "n...............s..............."), ("x-------........", "n...............")],
+    ('DUB', 'LEAD'): [("x-.x-.x.x---....", "7..5..3.0......."), ("..x...x.x-x-....", "..0...3.5.7.....")],
+    # 0.38 hyperpop: the clap of a pop drop, the bass that bites over the 808 (an octave bounce, a riff), the hooks to sing
+    ('HYPERPOP', 'CLAP'): ["........x.......", "....x.......x...", "........x.....x."],
+    ('HYPERPOP', 'BASS'): [("x.x.x.x.x.x.x.x.", "0.0.c.0.0.0.a.c."), ("x-x-..x-x-..x...", "0.0...7.5...3..."), ("x..x..x...x..x..", "0..0..c...0..7..")],
+    ('HYPERPOP', 'LEAD'): [("x---x---x-------", "c...a...7......."), ("x-x-x-x-x-------", "0.3.5.7.a......."), ("..x-..x-..x-x---", "..c...a...7.5...")],
     ('DNB', 'SUB'): [("x---------x-----", "0.........0....."), ("x-------..x---x-", "0.........7...5.")],
     ('DNB', 'RIDE'): ["..x...x...x...x.", "x.x.x.x.x.x.x.x."],
     ('FOOTWORK', 'TOM'): ["..x..x..x..x..x.", "x..x..x..x..x..x"],
@@ -150,6 +161,11 @@ OWN = {
     ('BALANI', 'BALAFON'): [("xxxxxxxxxxxxxxxx", "c7c9c7c4c7c9c742"), ("x.xxx.xxx.xxx.xx", "0.479.c97.424.79"),
                          ("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "479c479c9742974247979c9c7c947420")],
 }
+
+# 0.38: the genres whose KICK may leave the one - DUB's one drop: the kick (and the rim) on the 3 of the bar, nothing
+# before it. variations() says which genre it works on, ok() asks
+DROP_ONE = {'DUB'}
+_GENRE = [None]
 
 # 0.29: parts that take none of the common seeds (their own are many and of another kind: the balafon is not a lead)
 PURE = {('BALANI', 'BALAFON')}
@@ -203,6 +219,15 @@ MOVED = {
     ('BATIDA', 'SHAKER'): ["xo.oxoxoxo.oxoxo", "..o...o...o...o."],
     ('BATIDA', 'RIM'): ["...x..x.......x.", "...x..x....x...x"],
     ('BATIDA', 'HAT'): ["..xx..x...xx..x."],
+    # 0.38: ELECTRO left the library (the user's choice: HYPERPOP took its place). Its best notes go on, after the genre's
+    # own: its bass lines - Miami bass's octave bounce and its climb - as the 808 of baile funk and of phonk (Miami bass's
+    # heirs); its arpeggios - electro's octave arpeggio and its triad - to techno, which grew out of electro
+    ('BAILEFUNK', 'SUB'): [("x.....x...x.....x.....x.x.....x.", "0.....0...c.....0.....0.c.....7."),
+                           ("x.x...x.x.x...x.x.x...x.x-------", "0.c...0.3.5...7.0.c...0.3.......")],
+    ('PHONK', 'SUB'): [("x.....x...x.....x.....x.x.....x.", "0.....0...c.....0.....0.c.....7."),
+                       ("x.x...x.x.x...x.x.x...x.x-------", "0.c...0.3.5...7.0.c...0.3.......")],
+    ('TECHNO', 'ARP'): [("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "0c370c370c370c370c370c375c7a5c7a"),
+                        ("x.xx.x.xx.x.x.x.x.xx.x.xx-------", "0.37.c.73.0.3.7.0.37.c.7a.......")],
 }
 
 KINDS = dict(m=0, M=1, n=2, N=3, s=5)                 # (7 and 5 stay as written)
@@ -259,8 +284,8 @@ def ok(part, e):
         return False
     if all(c in '.-' for c in r) or r[0] == '-':
         return False
-    if part == 'KICK' and r[0] not in 'Xx':
-        return False
+    if part == 'KICK' and r[0] not in 'Xx' and not (_GENRE[0] in DROP_ONE and r.find('X') == 8 and set(r[:8]) == {'.'}):
+        return False                                    # (0.38: a one drop, the first hit an accent on the 3)
     dens = density(e)
     caps = dict(KICK=9, CRASH=2, PAD=4, SUB=6, TOM=8, COWBELL=10, CLAP=6, SNARE=8, RIM=7, STAB=6, VOX=6)
     if dens > caps.get(part, 16):
@@ -680,6 +705,7 @@ def mutate(part, e, rng, triplets):
 
 def variations(genre, part, seeds, count, extra, triplets):
     """count variations (the first the first seed), ordered by likeness; then `extra` more for the Pi"""
+    _GENRE[0] = genre                                       # (0.38: ok() asks it - DUB's kick may leave the one)
     rng = random.Random(zlib.crc32(('%s/%s' % (genre, part)).encode()))
     seeds = phrases(genre, part, seeds, triplets)           # 0.34: two bars (or four), never one
     want = count + extra

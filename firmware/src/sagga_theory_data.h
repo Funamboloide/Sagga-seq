@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SAGGA SEQ: the rules of the THEORY engines counted from the library, for the genres that have none written by
  * hand. MADE by tools/theory/gen_rules.py (which says what is counted): do not edit, run it again. The suite
- * checks that this file is what the library gives. 481 rhythm rules, 18 lines, 16 motifs, 19 chord parts, 16 genres. */
+ * checks that this file is what the library gives. 528 rhythm rules, 20 lines, 18 motifs, 20 chord parts, 16 genres. */
 #ifndef SAGGA_THEORY_DATA_H
 #define SAGGA_THEORY_DATA_H
 
@@ -9,7 +9,7 @@
 
 /* a bit a genre: its arpeggios are the triad and the octave (no seventh in them). 0.29: written bit by bit - as a
  * number it can look like one of the FM-1's registers to the build's check (0x11C90 did) */
-#define TH_DATA_ARP4 ((1u << 4) | (1u << 7) | (1u << 10) | (1u << 11) | (1u << 12) | (1u << 16))
+#define TH_DATA_ARP4 ((1u << 4) | (1u << 7) | (1u << 10) | (1u << 12) | (1u << 16))
 
 #define TH_DATA_RULES \
     /* HARDTECHNO KICK 1/2, variations 0,1,2,3,4,5,6: always X...X...X...X...  from energy 25 ....+.......+...  weights .........44..4f4 */ \
@@ -474,126 +474,220 @@
     {10, 6, 50, 0, 0x1041, 0, TW(0,0,9,0,0,9,0,0,0,0,0,0,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x8208, 0x0000, TL(0x0000, 0x0820), 0}, \
     /* GQOM ARP 2/2, variations 3,4,5: always x.....x.....x...  from energy 25 ................  weights ..11.1...1...d.1 */ \
     {10, 6, 50, 0, 0x1041, 0, TW(0,0,1,1,0,1,0,0,0,1,0,0,0,13,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0820), 0}, \
-    /* EXPERIMENT KICK 1/4, variations 1,2,3,4,5,6,7,8,9: always X..x..X..X.x....  from energy 25 ...+.......+....  weights .............3.3 */ \
-    {11, 0, 75, 0, 0x0241, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,3), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0808, 0x0000, TL(0x0004, 0x1001), 0}, \
-    /* EXPERIMENT KICK 1/4, variations 1,2,3,4,5,6,7,8,9 (even bars): always x..x..X.....x...  from energy 25 ...+........+...  weights .........3.....3 */ \
-    {255, 0, 75, 0, 0x0041, 0, TW(0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,3), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x1008, 0x1000, TL(0x0000, 0x1000), 184}, \
-    /* EXPERIMENT KICK 2/4, variations 0: always X..x.x...x.x..x.  from energy 25 .....+...+....+.  weights ................ */ \
-    {11, 0, 8, 0, 0x0809, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x4220, 0x0000, TL(0x0000, 0x0001), 0}, \
-    /* EXPERIMENT KICK 3/4, variations 10: always X.......x..x.x..  from energy 25 ........+....+..  weights ................ */ \
-    {11, 0, 8, 0, 0x0801, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x2100, 0x0000, TL(0x0000, 0x0001), 0}, \
-    /* EXPERIMENT KICK 4/4, variations 11: always X....x....x....x  from energy 25 .....+.........+  weights ................ */ \
-    {11, 0, 8, 0, 0x0401, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x8020, 0x0000, TL(0x0000, 0x0001), 0}, \
-    /* EXPERIMENT SNARE 1/4, variations 0,1,2,3,4: always ......x.....x..x  from energy 25 ................  weights .5.....5...5..f. */ \
-    {11, 1, 42, 0, 0x9040, 0, TW(0,5,0,0,0,0,0,5,0,0,0,5,0,0,15,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x30C0, 0xC008), 0}, \
-    /* EXPERIMENT SNARE 2/4, variations 7,8,9: always ..g..g..X..g..g.  from energy 25 ..+........+....  weights ......99........ */ \
-    {11, 1, 25, 0, 0x4120, 0, TW(0,0,0,0,0,0,9,9,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0804, 0x0000, TL(0x30C1, 0xAC30), 0}, \
-    /* EXPERIMENT SNARE 3/4, variations 5,6: always .....x....X.....  from energy 25 ................  weights d............... */ \
-    {11, 1, 17, 0, 0x0420, 0, TW(13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0010, 0x0002), 0}, \
-    /* EXPERIMENT SNARE 4/4, variations 10,11: always ...x.....x....x.  from energy 25 ................  weights ......d......... */ \
-    {11, 1, 17, 0, 0x4208, 0, TW(0,0,0,0,0,0,13,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x4000, TL(0x0000, 0x3000), 160}, \
-    /* EXPERIMENT HAT 1/4, variations 2,3,4,5: always xxx.xx.x..xxx.x.  from energy 25 .++..+.....+..+.  weights ...1..1.16...6.6 */ \
-    {11, 2, 33, 0, 0x1491, 0, TW(0,0,0,1,0,0,1,0,1,6,0,0,0,6,0,6), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x4826, 0x4000, TL(0xCC0E, 0x2080), 175}, \
-    /* EXPERIMENT HAT 2/4, variations 8,9,10,11: always x..x..x...x.x...  from energy 25 ...+..+.........  weights .d6.11.611.6.11. */ \
-    {11, 2, 33, 0, 0x1401, 0, TW(0,13,6,0,1,1,0,6,1,1,0,6,0,1,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x0048, 0x1041, TL(0x28CA, 0xCA2C), 127}, \
-    /* EXPERIMENT HAT 3/4, variations 0,1: always x.xx.x.xxX.x.xx.  from energy 25 ...+.+..+....++.  weights .1..1.1...1.d... */ \
-    {11, 2, 17, 0, 0x0A85, 0, TW(0,1,0,0,1,0,1,0,0,0,1,0,13,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x6128, 0x0000, TL(0x0224, 0x2208), 0}, \
-    /* EXPERIMENT HAT 4/4, variations 6,7: always x...x..x.x...x..  from energy 25 .........+...+..  weights .111.11...1d1.1. */ \
-    {11, 2, 17, 0, 0x0091, 0, TW(0,1,1,1,0,1,1,0,0,0,1,13,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x2200, 0x2000, TL(0x22E0, 0x28A8), 160}, \
-    /* EXPERIMENT PERC 1/4, variations 0,1,2,3: always x....x....x....x  from energy 25 .....+....+.....  weights .1111.1116.61d1. */ \
-    {11, 3, 33, 0, 0x8001, 0, TW(0,1,1,1,1,0,1,1,1,6,0,6,1,13,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0420, 0x8000, TL(0x2ECE, 0xA2A8), 160}, \
-    /* EXPERIMENT PERC 2/4, variations 7,8,9,10: always x..x..x..x..x..x  from energy 25 ...+..+..+......  weights ..1..6..1.16.1.. */ \
-    {11, 3, 33, 0, 0x9001, 0, TW(0,0,1,0,0,6,0,0,1,0,1,6,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0248, 0x0000, TL(0x0CE2, 0x0C20), 0}, \
-    /* EXPERIMENT PERC 2/4, variations 7,8,9,10 (even bars): always .x..x..x..x.x.xx  from energy 25 .+.....+......+.  weights 1.16.6..16.6.1.. */ \
-    {255, 3, 33, 0, 0x9410, 0, TW(1,0,1,6,0,6,0,0,1,6,0,6,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x4082, 0x8000, TL(0x0C02, 0x0822), 127}, \
-    /* EXPERIMENT PERC 3/4, variations 4,5,6: always ..x.....x...x..x  from energy 25 ............+..+  weights 1..1.11..191.9.. */ \
-    {11, 3, 25, 0, 0x0104, 0, TW(1,0,0,1,0,1,1,0,0,1,9,1,0,9,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x9000, 0x0000, TL(0x08E8, 0x2882), 0}, \
-    /* EXPERIMENT PERC 3/4, variations 4,5,6 (even bars): always ..x.....x...x..x  from energy 25 ............+..+  weights 11..11.1..91.91. */ \
-    {255, 3, 25, 0, 0x0104, 0, TW(1,1,0,0,1,1,0,1,0,0,9,1,0,9,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x9000, 0x0000, TL(0x28A0, 0x8A0A), 0}, \
-    /* EXPERIMENT PERC 4/4, variations 11: always .x.x...x..xx....  from energy 25 .......+...+....  weights 1.1.111.11..1111 */ \
-    {11, 3, 8, 0, 0x040A, 0, TW(1,0,1,0,1,1,1,0,1,1,0,0,1,1,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0880, 0x0000, TL(0xAE0A, 0x2A22), 0}, \
-    /* EXPERIMENT TOM 1/4, variations 1,2: always ............x.xx  from energy 25 ................  weights 1....11..d11.1.. */ \
-    {11, 14, 33, 0, 0xD000, 0, TW(1,0,0,0,0,1,1,0,0,13,1,1,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x8000, TL(0x08AC, 0x2C02), 160}, \
-    /* EXPERIMENT TOM 2/4, variations 3,4: always ......x.......x.  from energy 25 ................  weights 1....d...11.11.1 */ \
-    {11, 14, 33, 0, 0x4040, 0, TW(1,0,0,0,0,13,0,0,0,1,1,0,1,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x8A2C, 0x0C02), 0}, \
-    /* EXPERIMENT TOM 2/4, variations 3,4 (even bars): always x.....x.......xx  from energy 25 ......+........+  weights .........11d11.. */ \
-    {255, 14, 33, 0, 0x4001, 0, TW(0,0,0,0,0,0,0,0,0,1,1,13,1,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x8040, 0x0000, TL(0x0A2C, 0x0000), 0}, \
-    /* EXPERIMENT TOM 3/4, variations 0: always ..........x..x..  from energy 25 ................  weights 1.....1.....1.11 */ \
-    {11, 14, 17, 0, 0x2400, 0, TW(1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0xA200, 0x2002), 0}, \
-    /* EXPERIMENT TOM 4/4, variations 5: always x.....x.....x...  from energy 25 ................  weights ..............11 */ \
-    {11, 14, 17, 0, 0x1041, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0xA000, 0x0000), 0}, \
-    /* EXPERIMENT BASS 1/3, variations 3,4,5,6,7: always xx..x...x.x..x..  from energy 25 .+........+..+..  weights ..5...15...11... */ \
-    {11, 4, 42, 0, 0x0111, 0, TW(0,0,5,0,0,0,1,5,0,0,0,1,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x2402, 0x0000, TL(0x0000, 0x8020), 0}, \
-    /* EXPERIMENT BASS 2/3, variations 8,9,10,11: always x.....x....x....  from energy 25 ................  weights .1..16.11.1.11.. */ \
-    {11, 4, 33, 0, 0x0841, 0, TW(0,1,0,0,1,6,0,1,1,0,1,0,1,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0800), 0}, \
-    /* EXPERIMENT BASS 3/3, variations 0,1,2: always x...x..x..x.x...  from energy 25 .......+....+...  weights .1....1.1..1.199 */ \
-    {11, 4, 25, 0, 0x0411, 0, TW(0,1,0,0,0,0,1,0,1,0,0,1,0,1,9,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x1080, 0x0000, TL(0xA000, 0x0000), 0}, \
-    /* EXPERIMENT PAD 1/2, variations 4,5,6,7,8,9,10,11: always x...............  from energy 25 ................  weights ....1.3.6.61..1. */ \
-    {11, 22, 67, 0, 0x0001, 0, TW(0,0,0,0,1,0,3,0,6,0,6,1,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0xA000, 0x0200), 0}, \
-    /* EXPERIMENT PAD 2/2, variations 0,1,2,3: always x.....X....x....  from energy 25 ................  weights ....6...1.....6. */ \
-    {11, 22, 33, 0, 0x0841, 0, TW(0,0,0,0,6,0,0,0,1,0,0,0,0,0,6,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0xA000, 0x1200), 0}, \
-    /* EXPERIMENT ARP 1/2, variations 0,1,2,3,4,5: always xxxxxxxxxxxxxxxx  from energy 25 .+.+..+.+..+.+.+  weights ................ */ \
-    {11, 6, 50, 0, 0x56B5, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0xA94A, 0x0000, TL(0x0000, 0x0000), 0}, \
-    /* EXPERIMENT ARP 2/2, variations 6,7,8,9,10,11: always x.x.xx.x.xx.x.x.  from energy 25 .....+.+..+...+.  weights .1.4..1.1..1.1.1 */ \
-    {11, 6, 50, 0, 0x1215, 0, TW(0,1,0,4,0,0,1,0,1,0,0,1,0,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x44A0, 0x0000, TL(0x0000, 0x0080), 0}, \
-    /* ELECTRO KICK 1/2, variations 0,1,2,3,4,5,6,7: always X.....x...X.....  from energy 25 ................  weights ...6...3.....f33 */ \
-    {12, 0, 67, 0, 0x0441, 0, TW(0,0,0,6,0,0,0,3,0,0,0,0,0,15,3,3), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x2000, TL(0xA010, 0x8001), 115}, \
-    /* ELECTRO KICK 1/2, variations 0,1,2,3,4,5,6,7 (even bars): always X.....X.........  from energy 25 ................  weights ...6.3..f.6...f. */ \
-    {255, 0, 67, 0, 0x0041, 0, TW(0,0,0,6,0,3,0,0,15,0,6,0,0,0,15,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0011, 0x1801), 0}, \
-    /* ELECTRO KICK 2/2, variations 8,9,10,11: always X.....X.x.....x.  from energy 25 ........+.....+.  weights ..........666... */ \
-    {12, 0, 33, 0, 0x0041, 0, TW(0,0,0,0,0,0,0,0,0,0,6,6,6,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x4100, 0x0000, TL(0x02A0, 0x1001), 0}, \
-    /* ELECTRO SNARE 1/3, variations 0,1,5,6,7,8,9,10: always ....X.......X...  from energy 25 ................  weights .....6.33....33d */ \
-    {12, 1, 67, 0, 0x1010, 0, TW(0,0,0,0,0,6,0,3,3,0,0,0,0,3,3,13), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x3D02, 0x0900), 0}, \
-    /* ELECTRO SNARE 2/3, variations 2,3,4: always ....X.......X.g.  from energy 25 ................  weights ......f....f...9 */ \
-    {12, 1, 25, 0, 0x5010, 0, TW(0,0,0,0,0,0,15,0,0,0,0,15,0,0,0,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0xF180, 0x3100), 0}, \
-    /* ELECTRO SNARE 3/3, variations 11: always ....X..g....Xgg.  from energy 25 .......+.....+..  weights ................ */ \
-    {12, 1, 8, 0, 0x5010, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x2080, 0x0000, TL(0x3D00, 0xC100), 0}, \
-    /* ELECTRO CLAP, variations 0,1,2,3,4,5: always ....X.......X...  from energy 25 ................  weights .......9......44 */ \
-    {12, 9, 0, 0, 0x1010, 0, TW(0,0,0,0,0,0,0,9,0,0,0,0,0,0,4,4), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x1100, 0x0100), 0}, \
-    /* ELECTRO HAT 1/4, variations 0,1,2,3: always x.x.x.x.x.x.x.x.  from energy 25 +...+...+...+...  weights .1.1.6.6.1.6...1 */ \
-    {12, 2, 33, 0, 0x4444, 0, TW(0,1,0,1,0,6,0,6,0,1,0,6,0,0,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x1111, 0x4000, TL(0x80C8, 0xC88C), 96}, \
-    /* ELECTRO HAT 2/4, variations 4,5,6,7: always x.xxx.xxX.xxx.xx  from energy 25 ...+...+...+...+  weights .d...1...6...... */ \
-    {12, 2, 33, 0, 0x5555, 0, TW(0,13,0,0,0,1,0,0,0,6,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x8888, 0x0000, TL(0x0009, 0x080C), 0}, \
-    /* ELECTRO HAT 3/4, variations 9,10,11: always ..x...x...X...x.  from energy 25 ......+.......+.  weights 19.11..91..11..1 */ \
-    {12, 2, 25, 0, 0x0404, 0, TW(1,9,0,1,1,0,0,9,1,0,0,1,1,0,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x4040, 0x0000, TL(0x8292, 0xC28A), 0}, \
-    /* ELECTRO HAT 4/4, variations 8: always xxxxxxxxxxxxxxxx  from energy 25 .+...+...+...+..  weights ................ */ \
-    {12, 2, 8, 0, 0xDDDD, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_HAT, TH_K_LV, 0x2222, 0x0000, TL(0x0000, 0x0000), 0}, \
-    /* ELECTRO OPEN HAT, variations 0,1,2,3,4,5: always ......x.......x.  from energy 25 ................  weights ..d..4...4d....4 */ \
-    {12, 10, 0, 0, 0x4040, 0, TW(0,0,13,0,0,4,0,0,0,4,13,0,0,0,0,4), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x4000, TL(0x000C, 0x0C00), 85}, \
-    /* ELECTRO COWBELL 1/4, variations 0,1: always ..x...x...x...x.  from energy 25 ......+.......+.  weights 1..111.11...d1.1 */ \
-    {12, 17, 40, 0, 0x0404, 0, TW(1,0,0,1,1,1,0,1,1,0,0,0,13,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x4040, 0x0000, TL(0x8802, 0x8A82), 0}, \
-    /* ELECTRO COWBELL 2/4, variations 2: always ..x.x..x..x...x.  from energy 25 ....+..+........  weights 1.....1.....11.. */ \
-    {12, 17, 20, 0, 0x4404, 0, TW(1,0,0,0,0,0,1,0,0,0,0,0,1,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0090, 0x0000, TL(0x0A00, 0x2002), 0}, \
-    /* ELECTRO COWBELL 3/4, variations 3: always ..x.x...x...x.x.  from energy 25 ........+...+...  weights 1.....11..1..1.. */ \
-    {12, 17, 20, 0, 0x4014, 0, TW(1,0,0,0,0,0,1,1,0,0,1,0,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x1100, 0x0000, TL(0x0820, 0xA002), 0}, \
-    /* ELECTRO COWBELL 4/4, variations 4: always x..x..x...x..x..  from energy 25 ...+.........+..  weights ..1.1..1....1.1. */ \
-    {12, 17, 20, 0, 0x0441, 0, TW(0,0,1,0,1,0,0,1,0,0,0,0,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x2008, 0x0000, TL(0x2200, 0x8220), 0}, \
-    /* ELECTRO BASS 1/3, variations 0,1,2,3,4,5,6: always X.....x...x.....  from energy 25 ................  weights .4.1.4..1..1.44. */ \
-    {12, 4, 58, 0, 0x0441, 0, TW(0,4,0,1,0,4,0,0,1,0,0,1,0,4,4,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x2800, 0x0809), 0}, \
-    /* ELECTRO BASS 2/3, variations 8,9,10,11: always x..x..x.x..x....  from energy 25 ...+.......+....  weights ..........1...1. */ \
-    {12, 4, 33, 0, 0x0141, 0, TW(0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0808, 0x0000, TL(0x0000, 0x0000), 0}, \
-    /* ELECTRO BASS 3/3, variations 7: always x.x...x.x.x...x.  from energy 25 ..+.....+.....+.  weights ...1.......1.... */ \
-    {12, 4, 8, 0, 0x0441, 0, TW(0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x4104, 0x0000, TL(0x0000, 0x0000), 0}, \
-    /* ELECTRO STAB 1/3, variations 0,1,2,3: always x...........x...  from energy 25 ................  weights ..11d1d...6..... */ \
-    {12, 21, 67, 0, 0x1001, 0, TW(0,0,1,1,13,1,13,0,0,0,6,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0020, 0x0000), 0}, \
-    /* ELECTRO STAB 2/3, variations 4: always ...x.......x....  from energy 25 ................  weights 1.....1......... */ \
-    {12, 21, 17, 0, 0x0808, 0, TW(1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
-    /* ELECTRO STAB 3/3, variations 5: always ..x..x....x.....  from energy 25 ................  weights 1...........1... */ \
-    {12, 21, 17, 0, 0x0424, 0, TW(1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
-    /* ELECTRO ARP 1/2, variations 0,1,2,3,4,5,6,7,8,9: always x.x.x.x.x.x.x.x.  from energy 25 ..+...+...+...+.  weights .1.1.1.1.1.3.1.1 */ \
-    {12, 6, 83, 0, 0x1111, 0, TW(0,1,0,1,0,1,0,1,0,1,0,3,0,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x4444, 0x0000, TL(0x0080, 0x0000), 0}, \
-    /* ELECTRO ARP 2/2, variations 10,11: always xxXxxxxxxxxxxxxx  from energy 25 .+.+.+.+.+.+.+.+  weights ................ */ \
-    {12, 6, 17, 0, 0x5555, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0xAAAA, 0x0000, TL(0x0000, 0x0010), 0}, \
-    /* ELECTRO PERC 1/4, variations 1,2: always .x...x......x...  from energy 25 ................  weights 1.11..1d1d1...1. */ \
-    {12, 3, 33, 0, 0x1022, 0, TW(1,0,1,1,0,0,1,13,1,13,1,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x2022, 0xE0A2), 0}, \
-    /* ELECTRO PERC 1/4, variations 1,2 (even bars): always .x...x...x..x.x.  from energy 25 .+.......+......  weights 1.11..1.1.1..... */ \
-    {255, 3, 33, 0, 0x5020, 0, TW(1,0,1,1,0,0,1,0,1,0,1,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0202, 0x0000, TL(0x0022, 0x20A2), 0}, \
-    /* ELECTRO PERC 2/4, variations 3,4: always ......x.......x.  from energy 25 ................  weights 1111.d.1111.1... */ \
-    {12, 3, 33, 0, 0x4040, 0, TW(1,1,1,1,0,13,0,1,1,1,1,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x4000, TL(0x022A, 0xCCAA), 96}, \
-    /* ELECTRO PERC 3/4, variations 0: always ..x.....x...x...  from energy 25 ................  weights .1...11..1....1. */ \
-    {12, 3, 17, 0, 0x1104, 0, TW(0,1,0,0,0,1,1,0,0,1,0,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x2008, 0x2808), 0}, \
-    /* ELECTRO PERC 4/4, variations 5: always x..x..x...x.....  from energy 25 ...+......+.....  weights .1...1...1..1.1. */ \
-    {12, 3, 17, 0, 0x0041, 0, TW(0,1,0,0,0,1,0,0,0,1,0,0,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x0408, 0x0000, TL(0x2208, 0x0808), 0}, \
+    /* DUB KICK 1/2, variations 0,1,2,3,4,5,6,7,8,9,10: always ........X.......  from energy 25 ................  weights c...7.......7... */ \
+    {11, 0, 92, 0, 0x0100, 0, TW(12,0,0,0,7,0,0,0,0,0,0,0,7,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0101, 0x0101), 0}, \
+    /* DUB KICK 1/2, variations 0,1,2,3,4,5,6,7,8,9,10 (even bars): always ........X.......  from energy 25 ................  weights f...522...52527. */ \
+    {255, 0, 92, 0, 0x0100, 0, TW(15,0,0,0,5,2,2,0,0,0,5,2,5,2,7,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0981, 0x0901), 0}, \
+    /* DUB KICK 2/2, variations 11: always X..x..x.........  from energy 25 ................  weights ................ */ \
+    {11, 0, 8, 0, 0x0049, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB KICK 2/2, variations 11 (even bars): always X..x..x...x.....  from energy 25 ...+......+.....  weights ................ */ \
+    {255, 0, 8, 0, 0x0041, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0408, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB RIM 1/4, variations 4,5,6,7,8: always ....x..g....x.g.  from energy 25 .......+......+.  weights ................ */ \
+    {11, 15, 42, 0, 0x1010, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4080, 0x0000, TL(0x3000, 0xC000), 0}, \
+    /* DUB RIM 1/4, variations 4,5,6,7,8 (even bars): always ............x...  from energy 25 ................  weights ....f.99......99 */ \
+    {255, 15, 42, 0, 0x1000, 0, TW(0,0,0,0,15,0,9,9,0,0,0,0,0,0,9,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x3000, 0xC000), 0}, \
+    /* DUB RIM 2/4, variations 0,1,2,3: always ........x.......  from energy 25 ................  weights ................ */ \
+    {11, 15, 33, 0, 0x0100, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB RIM 2/4, variations 0,1,2,3 (even bars): always ............x...  from energy 25 ................  weights ....6.6.d.....d. */ \
+    {255, 15, 33, 0, 0x1000, 0, TW(0,0,0,0,6,0,6,0,13,0,0,0,0,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB RIM 3/4, variations 9,10: always ...x..x.......x.  from energy 25 ................  weights ................ */ \
+    {11, 15, 17, 0, 0x4048, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB RIM 3/4, variations 9,10 (even bars): always ................  from energy 25 ................  weights ...d..dd...dd.d. */ \
+    {255, 15, 17, 0, 0x0000, 0, TW(0,0,0,13,0,0,13,13,0,0,0,13,13,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB RIM 4/4, variations 11: always ..x..x....x..x..  from energy 25 .....+.......+..  weights ................ */ \
+    {11, 15, 8, 0, 0x0404, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x2020, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB RIM 4/4, variations 11 (even bars): always ..x..x....x..x.g  from energy 25 .............+.+  weights ................ */ \
+    {255, 15, 8, 0, 0x0424, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xA000, 0x0000, TL(0xC000, 0x0000), 0}, \
+    /* DUB HAT 1/3, variations 0,1,2,3,4,5: always x.x.x.x.x.x.x.x.  from energy 25 +...+...+...+...  weights .1.4.1.1.1.1.1.4 */ \
+    {11, 2, 50, 0, 0x4444, 0, TW(0,1,0,4,0,1,0,1,0,1,0,1,0,1,0,4), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x1111, 0x0000, TL(0x8888, 0x8888), 0}, \
+    /* DUB HAT 1/3, variations 0,1,2,3,4,5 (even bars): always x.x.x.x.x.x.x.x.  from energy 25 +...+...+...+...  weights .4.1.1.1.4.d.1.d */ \
+    {255, 2, 50, 0, 0x4444, 0, TW(0,4,0,1,0,1,0,1,0,4,0,13,0,1,0,13), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x1111, 0xC000, TL(0x0808, 0x8888), 85}, \
+    /* DUB HAT 2/3, variations 6,7,8: always xoxoxoxoxox.xoxo  from energy 25 .+.+.+.+.+...+.+  weights ...........f.... */ \
+    {11, 2, 25, 0, 0x5555, 0, TW(0,0,0,0,0,0,0,0,0,0,0,15,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0xA2AA, 0x0000, TL(0x8888, 0x8888), 0}, \
+    /* DUB HAT 2/3, variations 6,7,8 (even bars): always xoxoxoxoxoxox.Xo  from energy 25 .+.+.+.+.+.+...+  weights .............f.. */ \
+    {255, 2, 25, 0, 0x5555, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,15,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x8AAA, 0x0000, TL(0x9088, 0x8888), 0}, \
+    /* DUB HAT 3/3, variations 9,10,11: always ..xx..xx..xx..xx  from energy 25 ...+...+...+...+  weights 19..11..11..11.. */ \
+    {11, 2, 25, 0, 0x4444, 0, TW(1,9,0,0,1,1,0,0,1,1,0,0,1,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x8888, 0x0000, TL(0x0A0A, 0x0A0A), 0}, \
+    /* DUB HAT 3/3, variations 9,10,11 (even bars): always ..xx..xx..xx..Xx  from energy 25 ...+...+...+...+  weights 11..11..11..19.. */ \
+    {255, 2, 25, 0, 0x4444, 0, TW(1,1,0,0,1,1,0,0,1,1,0,0,1,9,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x8888, 0x0000, TL(0x1A0A, 0x0A0A), 0}, \
+    /* DUB PERC 1/4, variations 0,1,2,3: always X.xx.x.xX.x.xx.x  from energy 25 ...+.+.+.....+.+  weights ....6.1....d..1. */ \
+    {11, 3, 44, 0, 0x1505, 0, TW(0,0,0,0,6,0,1,0,0,0,0,13,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0xA0A8, 0x0000, TL(0x20C1, 0x2301), 0}, \
+    /* DUB PERC 1/4, variations 0,1,2,3 (even bars): always x.xx.x.xX.x.xx.x  from energy 25 ........+.+.++.+  weights ....6.1....d..d. */ \
+    {255, 3, 44, 0, 0x00AD, 0, TW(0,0,0,0,6,0,1,0,0,0,0,13,0,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xB500, 0x0000, TL(0x00C1, 0x2300), 0}, \
+    /* DUB PERC 2/4, variations 6,7: always X.x.xx.xX.xx.X.x  from energy 25 ....++.+...+...+  weights ...1..1.....1.1. */ \
+    {11, 3, 22, 0, 0x2505, 0, TW(0,0,0,1,0,0,1,0,0,0,0,0,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x88B0, 0x0000, TL(0x2601, 0x2081), 0}, \
+    /* DUB PERC 2/4, variations 6,7 (even bars): always x.x.xx.xX.xx.x.x  from energy 25 .....+.+...+.+.+  weights ...1..1.....1.d. */ \
+    {255, 3, 22, 0, 0x0515, 0, TW(0,0,0,1,0,0,1,0,0,0,0,0,1,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xA8A0, 0x0000, TL(0x2201, 0x2080), 0}, \
+    /* DUB PERC 3/4, variations 8,9: always X...x.x...x...x.  from energy 25 ......+.......+.  weights ..11.1.11..111.1 */ \
+    {11, 3, 22, 0, 0x0411, 0, TW(0,0,1,1,0,1,0,1,1,0,0,1,1,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4040, 0x0000, TL(0x8A80, 0x88A1), 0}, \
+    /* DUB PERC 3/4, variations 8,9 (even bars): always X...x...x.x...x.  from energy 25 ....+.........+.  weights ..11.111...111.1 */ \
+    {255, 3, 22, 0, 0x0501, 0, TW(0,0,1,1,0,1,1,1,0,0,0,1,1,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x4010, 0x0000, TL(0x8A80, 0xA8A1), 0}, \
+    /* DUB PERC 4/4, variations 4: always x.xx.x.xx.x.xx.x  from energy 25 ...+.+.+.....+.+  weights ....1.1....1..1. */ \
+    {11, 3, 11, 0, 0x1505, 0, TW(0,0,0,0,1,0,1,0,0,0,0,1,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0xA0A8, 0x0000, TL(0x2080, 0x2200), 0}, \
+    /* DUB PERC 4/4, variations 4 (even bars): always x.xx.x.x........  from energy 25 .....+.+........  weights ....1.1.1.111111 */ \
+    {255, 3, 11, 0, 0x000D, 0, TW(0,0,0,0,1,0,1,0,1,0,1,1,1,1,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x00A0, 0x0000, TL(0xAAA0, 0x2200), 0}, \
+    /* DUB SHAKER 1/3, variations 0,1,2: always xoxoxoxoxoxxxoxo  from energy 25 .+..++..++..++..  weights ................ */ \
+    {11, 12, 50, 0, 0xCCCD, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x3332, 0x0000, TL(0x8808, 0x8888), 0}, \
+    /* DUB SHAKER 1/3, variations 0,1,2 (even bars): always xoxo.oxoxoxo..xo  from energy 25 .+...+..++......  weights ....9.......9f.. */ \
+    {255, 12, 50, 0, 0xCCCD, 0, TW(0,0,0,0,9,0,0,0,0,0,0,0,9,15,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0322, 0x0000, TL(0x8288, 0x8A88), 0}, \
+    /* DUB SHAKER 2/3, variations 4,5: always ..o...o...o...o.  from energy 25 ..+.......+.....  weights 11.111.d11.111.1 */ \
+    {11, 12, 33, 0, 0x4040, 0, TW(1,1,0,1,1,1,0,13,1,1,0,1,1,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0404, 0x0000, TL(0xAAAA, 0xEAAA), 0}, \
+    /* DUB SHAKER 2/3, variations 4,5 (even bars): always ..x...o...o...oo  from energy 25 ..............++  weights 11.111.111.111.. */ \
+    {255, 12, 33, 0, 0x0444, 0, TW(1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xC000, 0x0000, TL(0xAAAA, 0xAA8A), 0}, \
+    /* DUB SHAKER 3/3, variations 3: always x.ox..ox..ox..ox  from energy 25 +..+...+...+...+  weights .1..11..11..11.. */ \
+    {11, 12, 17, 0, 0x4444, 0, TW(0,1,0,0,1,1,0,0,1,1,0,0,1,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x8889, 0x0000, TL(0x2A2A, 0x2A28), 0}, \
+    /* DUB SHAKER 3/3, variations 3 (even bars): always x.ox..ox..ox..Xx  from energy 25 +..+...+...+....  weights .1...1..11...1.. */ \
+    {255, 12, 17, 0, 0xC444, 0, TW(0,1,0,0,0,1,0,0,1,1,0,0,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0889, 0x0000, TL(0x182A, 0x2828), 0}, \
+    /* DUB OPEN HAT, variations 0,1,2,3,4,5: always ..x...x...x...x.  from energy 25 ......+.......+.  weights ...............9 */ \
+    {11, 10, 0, 0, 0x0404, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 25, TH_F_NONE, TH_K_LV, 0x4040, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB BASS 1/3, variations 0,1,2,3,4: always X.......x...x...  from energy 25 ................  weights ..1.1.1...1...1. */ \
+    {11, 4, 42, 0, 0x1101, 0, TW(0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB BASS 1/3, variations 0,1,2,3,4 (even bars): always X.......x.x.x...  from energy 25 ..........+.....  weights ..6.6.1.......1. */ \
+    {255, 4, 42, 0, 0x1101, 0, TW(0,0,6,0,6,0,1,0,0,0,0,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0400, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB BASS 2/3, variations 7,8,9,10,11: always X.....x.......x.  from energy 25 ................  weights ..1.1...1.1.1... */ \
+    {11, 4, 42, 0, 0x4041, 0, TW(0,0,1,0,1,0,0,0,1,0,1,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB BASS 2/3, variations 7,8,9,10,11 (even bars): always X...............  from energy 25 ................  weights ..1.1.f.9.1.f.9. */ \
+    {255, 4, 42, 0, 0x0001, 0, TW(0,0,1,0,1,0,15,0,9,0,1,0,15,0,9,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB BASS 3/3, variations 5,6: always X.x.x...X.x.x...  from energy 25 ..+.+.....+.....  weights ......1.......1. */ \
+    {11, 4, 17, 0, 0x1101, 0, TW(0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV | TH_K_TWO, 0x0414, 0x0000, TL(0x0001, 0x0001), 0}, \
+    /* DUB BASS 3/3, variations 5,6 (even bars): always X.x.x...X.x.....  from energy 25 ..+.......+.....  weights ......1.....d.d. */ \
+    {255, 4, 17, 0, 0x0111, 0, TW(0,0,0,0,0,0,1,0,0,0,0,0,13,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0404, 0x0000, TL(0x0001, 0x0001), 0}, \
+    /* DUB SUB, variations 0,1,2,3,4,5: always x...............  from energy 25 ................  weights ......4.9.4.9... */ \
+    {11, 19, 0, 0, 0x0001, 0, TW(0,0,0,0,0,0,4,0,9,0,4,0,9,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_WITH | TH_K_APART | TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB SUB, variations 0,1,2,3,4,5 (even bars): always x...............  from energy 25 ................  weights ........d....... */ \
+    {255, 19, 0, 0, 0x0001, 0, TW(0,0,0,0,0,0,0,0,13,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_WITH | TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB CHORD 1/4, variations 0,1,2,3,4,5,6: always ..x...x...x...x.  from energy 25 ..........+...+.  weights ....1.......1... */ \
+    {11, 5, 58, 0, 0x0044, 0, TW(0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4400, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB CHORD 1/4, variations 0,1,2,3,4,5,6 (even bars): always ..x...x.........  from energy 25 ................  weights ....5.....f.5.fa */ \
+    {255, 5, 58, 0, 0x0044, 0, TW(0,0,0,0,5,0,0,0,0,0,15,0,5,0,15,10), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x8000, 0x0000), 0}, \
+    /* DUB CHORD 2/4, variations 9,10,11: always ....x...........  from energy 25 ................  weights ..1...1...1.f.1. */ \
+    {11, 5, 25, 0, 0x0010, 0, TW(0,0,1,0,0,0,1,0,0,0,1,0,15,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB CHORD 2/4, variations 9,10,11 (even bars): always ................  from energy 25 ................  weights ..1.f.1...1.f.19 */ \
+    {255, 5, 25, 0, 0x0000, 0, TW(0,0,1,0,15,0,1,0,0,0,1,0,15,0,1,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x8000, 0x0000), 0}, \
+    /* DUB CHORD 3/4, variations 7: always X...............  from energy 25 ................  weights ..1.1.1...1...1. */ \
+    {11, 5, 8, 0, 0x0001, 0, TW(0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* DUB CHORD 3/4, variations 7 (even bars): always ..x...x...x...x.  from energy 25 ..........+...+.  weights ....1.......1..1 */ \
+    {255, 5, 8, 0, 0x0044, 0, TW(0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x4400, 0x0000, TL(0x8000, 0x0000), 0}, \
+    /* DUB CHORD 4/4, variations 8: always .ox..ox..ox..ox.  from energy 25 .+...+...+...+..  weights ....1........... */ \
+    {11, 5, 8, 0, 0x4444, 0, TW(0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x2222, 0x0000, TL(0x0808, 0x0808), 0}, \
+    /* DUB CHORD 4/4, variations 8 (even bars): always .ox..ox..ox..oxo  from energy 25 .+...+...+...+.+  weights ....1.......1... */ \
+    {255, 5, 8, 0, 0x4444, 0, TW(0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xA222, 0x0000, TL(0x8808, 0x0808), 0}, \
+    /* DUB LEAD 1/4, variations 0,1,2,3,4,5: always x.....x.x.......  from energy 25 ................  weights ..1dd.....1..... */ \
+    {11, 24, 50, 0, 0x0141, 0, TW(0,0,1,13,13,0,0,0,0,0,1,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 1/4, variations 0,1,2,3,4,5 (even bars): always x.....x.x.......  from energy 25 ................  weights ..1dd..1..1.4.d. */ \
+    {255, 24, 50, 0, 0x0141, 0, TW(0,0,1,13,13,0,0,1,0,0,1,0,4,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 2/4, variations 6,7,8,9: always ..x...x.x.......  from energy 25 ................  weights 1..11.....d..... */ \
+    {11, 24, 33, 0, 0x0144, 0, TW(1,0,0,1,1,0,0,0,0,0,13,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 2/4, variations 6,7,8,9 (even bars): always ..x...x.x.......  from energy 25 ................  weights 1..11..1..d.6.d. */ \
+    {255, 24, 33, 0, 0x0144, 0, TW(1,0,0,1,1,0,0,1,0,0,13,0,6,0,13,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 3/4, variations 10: always x..x..x.x.......  from energy 25 ...+............  weights ..1.1.....1..... */ \
+    {11, 24, 8, 0, 0x0141, 0, TW(0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0008, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 3/4, variations 10 (even bars): always ....x..x..x.x...  from energy 25 .......+..+.....  weights 1.11..1.1.....1. */ \
+    {255, 24, 8, 0, 0x1010, 0, TW(1,0,1,1,0,0,1,0,1,0,0,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0480, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 4/4, variations 11: always x.xx.x.xx.x.x.x.  from energy 25 ...+.+.+......+.  weights ....1.1......... */ \
+    {11, 24, 8, 0, 0x1505, 0, TW(0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x40A8, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB LEAD 4/4, variations 11 (even bars): always x.xx.x.xx.x.x...  from energy 25 ...+.+.+..+.....  weights ....1.1.......1. */ \
+    {255, 24, 8, 0, 0x1105, 0, TW(0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x04A8, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB PAD, variations 0,1,2,3,4,5: always x...............  from energy 25 ................  weights ............4... */ \
+    {11, 22, 0, 0, 0x0001, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* DUB PAD, variations 0,1,2,3,4,5 (even bars): always ................  from energy 25 ................  weights 9............... */ \
+    {255, 22, 0, 0, 0x0000, 0, TW(9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP KICK 1/2, variations 0,1,2,3,4,5,6,7: always X......x..x.....  from energy 25 ................  weights ................ */ \
+    {12, 0, 67, 0, 0x0481, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0001), 0}, \
+    /* HYPERPOP KICK 1/2, variations 0,1,2,3,4,5,6,7 (even bars): always X.........x.....  from energy 25 ................  weights ....44f4.4..4f.. */ \
+    {255, 0, 67, 0, 0x0401, 0, TW(0,0,0,0,4,4,15,4,0,4,0,0,4,15,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0008, 0x0A01), 0}, \
+    /* HYPERPOP KICK 2/2, variations 8,9,10,11: always X...X...X...X...  from energy 25 +.......+.......  weights .66............. */ \
+    {12, 0, 33, 0, 0x1010, 0, TW(0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0101, 0x0000, TL(0x0101, 0x0129), 0}, \
+    /* HYPERPOP KICK 2/2, variations 8,9,10,11 (even bars): always X...X...X...X..x  from energy 25 ............+..+  weights ..........6..... */ \
+    {255, 0, 33, 0, 0x0111, 0, TW(0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x9000, 0x0000, TL(0x0121, 0x0101), 0}, \
+    /* HYPERPOP SNARE 1/2, variations 0,1,2,3,4,5,6,7: always ........X.......  from energy 25 ................  weights .......6.3.3.3.. */ \
+    {12, 1, 67, 0, 0x0100, 0, TW(0,0,0,0,0,0,0,6,0,3,0,3,0,3,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0C8D, 0xC000), 0}, \
+    /* HYPERPOP SNARE 1/2, variations 0,1,2,3,4,5,6,7 (even bars): always ........X.....x.  from energy 25 ................  weights .....a.3....df.d */ \
+    {255, 1, 67, 0, 0x4100, 0, TW(0,0,0,0,0,10,0,3,0,0,0,0,13,15,0,13), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0xF000, TL(0x0001, 0xCC00), 110}, \
+    /* HYPERPOP SNARE 2/2, variations 8,9,10,11: always ....X.......X...  from energy 25 ................  weights .....6.........6 */ \
+    {12, 1, 33, 0, 0x1010, 0, TW(0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,6), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0100, 0x0900), 0}, \
+    /* HYPERPOP SNARE 2/2, variations 8,9,10,11 (even bars): always ....X.......X..g  from energy 25 ................  weights .............6.. */ \
+    {255, 1, 33, 0, 0x9010, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0xC100, 0x0100), 0}, \
+    /* HYPERPOP CLAP 1/2, variations 1,2,3,4,5: always ....X.......X...  from energy 25 ................  weights .......5......55 */ \
+    {12, 9, 83, 0, 0x1010, 0, TW(0,0,0,0,0,0,0,5,0,0,0,0,0,0,5,5), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x1100, 0x0100), 0}, \
+    /* HYPERPOP CLAP 1/2, variations 1,2,3,4,5 (even bars): always ....X.......X...  from energy 25 ................  weights ...............5 */ \
+    {255, 9, 83, 0, 0x1010, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0100, 0x0100), 0}, \
+    /* HYPERPOP CLAP 2/2, variations 0: always ........x.......  from energy 25 ................  weights ................ */ \
+    {12, 9, 17, 0, 0x0100, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP CLAP 2/2, variations 0 (even bars): always ........x.....x.  from energy 25 ................  weights ................ */ \
+    {255, 9, 17, 0, 0x4100, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP HAT 1/2, variations 0,1,2,3,4,5,6,7: always x.x.x.x.x.x.x.x.  from energy 25 ..+...+...+...+.  weights .1.3.1.1.1.1.3.3 */ \
+    {12, 2, 67, 0, 0x1111, 0, TW(0,1,0,3,0,1,0,1,0,1,0,1,0,3,0,3), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4444, 0x0000, TL(0x8C88, 0x8888), 0}, \
+    /* HYPERPOP HAT 1/2, variations 0,1,2,3,4,5,6,7 (even bars): always x.x.x.x.x.x.x.x.  from energy 25 +...+...+...+...  weights .1.1.1.1.1.3.3.d */ \
+    {255, 2, 67, 0, 0x4444, 0, TW(0,1,0,1,0,1,0,1,0,1,0,3,0,3,0,13), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x1111, 0xC400, TL(0x08C8, 0x8888), 166}, \
+    /* HYPERPOP HAT 2/2, variations 8,9,10,11: always xxxxxxxxxxxxxxxx  from energy 25 .+.+.+.+.+.+.+.+  weights ................ */ \
+    {12, 2, 33, 0, 0x5555, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0xAAAA, 0xF000, TL(0x0000, 0x0000), 123}, \
+    /* HYPERPOP HAT 2/2, variations 8,9,10,11 (even bars): always xxxxxxxxxxxxx.Xx  from energy 25 .+.+.+.+.+.+...+  weights .............d.. */ \
+    {255, 2, 33, 0, 0x5555, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,13,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x8AAA, 0x9000, TL(0x1000, 0x0000), 127}, \
+    /* HYPERPOP PERC 1/3, variations 0,1: always ..x.....x.....x.  from energy 25 ................  weights ...d..11..1..1.. */ \
+    {12, 3, 33, 0, 0x4104, 0, TW(0,0,0,13,0,0,1,1,0,0,1,0,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0820, 0xE080), 0}, \
+    /* HYPERPOP PERC 1/3, variations 0,1 (even bars): always X.......x...x...  from energy 25 ................  weights .111.11...1..111 */ \
+    {255, 3, 33, 0, 0x1101, 0, TW(0,1,1,1,0,1,1,0,0,0,1,0,0,1,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0xA820, 0x28AD), 0}, \
+    /* HYPERPOP PERC 2/3, variations 2,3: always ..x.....x.....x.  from energy 25 ................  weights ...1..11..1..1.. */ \
+    {12, 3, 33, 0, 0x4104, 0, TW(0,0,0,1,0,0,1,1,0,0,1,0,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0820, 0xE080), 0}, \
+    /* HYPERPOP PERC 2/3, variations 2,3 (even bars): always ..x..x.......x.x  from energy 25 .....+.........+  weights 11.1..1.1.d.1.1. */ \
+    {255, 3, 33, 0, 0x2004, 0, TW(1,1,0,1,0,0,1,0,1,0,13,0,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x8020, 0x0000, TL(0x2202, 0x208C), 0}, \
+    /* HYPERPOP PERC 3/3, variations 4,5: always ...x..x...x..x..  from energy 25 ...+..+.........  weights ..1....d1.....1. */ \
+    {12, 3, 33, 0, 0x2400, 0, TW(0,0,1,0,0,0,0,13,1,0,0,0,0,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0048, 0x0000, TL(0x2002, 0xC020), 0}, \
+    /* HYPERPOP PERC 3/3, variations 4,5 (even bars): always ...x..x...x..xx.  from energy 25 ...+..+.........  weights 1d1..1..1...1..1 */ \
+    {255, 3, 33, 0, 0x6400, 0, TW(1,13,1,0,0,1,0,0,1,0,0,0,1,0,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0048, 0x0000, TL(0x8202, 0x082C), 0}, \
+    /* HYPERPOP BASS 1/2, variations 0,1,2,3,4: always x.x.x.x.x.x.x.x.  from energy 25 ....+.....+...+.  weights ...1...6.....1.. */ \
+    {12, 4, 83, 0, 0x1145, 0, TW(0,0,0,1,0,0,0,6,0,0,0,0,0,1,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4410, 0x0000, TL(0x0000, 0x8000), 0}, \
+    /* HYPERPOP BASS 1/2, variations 0,1,2,3,4 (even bars): always x.x...x.x...x...  from energy 25 ..+.........+...  weights .6.1d.....d..... */ \
+    {255, 4, 83, 0, 0x0141, 0, TW(0,6,0,1,13,0,0,0,0,0,13,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x1004, 0x0000, TL(0x0000, 0x0008), 0}, \
+    /* HYPERPOP BASS 2/2, variations 5: always x..x..x...x..x..  from energy 25 ...+.........+..  weights ..1.1...1...1.1. */ \
+    {12, 4, 17, 0, 0x0441, 0, TW(0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x2008, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP BASS 2/2, variations 5 (even bars): always x..x..x...x.....  from energy 25 ...+......+.....  weights ..1.1...1...1... */ \
+    {255, 4, 17, 0, 0x0041, 0, TW(0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0408, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP SUB 1/2, variations 1,2,3,4,5,6,7,8,9,10,11: always x...............  from energy 25 ................  weights ...1..c.9.e1c.1. */ \
+    {12, 19, 92, 0, 0x0001, 0, TW(0,0,0,1,0,0,12,0,9,0,14,1,12,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_WITH | TH_K_APART | TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP SUB 1/2, variations 1,2,3,4,5,6,7,8,9,10,11 (even bars): always x...............  from energy 25 ................  weights ...1..7.2.c15.5. */ \
+    {255, 19, 92, 0, 0x0001, 0, TW(0,0,0,1,0,0,7,0,2,0,12,1,5,0,5,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_WITH | TH_K_APART | TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP SUB 2/2, variations 0: always X..x..x.X..x..x.  from energy 25 ...+.......+..+.  weights ................ */ \
+    {12, 19, 8, 0, 0x0141, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_WITH | TH_K_APART | TH_K_LV | TH_K_TWO, 0x4808, 0x0000, TL(0x0001, 0x0001), 0}, \
+    /* HYPERPOP SUB 2/2, variations 0 (even bars): always X..x..x.X..x....  from energy 25 ...+.......+....  weights ................ */ \
+    {255, 19, 8, 0, 0x0141, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_WITH | TH_K_APART | TH_K_LV, 0x0808, 0x0000, TL(0x0001, 0x0001), 0}, \
+    /* HYPERPOP CHORD 1/2, variations 0,1,2,3,4,5,6,7,8: always x...............  from energy 25 ................  weights ...3..f...1.e1.1 */ \
+    {12, 5, 75, 0, 0x0001, 0, TW(0,0,0,3,0,0,15,0,0,0,1,0,14,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x8000, 0x0000), 0}, \
+    /* HYPERPOP CHORD 1/2, variations 0,1,2,3,4,5,6,7,8 (even bars): always ................  from energy 25 ................  weights f.33..9.6.c.361. */ \
+    {255, 5, 75, 0, 0x0000, 0, TW(15,0,3,3,0,0,9,0,6,0,12,0,3,6,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0001, 0x0020), 0}, \
+    /* HYPERPOP CHORD 2/2, variations 9,10,11: always x..x..x...x..x..  from energy 25 ...+.........+..  weights ............1..9 */ \
+    {12, 5, 25, 0, 0x0441, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x2008, 0x0000, TL(0x8000, 0x0000), 0}, \
+    /* HYPERPOP CHORD 2/2, variations 9,10,11 (even bars): always x..x............  from energy 25 ................  weights ......f...f.f.f. */ \
+    {255, 5, 25, 0, 0x0009, 0, TW(0,0,0,0,0,0,15,0,0,0,15,0,15,0,15,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP LEAD 1/3, variations 0,1,2,3,4,5,6,7,8,9: always x...x...x.......  from energy 25 ................  weights ..85.1f1..1.1.1. */ \
+    {12, 24, 83, 0, 0x0111, 0, TW(0,0,8,5,0,1,15,1,0,0,1,0,1,0,1,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP LEAD 1/3, variations 0,1,2,3,4,5,6,7,8,9 (even bars): always x...x...........  from energy 25 ................  weights ..53.1f1f.1.8.3. */ \
+    {255, 24, 83, 0, 0x0011, 0, TW(0,0,5,3,0,1,15,1,15,0,1,0,8,0,3,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP LEAD 2/3, variations 10: always ..x...x...x.x...  from energy 25 ..+.......+.....  weights 1..11...1....... */ \
+    {12, 24, 8, 0, 0x1040, 0, TW(1,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x0404, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP LEAD 2/3, variations 10 (even bars): always ..x...x...x.....  from energy 25 ................  weights 1...1...1...1... */ \
+    {255, 24, 8, 0, 0x0444, 0, TW(1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0000, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP LEAD 3/3, variations 11: always x.xx.x.xx.x.x.x.  from energy 25 ...+.+.+......+.  weights ....1.1......... */ \
+    {12, 24, 8, 0, 0x1505, 0, TW(0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x40A8, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP LEAD 3/3, variations 11 (even bars): always x.xx.x.xx.x.x...  from energy 25 ...+.+.+..+.....  weights ....1.1......... */ \
+    {255, 24, 8, 0, 0x1105, 0, TW(0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x04A8, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP ARP 1/4, variations 0,1,2,3,4: always XxxxXxxxXxxxXxxx  from energy 25 ...+...+..+...++  weights ................ */ \
+    {12, 6, 42, 0, 0x3B77, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0xC488, 0x0000, TL(0x0101, 0x0101), 0}, \
+    /* HYPERPOP ARP 1/4, variations 0,1,2,3,4 (even bars): always XxxxXxxxXxxxXxxx  from energy 25 .+.+.+.+.+.+.+++  weights ................ */ \
+    {255, 6, 42, 0, 0x1555, 0, TW(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xEAAA, 0x0000, TL(0x0101, 0x0101), 0}, \
+    /* HYPERPOP ARP 2/4, variations 7,8,9: always x.x.x.x.x.x.x.x.  from energy 25 ..+...+...+...+.  weights .1.1.1.1.1.1.1.9 */ \
+    {12, 6, 25, 0, 0x1111, 0, TW(0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,9), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4444, 0x0000, TL(0x8000, 0x0000), 0}, \
+    /* HYPERPOP ARP 2/4, variations 7,8,9 (even bars): always x.x.x.x.x.x.x...  from energy 25 ..+.......+.+...  weights .1.1.1.1.1.1.1f1 */ \
+    {255, 6, 25, 0, 0x0151, 0, TW(0,1,0,1,0,1,0,1,0,1,0,1,0,1,15,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x1404, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP ARP 3/4, variations 5,6: always xxx.xxx.xx.xxx..  from energy 25 .+...+...+.+.+..  weights ...1...1..1...11 */ \
+    {12, 6, 17, 0, 0x1155, 0, TW(0,0,0,1,0,0,0,1,0,0,1,0,0,0,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x2A22, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP ARP 3/4, variations 5,6 (even bars): always xxx.xxx.xxxxxxxx  from energy 25 .+...+...+.+.+++  weights ...1...d........ */ \
+    {255, 6, 17, 0, 0x1555, 0, TW(0,0,0,1,0,0,0,13,0,0,0,0,0,0,0,0), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0xEA22, 0x0000, TL(0x0000, 0x0000), 0}, \
+    /* HYPERPOP ARP 4/4, variations 10,11: always x..x..x.x..x..x.  from energy 25 ...+.......+..+.  weights .d1.11.1.11.11.1 */ \
+    {12, 6, 17, 0, 0x0141, 0, TW(0,13,1,0,1,1,0,1,0,1,1,0,1,1,0,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x4808, 0x0000, TL(0x0000, 0x0008), 0}, \
+    /* HYPERPOP ARP 4/4, variations 10,11 (even bars): always x..x..x.x.......  from energy 25 ...+..+.........  weights .11.11.1.1111111 */ \
+    {255, 6, 17, 0, 0x0101, 0, TW(0,1,1,0,1,1,0,1,0,1,1,1,1,1,1,1), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV, 0x0048, 0x0000, TL(0x0000, 0x0000), 0}, \
     /* FOOTWORK KICK 1/2, variations 0,1,2,3,4,5,6,7,8: always X..X......X..X..  from energy 25 ...+.........+..  weights ..3...6........6 */ \
     {15, 0, 75, 0, 0x0401, 0, TW(0,0,3,0,0,0,6,0,0,0,0,0,0,0,0,6), 40, 255, 0, TH_O, TH_NOCLS, 0, 35, TH_F_NONE, TH_K_LV | TH_K_TWO, 0x2008, 0x0000, TL(0x0410, 0x1051), 0}, \
     /* FOOTWORK KICK 1/2, variations 0,1,2,3,4,5,6,7,8 (even bars): always X..X..X...X.X...  from energy 25 ...+..+.........  weights .......3.3.3.6f. */ \
@@ -986,8 +1080,10 @@
     {7, 4, {25, 0, 0, 48, 0, 27, 0, 0}, 231, 165, 96, 3, 90, 64, 45, 1, 0, 0}, /* JUNGLE BASS */ \
     {9, 4, {20, 15, 0, 31, 2, 31, 0, 0}, 250, 125, 86, 3, 98, 64, 26, 0, 0, 0}, /* BATIDA BASS */ \
     {10, 4, {37, 4, 0, 23, 0, 0, 35, 0}, 250, 157, 15, 3, 131, 64, 64, 2, 0, 0}, /* GQOM BASS */ \
-    {11, 4, {5, 2, 0, 19, 19, 29, 25, 0}, 231, 34, 13, 3, 35, 64, 29, 0, 0, 0}, /* EXPERIMENT BASS */ \
-    {12, 4, {20, 10, 34, 9, 4, 22, 0, 0}, 231, 197, 68, 3, 71, 64, 26, 2, 0, 0}, /* ELECTRO BASS */ \
+    {11, 4, {3, 17, 0, 25, 5, 46, 0, 5}, 241, 103, 11, 3, 135, 82, 78, 3, 0, 0}, /* DUB BASS */ \
+    {11, 19, {7, 4, 0, 22, 0, 67, 0, 0}, 249, 153, 51, 3, 76, 16, 255, 0, 0, 0}, /* DUB SUB */ \
+    {12, 4, {43, 9, 13, 11, 14, 11, 0, 0}, 250, 155, 67, 3, 156, 16, 64, 0, 0, 0}, /* HYPERPOP BASS */ \
+    {12, 19, {7, 3, 3, 44, 36, 7, 0, 0}, 252, 230, 17, 3, 153, 27, 141, 3, 0, 0}, /* HYPERPOP SUB */ \
     {15, 19, {18, 22, 0, 20, 0, 40, 0, 0}, 250, 76, 59, 3, 95, 64, 77, 2, 0, 0}, /* FOOTWORK SUB */ \
     {16, 4, {82, 6, 0, 0, 3, 10, 0, 0}, 217, 178, 51, 3, 76, 64, 29, 1, 0, 0}, /* TRANCE BASS */ \
     {17, 19, {9, 1, 0, 28, 0, 7, 35, 21}, 195, 204, 51, 3, 76, 64, 106, 0, 0, 0}, /* UK DRILL SUB */ \
@@ -1004,6 +1100,8 @@
     {7, 25, 230, {50, 17, 17, 17}, 2, 2, 38, 50, 19, 140, 230, 60, 0, 0, 0, {4, 6, 5}, 12}, /* JUNGLE VOX */ \
     {9, 24, 166, {17, 33, 50, 5}, 3, 5, 3, 50, 16, 207, 171, 96, 70, 1, 0, {6, 5, 2}, 12}, /* BATIDA LEAD */ \
     {10, 25, 230, {40, 5, 20, 40}, 2, 3, 9, 50, 74, 147, 204, 64, 0, 0, 0, {5, 6, 2}, 12}, /* GQOM VOX */ \
+    {11, 24, 235, {50, 33, 17, 5}, 3, 3, 9, 50, 27, 189, 186, 73, 125, 1, 0, {6, 6, 4}, 12}, /* DUB LEAD */ \
+    {12, 24, 40, {33, 33, 17, 17}, 3, 5, 12, 50, 17, 157, 111, 164, 209, 1, 0, {6, 4, 0}, 12}, /* HYPERPOP LEAD */ \
     {15, 25, 235, {33, 5, 33, 33}, 2, 5, 35, 50, 47, 202, 245, 60, 0, 0, 0, {5, 6, 3}, 12}, /* FOOTWORK VOX */ \
     {16, 24, 235, {25, 17, 58, 5}, 3, 5, 15, 50, 14, 206, 166, 109, 98, 0, 0, {6, 6, 5}, 12}, /* TRANCE LEAD */ \
     {17, 24, 134, {17, 17, 67, 5}, 3, 5, 3, 50, 17, 221, 153, 96, 58, 2, 0, {6, 4, 6}, 10}, /* UK DRILL LEAD */ \
@@ -1026,8 +1124,9 @@
     {7, 22, {27, 73, 0, 0}, 119, 174, 0, 0}, /* JUNGLE PAD */ \
     {9, 5, {91, 9, 0, 0}, 220, 59, 1, 0}, /* BATIDA CHORD */ \
     {10, 22, {40, 60, 0, 0}, 195, 178, 0, 0}, /* GQOM PAD */ \
-    {11, 22, {50, 37, 0, 13}, 148, 100, 7, 0}, /* EXPERIMENT PAD */ \
-    {12, 21, {71, 29, 0, 0}, 208, 0, 0, 0}, /* ELECTRO STAB */ \
+    {11, 5, {78, 22, 0, 0}, 227, 8, 6, 0}, /* DUB CHORD */ \
+    {11, 22, {22, 78, 0, 0}, 133, 255, 0, 0}, /* DUB PAD */ \
+    {12, 5, {55, 45, 0, 0}, 217, 71, 0, 0}, /* HYPERPOP CHORD */ \
     {15, 5, {44, 56, 0, 0}, 216, 90, 2, 0}, /* FOOTWORK CHORD */ \
     {16, 22, {70, 30, 0, 0}, 208, 133, 8, 0}, /* TRANCE PAD */ \
     {17, 22, {50, 50, 0, 0}, 157, 149, 7, 0}, /* UK DRILL PAD */ \
@@ -1046,8 +1145,8 @@
     [7] = {{18, 46, 4, 32}, {32, 46, 18, 4}, {23, 3, 34, 3, 13, 23}, 70, {0, 10, 10, 10, 10, 10, 42}, {8, 55, 32, 2, 2, 2}, 38, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* JUNGLE */ \
     [9] = {{4, 4, 4, 88}, {88, 4, 4, 4}, {23, 2, 18, 18, 23, 18}, 70, {0, 4, 4, 32, 32, 4, 18}, {94, 1, 1, 1, 1, 1}, 88, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* BATIDA */ \
     [10] = {{18, 74, 4, 4}, {4, 74, 18, 4}, {22, 5, 22, 5, 22, 22}, 95, {0, 14, 14, 14, 14, 14, 14}, {80, 2, 2, 10, 2, 2}, 75, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* GQOM */ \
-    [11] = {{4, 46, 4, 46}, {46, 46, 4, 4}, {10, 41, 2, 18, 2, 26}, 82, {0, 25, 6, 6, 25, 6, 25}, {7, 27, 22, 17, 17, 12}, 25, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* EXPERIMENT */ \
-    [12] = {{18, 60, 4, 18}, {18, 60, 18, 4}, {4, 17, 29, 4, 17, 29}, 95, {0, 10, 10, 10, 42, 10, 10}, {70, 16, 2, 9, 2, 2}, 75, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* ELECTRO */ \
+    [11] = {{18, 46, 4, 32}, {32, 46, 18, 4}, {31, 3, 40, 3, 12, 12}, 95, {0, 14, 14, 14, 14, 14, 14}, {79, 14, 2, 2, 2, 2}, 88, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* DUB */ \
+    [12] = {{4, 18, 4, 74}, {74, 18, 4, 4}, {24, 2, 13, 35, 24, 2}, 57, {0, 4, 4, 32, 18, 32, 4}, {60, 18, 14, 1, 5, 1}, 62, {0, 0, 0, 0, 0, 0}, {45, 15, 40}}, /* HYPERPOP */ \
     [15] = {{18, 60, 4, 18}, {18, 60, 18, 4}, {42, 4, 17, 4, 29, 4}, 82, {0, 14, 14, 14, 14, 14, 14}, {2, 63, 22, 9, 2, 2}, 38, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* FOOTWORK */ \
     [16] = {{4, 4, 4, 88}, {60, 32, 4, 4}, {24, 7, 7, 24, 19, 19}, 70, {0, 4, 4, 4, 32, 4, 46}, {90, 1, 1, 5, 1, 1}, 75, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* TRANCE */ \
     [17] = {{18, 32, 4, 46}, {46, 32, 18, 4}, {28, 3, 11, 19, 28, 11}, 82, {0, 10, 10, 10, 10, 10, 42}, {92, 2, 2, 2, 2, 2}, 88, {0, 0, 0, 0, 0, 0}, {100, 0, 0}}, /* UK DRILL */ \

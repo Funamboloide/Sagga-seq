@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.37.1"
+#define SQ_VERSION "0.38.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -5071,7 +5071,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
     }
 
     if (dp) {
-        if (held & (1u << BTN_SEQ)) gen_genre_set(genre_step(beat_genre, dp));   /* SEQ + PRESETS: genre (0.33: never EXPERIMENT) */
+        if (held & (1u << BTN_SEQ)) gen_genre_set(genre_step(beat_genre, dp));   /* SEQ + PRESETS: genre (0.33-0.37 it passed over EXPERIMENT; 0.38: DUB) */
         else if (held & (1u << BTN_SEL)) write_pattern(selected_track, change_u8(pat_w(selected_track), dp, 0u, 7u));   /* 0.36 SEL + PRESETS: the pattern WRITTEN */
         else if (!vg_prop_queue(selected_track))                             /* 0.17: a proposal waiting: PRESETS queues it first */
             queue_pattern(selected_track, change_u8(tr[selected_track].pending_pattern < SQ_PATTERNS ? tr[selected_track].pending_pattern : tr[selected_track].pattern, dp, 0u, 7u));

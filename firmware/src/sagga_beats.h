@@ -24,11 +24,12 @@
 #define SQ_PARTS_MAX 14u     /* 0.11: the parts a genre has (its band and the parts kept to browse), at most */
 
 /* the genres, in the order of the library (and of the grid's BEAT view: two pages of 12). 0.29: an image of 0.28 or
- * before numbers them as 0.28 did (25: sq_genre_from28 in sagga_seq_core.c) */
+ * before numbers them as 0.28 did (25: sq_genre_from28 in sagga_seq_core.c). 0.38: DUB in EXPERIMENTAL's place (no
+ * genre to choose since 0.33), HYPERPOP in ELECTRO's - a project made in them opens in these */
 enum { SQ_GENRE_TECHNO = 0, SQ_GENRE_HARDTECHNO, SQ_GENRE_DUBTECHNO, SQ_GENRE_HOUSE, SQ_GENRE_UKG, SQ_GENRE_UKFUNKY,
-       SQ_GENRE_DUBSTEP, SQ_GENRE_JUNGLE, SQ_GENRE_REGGAETON, SQ_GENRE_BATIDA, SQ_GENRE_GQOM, SQ_GENRE_EXPERIMENTAL,
-       SQ_GENRE_ELECTRO, SQ_GENRE_DNB, SQ_GENRE_BALANI, SQ_GENRE_FOOTWORK, SQ_GENRE_TRANCE, SQ_GENRE_UKDRILL,
-       SQ_GENRE_HARDCORE, SQ_GENRE_PHONK, SQ_GENRE_BAILEFUNK, SQ_GENRE_MERENGUE };   /* 0.16; 0.29: BALANI */
+       SQ_GENRE_DUBSTEP, SQ_GENRE_JUNGLE, SQ_GENRE_REGGAETON, SQ_GENRE_BATIDA, SQ_GENRE_GQOM, SQ_GENRE_DUB,
+       SQ_GENRE_HYPERPOP, SQ_GENRE_DNB, SQ_GENRE_BALANI, SQ_GENRE_FOOTWORK, SQ_GENRE_TRANCE, SQ_GENRE_UKDRILL,
+       SQ_GENRE_HARDCORE, SQ_GENRE_PHONK, SQ_GENRE_BAILEFUNK, SQ_GENRE_MERENGUE };   /* 0.16; 0.29: BALANI; 0.38: DUB, HYPERPOP */
 enum { SQ_FUNC_KICK = 0, SQ_FUNC_SNARE, SQ_FUNC_HAT, SQ_FUNC_PERC, SQ_FUNC_BASS, SQ_FUNC_CHORD, SQ_FUNC_ARP, SQ_FUNC_PROG,
        SQ_FUNC_KIT,
        /* 0.11: the parts of the bands, in the order of the roles SQ_ROLE_CLAP .. SQ_ROLE_BALAFON */

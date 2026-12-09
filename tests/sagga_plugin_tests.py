@@ -401,7 +401,8 @@ def structural():
           "SAGGA Live: DENSITY and TENSION shown -50 .. +50 as the FM-1 says them (0: as written), LISTEN and MUTATE 0-100")
     m, cls = load_plugin("sagga_mod")
     g = [c for p2 in cls.params if p2.__class__.__name__ == "LayoutGrid" for c in p2.cells if c.param.name == "genre"][0]
-    check(g.param.max == 21 and m.GENRE_LABELS[21] == "MERENGUE" and m.GENRE_LABELS[14] == "BALANI", "SAGGA Mod: GENRE reaches MERENGUE (0.29: 22 genres)")
+    check(g.param.max == 21 and m.GENRE_LABELS[21] == "MERENGUE" and m.GENRE_LABELS[14] == "BALANI" and m.GENRE_LABELS[11:13] == ["DUB", "HYPERPOP"],
+          "SAGGA Mod: GENRE reaches MERENGUE (0.29: 22 genres; 0.38: DUB and HYPERPOP in EXPERIMENT's and ELECTRO's places)")
     beats = open(os.path.join(ROOT, "firmware", "src", "sagga_beats_data.h")).read()
     names = re.search(r'GENRE_NAME\[SQ_GENRES\] = \{([^}]*)\}', beats).group(1)
     check([x.strip().strip('"') for x in names.split(",")] == m.GENRE_LABELS, "SAGGA Mod: the genres with the FM-1's names, in its order")

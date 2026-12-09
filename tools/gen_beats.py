@@ -12,12 +12,14 @@ four bars; a four-bar pattern carries its fill in the fourth).
 Genres for bass music, UK, techno, house, reggaeton, batida, gqom, experimental club music; 0.8: electro, drum & bass,
 afro house, amapiano, footwork, trance; 0.10: UK drill, hardcore, phonk and baile funk (breakbeat, trap, minimal and
 lo-fi left); 0.16: merengue. 0.29: balani show; amapiano, bassline, grime and afro house left, their best patterns
-went into reggaeton, UK garage, dubstep, gqom and batida (tools/beat_parts.py MOVED).
+went into reggaeton, UK garage, dubstep, gqom and batida (tools/beat_parts.py MOVED). 0.38: dub in experimental's place,
+hyperpop in electro's; electro's best bass lines went to baile funk and phonk, its arpeggios to techno.
 """
 import os
 import sys
 
 D = {}
+DROP_ONE = {'DUB'}            # 0.38: the genres whose kick may leave the one (the one drop; tools/beat_parts.py, the same)
 SC = dict(CHROMATIC=0, MAJOR=1, MINOR=2, DORIAN=3, PHRYGIAN=4, LYDIAN=5, MIXOLYDIAN=6, LOCRIAN=7, HARM_MINOR=8,
           MEL_MINOR=9, PENT_MAJOR=10, PENT_MINOR=11, BLUES=12, WHOLE=13, PHRYG_DOM=14, HIRAJOSHI=15,
           HUNG_MINOR=16, DBL_HARM=17, LYD_DOM=18, MAJ_BLUES=19, IN_SEN=20)   # (0.29: five more)
@@ -44,7 +46,7 @@ def progs(name, *lst):
 # EVOLVE: how much of the amount goes to the rhythm and to the notes, in % (rhythm-heavy styles move more)
 EVO = dict(TECHNO=(70, 35), HARDTECHNO=(90, 30), DUBTECHNO=(45, 45), HOUSE=(65, 45), UKGARAGE=(90, 65), UKFUNKY=(85, 60),
            DUBSTEP=(65, 60), JUNGLE=(100, 70), REGGAETON=(70, 45), BATIDA=(100, 65),
-           GQOM=(95, 40), EXPERIMENTAL=(100, 100), ELECTRO=(80, 50), DNB=(85, 60), BALANI=(95, 55),
+           GQOM=(95, 40), DUB=(50, 45), HYPERPOP=(95, 70), DNB=(85, 60), BALANI=(95, 55),
            FOOTWORK=(95, 55), TRANCE=(55, 50), UKDRILL=(70, 50), HARDCORE=(90, 35), PHONK=(65, 50), BAILEFUNK=(85, 50),
            MERENGUE=(80, 50))
 
@@ -163,25 +165,35 @@ g('GQOM',
   [("x...............", "m..............."), ("x.....x.........", "m.....m.........")],
   [("x..x..x..x..x..x", "0..3..7..3..0..1"), ("x.....x.....x...", "0.....7.....c...")],
   (36, 39, 42, 47), 54, (120, 127), ('MINOR', 'PHRYGIAN', 'HARM_MINOR'), 3)
-g('EXPERIMENTAL',
-  ["X..x.x...x.x..x.", "X....x....x....x", "X..x..x..X.x....x..x..X.....x...", "X.......x..x.x.."],
-  ["......x.....x..x", ".....x....x.....", "...x.....x....x.", "..g..g..X..g..g."],
-  ["x.xx.x.xxx.x.xx.", "xxx.xx.x..xxx.x.", "x...x..x.x...x..", "3..x..2...x.4..."],
-  ["x....x....x....x", "..x.....x...x..x", ".x.x...x..xx....", "x..x..x..x..x..x.x..x..x..x.x.x2"],
-  [("x...x..x..x.x...", "0...1..6..3.b..."), ("x.....x....x....", "0.....6....1...."), ("xx..x...x.x..x..", "01..5...6.3..b..")],
-  [("x.....x....x....", "s.....5....s...."), ("x.........x.....", "N.........m.....")],
-  [("xxxxxxxxxxxxxxxx", "0618206182061820"), ("x.x.xx.x.xx.x.x.", "0.6.1b.5.3a.2.8.")],
-  (36, 37, 42, 56), 50, (100, 160), ('WHOLE', 'HIRAJOSHI', 'LOCRIAN'), 3)
-# 0.8: more genres (two pages of 12 on the grid's BEAT view)
-g('ELECTRO',
-  ["X.....X...X.....", "X.....X.X.....x.", "X..x..X...X.....", "X.....x...X..x..X.....X.X.....x."],
-  ["....X.......X...", "....X.......X..x", "....X..x....X...", "....X.......X.g."],
-  ["x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", "x.xxx.xxx.xxx.xx", "..x...x...x...x."],
-  ["..x.....x...x...", "x..x..x...x.....", "......x.......x.", ".x...x...x..x....x...x...x..x.x."],
-  [("x.....x...x.....", "0.....0...c....."), ("x..x..x.x..x....", "0..0..c.7..5...."), ("x.x...x.x.x...x.", "0.c...0.3.5...7.")],
-  [("x.....x.........", "m.....m........."), ("x...x.......x...", "m...m.......n...")],
-  [("x.x.x.x.x.x.x.x.", "0.3.7.c.7.3.0.3."), ("xxxxxxxxxxxxxxxx", "0c370c370c370c37")],
-  (36, 40, 42, 56), 50, (125, 135), ('MINOR', 'PHRYGIAN', 'DORIAN'), 3)
+# 0.38: DUB takes EXPERIMENT's place (the user's choice; EXPERIMENT had been no genre to choose since 0.33). Roots dub
+# at a walking pace: the ONE DROP first - the kick and the rim together on the 3, nothing on the one (DUB alone may leave
+# the one: tools/beat_parts.py DROP_ONE) -, then rockers (the kick on 1 and 3) and steppers (on every beat), a latin
+# kick in tresillo; the rim on the 3 or on 2 and 4; the hats in 8ths and in offbeat 16ths; a latin percussion (the
+# cascara, the son clave, the tresillo: the user's dub is latin); the bass is the melody and leaves space for the echo;
+# the skank on the offbeats; the melodica as the LEAD (its seeds are the ARP's); minor, dorian, phrygian
+g('DUB',
+  ["........X.......", "X.......X.......", "X...X...X...X...", "X..x..x.........X..x..x...x....."],
+  ["........x.......", "....x.......x...", "....x..g....x.g.", "........x...............x...x.x."],
+  ["x.x.x.x.x.x.x.x.", "..xx..xx..xx..xx", "xoxoxoxoxoxoxoxo", "x.x.x.x.x.x.x.x.x.x.x.x.x.xxx.x."],
+  ["x.xx.x.xx.x.xx.x", "x..x..x...x.x...", "x..x..x.x..x..x.", "x...x.x...x...x.x...x...x.x...x."],
+  [("X.......x...x...", "0.......7...5..."), ("X.....x.......x.", "0.....7.......5."), ("X.x.x...X.x.x...", "0.0.3...7.7.5...")],
+  [("..x...x...x...x.", "..m...m...m...m."), ("....x.......x...", "....n.......n...")],
+  [("x...x.x.x.......", "7...5.3.0......."), ("..x...x.x.......", "..c...a.7.......")],
+  (36, 37, 42, 75), 54, (70, 95), ('MINOR', 'DORIAN', 'PHRYGIAN'), 3)
+# 0.38: HYPERPOP takes ELECTRO's place (the user's choice; electro's best notes went to its heirs: tools/beat_parts.py
+# MOVED). Pop pushed past itself: half-time drums at 140-180 with the kicks of trap and of drum and bass, the clap on
+# the 3, trap hats that roll (2-4: a hit repeated); the 808 as the SUB (its seeds are the BASS's) and a bass that bites
+# over it; big chords of sevenths and ninths (the supersaw), FM bells that arpeggiate, hooks to sing; major and minor
+g('HYPERPOP',
+  ["X......x..x.....", "X.........X.....", "X...X...X...X...", "X......x..x.....X.....x...x..x.."],
+  ["........X.......", "....X.......X...", "........X.....x.", "........X...............X...2222"],
+  ["x.x.x.x.x.x.x.x.", "x.x.x.x.x.x.x.33", "xxxxxxxxxxxx2222", "x.x.x.x.x.x.x.x.x.x.x.x.x.4.x.x."],
+  ["..x.....x.....x.", "...x..x...x..x..", "x.......x...x...", "..x.....x.....x...x..x....x..x.x"],
+  [("x.......x...x...", "0.......c...0..."), ("x.....x...x.....", "0.....0...7....."), ("x.........x.x...", "0.........a.c...")],
+  [("x.....x.....x...", "N.....N.....n..."), ("x..x..x...x..x..", "M..M..M...s..s..")],
+  [("x.x.x.x.x.x.x.x.", "0.7.c.f.c.7.0.7."), ("xxxxxxxxxxxxxxxx", "07c707c707c707c7")],
+  (36, 38, 42, 75), 50, (140, 180), ('MAJOR', 'MINOR', 'LYDIAN'), 4)
+# 0.8: more genres (two pages of 12 on the grid's BEAT view; ELECTRO, now HYPERPOP, was the first of them)
 g('DNB',
   ["X.........X.....", "X.........x.x...", "X.x.......X.....X.........x.x...",
    "X.........X.....X.........x.x...X.x.......X.....X......x..X...xx"],
@@ -304,10 +316,12 @@ progs('BATIDA', ("1 4 5 4", 1), ("6 4 1 5", 1), ("1 5 6 4", 1), ("1 7 6 7", 1), 
       ("1:7 4:9", 2), ("1 4 6 5", 1))   # (0.29: the 7th the afro house's)
 progs('GQOM', ("1", 4), ("1 2", 2), ("1 6", 2), ("1:s4 1", 2), ("1 7", 2), ("1 4", 2),
       ("1:7", 4), ("1:9 6:7", 2))   # (0.29: the 7th and 8th the afro house's)
-progs('EXPERIMENTAL', ("1:s2 3:6 7:9 2:7", 1), ("1:9 2:s4", 2), ("1 7:s2 6:9 5:s4", 1), ("4:9 1:6", 2), ("1:7 3:7 5:7 7:7", 1),
-      ("1:s4 1:s2", 2), ("1:6 2:s2", 2), ("7:9 3:s4 6:7 1:s2", 1))
-progs('ELECTRO', ("1", 4), ("1 6", 2), ("1 7", 2), ("1 4 6 5", 1), ("1:7 4:7", 2), ("1:s4 1", 2),
-      ("1 2", 2), ("6 7 1 1", 1))
+# 0.38 dub: the vamp of one chord, i - VII, i - iv, i - VI - VII, dorian's i7 - IV7, i - iv - VII, the turn, the sus
+progs('DUB', ("1", 4), ("1 7", 2), ("1 4", 2), ("1 6 7 1", 1), ("1:7 4:7", 2), ("1 4 7 1", 1),
+      ("6 7 1 1", 1), ("1:s4 1", 2))
+# hyperpop: the pop axis (I V vi IV and its turns), the royal road (IV V iii vi), with ninths and sevenths
+progs('HYPERPOP', ("1 5 6 4", 1), ("6 4 1 5", 1), ("4:7 5 3:7 6:7", 1), ("1:9 4:9", 2), ("4 1 5 6", 1),
+      ("1:s2 5 6:7 4:9", 1), ("6 5 4 5", 1), ("1:9 3:7 4:9 5:s4", 1))
 progs('DNB', ("1:7 6:7", 2), ("1:9 4:7", 2), ("1:7", 4), ("6:7 7 1:9 1:9", 1), ("1:9 7:7 6:7 7:s4", 1), ("4:9 5:7", 2),
       ("1:9 6:7 3:9 7:7", 1), ("4:9 1:9", 2))
 # 0.29 balani: the tonic and the few chords of the balafon's songs (I, I-V, I-IV, I-IV-V-IV, I-vi-V-I, vi-V-IV-V)
@@ -342,8 +356,8 @@ setg('JUNGLE', 'DNB', (10, 5, 30, 45, 20, 65, 75))                     # the bre
 setg('REGGAETON', 'BATIDA', (0, 10, 40, 25, 35, 55, 75), afro=1)       # the dembow: kick and snare at once
 setg('BATIDA', 'GQOM', (0, 35, 30, 10, 40, 60, 70), afro=1)
 setg('GQOM', 'BATIDA', (0, 45, 35, 15, 30, 65, 80), afro=1)
-setg('EXPERIMENTAL', 'FOOTWORK', (10, 40, 50, 20, 35, 30, 60))
-setg('ELECTRO', 'TECHNO', (0, 15, 25, 55, 20, 50, 40))                 # the arp early: the electro lead
+setg('DUB', 'REGGAETON', (10, 25, 40, 55, 15, 20, 70), half_time=1, afro=1)   # 0.38: the bass and the skank right after the kick; the one drop
+setg('HYPERPOP', 'DNB', (0, 15, 20, 50, 10, 30, 25), half_time=1)        # 0.38: the 808 after the kick, the bells early
 setg('DNB', 'JUNGLE', (10, 5, 25, 50, 15, 60, 75))
 setg('BALANI', 'BATIDA', (0, 35, 25, 15, 45, 70, 10), afro=1)          # 0.29: the balafon (ARP) right after the kick, the djembe
 setg('FOOTWORK', 'JUNGLE', (0, 30, 35, 15, 25, 70, 55))
@@ -355,14 +369,14 @@ setg('BAILEFUNK', 'REGGAETON', (0, 25, 30, 10, 20, 60, 70), afro=1)
 setg('MERENGUE', 'BATIDA', (0, 40, 5, 10, 25, 35, 55), afro=1)       # the kick, then the guira and the tambora
 
 GENRES = ['TECHNO', 'HARDTECHNO', 'DUBTECHNO', 'HOUSE', 'UKGARAGE', 'UKFUNKY', 'DUBSTEP', 'JUNGLE',
-          'REGGAETON', 'BATIDA', 'GQOM', 'EXPERIMENTAL', 'ELECTRO', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
+          'REGGAETON', 'BATIDA', 'GQOM', 'DUB', 'HYPERPOP', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
           'UKDRILL', 'HARDCORE', 'PHONK', 'BAILEFUNK', 'MERENGUE']
 SHOWN = ['TECHNO', 'HARDTECHNO', 'DUB TECHNO', 'HOUSE', 'UK GARAGE', 'UK FUNKY', 'DUBSTEP', 'JUNGLE',
-         'REGGAETON', 'BATIDA', 'GQOM', 'EXPERIMENT', 'ELECTRO', 'DRUM+BASS', 'BALANI', 'FOOTWORK', 'TRANCE',
+         'REGGAETON', 'BATIDA', 'GQOM', 'DUB', 'HYPERPOP', 'DRUM+BASS', 'BALANI', 'FOOTWORK', 'TRANCE',
          'UK DRILL', 'HARDCORE', 'PHONK', 'BAILE FUNK', 'MERENGUE']
 # the SQ_GENRE_* names of sagga_beats.h, in this order (the enum is written by hand there: keep the two together)
 ENUM = ['TECHNO', 'HARDTECHNO', 'DUBTECHNO', 'HOUSE', 'UKG', 'UKFUNKY', 'DUBSTEP', 'JUNGLE',
-        'REGGAETON', 'BATIDA', 'GQOM', 'EXPERIMENTAL', 'ELECTRO', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
+        'REGGAETON', 'BATIDA', 'GQOM', 'DUB', 'HYPERPOP', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
         'UKDRILL', 'HARDCORE', 'PHONK', 'BAILEFUNK', 'MERENGUE']
 FUNCS = ['KICK', 'SNARE', 'HAT', 'PERC', 'BASS', 'CHORD', 'ARP']
 DRUMS = FUNCS[:4]
@@ -370,7 +384,7 @@ WANT = dict(KICK=4, SNARE=4, HAT=4, PERC=4, BASS=3, CHORD=2, ARP=2)
 # the four-bar kicks the library must have (the genres that live on four-bar phrases)
 WANT64 = ['TECHNO', 'HOUSE', 'UKGARAGE', 'JUNGLE', 'DNB', 'UKDRILL', 'HARDCORE']
 assert list(D) == GENRES, list(D)
-assert len(GENRES) == len(SHOWN) == len(ENUM) == 22          # 0.29 (25 until 0.28)
+assert len(GENRES) == len(SHOWN) == len(ENUM) == 22          # 0.29 (25 until 0.28; 0.38: DUB and HYPERPOP for EXPERIMENT and ELECTRO)
 ok = True
 for gn in GENRES:
     for fn in FUNCS:
@@ -385,7 +399,8 @@ for gn in GENRES:
             if len(r) not in (16, 32, 64): print('len', gn, fn, r, len(r)); ok = False
             if any(c not in '.xXog234' for c in r): print('chr', gn, fn, r); ok = False
             if set(r) == {'.'}: print('empty', gn, fn); ok = False
-            if fn == 'KICK' and r[0] not in 'Xx': print('kick not on one', gn, r); ok = False
+            if fn == 'KICK' and r[0] not in 'Xx' and not (gn in DROP_ONE and r.index(next(c for c in r if c != '.')) == 8):
+                print('kick not on one', gn, r); ok = False   # (0.38: DUB's one drop - the first hit on the 3)
             if n is not None:
                 if len(n) != len(r): print('nlen', gn, fn, r, n); ok = False; continue
                 for a, b in zip(r, n):
@@ -438,6 +453,7 @@ def fill_ratchet(gn):
 # ---- 0.11: the bands and the variations of their parts (tools/beat_parts.py)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beat_parts as BP                                                        # noqa: E402
+assert BP.DROP_ONE == DROP_ONE
 
 FUNC_ID = {n: i for i, n in enumerate(BP.PARTS)}
 OLD = set(FUNCS)

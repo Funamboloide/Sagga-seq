@@ -1065,7 +1065,6 @@ static void vg_genre_turn(int32_t d)
     int i = sq_queue_find(&vg_q, SQ_MV_GENRE, 0u);
     uint8_t cur = i >= 0 ? vg_q.m[i].a : vg_set_genre_cur();
     cur = (uint8_t)(((int32_t)cur + d % (int32_t)SQ_SET_GENRES + (int32_t)SQ_SET_GENRES) % (int32_t)SQ_SET_GENRES);   /* (0.32.1: round the list, however far) */
-    if (cur == SQ_GENRE_EXPERIMENTAL) cur = (uint8_t)((cur + (d < 0 ? SQ_SET_GENRES - 1u : 1u)) % SQ_SET_GENRES);   /* 0.33: EXPERIMENT is passed over */
     if (cur == vg_set_genre_cur()) { if (i >= 0) sq_queue_remove(&vg_q, (uint32_t)i); vg_msg2("GENRE STAYS ", vg_genre()->name); return; }
     if (!playing) { vg_set_genre_apply(cur); return; }
     if (!vg_queue(SQ_MV_GENRE, cur, 0u)) vg_msg2("QUEUED: GENRE ", sq_set_genre(cur)->name);
