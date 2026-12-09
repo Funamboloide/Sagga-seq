@@ -61,10 +61,12 @@ if [ -d "$HERE/hub/patterns/before-0.34" ]; then mkdir -p /opt/sagga/hub/pattern
 # 0.37.2: the live's vocabulary - patterns written for the set, first in a genre's patterns (the hub puts it into your
 # genre files too, once, before your patterns)
 if [ -d "$HERE/hub/patterns/vocabolario" ]; then mkdir -p /opt/sagga/hub/patterns/vocabolario && install -m 644 "$HERE/hub/patterns/vocabolario/"*.txt /opt/sagga/hub/patterns/vocabolario/; fi
-# 0.29: the four genres that left, as 0.28 gave them (the hub moves the patterns you kept in them to where they went)
+# 0.29: the four genres that left, as 0.28 gave them (the hub moves the patterns you kept in them to where they went);
+# 0.38: EXPERIMENTAL and ELECTRO too (DUB and HYPERPOP took their places)
 for d in patterns progressions; do
     if [ -d "$HERE/hub/$d/retired" ]; then mkdir -p "/opt/sagga/hub/$d/retired" && install -m 644 "$HERE/hub/$d/retired/"*.txt "/opt/sagga/hub/$d/retired/"; fi
-    for g in AMAPIANO BASSLINE GRIME AFROHOUSE; do rm -f "/opt/sagga/hub/$d/$g.txt"; done   # (0.28's stock of them: no genre now)
+    for g in AMAPIANO BASSLINE GRIME AFROHOUSE EXPERIMENTAL ELECTRO; do rm -f "/opt/sagga/hub/$d/$g.txt"; done   # (their stock: no genre now)
+    rm -f "/opt/sagga/hub/$d/before-0.34/EXPERIMENTAL.txt" "/opt/sagga/hub/$d/before-0.34/ELECTRO.txt"
 done
 # 0.11: the .sgq <-> .mid converter, built here from the firmware's own core
 if [ -d "$HERE/sgqmid" ] && command -v cc >/dev/null 2>&1; then

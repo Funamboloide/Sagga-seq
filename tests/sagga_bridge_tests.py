@@ -1681,7 +1681,7 @@ def t_patterns():
     check(sorted(f for f in os.listdir(gen) if f.endswith(".txt")) == sorted("%s.txt" % g for g in P.GENRES) and P.Patterns(d, stock=gen).summary()["TECHNO"].get("KICK") == 12,
           "the stock library: a file a genre, 12 more kicks for TECHNO (%s)" % P.Patterns(d, stock=gen).summary()["TECHNO"].get("KICK"))
     check(sorted(os.listdir(os.path.join(gen, "retired"))) == sorted("%s.txt" % g for g in P.RETIRED) and set(P.RETIRED.values()) <= set(P.GENRES),
-          "0.29: the four genres that left, as 0.28 had them (to tell yours from the stock's)")
+          "0.29: the genres that left, as the last version that had them had them - 0.28's four, and (0.38) EXPERIMENTAL and ELECTRO (to tell yours from the stock's)")
     # 0.37.2: the live's vocabulary is the Pi's first of a part: DUB TECHNO's BASS #13 on the FM-1 is its first dub bass
     out2 = []
     real = B.PatternLib(os.path.join(d, "nobody"), out2.append, log=lambda x: None, stock=gen)

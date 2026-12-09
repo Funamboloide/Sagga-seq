@@ -295,77 +295,77 @@ la fondamentale sull'uno e l'ottava dopo una fondamentale come fa un bassista.
 
 **La progressione.** due accordi 74 %, un accordo 18 %, tre accordi 4 %, quattro accordi 4 %; ogni accordo dura 2 battute 74 %, 4 battute 18 %, 1 battuta 4 %, 8 battute 4 %; parte da casa 95 volte su 100; la fondamentale si muove di un grado sopra 22 %, una quarta sopra 22 %, una terza sotto 22 %, un grado sotto 22 %, una terza sopra 5 %, una quinta sopra 5 %; colori: triade 80 %, sus4 10 %. Le scale del genere: MINOR, PHRYG, H.MINOR.
 
-## EXPERIMENT
+## DUB
 
 | parte | famiglia | base | pieno | in più | |
 | --- | --- | --- | --- | --- | --- |
-| KICK | 1 di 4 · 75 % | `X.....X..X......`<br>`x.....X.........` | `X..x..X..X.x....`<br>`x..x..X.....x...` | `.............3.3`<br>`.........3.....3` | rullate |
-|  | 2 di 4 · 8 % | `X..x.......x....` | `X..x.x...x.x..x.` | `................` |  |
-|  | 3 di 4 · 8 % | `X..........x....` | `X.......x..x.x..` | `................` |  |
-|  | 4 di 4 · 8 % | `X.........x.....` | `X....x....x....x` | `................` |  |
-| SNARE | 1 di 4 · 42 % | `......x.....x..x` | `......x.....x..x` | `.5.....5...5..f.` |  |
-|  | 2 di 4 · 25 % | `.....g..X.....g.` | `..g..g..X..g..g.` | `......99........` |  |
-|  | 3 di 4 · 17 % | `.....x....X.....` | `.....x....X.....` | `d...............` |  |
-|  | 4 di 4 · 17 % | `...x.....x....x.` | `...x.....x....x.` | `......d.........` | rullate |
-| HAT | 1 di 4 · 33 % | `x...x..x..x.x...` | `xxx.xx.x..xxx.x.` | `...1..1.16...6.6` | chiusura, rullate |
-|  | 2 di 4 · 33 % | `x.........x.x...` | `x..x..x...x.x...` | `.d6.11.611.6.11.` | chiusura, rullate |
-|  | 3 di 4 · 17 % | `x.x....x.X.x....` | `x.xx.x.xxX.x.xx.` | `.1..1.1...1.d...` | chiusura |
-|  | 4 di 4 · 17 % | `x...x..x........` | `x...x..x.x...x..` | `.111.11...1d1.1.` | chiusura, rullate |
-| PERC | 1 di 4 · 33 % | `x..............x` | `x....x....x....x` | `.1111.1116.61d1.` | rullate |
-|  | 2 di 4 · 33 % | `x...........x..x`<br>`....x.....x.x..x` | `x..x..x..x..x..x`<br>`.x..x..x..x.x.xx` | `..1..6..1.16.1..`<br>`1.16.6..16.6.1..` | rullate |
-|  | 3 di 4 · 25 % | `..x.....x.......`<br>`..x.....x.......` | `..x.....x...x..x`<br>`..x.....x...x..x` | `1..1.11..191.9..`<br>`11..11.1..91.91.` |  |
-|  | 4 di 4 · 8 % | `.x.x......x.....` | `.x.x...x..xx....` | `1.1.111.11..1111` |  |
-| TOM | 1 di 4 · 33 % | `............x.xx` | `............x.xx` | `1....11..d11.1..` | rullate |
-|  | 2 di 4 · 33 % | `......x.......x.`<br>`x.............x.` | `......x.......x.`<br>`x.....x.......xx` | `1....d...11.11.1`<br>`.........11d11..` |  |
-|  | 3 di 4 · 17 % | `..........x..x..` | `..........x..x..` | `1.....1.....1.11` |  |
-|  | 4 di 4 · 17 % | `x.....x.....x...` | `x.....x.....x...` | `..............11` |  |
-| BASS | 1 di 3 · 42 % | `x...x...x.......` | `xx..x...x.x..x..` | `..5...15...11...` |  |
-|  | 2 di 3 · 33 % | `x.....x....x....` | `x.....x....x....` | `.1..16.11.1.11..` |  |
-|  | 3 di 3 · 25 % | `x...x.....x.....` | `x...x..x..x.x...` | `.1....1.1..1.199` |  |
-| PAD | 1 di 2 · 67 % | `x...............` | `x...............` | `....1.3.6.61..1.` |  |
-|  | 2 di 2 · 33 % | `x.....X....x....` | `x.....X....x....` | `....6...1.....6.` |  |
-| ARP | 1 di 2 · 50 % | `x.x.xx.x.xx.x.x.` | `xxxxxxxxxxxxxxxx` | `................` |  |
-|  | 2 di 2 · 50 % | `x.x.x....x..x...` | `x.x.xx.x.xx.x.x.` | `.1.4..1.1..1.1.1` |  |
+| KICK | 1 di 2 · 92 % | `........X.......`<br>`........X.......` | `........X.......`<br>`........X.......` | `c...7.......7...`<br>`f...522...52527.` |  |
+|  | 2 di 2 · 8 % | `X..x..x.........`<br>`X.....x.........` | `X..x..x.........`<br>`X..x..x...x.....` | `................`<br>`................` |  |
+| RIM | 1 di 4 · 42 % | `....x.......x...`<br>`............x...` | `....x..g....x.g.`<br>`............x...` | `................`<br>`....f.99......99` |  |
+|  | 2 di 4 · 33 % | `........x.......`<br>`............x...` | `........x.......`<br>`............x...` | `................`<br>`....6.6.d.....d.` |  |
+|  | 3 di 4 · 17 % | `...x..x.......x.`<br>`................` | `...x..x.......x.`<br>`................` | `................`<br>`...d..dd...dd.d.` |  |
+|  | 4 di 4 · 8 % | `..x.......x.....`<br>`..x..x....x.....` | `..x..x....x..x..`<br>`..x..x....x..x.g` | `................`<br>`................` |  |
+| HAT | 1 di 3 · 50 % | `..x...x...x...x.`<br>`..x...x...x...x.` | `x.x.x.x.x.x.x.x.`<br>`x.x.x.x.x.x.x.x.` | `.1.4.1.1.1.1.1.4`<br>`.4.1.1.1.4.d.1.d` | rullate |
+|  | 2 di 3 · 25 % | `x.x.x.x.x.x.x.x.`<br>`x.x.x.x.x.x.x.X.` | `xoxoxoxoxox.xoxo`<br>`xoxoxoxoxoxox.Xo` | `...........f....`<br>`.............f..` |  |
+|  | 3 di 3 · 25 % | `..x...x...x...x.`<br>`..x...x...x...X.` | `..xx..xx..xx..xx`<br>`..xx..xx..xx..Xx` | `19..11..11..11..`<br>`11..11..11..19..` |  |
+| PERC | 1 di 4 · 44 % | `X.x.....X.x.x...`<br>`x.xx.x.x........` | `X.xx.x.xX.x.xx.x`<br>`x.xx.x.xX.x.xx.x` | `....6.1....d..1.`<br>`....6.1....d..d.` |  |
+|  | 2 di 4 · 22 % | `X.x.....X.x..X..`<br>`x.x.x...X.x.....` | `X.x.xx.xX.xx.X.x`<br>`x.x.xx.xX.xx.x.x` | `...1..1.....1.1.`<br>`...1..1.....1.d.` |  |
+|  | 3 di 4 · 22 % | `X...x.....x.....`<br>`X.......x.x.....` | `X...x.x...x...x.`<br>`X...x...x.x...x.` | `..11.1.11..111.1`<br>`..11.111...111.1` |  |
+|  | 4 di 4 · 11 % | `x.x.....x.x.x...`<br>`x.xx............` | `x.xx.x.xx.x.xx.x`<br>`x.xx.x.x........` | `....1.1....1..1.`<br>`....1.1.1.111111` |  |
+| SHAKER | 1 di 3 · 50 % | `x.xo..xo..xx..xo`<br>`x.xo..xo..xo..xo` | `xoxoxoxoxoxxxoxo`<br>`xoxo.oxoxoxo..xo` | `................`<br>`....9.......9f..` |  |
+|  | 2 di 3 · 33 % | `......o.......o.`<br>`..x...o...o.....` | `..o...o...o...o.`<br>`..x...o...o...oo` | `11.111.d11.111.1`<br>`11.111.111.111..` |  |
+|  | 3 di 3 · 17 % | `..o...o...o...o.`<br>`..o...o...o...Xx` | `x.ox..ox..ox..ox`<br>`x.ox..ox..ox..Xx` | `.1..11..11..11..`<br>`.1...1..11...1..` |  |
+| OPEN HAT | la sola | `..x.......x.....` | `..x...x...x...x.` | `...............9` |  |
+| BASS | 1 di 3 · 42 % | `X.......x...x...`<br>`X.......x...x...` | `X.......x...x...`<br>`X.......x.x.x...` | `..1.1.1...1...1.`<br>`..6.6.1.......1.` |  |
+|  | 2 di 3 · 42 % | `X.....x.......x.`<br>`X...............` | `X.....x.......x.`<br>`X...............` | `..1.1...1.1.1...`<br>`..1.1.f.9.1.f.9.` |  |
+|  | 3 di 3 · 17 % | `X.......X...x...`<br>`X...x...X.......` | `X.x.x...X.x.x...`<br>`X.x.x...X.x.....` | `......1.......1.`<br>`......1.....d.d.` |  |
+| SUB | la sola | `x...............`<br>`x...............` | `x...............`<br>`x...............` | `......4.9.4.9...`<br>`........d.......` | con il kick |
+| CHORD | 1 di 4 · 58 % | `..x...x.........`<br>`..x...x.........` | `..x...x...x...x.`<br>`..x...x.........` | `....1.......1...`<br>`....5.....f.5.fa` |  |
+|  | 2 di 4 · 25 % | `....x...........`<br>`................` | `....x...........`<br>`................` | `..1...1...1.f.1.`<br>`..1.f.1...1.f.19` |  |
+|  | 3 di 4 · 8 % | `X...............`<br>`..x...x.........` | `X...............`<br>`..x...x...x...x.` | `..1.1.1...1...1.`<br>`....1.......1..1` |  |
+|  | 4 di 4 · 8 % | `..x...x...x...x.`<br>`..x...x...x...x.` | `.ox..ox..ox..ox.`<br>`.ox..ox..ox..oxo` | `....1...........`<br>`....1.......1...` |  |
+| LEAD | 1 di 4 · 50 % | `x.....x.x.......`<br>`x.....x.x.......` | `x.....x.x.......`<br>`x.....x.x.......` | `..1dd.....1.....`<br>`..1dd..1..1.4.d.` |  |
+|  | 2 di 4 · 33 % | `..x...x.x.......`<br>`..x...x.x.......` | `..x...x.x.......`<br>`..x...x.x.......` | `1..11.....d.....`<br>`1..11..1..d.6.d.` |  |
+|  | 3 di 4 · 8 % | `x.....x.x.......`<br>`....x.......x...` | `x..x..x.x.......`<br>`....x..x..x.x...` | `..1.1.....1.....`<br>`1.11..1.1.....1.` |  |
+|  | 4 di 4 · 8 % | `x.x.....x.x.x...`<br>`x.x.....x...x...` | `x.xx.x.xx.x.x.x.`<br>`x.xx.x.xx.x.x...` | `....1.1.........`<br>`....1.1.......1.` |  |
+| PAD | la sola | `x...............`<br>`................` | `x...............`<br>`................` | `............4...`<br>`9...............` |  |
 
-**Le note.** BASS: fondamentale 26 %, quarta 23 %, seconda 19 %, terza 15 %, settima 15 %, quinta 3 %. PAD: triadi 50 %, accordi di settima 37 %, quinte vuote 13 %. ARP: le note dell'accordo in fila (fondamentale, terza, quinta, ottava).
+**Le note.** BASS: fondamentale 33 %, quinta 27 %, quarta 23 %, terza 12 %. SUB: fondamentale 70 %, quarta 15 %, quinta 10 %, terza 5 %; note tenute. CHORD: triadi 78 %, accordi di settima 22 %. LEAD: un motivo - scende 48 %, sale 31 %, fa un arco 16 %, alterna due note 5 %; scala pentatonica 92 volte su 100, altrimenti tutte e sette le note; fino a 12 semitoni sopra la fondamentale; poggia su fondamentale 38 %, quinta 38 %, terza 25 %. PAD: accordi di settima 78 %, triadi 22 %; tenuti.
 
-**La progressione.** due accordi 46 %, quattro accordi 46 %, un accordo 4 %, tre accordi 4 %; ogni accordo dura 1 battuta 46 %, 2 battute 46 %, 4 battute 4 %, 8 battute 4 %; parte da casa 82 volte su 100; la fondamentale si muove di una terza sopra 41 %, un grado sotto 26 %, una quinta sopra 18 %, un grado sopra 10 %; colori: settima 27 %, nona 22 %, sus4 17 %, sus2 17 %, sesta 12 %, triade 7 %. Le scale del genere: WHOLE, HIRAJO, LOCRIAN.
+**La progressione.** due accordi 46 %, quattro accordi 32 %, un accordo 18 %, tre accordi 4 %; ogni accordo dura 2 battute 46 %, 1 battuta 32 %, 4 battute 18 %, 8 battute 4 %; parte da casa 95 volte su 100; la fondamentale si muove di una quarta sopra 40 %, un grado sopra 31 %, una terza sotto 12 %, un grado sotto 12 %, una terza sopra 3 %, una quinta sopra 3 %; colori: triade 79 %, settima 14 %. Le scale del genere: MINOR, DORIAN, PHRYG.
 
-## ELECTRO
+## HYPERPOP
 
 | parte | famiglia | base | pieno | in più | |
 | --- | --- | --- | --- | --- | --- |
-| KICK | 1 di 2 · 67 % | `X.....x...X.....`<br>`X.....X.........` | `X.....x...X.....`<br>`X.....X.........` | `...6...3.....f33`<br>`...6.3..f.6...f.` | rullate |
-|  | 2 di 2 · 33 % | `X.....X.........` | `X.....X.x.....x.` | `..........666...` |  |
-| SNARE | 1 di 3 · 67 % | `....X.......X...` | `....X.......X...` | `.....6.33....33d` |  |
-|  | 2 di 3 · 25 % | `....X.......X.g.` | `....X.......X.g.` | `......f....f...9` |  |
-|  | 3 di 3 · 8 % | `....X.......X.g.` | `....X..g....Xgg.` | `................` |  |
-| CLAP | la sola | `....X.......X...` | `....X.......X...` | `.......9......44` |  |
-| HAT | 1 di 4 · 33 % | `..x...x...x...x.` | `x.x.x.x.x.x.x.x.` | `.1.1.6.6.1.6...1` | chiusura, rullate |
-|  | 2 di 4 · 33 % | `x.x.x.x.X.x.x.x.` | `x.xxx.xxX.xxx.xx` | `.d...1...6......` | chiusura |
-|  | 3 di 4 · 25 % | `..x.......X.....` | `..x...x...X...x.` | `19.11..91..11..1` | chiusura |
-|  | 4 di 4 · 8 % | `x.xxx.xxx.xxx.xx` | `xxxxxxxxxxxxxxxx` | `................` | chiusura |
-| OPEN HAT | la sola | `......x.......x.` | `......x.......x.` | `..d..4...4d....4` | rullate |
-| COWBELL | 1 di 4 · 40 % | `..x.......x.....` | `..x...x...x...x.` | `1..111.11...d1.1` |  |
-|  | 2 di 4 · 20 % | `..x.......x...x.` | `..x.x..x..x...x.` | `1.....1.....11..` |  |
-|  | 3 di 4 · 20 % | `..x.x.........x.` | `..x.x...x...x.x.` | `1.....11..1..1..` |  |
-|  | 4 di 4 · 20 % | `x.....x...x.....` | `x..x..x...x..x..` | `..1.1..1....1.1.` |  |
-| BASS | 1 di 3 · 58 % | `X.....x...x.....` | `X.....x...x.....` | `.4.1.4..1..1.44.` |  |
-|  | 2 di 3 · 33 % | `x.....x.x.......` | `x..x..x.x..x....` | `..........1...1.` |  |
-|  | 3 di 3 · 8 % | `x.....x...x.....` | `x.x...x.x.x...x.` | `...1.......1....` |  |
-| STAB | 1 di 3 · 67 % | `x...........x...` | `x...........x...` | `..11d1d...6.....` |  |
-|  | 2 di 3 · 17 % | `...x.......x....` | `...x.......x....` | `1.....1.........` |  |
-|  | 3 di 3 · 17 % | `..x..x....x.....` | `..x..x....x.....` | `1...........1...` |  |
-| ARP | 1 di 2 · 83 % | `x...x...x...x...` | `x.x.x.x.x.x.x.x.` | `.1.1.1.1.1.3.1.1` |  |
-|  | 2 di 2 · 17 % | `x.X.x.x.x.x.x.x.` | `xxXxxxxxxxxxxxxx` | `................` |  |
-| PERC | 1 di 4 · 33 % | `.x...x......x...`<br>`.....x......x.x.` | `.x...x......x...`<br>`.x...x...x..x.x.` | `1.11..1d1d1...1.`<br>`1.11..1.1.1.....` |  |
-|  | 2 di 4 · 33 % | `......x.......x.` | `......x.......x.` | `1111.d.1111.1...` | rullate |
-|  | 3 di 4 · 17 % | `..x.....x...x...` | `..x.....x...x...` | `.1...11..1....1.` |  |
-|  | 4 di 4 · 17 % | `x.....x.........` | `x..x..x...x.....` | `.1...1...1..1.1.` |  |
+| KICK | 1 di 2 · 67 % | `X......x..x.....`<br>`X.........x.....` | `X......x..x.....`<br>`X.........x.....` | `................`<br>`....44f4.4..4f..` |  |
+|  | 2 di 2 · 33 % | `....X.......X...`<br>`X...X...X.......` | `X...X...X...X...`<br>`X...X...X...X..x` | `.66.............`<br>`..........6.....` |  |
+| SNARE | 1 di 2 · 67 % | `........X.......`<br>`........X.....x.` | `........X.......`<br>`........X.....x.` | `.......6.3.3.3..`<br>`.....a.3....df.d` | rullate |
+|  | 2 di 2 · 33 % | `....X.......X...`<br>`....X.......X..g` | `....X.......X...`<br>`....X.......X..g` | `.....6.........6`<br>`.............6..` |  |
+| CLAP | 1 di 2 · 83 % | `....X.......X...`<br>`....X.......X...` | `....X.......X...`<br>`....X.......X...` | `.......5......55`<br>`...............5` |  |
+|  | 2 di 2 · 17 % | `........x.......`<br>`........x.....x.` | `........x.......`<br>`........x.....x.` | `................`<br>`................` |  |
+| HAT | 1 di 2 · 67 % | `x...x...x...x...`<br>`..x...x...x...x.` | `x.x.x.x.x.x.x.x.`<br>`x.x.x.x.x.x.x.x.` | `.1.3.1.1.1.1.3.3`<br>`.1.1.1.1.1.3.3.d` | rullate |
+|  | 2 di 2 · 33 % | `x.x.x.x.x.x.x.x.`<br>`x.x.x.x.x.x.x.X.` | `xxxxxxxxxxxxxxxx`<br>`xxxxxxxxxxxxx.Xx` | `................`<br>`.............d..` | rullate |
+| PERC | 1 di 3 · 33 % | `..x.....x.....x.`<br>`X.......x...x...` | `..x.....x.....x.`<br>`X.......x...x...` | `...d..11..1..1..`<br>`.111.11...1..111` |  |
+|  | 2 di 3 · 33 % | `..x.....x.....x.`<br>`..x..........x..` | `..x.....x.....x.`<br>`..x..x.......x.x` | `...1..11..1..1..`<br>`11.1..1.1.d.1.1.` |  |
+|  | 3 di 3 · 33 % | `..........x..x..`<br>`..........x..xx.` | `...x..x...x..x..`<br>`...x..x...x..xx.` | `..1....d1.....1.`<br>`1d1..1..1...1..1` |  |
+| BASS | 1 di 2 · 83 % | `x.x...x.x...x...`<br>`x.....x.x.......` | `x.x.x.x.x.x.x.x.`<br>`x.x...x.x...x...` | `...1...6.....1..`<br>`.6.1d.....d.....` |  |
+|  | 2 di 2 · 17 % | `x.....x...x.....`<br>`x.....x.........` | `x..x..x...x..x..`<br>`x..x..x...x.....` | `..1.1...1...1.1.`<br>`..1.1...1...1...` |  |
+| SUB | 1 di 2 · 92 % | `x...............`<br>`x...............` | `x...............`<br>`x...............` | `...1..c.9.e1c.1.`<br>`...1..7.2.c15.5.` | con il kick |
+|  | 2 di 2 · 8 % | `X.....x.X.......`<br>`X.....x.X.......` | `X..x..x.X..x..x.`<br>`X..x..x.X..x....` | `................`<br>`................` | con il kick |
+| CHORD | 1 di 2 · 75 % | `x...............`<br>`................` | `x...............`<br>`................` | `...3..f...1.e1.1`<br>`f.33..9.6.c.361.` |  |
+|  | 2 di 2 · 25 % | `x.....x...x.....`<br>`x..x............` | `x..x..x...x..x..`<br>`x..x............` | `............1..9`<br>`......f...f.f.f.` |  |
+| LEAD | 1 di 3 · 83 % | `x...x...x.......`<br>`x...x...........` | `x...x...x.......`<br>`x...x...........` | `..85.1f1..1.1.1.`<br>`..53.1f1f.1.8.3.` |  |
+|  | 2 di 3 · 8 % | `......x.....x...`<br>`..x...x...x.....` | `..x...x...x.x...`<br>`..x...x...x.....` | `1..11...1.......`<br>`1...1...1...1...` |  |
+|  | 3 di 3 · 8 % | `x.x.....x.x.x...`<br>`x.x.....x...x...` | `x.xx.x.xx.x.x.x.`<br>`x.xx.x.xx.x.x...` | `....1.1.........`<br>`....1.1.........` |  |
+| ARP | 1 di 4 · 42 % | `Xxx.Xxx.Xx.xXx..`<br>`X.x.X.x.X.x.X...` | `XxxxXxxxXxxxXxxx`<br>`XxxxXxxxXxxxXxxx` | `................`<br>`................` |  |
+|  | 2 di 4 · 25 % | `x...x...x...x...`<br>`x...x.x.x.......` | `x.x.x.x.x.x.x.x.`<br>`x.x.x.x.x.x.x...` | `.1.1.1.1.1.1.1.9`<br>`.1.1.1.1.1.1.1f1` |  |
+|  | 3 di 4 · 17 % | `x.x.x.x.x...x...`<br>`x.x.x.x.x.x.x...` | `xxx.xxx.xx.xxx..`<br>`xxx.xxx.xxxxxxxx` | `...1...1..1...11`<br>`...1...d........` |  |
+|  | 4 di 4 · 17 % | `x.....x.x.......`<br>`x.......x.......` | `x..x..x.x..x..x.`<br>`x..x..x.x.......` | `.d1.11.1.11.11.1`<br>`.11.11.1.1111111` |  |
 
-**Le note.** BASS: fondamentale 45 %, ottava 31 %, quarta 10 %, quinta 8 %, terza 4 %. STAB: triadi 71 %, accordi di settima 29 %. ARP: le note dell'accordo in fila (fondamentale, terza, quinta, ottava).
+**Le note.** BASS: fondamentale 59 %, ottava 20 %, quinta 8 %, settima 5 %, terza 4 %, quarta 4 %. SUB: fondamentale 60 %, quinta 11 %, ottava 11 %, terza 9 %, settima 8 %; note tenute. CHORD: triadi 55 %, accordi di settima 45 %. LEAD: un motivo - scende 33 %, sale 33 %, fa un arco 17 %, alterna due note 17 %; scala pentatonica 16 volte su 100, altrimenti tutte e sette le note; fino a 12 semitoni sopra la fondamentale; poggia su fondamentale 60 %, quinta 40 %. ARP: le note dell'accordo in fila (fondamentale, terza, quinta, ottava).
 
-**La progressione.** due accordi 60 %, un accordo 18 %, quattro accordi 18 %, tre accordi 4 %; ogni accordo dura 2 battute 60 %, 1 battuta 18 %, 4 battute 18 %, 8 battute 4 %; parte da casa 95 volte su 100; la fondamentale si muove di una quarta sopra 29 %, un grado sotto 29 %, una terza sopra 17 %, una terza sotto 17 %, un grado sopra 4 %, una quinta sopra 4 %; colori: triade 70 %, settima 16 %, sus4 9 %. Le scale del genere: MINOR, PHRYG, DORIAN.
+**La progressione.** quattro accordi 74 %, due accordi 18 %, un accordo 4 %, tre accordi 4 %; ogni accordo dura 1 battuta 74 %, 2 battute 18 %, 4 battute 4 %, 8 battute 4 %; parte da casa 57 volte su 100; la fondamentale si muove di una quinta sopra 35 %, un grado sopra 24 %, una terza sotto 24 %, una quarta sopra 13 %; colori: triade 60 %, settima 18 %, nona 14 %, sus2 5 %; gli accordi entrano spesso un ottavo prima. Le scale del genere: MAJOR, MINOR, LYDIAN.
 
 ## FOOTWORK
 

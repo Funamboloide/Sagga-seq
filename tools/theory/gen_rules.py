@@ -10,6 +10,8 @@ every 16th), with the thinning of Mutable Instruments Grids (the hits that matte
   python3 tools/theory/gen_rules.py --stats    what was counted, a line a family
 
 0.34: "the library" here is the library of 0.33, kept as text in tools/theory/corpus-0.33.txt (see libdump below).
+0.38: but for DUB and HYPERPOP (in EXPERIMENT's and ELECTRO's places, numbers 11 and 12): their lines in the corpus are
+their library of 0.38, as tools/theory/libdump.c writes it - new genres, no engine of theirs to keep.
 
 WHAT IS COUNTED, a genre and a part at a time
   the families   the variations of a part that are the same pattern with other details (a hat in 8ths, a hat off the

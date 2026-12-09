@@ -20,9 +20,10 @@ try:
     from sagga_patterns import GENRES, RETIRED
 except ImportError:                                   # (alone: the same lists, the FM-1's order; 0.29: 22 genres)
     GENRES = ['TECHNO', 'HARDTECHNO', 'DUBTECHNO', 'HOUSE', 'UKGARAGE', 'UKFUNKY', 'DUBSTEP', 'JUNGLE',
-              'REGGAETON', 'BATIDA', 'GQOM', 'EXPERIMENTAL', 'ELECTRO', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
+              'REGGAETON', 'BATIDA', 'GQOM', 'DUB', 'HYPERPOP', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
               'UKDRILL', 'HARDCORE', 'PHONK', 'BAILEFUNK', 'MERENGUE']
-    RETIRED = {'AMAPIANO': 'REGGAETON', 'BASSLINE': 'UKGARAGE', 'GRIME': 'DUBSTEP', 'AFROHOUSE': 'GQOM'}
+    RETIRED = {'AMAPIANO': 'REGGAETON', 'BASSLINE': 'UKGARAGE', 'GRIME': 'DUBSTEP', 'AFROHOUSE': 'GQOM',
+               'EXPERIMENTAL': 'FOOTWORK', 'ELECTRO': 'TECHNO'}
 RETIRED_MARK = '# 0.29: the progressions you kept in %s (a genre that left the library) are here, after these'
 
 # sagga_seq_core.h SQ_MOOD_*

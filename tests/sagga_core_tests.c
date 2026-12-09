@@ -1154,9 +1154,10 @@ static void test_beats(void)
     CHECK(!strcmp(sq_genre_name(SQ_GENRE_TECHNO), "TECHNO") && !strcmp(sq_genre_name(SQ_GENRE_GQOM), "GQOM"));
     CHECK(!strcmp(sq_genre_name(SQ_GENRE_UKG), "UK GARAGE") && !strcmp(sq_genre_name(SQ_GENRE_REGGAETON), "REGGAETON"));
     {   /* 0.10: the 24 genres by name (breakbeat, trap, minimal and lo-fi left; UK drill, hardcore, phonk, baile funk came);
-         * 0.16: the merengue, the 25th; 0.29: 22 - grime, bassline, afro house, amapiano went into others, balani came */
+         * 0.16: the merengue, the 25th; 0.29: 22 - grime, bassline, afro house, amapiano went into others, balani came;
+         * 0.38: DUB in EXPERIMENT's place, HYPERPOP in ELECTRO's */
         static const char *const NAMES[SQ_GENRES] = {"TECHNO", "HARDTECHNO", "DUB TECHNO", "HOUSE", "UK GARAGE", "UK FUNKY",
-            "DUBSTEP", "JUNGLE", "REGGAETON", "BATIDA", "GQOM", "EXPERIMENT", "ELECTRO", "DRUM+BASS",
+            "DUBSTEP", "JUNGLE", "REGGAETON", "BATIDA", "GQOM", "DUB", "HYPERPOP", "DRUM+BASS",
             "BALANI", "FOOTWORK", "TRANCE", "UK DRILL", "HARDCORE", "PHONK", "BAILE FUNK", "MERENGUE"};
         for (g = 0; g < SQ_GENRES; g++) CHECK(!strcmp(sq_genre_name((uint8_t)g), NAMES[g]) && strlen(NAMES[g]) <= 10u);
         CHECK(!strcmp(sq_genre_name(SQ_GENRE_UKDRILL), "UK DRILL") && !strcmp(sq_genre_name(SQ_GENRE_DNB), "DRUM+BASS"));
@@ -1258,7 +1259,7 @@ static void test_beats(void)
                 for (n = 0; r[n]; n++) if (r[n] != '.' && r[n] != '-') hits++;
                 CHECK(hits >= 1u && hits <= n && r[0] != '-');
                 for (i = 0; i < n; i++) CHECK(strchr(".xXog234-", r[i]) != 0);
-                if (f == SQ_FUNC_KICK) CHECK(r[0] == 'X' || r[0] == 'x');
+                if (f == SQ_FUNC_KICK) CHECK(r[0] == 'X' || r[0] == 'x' || (g == SQ_GENRE_DUB && !strncmp(r, "........X", 9u)));   /* (0.38: DUB's one drop) */
                 if (!memcmp(r, r + 16, 16u) && (!nt || !memcmp(nt, nt + 16, 16u)))  /* 0.34: no bar said twice - but a kick on every beat */
                     CHECK(f == SQ_FUNC_KICK && r[0] != '.' && r[4] != '.' && r[8] != '.' && r[12] != '.');
                 if (kind != SQ_KIND_DRUM) {

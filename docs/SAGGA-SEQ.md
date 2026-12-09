@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.37
+# SAGGA SEQ 0.38
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -12,15 +12,47 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.37.1` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.38.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.38
+
+0.38 ([RELEASE-NOTES-0.38.0.md](../RELEASE-NOTES-0.38.0.md), Italian) is the FM-1 and the Pi together, and one thing:
+**two genres for the live, DUB and HYPERPOP, in the places of EXPERIMENT and ELECTRO**. The roles of the tracks, the
+set, every view and every gesture are as they were; the genres are still 22, in the same order.
+
+* **DUB is genre 11**, EXPERIMENT's place - and a genre to choose again: SEQ + PRESETS (11 turns from TECHNO), GLO 3
+  K3, the MOSSE, **the grid's page 1, pad 12** (dark since 0.33, lit now). The one drop - the kick alone on the third
+  beat, the rim with it (DUB's KICK #1) -, steppers and rockers; the bass that holds and walks, the skank of the chords
+  on the offbeats, the cascara and the shaker, a melodica's lead, the pad. 70-95 BPM, swing 54, MINOR, DORIAN or
+  PHRYGIAN, half-time, afro / latin percussion; the dice's neighbour REGGAETON. Its band: KICK RIM HAT PERC SHAKER OPEN
+  HAT BASS SUB CHORD LEAD PAD (the kick, the rim, the hat, the perc, the bass, the chord and the lead twelve variations,
+  the others six). **DUB's kick may leave the one**: the only genre where a kick's first step can be empty.
+* **HYPERPOP is genre 12**, ELECTRO's place (**the grid's page 2, pad 1**): the kick and the 808 that slides, the snare
+  with its rolls of 2, 3, 4 into the next bar, hats that stutter, the bells' arpeggios, the lead's hooks, chords of four
+  notes. 140-180 BPM, straight, MAJOR, MINOR or LYDIAN, half-time; the dice's neighbour DRUM+BASS. Its band: KICK SNARE
+  CLAP HAT PERC CRASH BASS SUB CHORD LEAD ARP (the kick, the snare, the hat, the sub, the chord, the lead and the arp
+  twelve).
+* Each has what every genre has: eight progressions (and the Pi's: DUB dark, sad, melancholy, dreamy; HYPERPOP
+  euphoric, energetic, dreamy, sad), its GROOVE (DUB: the rim, the bass, the skank and the tops laid back, the hats
+  human, the percussion AFRO; HYPERPOP: TRAP hats, the rest tight), its BREAK, THEORY's rules (counted from its library,
+  as every genre's since 0.33), its ladder for the journey (the table in [The journey and the MOSSE](#the-journey-and-the-mosse)).
+* **ELECTRO's best stay**: two of its bass lines are BAILE FUNK's SUB #8 and #9 and PHONK's SUB #7 and #12, two of its
+  arpeggios TECHNO's ARP #3 and #4. The first variation of every part is the one it was; in those three parts some of
+  the others moved a place or two, and their patterns on the Pi (#13 on) are made again.
+* **The Pi**: the patterns and the progressions you kept in EXPERIMENT go to FOOTWORK, the ones in ELECTRO to TECHNO
+  (once, at the first start: each under its part, or its family's - a bass of yours into FOOTWORK's SUB). The
+  vocabulary of 0.37.2 stays where it is.
+* **Projects**: a project made in EXPERIMENT opens in DUB, one in ELECTRO in HYPERPOP - its tracks play the steps they
+  have; the library, the progressions, THEORY and the journey are the new genre's. Back to 0.37.1, a project of 0.38
+  in DUB opens in EXPERIMENT, one in HYPERPOP in ELECTRO (the same numbers), its steps the same.
+
 ## What is new in 0.37
 
-**0.37.2** ([RELEASE-NOTES-0.37.2.md](../RELEASE-NOTES-0.37.2.md), Italian) is the Pi alone - the FM-1 stays at 0.37.1 -
+**0.37.2** ([storia/RELEASE-NOTES-0.37.2.md](storia/RELEASE-NOTES-0.37.2.md), Italian) is the Pi alone - the FM-1 stays at 0.37.1 -
 and one thing: **the live's vocabulary**, 50 patterns written by hand for the set (the dub bass, the skank, the cascara,
 the guira and the tambora, footwork's kick and 808, balani's djembe and balafon, the hyperpop arpeggios and hooks). They
 are the Pi's FIRST patterns of their part, so on the FM-1 they come right after its own variations: SEQ + ALG past the
@@ -270,7 +302,8 @@ NEXT)` - what the keys choose and how many of them are lit: for 0.6 s, a glance 
 worth, comes after it as ever), and gone when SEL is let go.
 
 **EXPERIMENT is no genre to choose**: SEQ + PRESETS, the grid's genre pads (its pad is dark) and the MOSSE's genre pass
-over it. Its patterns stay: a project made in it opens and plays.
+over it. Its patterns stay: a project made in it opens and plays. (0.38: EXPERIMENT left the library; DUB has its
+place, and is a genre to choose.)
 
 **The tablet's channel (12): CC 64-75 the SOLO of track 1-12** (a tap; again: off), **76 / 77 / 78 the solo of the
 drums, the bass, the melodic ones, 79 NO SOLO** - SAGGA Mutes has them under its mutes (REMOTE 13 + 14).
@@ -912,8 +945,8 @@ the energy back).
 | REGGAETON | BATIDA | 50 | 0 10 40 25 35 55 75; afro / latin percussion |
 | BATIDA | GQOM | 52 | 0 35 30 10 40 60 70; afro / latin percussion |
 | GQOM | BATIDA | 54 | 0 45 35 15 30 65 80; afro / latin percussion |
-| EXPERIMENT | FOOTWORK | 50 | 10 40 50 20 35 30 60 |
-| ELECTRO | TECHNO | 50 | 0 15 25 55 20 50 40 |
+| DUB | REGGAETON | 54 | 10 25 40 55 15 20 70; half-time, afro / latin percussion (0.38; the bass and the skank right after the kick) |
+| HYPERPOP | DRUM+BASS | 50 | 0 15 20 50 10 30 25; half-time (0.38; the 808 after the kick, the bells early) |
 | DRUM+BASS | JUNGLE | 50 | 10 5 25 50 15 60 75 |
 | BALANI | BATIDA | 52 | 0 35 25 15 45 70 10; afro / latin percussion (0.29; the balafon right after the kick) |
 | FOOTWORK | JUNGLE | 50 | 0 30 35 15 25 70 55 |

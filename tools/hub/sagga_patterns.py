@@ -16,13 +16,16 @@ vocabolario() puts it into the files of yours too, in the same place; VOCAB_END 
 """
 import os
 
-# the genres in the FM-1's order (sagga_beats.h SQ_GENRE_*), as the files are named (0.29: 22)
+# the genres in the FM-1's order (sagga_beats.h SQ_GENRE_*), as the files are named (0.29: 22; 0.38: DUB and HYPERPOP
+# where EXPERIMENTAL and ELECTRO were)
 GENRES = ['TECHNO', 'HARDTECHNO', 'DUBTECHNO', 'HOUSE', 'UKGARAGE', 'UKFUNKY', 'DUBSTEP', 'JUNGLE',
-          'REGGAETON', 'BATIDA', 'GQOM', 'EXPERIMENTAL', 'ELECTRO', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
+          'REGGAETON', 'BATIDA', 'GQOM', 'DUB', 'HYPERPOP', 'DNB', 'BALANI', 'FOOTWORK', 'TRANCE',
           'UKDRILL', 'HARDCORE', 'PHONK', 'BAILEFUNK', 'MERENGUE']
-# 0.29: the genres that left the library and the one each went into; RETIRED_STOCK: their files as 0.28 gave them (a
-# line of a file of yours that is not there is one you kept yourself)
-RETIRED = {'AMAPIANO': 'REGGAETON', 'BASSLINE': 'UKGARAGE', 'GRIME': 'DUBSTEP', 'AFROHOUSE': 'GQOM'}
+# 0.29: the genres that left the library and the one each went into; patterns/retired: their stock files (0.29's four
+# as 0.28 gave them, 0.38's two as 0.37 and the versions before gave them: a line of a file of yours that is not there
+# is one you kept yourself)
+RETIRED = {'AMAPIANO': 'REGGAETON', 'BASSLINE': 'UKGARAGE', 'GRIME': 'DUBSTEP', 'AFROHOUSE': 'GQOM',
+           'EXPERIMENTAL': 'FOOTWORK', 'ELECTRO': 'TECHNO'}   # (0.38: DUB and HYPERPOP took their places; each to the genre its dice drew from)
 # the parts in SQ_FUNC_* order (PROG and KIT have no patterns of their own)
 PARTS = ['KICK', 'SNARE', 'HAT', 'PERC', 'BASS', 'CHORD', 'ARP', 'PROG', 'KIT',
          'CLAP', 'OHAT', 'RIDE', 'SHAKER', 'CONGA', 'TOM', 'RIM', 'CRASH', 'COWBELL',

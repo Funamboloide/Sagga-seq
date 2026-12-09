@@ -580,6 +580,8 @@ def t_patterns():
         m2 = os.path.join(d, 'mine%d' % era)
         os.makedirs(m2)
         for g in P.GENRES:
+            if not os.path.isfile(os.path.join(real, P.BEFORE_034, '%s.txt' % g)):
+                continue                                    # (0.38: DUB and HYPERPOP are new - no file of yours began from the stock of 0.33)
             src = open(os.path.join(real, P.BEFORE_034, '%s.txt' % g)).read().split('# (the stock of the versions before')
             if era and len(src) < 2:
                 continue
@@ -595,6 +597,36 @@ def t_patterns():
             if got != want or sum(ln == P.VOCAB_END for ln in l2.lines(g)) != (1 if l2.vocab(g) else 0):
                 bad.append((era, g, len(got), len(want)))
     check(not bad, '0.34: every genre\'s file as the hub ships it - the stock of 0.33 (and of 0.14 .. 0.28 in the six genres where it was another) all gives way, your one pattern is the only one kept (%s)' % bad[:4])
+    # 0.38: DUB and HYPERPOP are new genres: a file of yours in them begins from the stock of 0.38, and the restock of 0.34
+    # (at every start) leaves it as it is - the stock, then your pattern
+    m3 = os.path.join(d, 'mine038')
+    os.makedirs(m3)
+    l3 = P.Patterns(m3, stock=real)
+    for g in ('DUB', 'HYPERPOP'):
+        l3.add(g, 'KICK', 'X..x..x.X.....x.', '-')
+    was = {g: [(q, t, n) for _, q, t, n in l3.entries(g)] for g in ('DUB', 'HYPERPOP')}
+    l3.restock()
+    check(all(len(was[g]) > 20 and was[g][-1] == ('KICK', 'X..x..x.X.....x.', None) and [(q, t, n) for _, q, t, n in l3.entries(g)] == was[g]
+              for g in ('DUB', 'HYPERPOP')) and not os.path.isfile(os.path.join(real, P.BEFORE_034, 'DUB.txt')),
+          '0.38: a file of yours in DUB or HYPERPOP (new genres: no stock before 0.34) keeps the stock and your pattern, in their order, through the restock (%s)'
+          % {g: len(was[g]) for g in was})
+    # 0.38: EXPERIMENTAL and ELECTRO left the library: a file of yours in them (their stock of 0.34 .. 0.37, or of before,
+    # and one pattern of yours) - your pattern goes to FOOTWORK and to TECHNO, the stock stays behind; once
+    m4 = os.path.join(d, 'mine038r')
+    os.makedirs(m4)
+    for era, old in enumerate(('EXPERIMENTAL', 'ELECTRO')):
+        src = open(os.path.join(real, 'retired', '%s.txt' % old)).read().split('# (0.38:')
+        body = src[0] if not era else '# older\n' + src[1].split('\n', 1)[1]
+        open(os.path.join(m4, '%s.txt' % old), 'w').write(body + 'KICK\tX..x..x.X.....x.\t-\nBASS\tx-------x---x---\t0.......3...5...\n')
+    l4 = P.Patterns(m4, stock=real)
+    n4 = l4.retire()
+    fw4, tc4 = l4.lines('FOOTWORK'), l4.lines('TECHNO')
+    check(n4 == 4 and l4.of('FOOTWORK', 'KICK')[-1] == ('X..x..x.X.....x.', None) and l4.of('TECHNO', 'KICK')[-1] == ('X..x..x.X.....x.', None)
+          and l4.of('FOOTWORK', 'SUB')[-1:] == [('x-------x---x---', '0.......3...5...')] and l4.of('TECHNO', 'BASS')[-1:] == [('x-------x---x---', '0.......3...5...')]
+          and any(ln.startswith('# 0.29') and 'EXPERIMENTAL' in ln for ln in fw4) and any(ln.startswith('# 0.29') and 'ELECTRO' in ln for ln in tc4)
+          and l4.retire() == 0 and len(l4.lines('FOOTWORK')) == len(fw4),
+          '0.38: yours of EXPERIMENTAL into FOOTWORK (the bass as its SUB), of ELECTRO into TECHNO - only yours: their stock (0.34 .. 0.37, or older) stays behind; once (%d %s)'
+          % (n4, fw4[-3:]))
     # the page
     fw, pr = os.path.join(d, 'fw'), os.path.join(d, 'projects')
     os.makedirs(fw)

@@ -5631,8 +5631,8 @@ static const uint8_t BRK_GENRE[BRK_GENRES][8] = {
     {6, 0, 7, 3, 13, 5, 8},          /* REGGAETON: straight, ghosts, repeat, snares, half, low (0.29: the amapiano's) */
     {4, 14, 10, 7, 2},               /* BATIDA: triple, shuffle, ghosts, rush */
     {6, 5, 8, 7, 15, 10, 14},        /* GQOM: half, low, ghosts, build, shuffle, triple (0.29: the afro house's) */
-    {6, 6, 10, 2, 9, 14, 15},        /* EXPERIMENT: backwards, shuffle, rush, high, triple, build */
-    {5, 0, 4, 3, 7, 1},              /* ELECTRO: straight, double, repeat, ghosts, end roll */
+    {5, 5, 8, 7, 6, 3},              /* DUB (0.38): half, low, ghosts, backwards, repeat - the dub's drops and its reverse */
+    {6, 4, 2, 14, 3, 15, 13},        /* HYPERPOP (0.38): double, rush, triple, repeat, build, snares */
     {7, 0, 11, 12, 4, 13, 1, 2},     /* DRUM+BASS: straight, think, apache, double, snares, end roll, rush */
     {5, 4, 2, 14, 7, 1},             /* BALANI (0.29): double, rush, triple, ghosts, end roll - the hailstones */
     {6, 14, 2, 3, 4, 13, 15},        /* FOOTWORK: triple, rush, repeat, double, snares, build */

@@ -297,19 +297,13 @@ static void gen_genre_changed(uint8_t g, uint8_t act)
     if (genre_reload_pend && !playing) tool_bar_tick();   /* stopped: at once */
     ui_dirty = grid_dirty = 1u;
 }
-/* 0.33: EXPERIMENT is no genre to choose any more (the experiment is the player's: a pattern "experimental" by itself says
- * nothing). Its patterns stay in the library - a project made in it opens as it was, and plays; the knobs and the pads pass
- * over it. genre_step: the genre `d` choices from `g` */
-static uint8_t genre_hidden(uint8_t g) { return (uint8_t)(g == SQ_GENRE_EXPERIMENTAL); }
+/* genre_step: the genre `d` choices from `g`, stopping at the first and the last. (0.33-0.37 the knobs and the pads passed
+ * over EXPERIMENT, no genre to choose; 0.38: DUB is in its place, and every genre is one to choose) */
 static uint8_t genre_step(uint8_t g, int32_t d)
 {
-    int32_t x = (int32_t)g, dir = d < 0 ? -1 : 1, n = d < 0 ? -d : d;
-    while (n-- > 0) {
-        int32_t y = x + dir;
-        if (y >= 0 && y < (int32_t)SQ_GENRES && genre_hidden((uint8_t)y)) y += dir;
-        if (y < 0 || y >= (int32_t)SQ_GENRES) break;
-        x = y;
-    }
+    int32_t x = (int32_t)g + d;
+    if (x < 0) x = 0;
+    if (x >= (int32_t)SQ_GENRES) x = (int32_t)SQ_GENRES - 1;
     return (uint8_t)x;
 }
 static void gen_genre_set(uint8_t g)
