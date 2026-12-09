@@ -1,0 +1,3 @@
+SAGGA SEQ 0.38.0, built from 168ae2972b747bc9a2abda139bf183544932ad3d
+
+Install: py fm1_install.py sagga-0.38.0.fwsc (FM-1 on the PC), or the Pi page (port 8090).
