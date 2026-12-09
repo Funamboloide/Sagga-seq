@@ -7,6 +7,12 @@ notes ('-' for a drum); '#' starts a comment. The first time a genre is changed,
 one (tools/hub/patterns, written by tools/gen_beats.py: the variations that come after the FM-1's). A part's patterns
 are numbered in the order of the file, from 0: the FM-1 shows pattern k as the variation after its own (k + 13 of a
 main part). Standard library only.
+
+0.37.2, THE LIVE'S VOCABULARY: patterns written by hand for the set (tools/hub/patterns/vocabolario/<GENRE>.txt: the
+dub bass, the skank, the cascara, the guira and the tambora, footwork, balani, the hyperpop arpeggios and hooks). A
+genre's stock is its file with the vocabulary FIRST - after the file's header, before every pattern -, so on the FM-1
+it comes right after the FM-1's own variations (DUB TECHNO's BASS #13 ...), wherever a file of yours is at. Once,
+vocabolario() puts it into the files of yours too, in the same place; VOCAB_END closes it there and says it is in.
 """
 import os
 
@@ -36,6 +42,9 @@ RETIRED_MARK = '# 0.29: the patterns you kept in %s (a genre that left the libra
 # files as they were until 0.33 (a line of a file of yours that is not there is one you kept yourself)
 BEFORE_034 = 'before-0.34'
 RESTOCK_MARK = '# 0.34: the stock patterns above are the phrases of two bars of 0.34; the ones you kept yourself are here, after them'
+# 0.37.2: the live's vocabulary, a file a genre in this folder of the stock; VOCAB_END follows it wherever it goes
+VOCAB = 'vocabolario'
+VOCAB_END = '# 0.37.2: qui finisce il vocabolario del live; sotto, i pattern di prima'
 
 
 def kind(part):
@@ -63,6 +72,43 @@ def valid(part, text, notes):
     return None
 
 
+def _read(path):
+    """a file's lines; None if it cannot be read"""
+    try:
+        with open(path, encoding='utf-8') as f:
+            return f.read().splitlines()
+    except (OSError, TypeError, UnicodeDecodeError):
+        return None
+
+
+def with_vocab(lines, vocab):
+    """0.37.2: a genre file's lines with the vocabulary after its header (the comments and blank lines it begins
+    with), before every pattern, and VOCAB_END after it; no vocabulary: the lines as they are"""
+    if not vocab:
+        return list(lines)
+    i = 0
+    while i < len(lines) and (not lines[i].strip() or lines[i].strip().startswith('#')):
+        i += 1
+    return list(lines[:i]) + list(vocab) + [VOCAB_END] + list(lines[i:])
+
+
+def parse(lines):
+    """[(line number, part, text, notes)] of a genre file's lines, in their order: the lines that are patterns"""
+    out = []
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if not s or s.startswith('#'):
+            continue
+        f = s.split('\t') if '\t' in s else s.split()
+        if len(f) < 2:
+            continue
+        part, text = f[0].upper(), f[1]
+        notes = f[2] if len(f) > 2 and f[2] != '-' else None
+        if valid(part, text, notes) is None:
+            out.append((i, part, text, notes))
+    return out
+
+
 class Patterns:
     """the files of one folder; writer(path, data) writes a file (the BootWriter's write: the folder may be on a
     partition kept read-only)"""
@@ -71,38 +117,26 @@ class Patterns:
         self.folder, self.stock = folder, stock
         self.writer = writer
 
-    def _file(self, genre):
-        mine = os.path.join(self.folder, '%s.txt' % genre)
-        if os.path.isfile(mine):
-            return mine
-        theirs = os.path.join(self.stock, '%s.txt' % genre) if self.stock else None
-        return theirs if theirs and os.path.isfile(theirs) else None
+    def vocab(self, genre):
+        """0.37.2: the lines of the genre's vocabulary (its comments too); [] if it has none"""
+        if not self.stock:
+            return []
+        return _read(os.path.join(self.stock, VOCAB, '%s.txt' % genre)) or []
+
+    def stock_lines(self, genre):
+        """the genre's stock: its file with the vocabulary first (0.37.2); [] if there is none"""
+        lines = _read(os.path.join(self.stock, '%s.txt' % genre)) if self.stock else None
+        return with_vocab(lines, self.vocab(genre)) if lines is not None else []
 
     def lines(self, genre):
-        path = self._file(genre)
-        if not path:
-            return []
-        try:
-            with open(path, encoding='utf-8') as f:
-                return f.read().splitlines()
-        except OSError:
-            return []
+        mine = os.path.join(self.folder, '%s.txt' % genre)
+        if os.path.isfile(mine):
+            return _read(mine) or []
+        return self.stock_lines(genre)
 
     def entries(self, genre):
         """[(line number, part, text, notes)] of a genre, in the file's order"""
-        out = []
-        for i, ln in enumerate(self.lines(genre)):
-            s = ln.strip()
-            if not s or s.startswith('#'):
-                continue
-            f = s.split('\t') if '\t' in s else s.split()
-            if len(f) < 2:
-                continue
-            part, text = f[0].upper(), f[1]
-            notes = f[2] if len(f) > 2 and f[2] != '-' else None
-            if valid(part, text, notes) is None:
-                out.append((i, part, text, notes))
-        return out
+        return parse(self.lines(genre))
 
     def of(self, genre, part):
         return [(t, n) for _, p, t, n in self.entries(genre) if p == part]
@@ -186,12 +220,13 @@ class Patterns:
             mine, new = os.path.join(self.folder, '%s.txt' % g), os.path.join(self.stock, '%s.txt' % g)
             if not os.path.isfile(mine) or not os.path.isfile(new):
                 continue
-            lines = self.lines(g)
-            if any(ln.startswith(RESTOCK_MARK) for ln in lines):
+            lines = _read(mine)
+            if lines is None or any(ln.startswith(RESTOCK_MARK) for ln in lines):   # (0.37.2: one that cannot be read stays)
                 continue
             key = lambda e: (e[1], e[2], e[3])
             old = {key(e) for e in Patterns(before, stock=None).entries(g)} if os.path.isdir(before) else set()
-            now = {key(e) for e in Patterns(self.stock, stock=None).entries(g)}
+            out = self.stock_lines(g)                                    # (0.37.2: the vocabulary first, as in the stock)
+            now = {key(e) for e in parse(out)}
             yours, seen = [], set()
             for e in Patterns(self.folder, stock=None).entries(g):
                 k = key(e)
@@ -199,14 +234,30 @@ class Patterns:
                     continue
                 seen.add(k)
                 yours.append(k)
-            with open(new, encoding='utf-8') as f:
-                out = f.read().splitlines()
             out.append(RESTOCK_MARK)
             keep = [ln for ln in lines if ln.startswith(RETIRED_MARK.split('%s')[0])]       # (0.29's note stays: it is read at every start)
             out += keep
             for part, text, notes in yours:
                 out.append('%s\t%s\t%s' % (part, text, notes if kind(part) != 'drum' else '-'))
             self._write(g, out)
+            made += 1
+        return made
+
+    def vocabolario(self):
+        """0.37.2: the live's vocabulary goes into the genre files of yours as it is in the stock: after the file's
+        header, before every pattern, VOCAB_END after it. Your patterns follow it in their order (on the FM-1 their
+        numbers move on by the vocabulary's; the vocabulary's are the same as everyone's). Once a file: VOCAB_END says
+        it is in. A file that cannot be read is left as it is. -> how many files"""
+        made = 0
+        for g in GENRES:
+            mine = os.path.join(self.folder, '%s.txt' % g)
+            vocab = self.vocab(g)
+            if not vocab or not os.path.isfile(mine):
+                continue
+            lines = _read(mine)
+            if lines is None or any(ln.startswith(VOCAB_END) for ln in lines):
+                continue
+            self._write(g, with_vocab(lines, vocab))
             made += 1
         return made
 

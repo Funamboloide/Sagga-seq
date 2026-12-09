@@ -590,9 +590,9 @@ def t_patterns():
         for g in P.GENRES:
             if not os.path.isfile(os.path.join(m2, '%s.txt' % g)):
                 continue
-            want = [(q, t, n) for _, q, t, n in P.Patterns(real, stock=None).entries(g)] + [('KICK', 'X..x..x.X.....x.', None)]
+            want = [(q, t, n) for _, q, t, n in P.parse(l2.stock_lines(g))] + [('KICK', 'X..x..x.X.....x.', None)]   # (0.37.2: the vocabulary first)
             got = [(q, t, n) for _, q, t, n in l2.entries(g)]
-            if got != want:
+            if got != want or sum(ln == P.VOCAB_END for ln in l2.lines(g)) != (1 if l2.vocab(g) else 0):
                 bad.append((era, g, len(got), len(want)))
     check(not bad, '0.34: every genre\'s file as the hub ships it - the stock of 0.33 (and of 0.14 .. 0.28 in the six genres where it was another) all gives way, your one pattern is the only one kept (%s)' % bad[:4])
     # the page
@@ -612,6 +612,124 @@ def t_patterns():
     check(json.loads(urllib.request.urlopen(req, timeout=5).read())['ok'] and not lib.of('TECHNO', 'BASS'), 'POST delete: the bass is gone')
     check(b'PATTERN SUL PI' in urllib.request.urlopen(base + '/', timeout=5).read(), 'the page has the patterns')
     srv.shutdown()
+
+
+def fm1_library():
+    """the FM-1's library: {genre: {part: its variations}}, read from the firmware's table (the comment of each part)"""
+    import re
+    src = None
+    for p in (os.path.join(ROOT, 'firmware', 'src', 'sagga_beats_data.h'), os.path.join(HERE, 'sgqmid', 'sagga_beats_data.h')):
+        if os.path.isfile(p):
+            src = open(p).read()
+            break
+    out = {}
+    for func, n, note, main, first, genre, part in re.findall(
+            r"\{\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\},\s*/\*\s*([A-Z0-9+ ]+?)\s+([A-Z0-9 ]+?)\s*\*/", src or ''):
+        out.setdefault(genre.strip(), {})[part.strip()] = int(n)
+    return out
+
+
+def t_vocabolario():
+    print('0.37.2: the live\'s vocabulary - first in a genre\'s patterns, in the stock and in a file of yours, once')
+    import sagga_patterns as P
+    real = os.path.join(HUB, 'patterns')
+    vdir = os.path.join(real, P.VOCAB)
+    lib = fm1_library()
+    check(len(lib) == 22 and lib['DUBTECHNO']['BASS'] == 12 and lib['JUNGLE']['ARP'] == 6, 'the FM-1\'s library read from the firmware (%d genres)' % len(lib))
+    # the vocabulary as the hub ships it: every pattern two bars of a part the FM-1 has in that genre - BEAT and COOK reach
+    # the Pi's patterns of a part only past the FM-1's own -, its number on the FM-1 the one its comment says, none the stock's
+    files = sorted(f[:-4] for f in os.listdir(vdir) if f.endswith('.txt'))
+    check(files == ['BALANI', 'DNB', 'DUBTECHNO', 'FOOTWORK', 'JUNGLE', 'MERENGUE', 'REGGAETON'] and set(files) <= set(P.GENRES),
+          'seven genres have a vocabulary (%s)' % files)
+    bad, total, nums = [], 0, {}
+    for g in files:
+        lines = open(os.path.join(vdir, '%s.txt' % g), encoding='utf-8').read().splitlines()
+        seen, stock = {}, {(p, t, n) for _, p, t, n in P.Patterns(real, stock=None).entries(g)}
+        for i, p, t, n in P.parse(lines):
+            seen[p] = seen.get(p, 0) + 1
+            num = lib.get(g, {}).get(p, 0) + seen[p]
+            nums['%s %s' % (g, p)] = nums.get('%s %s' % (g, p), ()) + (num,)
+            if p not in lib.get(g, {}) or len(t) != 32 or (p, t, n) in stock or not lines[i - 1].startswith('# %s #%d: ' % (p, num)):
+                bad.append((g, p, t, lines[i - 1]))
+            total += 1
+        if any(not ln.startswith('#') and not P.parse([ln]) for ln in lines if ln.strip()):
+            bad.append((g, 'a line that is no pattern'))
+    check(not bad and total == 50, 'every one of the 50: two bars, a part the FM-1 has in its genre, its number in its comment, not the stock\'s (%s)' % bad[:3])
+    check(nums['DUBTECHNO BASS'] == (13, 14, 15, 16, 17, 18) and nums['DUBTECHNO CHORD'][0] == 13 and nums['REGGAETON CONGA'][0] == 13
+          and nums['MERENGUE HAT'][0] == 13 and nums['MERENGUE PERC'][0] == 13 and nums['BALANI PERC'] == (13, 14, 15)
+          and nums['JUNGLE ARP'] == (7, 8, 9, 10, 11, 12) and nums['DNB LEAD'] == (7, 8, 9), 'the numbers the live\'s sheet gives (%s)' % sorted(nums.items())[:3])
+    # the stock: the vocabulary first, then the genre's file as gen_beats.py writes it; a genre with none is its file
+    d = tempfile.mkdtemp()
+    empty = os.path.join(d, 'nobody')
+    lp = P.Patterns(empty, stock=real)
+    bad = []
+    for g in P.GENRES:
+        gen = P.Patterns(real, stock=None)
+        voc = P.parse(lp.vocab(g))
+        for part in P.PARTS:
+            v = [(t, n) for _, p, t, n in voc if p == part]
+            if lp.of(g, part) != v + gen.of(g, part):
+                bad.append((g, part))
+        if not voc and lp.lines(g) != open(os.path.join(real, '%s.txt' % g), encoding='utf-8').read().splitlines():
+            bad.append((g, 'lines'))
+    check(not bad, 'the stock read: the vocabulary first, the generated patterns after it, as they were; the genres with none as they were (%s)' % bad[:4])
+    hdr = lp.lines('DUBTECHNO')
+    check(hdr[0].startswith('# SAGGA SEQ 0.11 pattern library, DUBTECHNO') and hdr[2].startswith('# SAGGA SEQ 0.37.2') and hdr.count(P.VOCAB_END) == 1,
+          '... after the file\'s header, closed by its mark (%s)' % hdr[:3])
+    # a file of yours as 0.34 .. 0.37.1 left it (the stock of its day, the 0.34 mark, a pattern of yours): the vocabulary goes
+    # in before every pattern, yours after the stock as before; once
+    mine = os.path.join(d, 'mine')
+    os.makedirs(mine)
+    gen = P.Patterns(real, stock=None)
+    open(os.path.join(mine, 'DUBTECHNO.txt'), 'w').write('\n'.join(gen.lines('DUBTECHNO') + [P.RESTOCK_MARK, 'BASS\tx---x---x---x---\t0...3...5...7...']) + '\n')
+    open(os.path.join(mine, 'TECHNO.txt'), 'w').write('\n'.join(gen.lines('TECHNO') + [P.RESTOCK_MARK, 'KICK\tX..xX...X..xX...\t-']) + '\n')
+    techno = open(os.path.join(mine, 'TECHNO.txt')).read()
+    open(os.path.join(mine, 'DNB.txt'), 'wb').write(b'# not utf-8 \xff\xfe\nLEAD\tx...\t0...\n')
+    lm = P.Patterns(mine, stock=real)
+    n = lm.vocabolario()
+    voc = [(t, nn) for _, p, t, nn in P.parse(lm.vocab('DUBTECHNO')) if p == 'BASS']
+    got = lm.of('DUBTECHNO', 'BASS')
+    check(n == 1 and got[:6] == voc and got[6:-1] == gen.of('DUBTECHNO', 'BASS') and got[-1] == ('x---x---x---x---', '0...3...5...7...')
+          and lm.lines('DUBTECHNO').count(P.VOCAB_END) == 1 and lm.lines('DUBTECHNO')[0].startswith('# SAGGA SEQ 0.11'),
+          'a file of yours: the vocabulary first (BASS #13-#18 on the FM-1), the stock, then yours (#31 now: it was #25) (%d, %d)' % (n, len(got)))
+    check(open(os.path.join(mine, 'TECHNO.txt')).read() == techno and open(os.path.join(mine, 'DNB.txt'), 'rb').read().startswith(b'# not utf-8 \xff'),
+          '... a genre with no vocabulary is left as it is, and so is a file that cannot be read')
+    after = lm.lines('DUBTECHNO')
+    check(lm.vocabolario() == 0 and lm.restock() == 0 and lm.lines('DUBTECHNO') == after, '... once; the 0.34 restock leaves it as it is')
+    # the page deletes one of the vocabulary from a file of yours: it stays deleted
+    check(lm.delete('DUBTECHNO', 'BASS', 0) and lm.of('DUBTECHNO', 'BASS')[0] == voc[1] and lm.vocabolario() == 0, '... one of it deleted stays deleted')
+    # a file started now (a pattern kept from the FM-1): it is the stock with the vocabulary and yours; nothing goes in twice
+    k = lm.add('MERENGUE', 'HAT', 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.xxxx', None)
+    mh = [(t, nn) for _, p, t, nn in P.parse(lm.vocab('MERENGUE')) if p == 'HAT']
+    check(k == len(mh) + len(gen.of('MERENGUE', 'HAT')) and lm.of('MERENGUE', 'HAT')[:len(mh)] == mh and lm.vocabolario() == 0
+          and lm.lines('MERENGUE').count(P.VOCAB_END) == 1, 'a genre\'s file started from the stock has the vocabulary first, once (the kept one is #%d)' % (k + 13))
+    m1 = lm.lines('MERENGUE')
+    lm.restock()
+    check([(p, t, nn) for _, p, t, nn in lm.entries('MERENGUE')] == [(p, t, nn) for _, p, t, nn in P.parse(m1)] and lm.lines('MERENGUE').count(P.VOCAB_END) == 1,
+          '... and the 0.34 restock, made on it, keeps the same patterns in the same order')
+    # a file of yours from before 0.34 (the stock of 0.33 and a kick): at the start the hub restocks it, then the vocabulary
+    old = open(os.path.join(real, P.BEFORE_034, 'FOOTWORK.txt'), encoding='utf-8').read().split('# (the stock of the versions before')[0]
+    open(os.path.join(mine, 'FOOTWORK.txt'), 'w').write(old + 'KICK\tX..x..x.X.....x.\t-\n')
+    lm.restock()
+    lm.vocabolario()
+    fk = lm.of('FOOTWORK', 'KICK')
+    vk = [(t, nn) for _, p, t, nn in P.parse(lm.vocab('FOOTWORK')) if p == 'KICK']
+    check(fk[:4] == vk and fk[4:-1] == gen.of('FOOTWORK', 'KICK') and fk[-1] == ('X..x..x.X.....x.', None) and lm.lines('FOOTWORK').count(P.VOCAB_END) == 1,
+          '... a file from before 0.34: the phrases of two bars with the vocabulary first, your kick after (%d)' % len(fk))
+    # the hub page's start puts it in (State: retire, restock, the vocabulary)
+    check(lm.restock() == 0 and open(os.path.join(mine, 'DNB.txt'), 'rb').read().startswith(b'# not utf-8 \xff'), '... the restock too leaves a file it cannot read as it is')
+    fw, pr = os.path.join(d, 'fw'), os.path.join(d, 'projects')
+    os.makedirs(os.path.join(pr, 'patterns'))
+    open(os.path.join(pr, 'patterns', 'JUNGLE.txt'), 'w').write('\n'.join(gen.lines('JUNGLE') + [P.RESTOCK_MARK, 'ARP\txxxx\t0c7c']) + '\n')
+    state = FW.State(fw, pr, writer=FW.BootWriter(fw, mounts=lambda: [('/', ['rw'])]),
+                     pat_writer=FW.BootWriter(os.path.join(pr, 'patterns'), mounts=lambda: [('/', ['rw'])]))
+    jl, ja = state.patterns.lines('JUNGLE'), state.patterns.of('JUNGLE', 'ARP')
+    check(os.path.samefile(state.patterns.stock, real) and jl.count(P.VOCAB_END) == 1 and ja[-1] == ('xxxx', '0c7c')
+          and ja[:6] == [(t, nn) for _, p, t, nn in P.parse(state.patterns.vocab('JUNGLE')) if p == 'ARP'],
+          'the hub, starting, puts the vocabulary into a genre file of yours, yours after it (%d lines)' % len(jl))
+    tools = os.path.join(ROOT, 'tools')
+    check('patterns/vocabolario' in open(os.path.join(tools, 'make_release.sh')).read() and 'patterns/vocabolario' in open(os.path.join(HUB, 'install_hub.sh')).read(),
+          'the zip carries the vocabulary and the Pi installs it')
 
 
 def t_progressions():
@@ -1069,7 +1187,7 @@ def t_celle():
 
 
 def main():
-    for t in (t_packets, t_c_header, t_pc_link, t_fw_page, t_patterns, t_progressions, t_update_delete, t_banco, t_celle):
+    for t in (t_packets, t_c_header, t_pc_link, t_fw_page, t_patterns, t_vocabolario, t_progressions, t_update_delete, t_banco, t_celle):
         try:
             t()
         except Exception as e:

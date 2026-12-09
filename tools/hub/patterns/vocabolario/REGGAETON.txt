@@ -1,0 +1,17 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - REGGAETON: la cascara sulla CONGA (la traccia 4 si chiama CONGA in REGGAETON).
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): CONGA #13-#18.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# CONGA #13: cascara 3-2
+CONGA	X.xx.x.xX.x.xx.xX.xx.x.xX.x.xx.x	-
+# CONGA #14: cascara 2-3
+CONGA	X.x.xx.xX.xx.x.xX.x.xx.xX.xx.x.x	-
+# CONGA #15: cascara lenta, su due battute
+CONGA	X...x.x...x...x.X...x...x.x...x.	-
+# CONGA #16: cascara con le note fantasma
+CONGA	X.xxgx.xX.xgxx.xX.xxgx.xX.xgxxgx	-
+# CONGA #17: cascara e tresillo
+CONGA	x.xx.x.xx.x.xx.xX..x..x.X..x..x.	-
+# CONGA #18: cascara che si sfalda
+CONGA	x.xx.x.xx.x.xx.xx.xx.x.x........	-

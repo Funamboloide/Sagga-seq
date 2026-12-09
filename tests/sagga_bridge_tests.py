@@ -1682,6 +1682,16 @@ def t_patterns():
           "the stock library: a file a genre, 12 more kicks for TECHNO (%s)" % P.Patterns(d, stock=gen).summary()["TECHNO"].get("KICK"))
     check(sorted(os.listdir(os.path.join(gen, "retired"))) == sorted("%s.txt" % g for g in P.RETIRED) and set(P.RETIRED.values()) <= set(P.GENRES),
           "0.29: the four genres that left, as 0.28 had them (to tell yours from the stock's)")
+    # 0.37.2: the live's vocabulary is the Pi's first of a part: DUB TECHNO's BASS #13 on the FM-1 is its first dub bass
+    out2 = []
+    real = B.PatternLib(os.path.join(d, "nobody"), out2.append, log=lambda x: None, stock=gen)
+    dt, bass = P.GENRES.index("DUBTECHNO"), P.PARTS.index("BASS")
+    real.fm1_sysex(H + [0x60, dt, bass, 0xF7])
+    vb = [(t, n) for _, p, t, n in P.parse(P.Patterns(d, stock=gen).vocab("DUBTECHNO")) if p == "BASS"]
+    check(len(vb) == 6 and out2[-1] == H + [0x61, dt, bass, 18, 0, 0xF7], "0.37.2: DUB TECHNO's bass on the Pi: the vocabulary's 6 and the stock's 12 (%s)" % out2[-1:])
+    real.fm1_sysex(H + [0x62, dt, bass, 0, 0, 0xF7])
+    check(out2[-1] == H + [0x63, dt, bass, 0, 0, 32, 1] + [ord(c) for c in vb[0][0]] + [ord(c) for c in vb[0][1]] + [0xF7],
+          "... the Pi's first is the vocabulary's first: the FM-1's BASS #13 (%s)" % out2[-1][7:15])
 
 
 def t_progressions():
