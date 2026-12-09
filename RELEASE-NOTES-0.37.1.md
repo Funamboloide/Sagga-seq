@@ -55,7 +55,8 @@ si riavvia solo se lo spegni.
 
 ## La dimensione
 
-(arriva con la compilazione di GitHub)
+Il firmware cresce di 64 byte: 507.108 su 581.564 (la 0.37.0: 507.044). La RAM fissa e lo spazio grande, dove
+sta il progetto, non cambiano: 88.656 su 98.304 e 341.988 su 344.064.
 
 ## Cosa resta
 
