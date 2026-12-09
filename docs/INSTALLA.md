@@ -8,9 +8,10 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero, e oggi è così: la **0.37.1** (`sagga-0.37.1.fwsc` e
-`sagga-hub-0.37.1.zip`) cambia solo l'FM-1, il Pi è uguale alla 0.37.0. (Non sempre: la 0.34.2 cambiava solo il Pi, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto
-alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
+Di solito i due file hanno lo stesso numero. **Oggi no**: l'FM-1 è alla **0.37.1** (`sagga-0.37.1.fwsc`) e il Pi alla
+**0.37.2** (`sagga-hub-0.37.2.zip`). La 0.37.2 cambia solo il Pi (il vocabolario del live): un firmware 0.37.2 non
+esiste e l'FM-1 resta com'è. (Era già successo: la 0.34.2 cambiava solo il Pi, e dalla 0.32.2 alla 0.32.5 l'FM-1 era
+rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
@@ -76,9 +77,12 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.37.1 è dell'FM-1**: installa `sagga-0.37.1.fwsc` (il Pi della 0.37.0 va bene; `sagga-hub-0.37.1.zip` cambia solo
-il numero). La riga dei messaggi non perde più il suo testo: il gate di un pad del grid diceva `1` al posto di
-`31 STEP`. **La 0.37.0 è dell'FM-1 e del Pi**: se vieni da prima, fai tutti e due i passi (`sagga-hub-0.37.1.zip`, poi
+**La 0.37.2 è solo del Pi**: installa `sagga-hub-0.37.2.zip` (AGGIORNA IL PI); l'FM-1 resta alla 0.37.1. Porta il
+**vocabolario del live**: 50 pattern scritti per il set, primi tra quelli del Pi, quindi sull'FM-1 subito dopo le sue
+varianti (SEQ + ALG, BEAT, COOK). Al primo avvio il Pi lo mette anche nei file dei generi dove avevi salvato dei
+pattern, prima dei tuoi: i tuoi restano, con il numero spostato in avanti (`tools/hub/LEGGIMI.md`, PATTERN SUL PI).
+**La 0.37.1 è dell'FM-1**: installa `sagga-0.37.1.fwsc` (il Pi della 0.37.0 va bene, ma prendi la 0.37.2). La riga dei messaggi non perde più il suo testo: il gate di un pad del grid diceva `1` al posto di
+`31 STEP`. **La 0.37.0 è dell'FM-1 e del Pi**: se vieni da prima, fai tutti e due i passi (`sagga-hub-0.37.2.zip`, poi
 `sagga-0.37.1.fwsc`).
 L'FM-1: il modo di una traccia è **FREE, IN KEY o DRUM** (TAPE e BREAK non si scelgono più; una traccia TAPE o BREAK di
 un progetto vecchio suona come prima); l'ENERGIA sopra 50 carica charleston e percussioni e lascia com'è il resto;

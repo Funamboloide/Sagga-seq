@@ -1,0 +1,19 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - BALANI: il djembe (PERC) e il balafon (BALAFON) del finale.
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): PERC #13-#15, BALAFON #13-#16.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# PERC #13: djembe tre contro quattro
+PERC	X.gx.gX.gx.gX.gx.gX.gx.gX.gx.gX.	-
+# PERC #14: djembe sui levare, con lo slap
+PERC	..x.X.x...x.X.xx..x.X.x...x.X2x.	-
+# PERC #15: djembe che chiama
+PERC	X.X.X.xxX.......x.x.xxX.x.x.2222	-
+# BALAFON #13: balafon pentatonico
+BALAFON	XxoxXxoxXxoxXxoxXxoxXxoxXxoxXxox	ca7aca75ca7a7535ca7aca7575357303
+# BALAFON #14: balafon in tre
+BALAFON	XxxXxxXxxXxxXxxXxxXxxXxxXxxXxxXx	c7ac7ac7ac7ac7ac7ac7ac7ac7ac7ac7
+# BALAFON #15: balafon con i buchi
+BALAFON	xxxx..xxxx..xx..xxxx..xxxx......	ca7a..ca75..73..ca7a..ca75......
+# BALAFON #16: balafon che sale
+BALAFON	XxxxXxxxXxxxXxxxXxxxXxxxXxxxXxxx	03570357357a357a57ac57ac7acf7acf

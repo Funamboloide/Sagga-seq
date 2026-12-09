@@ -1,0 +1,29 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - DUB TECHNO: il basso dub (BASS) e lo skank (CHORD) della prima parte, a 90.
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): BASS #13-#18, CHORD #13-#18.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# BASS #13: uno e la risalita
+BASS	X-----..x-..x...X-----..x.x.x---	0.......7...5...0.......3.5.7...
+# BASS #14: il 3 vuoto, one drop
+BASS	X--...x-......x.X--...x-....x.x.	0.....7.......5.0.....3.....5.7.
+# BASS #15: rockers
+BASS	X.x.x...X.x.x...X.x.x...X.x.x.x.	0.0.3...7.7.5...0.0.3...a.8.7.5.
+# BASS #16: sub che scende, anche per il tappetone
+BASS	X-----------x---x-------x---x---	0...........a...8.......7...3...
+# BASS #17: tumbao in levare
+BASS	......x-----x-----....x-----x.x.	......7.....0.........7.....3.5.
+# BASS #18: tresillo e silenzio
+BASS	X--x--x---......X--x--x---..x.x.	0..0..7.........0..0..3.....5.7.
+# CHORD #13: skank in levare
+CHORD	..x...x...x...x...x...x...x...x.	..m...m...m...m...m...m...m...m.
+# CHORD #14: one drop, sul 2 e sul 4
+CHORD	....x.......x.......x.......x..o	....n.......n.......n.......n..n
+# CHORD #15: bubble
+CHORD	.ox..ox..ox..ox..ox..ox..ox..oxo	.mm..mm..mm..mm..mm..mm..mm..mmm
+# CHORD #16: skank e spazio per l'eco
+CHORD	..x...x...........x.............	..n...n...........n.............
+# CHORD #17: sus che si scioglie
+CHORD	..x...x...x...x...x...x...x...x.	..s...m...s...m...s...m...s...n.
+# CHORD #18: accordo lungo, poi skank
+CHORD	X---------........x...x...x...x.	n.................m...m...m...m.

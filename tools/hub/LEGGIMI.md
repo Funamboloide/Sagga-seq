@@ -187,6 +187,31 @@ il posto alle frasi nuove, e **le righe che avevi salvato tu restano**, in fondo
 `# 0.34:`. Un pattern di serie che avevi cancellato torna, perché le frasi di serie sono tutte nuove. I tuoi pattern di
 16 passi si caricano come prima.
 
+**Dalla 0.37.2 c'è il vocabolario del live**: 50 pattern scritti a mano per il set del 29 dicembre, in sette generi.
+Vengono **primi** tra quelli del Pi, cioè subito dopo le varianti dell'FM-1: con SEQ + ALG, BEAT e COOK li trovi appena
+passata l'ultima variante dell'FM-1.
+
+| genere | parte | cosa | sull'FM-1 |
+| --- | --- | --- | --- |
+| DUB TECHNO | BASS | il basso dub | #13-#18 |
+| DUB TECHNO | CHORD | lo skank | #13-#18 |
+| REGGAETON | CONGA | la cascara | #13-#18 |
+| MERENGUE | HAT | la güira | #13-#16 |
+| MERENGUE | PERC | la tambora | #13-#16 |
+| FOOTWORK | KICK | la cassa | #13-#16 |
+| FOOTWORK | SUB | l'808 | #13-#16 |
+| BALANI | PERC | il djembe | #13-#15 |
+| BALANI | BALAFON | il balafon | #13-#16 |
+| JUNGLE | ARP | gli arpeggi hyperpop | #7-#12 |
+| DNB | LEAD | gli hook hyperpop | #7-#9 |
+
+I file sono in `patterns/vocabolario/` accanto a quelli di serie, con un commento sopra ogni pattern che dice il suo
+numero e cosa è. Al primo avvio della 0.37.2 il Pi mette il vocabolario, una volta, anche nei file dei generi che avevi
+già toccato: in cima, prima dei pattern di serie, chiuso da una riga che comincia con `# 0.37.2:`. **I pattern che
+avevi salvato tu restano**, nello stesso ordine, ma sull'FM-1 il loro numero cresce di quanti pattern del vocabolario ha
+quella parte (un tuo basso DUB TECHNO che era #25 diventa #31). Dalla pagina un pattern del vocabolario si cancella
+come gli altri.
+
 ## IL PI NON DISTURBA LA MUSICA (0.23.2)
 
 RaspiMIDIHub rifà tutta la sua matrice ogni volta che sul Pi un programma apre o chiude una porta MIDI (per ALSA: un

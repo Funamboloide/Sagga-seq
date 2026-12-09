@@ -1,0 +1,17 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - JUNGLE: gli arpeggi hyperpop (ARP) del finale.
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): ARP #7-#12.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# ARP #7: scaletta
+ARP	XxxxXxxxXxxxXxxxXxxxXxxxXxxxXxxx	037c037f037c037f037c3a7f037c7ac0
+# ARP #8: salti d'ottava
+ARP	x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.	0.c.3.f.7.c.0.c.0.c.3.f.a.f.7.c.
+# ARP #9: stutter
+ARP	xxx.xxx.xx.xxx..xxx.xxx.x2x2x2x2	ccc.777.33.aaa..ccc.777.3c3c3c3c
+# ARP #10: campane
+ARP	x..x..x.x..x..x.x..x..x.x.......	c..f..a.7..a..c.c..f..a.c.......
+# ARP #11: sale verso il drop
+ARP	XxxxXxxxXxxxXxxxXxxxXxxxXxxxXxxx	0370370337a37a3757c57c57ac7fac7f
+# ARP #12: in tre
+ARP	XxxXxxXxxXxxXxxXxxXxxXxxXxxXxxXx	07c07c07c07c07c07c07c07c07c07c07

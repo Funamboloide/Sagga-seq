@@ -46,6 +46,7 @@ python3 tests/sagga_explore.py --banco-piano "$H/hub/banco_piano.json"          
 python3 tests/sagga_explore.py --hw-piano "$H/hub/fm1_piano.json" --hw-tablet 4   # ... and the whole FM-1's: EVERY situation once (0.26: the count is the explorer's - it was written here, 24, and the situations of 0.25 were not in the plan), then four with the tablet
 mkdir -p "$H/hub/patterns/retired" && cp tools/hub/patterns/*.txt "$H/hub/patterns/" && cp tools/hub/patterns/retired/*.txt "$H/hub/patterns/retired/"   # 0.11: the stock patterns of the genres (0.29: and of the four that left)
 mkdir -p "$H/hub/patterns/before-0.34" && cp tools/hub/patterns/before-0.34/*.txt "$H/hub/patterns/before-0.34/"   # 0.34: the stock before the phrases of two bars (sagga_patterns.py restock)
+mkdir -p "$H/hub/patterns/vocabolario" && cp tools/hub/patterns/vocabolario/*.txt "$H/hub/patterns/vocabolario/"   # 0.37.2: the live's vocabulary (first in a genre's patterns)
 mkdir -p "$H/hub/progressions/retired" && cp tools/hub/progressions/*.txt "$H/hub/progressions/" && cp tools/hub/progressions/retired/*.txt "$H/hub/progressions/retired/"   # 0.11: the stock progressions of the genres
 cp -r tools/hub/rp2040/. "$H/rp2040/"
 cp -r tools/hub/case "$H/case"

@@ -58,6 +58,9 @@ mkdir -p /opt/sagga/hub/progressions && install -m 644 "$HERE/hub/progressions/"
 # 0.34: the stock patterns as they were until 0.33 (bars of sixteen steps): the hub tells by them which patterns of a genre's
 # file of yours are the old stock's - they give way to 0.34's phrases of two bars - and which you kept yourself
 if [ -d "$HERE/hub/patterns/before-0.34" ]; then mkdir -p /opt/sagga/hub/patterns/before-0.34 && install -m 644 "$HERE/hub/patterns/before-0.34/"*.txt /opt/sagga/hub/patterns/before-0.34/; fi
+# 0.37.2: the live's vocabulary - patterns written for the set, first in a genre's patterns (the hub puts it into your
+# genre files too, once, before your patterns)
+if [ -d "$HERE/hub/patterns/vocabolario" ]; then mkdir -p /opt/sagga/hub/patterns/vocabolario && install -m 644 "$HERE/hub/patterns/vocabolario/"*.txt /opt/sagga/hub/patterns/vocabolario/; fi
 # 0.29: the four genres that left, as 0.28 gave them (the hub moves the patterns you kept in them to where they went)
 for d in patterns progressions; do
     if [ -d "$HERE/hub/$d/retired" ]; then mkdir -p "/opt/sagga/hub/$d/retired" && install -m 644 "$HERE/hub/$d/retired/"*.txt "/opt/sagga/hub/$d/retired/"; fi

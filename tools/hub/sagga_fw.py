@@ -278,6 +278,12 @@ class State:
                 print('sagga hub: 0.34, the stock patterns of %d genre files of yours are the phrases of two bars now (yours kept after them)' % n, file=sys.stderr)
         except Exception as e:
             print('sagga hub: the stock patterns of 0.34 not in your files yet: %s' % e, file=sys.stderr)
+        try:                                                             # 0.37.2: the live's vocabulary, first in your files too
+            n = self.patterns.vocabolario()
+            if n:
+                print('sagga hub: 0.37.2, the live\'s vocabulary went into %d genre file(s) of yours, before your patterns' % n, file=sys.stderr)
+        except Exception as e:
+            print('sagga hub: the live\'s vocabulary not in your files yet: %s' % e, file=sys.stderr)
         self.editor = sagga_editor.Editor(proj_dir, self.writer)       # 0.14: the projects' web editor
         self.lock = threading.Lock()
         self.proc = None                                    # the install running

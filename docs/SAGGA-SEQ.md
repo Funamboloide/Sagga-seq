@@ -20,8 +20,18 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.37
 
+**0.37.2** ([RELEASE-NOTES-0.37.2.md](../RELEASE-NOTES-0.37.2.md), Italian) is the Pi alone - the FM-1 stays at 0.37.1 -
+and one thing: **the live's vocabulary**, 50 patterns written by hand for the set (the dub bass, the skank, the cascara,
+the guira and the tambora, footwork's kick and 808, balani's djembe and balafon, the hyperpop arpeggios and hooks). They
+are the Pi's FIRST patterns of their part, so on the FM-1 they come right after its own variations: SEQ + ALG past the
+last, BEAT on past it, COOK walking from it. DUB TECHNO's BASS and CHORD #13-#18, REGGAETON's CONGA #13-#18, MERENGUE's
+HAT and PERC #13-#16, FOOTWORK's KICK and SUB #13-#16, BALANI's PERC #13-#15 and BALAFON #13-#16, JUNGLE's ARP #7-#12,
+DNB's LEAD #7-#9 ([tools/hub/LEGGIMI.md](../tools/hub/LEGGIMI.md), PATTERN SUL PI). The hub puts it into the genre files
+you have kept patterns in too, once, before their patterns: yours keep their order, their numbers on the FM-1 move on by
+the vocabulary's.
+
 0.37 ([storia/RELEASE-NOTES-0.37.0.md](storia/RELEASE-NOTES-0.37.0.md), Italian; 0.37.1,
-[RELEASE-NOTES-0.37.1.md](../RELEASE-NOTES-0.37.1.md), keeps the message line's text) is the last points of the player's list before the
+[storia/RELEASE-NOTES-0.37.1.md](storia/RELEASE-NOTES-0.37.1.md), keeps the message line's text) is the last points of the player's list before the
 firmware stops for the live: **TAPE and BREAK off the panel** (34, 35, 36), **RISER, DROP, the ENERGY and the ROLL made
 over** (32, 37), **BEAT and COOK go on into the Pi's patterns** (9).
 

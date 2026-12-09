@@ -1,0 +1,21 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - FOOTWORK: la cassa (KICK) e l'808 (SUB) del finale.
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): KICK #13-#16, SUB #13-#16.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# KICK #13: 3-3-2 due volte
+KICK	X..x..x.X..x..x.X..x..x.X..x.x.x	-
+# KICK #14: footwork, il giro
+KICK	X..x..x...x..x..X..x..x...x..xx.	-
+# KICK #15: spezzata
+KICK	X..x...x..x.x...X..x...x..x.x..x	-
+# KICK #16: tre contro quattro
+KICK	X..x..x..x..x..x..x..x..x..x..x.	-
+# SUB #13: l'808 sul 3-3-2
+SUB	X--x--x-X--x--x-X--x--x-X--x-x-x	0..0..7.0..0..a.0..0..7.0..3.5.7
+# SUB #14: l'808 lungo che scende
+SUB	X-----x-----x---X-----x---x---x-	0.....0.....3...0.....7...5...3.
+# SUB #15: l'808 tre contro quattro
+SUB	X--x--x--x--x--x--x--x--x--x--x-	0..0..0..3..0..0..7..0..0..5..3.
+# SUB #16: l'808 e il silenzio
+SUB	X---------x-x---................	0.........a.c...................

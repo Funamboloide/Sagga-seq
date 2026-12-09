@@ -1,0 +1,21 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - MERENGUE: la güira (HAT) e la tambora (PERC) del finale.
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): HAT #13-#16, PERC #13-#16.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# HAT #13: güira in levare
+HAT	x.xXx.xXx.xXx.xXx.xXx.xXx.xXx.xX	-
+# HAT #14: güira a metà
+HAT	x...x.x.x...x.x.x...x.x.x...x.xx	-
+# HAT #15: güira e silenzi
+HAT	X.xxX.xx........X.xxX.xxX.xx....	-
+# HAT #16: güira sul break
+HAT	xgxgXgxgxgxgXgxgxgxgXgxgxgxgXgxx	-
+# PERC #13: tambora a metà
+PERC	x.....x...x.x...x.....x...x.x.2.	-
+# PERC #14: tambora sui levare
+PERC	..x...x...x...x...x...x...x.xx2.	-
+# PERC #15: tambora rullata, per salire
+PERC	x..x.xx.x..x.xx.x2x2x2x22222X...	-
+# PERC #16: tambora e vuoto
+PERC	x..x.xx.........x..x.xx.x.......	-

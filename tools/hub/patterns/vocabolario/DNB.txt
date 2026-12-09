@@ -1,0 +1,11 @@
+# SAGGA SEQ 0.37.2, il vocabolario del live - DNB: gli hook hyperpop del LEAD: la voce in Caramello canta queste note.
+# Sull'FM-1 vengono subito dopo le sue varianti (SEQ + ALG, BEAT, COOK): LEAD #7-#9.
+# Una riga un pattern: la parte, il pattern (32 sedicesimi, due battute: . pausa, x colpo, X accento, o piano,
+# g fantasma, 2-4 il colpo ripetuto, - la nota prima continua), le note (una batteria non ne ha: -; una linea:
+# i semitoni sopra la radice, 0-9 a-f; gli accordi: m minore, n minore 7, s sus4).
+# LEAD #7: hook di tre note
+LEAD	x---x---x-------x---x---x---x---	c...a...7.......c...a...f...c...
+# LEAD #8: hook che sale
+LEAD	x-x-x-x-x-------x-x-x-x-x---x---	0.3.5.7.a.......7.a.c.f.c...a...
+# LEAD #9: hook in levare
+LEAD	..x-..x-..x-x---..x-..x-..x-....	..c...a...7.5.....c...f...c.....
