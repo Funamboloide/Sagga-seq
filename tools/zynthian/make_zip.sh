@@ -13,10 +13,14 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 Z="sagga-zynthian-$VER"
 D="$T/$Z"
-mkdir -p "$D/firmware/src" "$D/firmware/gen" "$D/tools/zynthian" "$D/tools/hub"
+mkdir -p "$D/firmware/src" "$D/firmware/gen" "$D/tools/zynthian" "$D/tools/hub" "$D/tools/raspimidihub"
 cp firmware/src/*.c firmware/src/*.h "$D/firmware/src/"
 cp firmware/gen/*.h "$D/firmware/gen/"
-cp tools/zynthian/*.c tools/zynthian/*.h tools/zynthian/*.sh tools/zynthian/*.service tools/zynthian/pannello.html "$D/tools/zynthian/"
+cp tools/zynthian/*.c tools/zynthian/*.h tools/zynthian/*.sh tools/zynthian/*.py tools/zynthian/*.service tools/zynthian/*.html "$D/tools/zynthian/"
+for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_break sagga_bsp; do   # (SAGGA's pages: sagga_pagine.py)
+    mkdir -p "$D/tools/raspimidihub/$p"
+    cp "tools/raspimidihub/$p/__init__.py" "$D/tools/raspimidihub/$p/"
+done
 cp tools/sagga_grid_bridge.py tools/patches.example.json "$D/tools/"
 cp tools/hub/sagga_patterns.py tools/hub/sagga_progs.py "$D/tools/hub/"
 (cd tools/hub && tar --exclude=__pycache__ -cf - patterns progressions) | (cd "$D/tools/hub" && tar xf -)

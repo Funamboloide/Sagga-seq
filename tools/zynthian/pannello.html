@@ -30,6 +30,8 @@
   #dot.ok { background: var(--ok); }
   #status { color: var(--dim); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; min-width: 0; }
   #latch { margin-left: auto; }
+  a.link { color: var(--text); text-decoration: none; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px;
+    padding: 8px 10px; font-weight: 600; font-size: 12px; letter-spacing: .04em; }
   .screen { grid-area: screen; display: flex; align-items: center; justify-content: center; min-height: 0; }
   canvas { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border: 1px solid var(--edge);
     border-radius: 6px; height: 100%; max-height: 520px; aspect-ratio: 1 / 1; max-width: 100%; }
@@ -79,6 +81,7 @@
   <header>
     <span id="dot" title="collegamento"></span><b>SAGGA SEQ</b><span id="status">collego…</span>
     <button id="latch" title="Tocca TIENI, poi un tasto: resta premuto finché lo ritocchi (per le combinazioni con un dito solo)">TIENI</button>
+    <a id="pages" class="link" href="#" title="Le pagine di SAGGA: Remote, Live, Motori, Mod, Mutes, Break, BeatStep">PAGINE</a>
   </header>
   <div class="screen"><canvas id="scr" width="240" height="240"></canvas></div>
   <div class="knobs" id="knobs"></div>
@@ -87,6 +90,8 @@
 </main>
 <script>
 "use strict";
+document.getElementById("pages").href = location.protocol + "//" + location.hostname + ":8092/";   // (sagga_pagine.py)
+
 // ---- the panel's names (firmware/src/platform.c): buttons 0..13, encoders 0..6, keys 0..26 (F3..G5), LED id 14 + key
 const BUTTONS = ["OCT−", "OCT+", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
 const KNOBS = [[0, "SELECT"], [1, "ALGORITHM"], [6, "PRESETS"], null, [2, "K1"], [3, "K2"], [4, "K3"], [5, "K4"]];

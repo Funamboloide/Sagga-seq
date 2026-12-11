@@ -84,6 +84,7 @@ step "sgqmid" tail 1 python3 tests/sagga_sgqmid_tests.py
 step "slicer" tail 1 python3 tests/sagga_slicer_tests.py               # 0.13 a break into slices (the hub page)
 step "editor" tail 1 python3 tests/sagga_editor_tests.py               # 0.14 the projects' web editor (converter, hub, bridge, page)
 step "zynthian" tail 1 python3 tests/sagga_zyn_tests.py                 # SAGGA SEQ on a Zynthian: the app on Linux, its web panel, the clock's time
+step "pagine" tail 1 python3 tests/sagga_pagine_tests.py                # ... and SAGGA's tablet pages there, without RaspiMIDIHub
 step "ableton" tail 1 python3 tests/sagga_ableton_tests.py             # 0.32.3 DA ABLETON: the clips -> a project of steps, played by the firmware
 # the live effects of the set: FIGO on norns (a fake norns, softcut modelled), SCENA on the Ksoloti Gills
 if command -v texlua >/dev/null 2>&1; then step "figo" tail 1 texlua tools/norns/test_figo.lua; else echo "figo: skipped (no texlua)"; fi

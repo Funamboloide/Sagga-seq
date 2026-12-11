@@ -318,7 +318,7 @@ int main(int argc, char **argv)
                "  --web PORT       the panel (default 8091; 0: none)\n"
                "  --www DIR        where pannello.html is (default: beside this program)\n"
                "  --name NAME      the ALSA client (default \"SAGGA SEQ\": ports \"SAGGA SEQ 1\" and \"SAGGA SEQ 2\")\n"
-               "  --hold REGEX     the devices held before JACK takes them (default \"Launchpad\"; \"\": none)\n"
+               "  --hold REGEX     the devices held before JACK takes them (default \"Launchpad|BeatStep\"; \"\": none)\n"
                "  --held-flag FILE made once they are held (default /run/sagga-zyn.held)\n"
                "  --rt PRIO        real-time priority of the sequencer (default 60; 0: none)\n"
                "  --no-alsa        no MIDI at all (tests)\n"
@@ -333,7 +333,7 @@ int main(int argc, char **argv)
     c.dir = zyn_arg(argc, argv, "--dir", "/zynthian/sagga/state");
     c.www = zyn_arg(argc, argv, "--www", www);
     c.client = zyn_arg(argc, argv, "--name", "SAGGA SEQ");
-    c.hold = zyn_arg(argc, argv, "--hold", "Launchpad");
+    c.hold = zyn_arg(argc, argv, "--hold", "Launchpad|BeatStep");     /* (the grid's, and SAGGA BeatStep's: sagga_pagine.py) */
     c.held_flag = zyn_arg(argc, argv, "--held-flag", "/run/sagga-zyn.held");
     c.midi_log = zyn_arg(argc, argv, "--midi-log", NULL);
     c.web_port = atoi(zyn_arg(argc, argv, "--web", "8091"));

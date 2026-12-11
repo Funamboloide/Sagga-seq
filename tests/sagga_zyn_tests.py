@@ -226,6 +226,17 @@ def main():
         hat = [e for e in ev if e[1] == 1 and e[2][0] == "94" and int(e[2][2], 16) > 0]
         check(len(hat) >= 4, "track 3, SEQ + white 10 (BEAT): the hat plays on channel 5 (%d notes)" % len(hat))
 
+        # ---- SAGGA's pages (sagga_pagine.py): their CCs on port 2 move SAGGA SEQ, and it sends the values back there
+        n0 = len(z.midi())
+        z.post("M 2 BD 14 7F")                                        # REMOTE PLAY/STOP: channel 14 CC 20, a tap
+        time.sleep(0.05)
+        z.post("M 2 BD 14 00")
+        time.sleep(1.2)
+        ev = z.midi()
+        check(any(e[2] == ["FC"] and e[1] == 1 for e in ev[n0:]), "the pages' PLAY/STOP (channel 14 CC 20, port 2): SAGGA SEQ stops")
+        back = [e for e in ev if e[1] == 2 and e[2][0] in ("BB", "BC", "BD")]          # (since port 2 first heard something)
+        check(len(back) >= 3, "... and sends the pages' values back on port 2, channels 12-14 (%d)" % len(back))
+
         # ---- SAVE twice: the project in slots.bin
         z.tap("b", SAVE)
         time.sleep(0.3)
