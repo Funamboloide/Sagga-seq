@@ -7,6 +7,11 @@ Launchpad. Niente matrice MIDI, niente tablet: il profilo **PALCO** della 0.9 su
 Questo foglio è scritto prima di averlo provato su uno Zynthian vero: i punti segnati **(da verificare)** sono quelli
 in cui la prima prova può chiedere un ritocco.
 
+> **Attenzione (dicembre 2026).** Lo Zynthian avvia JACK con `-X raw`, che apre in esclusiva ogni dispositivo USB MIDI
+> attaccato all'accensione: l'FM-1 e i Launchpad. Il bridge li apre col sequencer ALSA e li troverebbe occupati, quindi
+> questo foglio così com'è probabilmente non basta. Senza FM-1, con SAGGA SEQ che gira sullo Zynthian stesso, il problema
+> è risolto: vedi **SAGGA-ZYNTHIAN.md**.
+
 ## 1. Il principio
 
 L'FM-1 con **USB PORTS 2** (pagina USB: HOME + SEL, K1 su 2, OCT+ due volte) si presenta come due porte MIDI:

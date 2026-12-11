@@ -7,6 +7,8 @@
 #     sagga-seq-X.Y-source.zip     the repository (what git tracks), for ./build.sh --release X.Y on WSL
 #     sagga-hub-X.Y.zip            the Raspberry Pi side: install_hub.sh and everything it installs (the grid bridge,
 #                                  the hub page, the .sgq <-> .mid converter's sources, the M8 link, the plugins)
+#     sagga-zynthian-X.Y.zip       SAGGA SEQ on a Zynthian (docs/SAGGA-ZYNTHIAN.md): the sources and install.sh, which
+#                                  builds it on the Zynthian (tools/zynthian/make_zip.sh)
 #     INSTALLA.md                  the installation sheet (Italian: docs/INSTALLA.md, the one of today's set),
 #     SAGGA-GRID-LEGENDA.pdf       the grid's legend, to print (Italian: tools/grid_legend/ makes it),
 #     RELEASE-NOTES-X.Y.md         and the release notes (the root's; a past version's: docs/storia/)
@@ -60,6 +62,9 @@ cp tools/sgqmid/sagga_sgqmid.c tools/sgqmid/sagga_sgqjson.c firmware/src/sagga_s
 cp docs/SAGGA-GRID.md docs/SAGGA-GRID-LEGENDA.pdf docs/grid-legenda.png docs/SAGGA-GRID-ZYNTHIAN.md docs/INSTALLA.md "$H/"   # (0.32.5: the grid's legend, which its manual links)
 find "$H" -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 (cd "$T" && rm -f "$OUT/$HUB.zip" && zip -qr "$OUT/$HUB.zip" "$HUB")
+
+# 2b. SAGGA SEQ on a Zynthian: the app's sources and its Linux platform, built by install.sh on the Zynthian itself
+sh tools/zynthian/make_zip.sh "$VER" "$OUT" >/dev/null
 
 # 3. the sheets
 cp docs/INSTALLA.md docs/SAGGA-GRID-LEGENDA.pdf "$OUT/"

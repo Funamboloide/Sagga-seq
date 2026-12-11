@@ -59,7 +59,9 @@ typedef struct { uint32_t magic, check, boots, fault_vec, fault_pc; } tst_noinit
 #define TST_MAGIC 0x54535431u                   /* "TST1"; check = its complement (RAM after a power-on is noise) */
 static void platform_test_reboot(void);
 
-#ifdef DINGHY_HOST
+#if defined(SAGGA_ZYN)
+#include "../../tools/zynthian/sagga_zyn.c"    /* on a Zynthian: the Pi's clock, ALSA MIDI, the panel on the web (docs/SAGGA-ZYNTHIAN.md) */
+#elif defined(DINGHY_HOST)
 #include "../../tests/host.c"                  /* on a computer: a fake FM-1 (tests/host.c) */
 #else
 #include <stdint.h>

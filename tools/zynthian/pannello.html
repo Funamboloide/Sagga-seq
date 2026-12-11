@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>SAGGA SEQ · pannello</title>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     The FM-1's panel for SAGGA SEQ on a Zynthian (tools/zynthian/sagga_zyn.c serves it): the screen, the 14 buttons,
+     the 7 knobs, the MASTER and the 27 keys, with their lights. Nothing from the internet: it works on a stage with no
+     network but the Zynthian's own. -->
+<style>
+  :root {
+    --bg: #0e0e10; --panel: #18181b; --edge: #2a2a2f; --text: #e7e5e0; --dim: #8b8a86;
+    --led-glow: #6b4a12; --led-lit: #ffb020; --press: #3a3a42; --ok: #3ccf6e; --bad: #e0483e;
+    --key-w: #ecebe6; --key-b: #1d1d21;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  main { height: 100%; display: grid; gap: 10px; padding: 10px;
+    grid-template-columns: minmax(0, auto) minmax(260px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "top top" "screen knobs" "buttons buttons" "keys keys"; }
+  header { grid-area: top; display: flex; align-items: center; gap: 12px; min-height: 28px; min-width: 0; }
+  header b { letter-spacing: .08em; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; }
+  #dot.ok { background: var(--ok); }
+  #status { color: var(--dim); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  #latch { margin-left: auto; }
+  .screen { grid-area: screen; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border: 1px solid var(--edge);
+    border-radius: 6px; height: 100%; max-height: 520px; aspect-ratio: 1 / 1; max-width: 100%; }
+  .knobs { grid-area: knobs; display: grid; gap: 10px; align-content: center;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .knob { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .knob .dial { width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #34343a, #1c1c20);
+    border: 1px solid var(--edge); position: relative; cursor: ns-resize; }
+  .knob .dial::after { content: ""; position: absolute; left: 50%; top: 6px; width: 3px; height: 16px; margin-left: -1.5px;
+    background: var(--text); border-radius: 2px; transform-origin: 50% 28px; transform: rotate(var(--a, 0deg)); }
+  .knob .dial.on { border-color: var(--led-lit); }
+  .knob .name { font-size: 11px; color: var(--dim); letter-spacing: .06em; }
+  .knob .steps { display: flex; gap: 6px; }
+  .knob .steps button { width: 34px; height: 28px; padding: 0; font-size: 16px; }
+  .master { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  .master input { flex: 1; height: 36px; accent-color: var(--led-lit); }
+  .master span { font-size: 11px; color: var(--dim); letter-spacing: .06em; width: 64px; }
+  .buttons { grid-area: buttons; display: grid; gap: 8px; grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: 8px;
+    min-height: 46px; padding: 4px 2px; touch-action: none; position: relative; }
+  .buttons button { font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+  button.down { background: var(--press); }
+  button.held { outline: 2px solid var(--led-lit); outline-offset: -2px; }
+  button .led { position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #26262b; }
+  button .led.l1 { background: var(--led-glow); } button .led.l2 { background: var(--led-lit); box-shadow: 0 0 6px var(--led-lit); }
+  #latch.on { background: var(--led-glow); border-color: var(--led-lit); }
+  .keys { grid-area: keys; position: relative; height: 150px; }
+  .key { position: absolute; border: 1px solid #000; border-radius: 0 0 6px 6px; touch-action: none; display: flex;
+    align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: 11px; font-weight: 600; }
+  .key.w { background: var(--key-w); color: #55534d; top: 0; height: 100%; z-index: 1; }
+  .key.b { background: var(--key-b); color: #77757a; top: 0; height: 60%; z-index: 2; border-color: #000; }
+  .key.w.l1 { background: #f3dcae; } .key.w.l2 { background: var(--led-lit); color: #2b1d00; }
+  .key.b.l1 { background: #4a3510; } .key.b.l2 { background: var(--led-lit); color: #2b1d00; }
+  .key.down { filter: brightness(.78); }
+  @media (max-width: 820px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto auto;
+      grid-template-areas: "top" "screen" "knobs" "buttons" "keys"; overflow: auto; height: auto; }
+    body { overflow: auto; }
+    canvas { height: auto; width: min(100%, 420px); }
+    .buttons { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .knob .dial { width: 56px; height: 56px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span id="dot" title="collegamento"></span><b>SAGGA SEQ</b><span id="status">collego…</span>
+    <button id="latch" title="Tocca TIENI, poi un tasto: resta premuto finché lo ritocchi (per le combinazioni con un dito solo)">TIENI</button>
+  </header>
+  <div class="screen"><canvas id="scr" width="240" height="240"></canvas></div>
+  <div class="knobs" id="knobs"></div>
+  <div class="buttons" id="buttons"></div>
+  <div class="keys" id="keys"></div>
+</main>
+<script>
+"use strict";
+// ---- the panel's names (firmware/src/platform.c): buttons 0..13, encoders 0..6, keys 0..26 (F3..G5), LED id 14 + key
+const BUTTONS = ["OCT−", "OCT+", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
+const KNOBS = [[0, "SELECT"], [1, "ALGORITHM"], [6, "PRESETS"], null, [2, "K1"], [3, "K2"], [4, "K3"], [5, "K4"]];
+const isBlack = n => (0x54A >> (n % 12)) & 1;
+
+// ---- what goes to the machine: lines, in order, one request at a time
+let outq = [], sending = false;
+function send(line) { outq.push(line); pump(); }
+function pump() {
+  if (sending || !outq.length) return;
+  const body = outq.join("\n") + "\n";
+  outq = [];
+  sending = true;
+  fetch("/in", { method: "POST", body, keepalive: true }).catch(() => {}).finally(() => { sending = false; pump(); });
+}
+
+// ---- buttons
+let latchArm = false;
+const latched = new Set();
+const btnEls = [];
+const latchEl = document.getElementById("latch");
+latchEl.addEventListener("click", () => { latchArm = !latchArm; latchEl.classList.toggle("on", latchArm); });
+const bbox = document.getElementById("buttons");
+BUTTONS.forEach((name, id) => {
+  const b = document.createElement("button");
+  b.innerHTML = `<span class="led"></span>${name}`;
+  const press = e => {
+    e.preventDefault();
+    if (latchArm || latched.has(id)) {          // a latched button: a tap lets it go; armed: this tap keeps it down
+      if (latched.has(id)) { latched.delete(id); b.classList.remove("held"); send(`b ${id} 0`); }
+      else { latched.add(id); b.classList.add("held"); send(`b ${id} 1`); }
+      latchArm = false; latchEl.classList.remove("on");
+      return;
+    }
+    b.setPointerCapture?.(e.pointerId);
+    b.classList.add("down"); send(`b ${id} 1`);
+  };
+  const release = e => {
+    if (!b.classList.contains("down")) return;
+    b.classList.remove("down"); send(`b ${id} 0`);
+  };
+  b.addEventListener("pointerdown", press);
+  b.addEventListener("pointerup", release);
+  b.addEventListener("pointercancel", release);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+  bbox.appendChild(b);
+  btnEls.push(b);
+});
+
+// ---- knobs: drag (up or right turns it on), the wheel, or the − / + steps. One message a detent, as the FM-1's encoder
+const kbox = document.getElementById("knobs");
+const dials = [];
+KNOBS.forEach(k => {
+  const d = document.createElement("div");
+  if (!k) { kbox.appendChild(d); return; }
+  const [id, name] = k;
+  d.className = "knob";
+  d.innerHTML = `<div class="dial"></div><div class="name">${name}</div><div class="steps"><button>−</button><button>+</button></div>`;
+  const dial = d.querySelector(".dial");
+  let angle = 0, acc = 0, lastX = 0, lastY = 0, dragging = false;
+  const turn = n => { angle = (angle + n * 18) % 360; dial.style.setProperty("--a", angle + "deg"); send(`e ${id} ${n}`); };
+  dial.addEventListener("pointerdown", e => { e.preventDefault(); dragging = true; acc = 0; lastX = e.clientX; lastY = e.clientY;
+    dial.setPointerCapture?.(e.pointerId); dial.classList.add("on"); });
+  dial.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    acc += (e.clientX - lastX) - (e.clientY - lastY);
+    lastX = e.clientX; lastY = e.clientY;
+    while (acc >= 14) { acc -= 14; turn(1); }
+    while (acc <= -14) { acc += 14; turn(-1); }
+  });
+  const stop = () => { dragging = false; dial.classList.remove("on"); };
+  dial.addEventListener("pointerup", stop);
+  dial.addEventListener("pointercancel", stop);
+  dial.addEventListener("wheel", e => { e.preventDefault(); turn(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  const [minus, plus] = d.querySelectorAll(".steps button");
+  minus.addEventListener("pointerdown", e => { e.preventDefault(); turn(-1); });
+  plus.addEventListener("pointerdown", e => { e.preventDefault(); turn(1); });
+  kbox.appendChild(d);
+  dials.push(dial);
+});
+const master = document.createElement("div");
+master.className = "master";
+master.innerHTML = `<span>MASTER</span><input type="range" min="0" max="1023" value="512">`;
+kbox.appendChild(master);
+const range = master.querySelector("input");
+let masterTimer = null;
+range.addEventListener("input", () => {
+  if (masterTimer) return;
+  masterTimer = setTimeout(() => { masterTimer = null; send(`m ${range.value}`); }, 30);
+});
+
+// ---- keys: 16 white (numbered as the manual counts them: bianco 1..16) and 11 black (nero 1..11)
+const keysEl = document.getElementById("keys");
+const keyEls = [];
+function layoutKeys() {
+  keysEl.innerHTML = "";
+  keyEls.length = 0;
+  const W = keysEl.clientWidth, ww = W / 16;
+  let wi = 0, bi = 0;
+  for (let k = 0; k < 27; k++) {
+    const black = isBlack(53 + k);
+    const el = document.createElement("div");
+    el.className = "key " + (black ? "b" : "w");
+    if (black) {
+      el.style.left = (wi * ww - ww * 0.32) + "px"; el.style.width = (ww * 0.64) + "px"; el.textContent = ++bi;
+    } else {
+      el.style.left = (wi * ww) + "px"; el.style.width = (ww - 1) + "px"; el.textContent = ++wi;
+    }
+    let downs = 0;
+    el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId);
+      if (downs++ === 0) { el.classList.add("down"); send(`k ${k} 1`); } });
+    const up = () => { if (downs > 0 && --downs === 0) { el.classList.remove("down"); send(`k ${k} 0`); } };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    keysEl.appendChild(el);
+    keyEls[k] = el;
+  }
+  paintLeds();
+}
+
+// ---- the lights
+let leds = new Uint8Array(41);
+function paintLeds() {
+  btnEls.forEach((b, i) => { const l = b.querySelector(".led"); l.className = "led" + (leds[i] ? " l" + leds[i] : ""); });
+  keyEls.forEach((el, k) => { if (!el) return; el.classList.toggle("l1", leds[14 + k] === 1); el.classList.toggle("l2", leds[14 + k] === 2); });
+}
+
+// ---- the screen: RGB565 in runs of one colour ([length][low][high]), when it changed
+const cv = document.getElementById("scr"), cx = cv.getContext("2d"), img = cx.createImageData(240, 240);
+const dot = document.getElementById("dot"), statusEl = document.getElementById("status");
+let s = 0, l = 0, fails = 0;
+function draw(u8, at) {
+  const px = img.data;
+  let p = 0;
+  for (let i = at; i + 2 < u8.length && p < 240 * 240; i += 3) {
+    const c = u8[i + 1] | (u8[i + 2] << 8), r = ((c >> 11) & 31) * 255 / 31, g = ((c >> 5) & 63) * 255 / 63, b = (c & 31) * 255 / 31;
+    for (let n = u8[i]; n > 0 && p < 240 * 240; n--, p++) { const o = p * 4; px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255; }
+  }
+  cx.putImageData(img, 0, 0);
+}
+async function frames() {
+  for (;;) {
+    try {
+      const r = await fetch(`/f?s=${s}&l=${l}`, { cache: "no-store" });
+      const u8 = new Uint8Array(await r.arrayBuffer());
+      if (u8.length < 14 || String.fromCharCode(...u8.slice(0, 4)) !== "SGQ1") throw new Error("frame");
+      const dv = new DataView(u8.buffer);
+      s = dv.getUint32(4, true); l = dv.getUint32(8, true);
+      const has = u8[12], nl = u8[13];
+      leds = u8.slice(14, 14 + nl);
+      paintLeds();
+      if (has) draw(u8, 14 + nl);
+      if (fails) { fails = 0; info(); }
+      dot.classList.add("ok");
+    } catch (e) {
+      fails++;
+      dot.classList.remove("ok");
+      statusEl.textContent = "non collegato: riprovo…";
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  }
+}
+async function info() {
+  try {
+    const j = await (await fetch("/info", { cache: "no-store" })).json();
+    statusEl.textContent = `${j.version} · MIDI ${j.alsa ? "ALSA ok (" + j.client + " 1 e 2)" : "spento"}` +
+      ` · Launchpad tenuti: ${j.held || "nessuno"}` + (j.midi_drops ? ` · MIDI persi ${j.midi_drops}` : "");
+  } catch (e) { }
+}
+
+// nothing stays down when the page goes away (the tablet locks, the tab changes)
+document.addEventListener("visibilitychange", () => { if (document.hidden) { latched.clear(); btnEls.forEach(b => b.classList.remove("held", "down")); send("x"); } });
+window.addEventListener("resize", layoutKeys);
+layoutKeys();
+info();
+setInterval(info, 5000);
+frames();
+</script>
+</body>
+</html>
