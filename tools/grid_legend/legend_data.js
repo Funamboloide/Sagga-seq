@@ -151,7 +151,7 @@ const SECTIONS = [
   {title: "Tasto 6 · la traccia e i generatori", views: [
     {key: "TRACK", open: "tasto 6", what: "la traccia selezionata", groups: [
       {r: [1, 1], segs: [[1, 16, "16 strumenti: CLEAR, REVERSE, SHIFT <, SHIFT >, RANDOM, EUCLID LIVE, WRITE LIVE, " +
-        "UNDO, COOK, BEAT, PROG, COPY, PASTE, DOUBLE, INVERT, HUMANIZE"]]},
+        "UNDO, COOK, BEAT, (11: spento), COPY, PASTE, DOUBLE, INVERT, HUMANIZE"]]},
       {r: [2, 2], segs: [[1, 13, "l'arpeggio: BLOCK, UP, DOWN, UP-DN, DN-UP, UP&DN, CONV, DIV, RND, WALK, PLAYED, " +
         "THUMB, PINKY"], [14, 16, "ottave 1–3"]]},
       {r: [3, 3], segs: [[1, 8, "swing 50–75 %"], [9, 12, "direzione: avanti, indietro, ping-pong, a caso"],
@@ -195,7 +195,7 @@ const SECTIONS = [
     {key: "BEAT", open: "SHIFT + tasto 6", what: "libreria, generatori, dadi, EVOLVE", groups: [
       {r: [1, 1], segs: [[1, 12, "il genere (due pagine; nella seconda: 11 a caso, 12 THEORY come è scritto)"], [13, 13, "PAGE"],
         [14, 14, "LOAD"], [15, 15, "KIT (SHIFT: BAND)"], [16, 16, "DICE ALL"]]},
-      {r: [2, 2], segs: [[1, 9, "le parti del genere: la sua band, PROG, KIT"],
+      {r: [2, 2], segs: [[1, 9, "le parti del genere: la sua band, KIT"],
         [10, 15, "l'ambito: traccia, banco, tutte, batterie, melodiche, CUSTOM"], [16, 16, "WRITE LIVE"]]},
       {r: [3, 3], segs: [[1, 6, "le progressioni 1–6"], [7, 7, "HARMONY"], [8, 8, "battute per accordo"],
         [9, 9, "FOLLOW"], [10, 10, "pagina"], [11, 16, "le variazioni"]]},

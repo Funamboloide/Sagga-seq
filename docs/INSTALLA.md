@@ -8,8 +8,8 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero, e oggi è così: **0.39.0** (`sagga-0.39.0.fwsc` e
-`sagga-hub-0.39.0.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
+Di solito i due file hanno lo stesso numero, e oggi è così: **0.40.0** (`sagga-0.40.0.fwsc` e
+`sagga-hub-0.40.0.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
 pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1. Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
@@ -76,6 +76,14 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.40.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.40.0.zip`, poi `sagga-0.40.0.fwsc`). Finisce la
+revisione della 0.39 e **toglie PROG**: SEQ + bianco 11 non fa più niente (lo schermo dice `PROG IS GONE: BEAT A CHORD`)
+e la lista di BEAT non ha più quella voce. Per avere gli accordi che seguono l'armonia: ARP 3 K1 su ON, poi BEAT con la
+parte di accordi della traccia. **Ogni pattern ricorda il suo genere**: THEORY piega quello che suona con le regole del
+suo genere, anche se nella stessa traccia ne hai caricato un altro in un pattern che non suona; e il genere
+dell'armonia arriva quando quel pattern entra, non quando lo carichi. I progetti si aprono come sono, anche quelli che
+usavano PROG; la 0.39 apre quelli della 0.40 (dimentica solo il genere dei singoli pattern). Il Pi va aggiornato
+insieme perché l'editor non perda quei generi.
 **La 0.39.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.39.0.zip`, poi `sagga-0.39.0.fwsc`). È una
 revisione. **THEORY è rifatto**: le quattro manopole fanno la stessa cosa in tutte le battute, senza scelte a caso, e
 sono anche in **GLO pagina 5**. Girare la manopola dei generi senza caricare niente non cambia più quello che suona

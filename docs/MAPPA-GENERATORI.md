@@ -20,6 +20,12 @@ pannello. Nel profilo SEMPLICE le pagine sono 42: SEQ 2 e SEQ 3 restano nascoste
 > la stessa cosa in tutte le battute, senza scelte a caso; ogni traccia segue le regole del genere da cui è stata
 > caricata, non di quello sulla manopola. E il genere dell'armonia lo cambia solo una traccia **master** (quelle di
 > accordi; ARP 3, SEL + K4 per le altre).
+>
+> **0.40: ogni pattern ha il suo genere.** THEORY piega la parte con le regole del genere del **pattern che suona**
+> (la 0.39 teneva un solo genere per traccia, l'ultimo caricato: caricare un altro genere in un pattern che non
+> suonava cambiava subito quello che suonava). Il genere dell'armonia arriva **quando il pattern entra**, non quando lo
+> carichi in silenzio. **PROG non c'è più** (SEQ + bianco 11 e la voce della lista BEAT): accendi l'armonia (ARP 3 K1)
+> e carica con BEAT la parte di accordi della traccia, che la segue.
 
 ## In una riga
 
