@@ -1385,7 +1385,9 @@ static uint64_t tl_covered(const sq_tl_t *x)
         if (!(st->flags & SQ_STEP_ON)) continue;
         span = st->length >= 102u ? (uint32_t)st->length - 100u : st->length == 101u ? 2u : 1u;
         if ((st->flags & SQ_STEP_LEGATO) && span < 2u) span = 2u;
-        for (k = 1; k < span && j + k < x->len; k++) m |= (uint64_t)1u << (j + k);
+        /* (0.39: round the loop - a note held over its end sounds over its first steps too; until 0.38 those counted as
+         * free in the first bar and not in the others) */
+        for (k = 1; k < span && k < (uint32_t)(x->len - x->start); k++) m |= (uint64_t)1u << (x->start + (j - x->start + k) % (uint32_t)(x->len - x->start));
     }
     return m;
 }
@@ -1428,9 +1430,10 @@ static uint32_t tl_cand(const th_rule_t *q, const sq_tl_t *x, uint32_t j, uint64
     if ((cov >> j) & 1u) return 0u;
     *w = tl_w(q, x, j, &fix, &lv);
     if (*w < 2u) return 0u;
-    if ((q && (q->kick & TH_K_APART)) || x->func == SQ_FUNC_PAD) {
-        if (j > x->start && (x->row[j - 1u].flags & SQ_STEP_ON)) return 0u;
-        if (j + 1u < x->len && (x->row[j + 1u].flags & SQ_STEP_ON)) return 0u;
+    if ((q && (q->kick & TH_K_APART)) || x->func == SQ_FUNC_PAD) {   /* (0.39: beside, round the loop - its last step is beside its first) */
+        uint32_t n = (uint32_t)(x->len - x->start);
+        if (n > 1u && (x->row[x->start + (j - x->start + n - 1u) % n].flags & SQ_STEP_ON)) return 0u;
+        if (n > 1u && (x->row[x->start + (j - x->start + 1u) % n].flags & SQ_STEP_ON)) return 0u;
     }
     return 1u;
 }

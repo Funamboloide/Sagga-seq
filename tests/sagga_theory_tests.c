@@ -946,6 +946,7 @@ static void t_live_tension(void)
     LCHECK(moved * 100u >= tried * 45u && moved * 100u <= tried * 75u, "TENSION +50: about six weak notes of a tune in ten leave the chord", 0u, 0u, moved, (int)tried);
 }
 
+static void t_live_metre(void);
 static void t_live(void)
 {
     static const int8_t D[] = {-50, -40, -30, -25, -20, -10, -5, -1, 0, 1, 5, 10, 20, 25, 30, 40, 50};
@@ -1127,8 +1128,78 @@ static void t_live(void)
     LCHECK(lines >= 2000u && added > lines && removed > lines && fills > lines, "THEORY LIVE: the corpus read, hits added and taken", lines, added, removed, (int)fills);
     LCHECK(muts[SQ_TLM_MOVE] && muts[SQ_TLM_ADD] && muts[SQ_TLM_DROP] && muts[SQ_TLM_NOTE], "MUTATE: every kind of change", muts[1], muts[2], muts[3], (int)muts[4]);
     t_live_tension();
+    t_live_metre();
     printf("theory live: %u parts of the library, %u hits added, %u taken, %u in FILLs, changes %u / %u / %u / %u\n", (unsigned)lines,
            (unsigned)added, (unsigned)removed, (unsigned)fills, (unsigned)muts[1], (unsigned)muts[2], (unsigned)muts[3], (unsigned)muts[4]);
+}
+
+/* 0.39: THEORY LIVE in a bar that is not 4/4 - the places ranked by the metre alone. Patterns of chance in 7/8 (14
+ * sixteenths, 2+2+3), 5/4 (20) and 9/8 (18, 3+3+3), two bars each, every part, a style in turn: the same promises -
+ * one order, the share (to a bar's worth: the same place of the two bars goes or comes together), the backbone and
+ * the LOCKed steps kept, nothing outside the loop, the same pattern in both bars still one at every density */
+static void t_live_metre(void)
+{
+    static const struct { uint8_t st; uint32_t beats; } M[3] = {{14u, 0x111u}, {20u, 0x11111u}, {18u, 0x1041u}};
+    static const int8_t D[] = {-50, -35, -20, -10, 0, 10, 20, 35, 50};
+    uint32_t m, k, j, di, rs = 0x1234567u, plans = 0u, moved = 0u;
+    for (m = 0; m < 3u; m++)
+        for (k = 0; k < 600u; k++) {
+            sq_step_t row[SQ_STEPS];
+            sq_tl_t x;
+            sq_tl_plan_t p, prev = {0u, 0, 0u, 0u, 0u, {0u, 0u, 0u, 0u}, 0u};
+            uint64_t written = 0u, fixm = 0u, cand = 0u, lock = 0u;
+            uint32_t len = 2u * M[m].st, same = k & 1u, f = k % SQ_FUNCS, dens = 2u + (k / 7u) % 5u;
+            uint8_t fix, lev, w;
+            if (f == SQ_FUNC_PROG || SQ_FUNC_IS_SET(f)) continue;
+            memset(row, 0, sizeof row);
+            for (j = 0; j < len; j++) {
+                uint32_t src = same ? j % M[m].st : j, h = th_mix(rs + k * 977u + src * 131u + m);
+                row[j].length = 50u; row[j].velocity = (uint8_t)(h & 0x100u ? 100u : h & 0x200u ? 70u : 120u);
+                for (di = 0; di < SQ_POLY; di++) row[j].note[di] = di ? SQ_NOTE_NONE : 60u;
+                if (h % 10u < dens) { row[j].flags = SQ_STEP_ON; written |= (uint64_t)1u << j; }
+                if (!same && (h >> 12) % 23u == 0u) { row[j].flags |= SQ_STEP_LOCK; lock |= (uint64_t)1u << j; }
+            }
+            memset(&x, 0, sizeof x);
+            x.row = row; x.start = 0u; x.len = (uint8_t)len; x.ticks = 6u; x.style = (uint8_t)(k % SQ_TH_STYLES); x.func = (uint8_t)f;
+            x.bar16 = M[m].st; x.beats = M[m].beats;
+            sq_tl_plan(&x, &p);
+            for (j = 0; j < len; j++) {
+                sq_tl_weight(&x, &p, j, &fix);
+                if (fix && ((written >> j) & 1u)) fixm |= (uint64_t)1u << j;
+                if (sq_tl_room(&x, &p, j, &w)) cand |= (uint64_t)1u << j;
+            }
+            for (di = 0; di < sizeof D; di++) {
+                uint64_t rm, ad;
+                int d = D[di];
+                x.density = (int8_t)d;
+                sq_tl_plan(&x, &p);
+                rm = written & ~p.on; ad = p.on & ~written;
+                plans++;
+                if (rm | ad) moved++;
+                LCHECK(p.key == sq_tl_key(&x) && ad == p.add, "another metre: the plan's key, its added hits", m, f, k, d);
+                if (di) LCHECK(!(prev.on & ~p.on), "another metre: one order", m, f, k, d);
+                if (!d) LCHECK(p.on == written, "another metre: 0 is as written", m, f, k, d);
+                LCHECK(!(rm & (fixm | lock)) && !(ad & ~cand) && !(ad & lock), "another metre: the backbone and the LOCKed steps stay, hits come only where the part may play", m, f, k, d);
+                if (d < 0) {
+                    uint32_t total = popc64(written & ~fixm & ~lock), share = (total * (uint32_t)(-d) * tl_elastic((uint8_t)f, 0u) + 2500u) / 5000u, got = popc64(rm);
+                    LCHECK((got > share ? got - share : share - got) <= 1u, "another metre: the share, to half of two bars' worth", m, f, k, d);
+                }
+                for (j = len; j < SQ_STEPS; j++) LCHECK(!sq_tl_at(&p, j, &lev), "another metre: nothing outside the loop", m, f, k, d);
+                if (same) for (j = M[m].st; j < len; j++) LCHECK(((p.on >> j) & 1u) == ((p.on >> (j - M[m].st)) & 1u), "another metre: the same bar twice stays the same bar twice", m, f, k, d);
+                prev = p;
+            }
+            {   /* the notes of an added hit: from its own bar when the bar has one */
+                x.density = 0;
+                for (j = 0; j < len; j++) {
+                    uint8_t src = sq_tl_source(&x, j);
+                    uint32_t b0 = j - j % M[m].st, in_bar = 0u, q;
+                    for (q = b0; q < b0 + M[m].st && q < len; q++) if (q != j && ((written >> q) & 1u)) in_bar = 1u;
+                    if (in_bar) LCHECK(src < len && src != j && src >= b0 && src < b0 + M[m].st && ((written >> src) & 1u), "another metre: the source of a hit is in its bar", m, f, k, (int)j);
+                }
+            }
+        }
+    LCHECK(plans > 10000u && moved * 2u > plans, "THEORY LIVE in other metres: the plans made, most of them changing something", plans, moved, 0u, 0);
+    printf("theory live, other metres (7/8, 5/4, 9/8): %u plans, %u of them change the pattern\n", (unsigned)plans, (unsigned)moved);
 }
 
 /* the whole battery in one bar */
