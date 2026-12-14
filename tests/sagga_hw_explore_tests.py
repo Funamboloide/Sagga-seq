@@ -31,8 +31,11 @@ def check(cond, what):
 
 class FakeFM1:
     """the FM-1 as the PC sees it over USB: one port, its own ms, the test's state machine"""
-    def __init__(self, lose=0.0, abort_in_session=None, seed=3, two_ports=False, version="0.18.1"):
+    def __init__(self, lose=0.0, abort_in_session=None, seed=3, two_ports=False, version="0.18.1", lost_boots=(), lost_closes=()):
         self.version = version
+        # 0.41.1: the BOOTs and the CLOSEs (the 1st, the 2nd ... that come) it never takes: no answer, no restart, the
+        # same boot at the next HELLO - as the user's FM-1, 1 BOOT in 73 with 0.41.0
+        self.lost_boots, self.lost_closes, self.boot_frames, self.close_frames = set(lost_boots), set(lost_closes), 0, 0
         self.rnd = random.Random(seed)
         self.two = two_ports                 # (as the user's: the answers come back on the second port, MIDIIN2)
         self.links, self.open_ends = {}, {}
@@ -101,6 +104,9 @@ class FakeFM1:
             self.ans(T.OPEN, [1])
             threading.Timer(0.3, self._yes).start()
         elif sub == T.BOOT:
+            self.boot_frames += 1
+            if self.boot_frames in self.lost_boots:
+                return
             if self.state == 2 or self.booted:
                 self.ans(T.BOOT, [1])
                 self.boots += 1
@@ -134,6 +140,9 @@ class FakeFM1:
             ent = [(k,) + tuple(self.presi[k]) for k in range(i, i + n) if k in self.presi]
             self._send_log(ent, lose=False)
         elif sub == T.CLOSE:
+            self.close_frames += 1
+            if self.close_frames in self.lost_closes:
+                return
             self.closes += 1
             if self.booted:
                 self.ans(T.CLOSE, [1])
@@ -711,6 +720,29 @@ def main():
     dev = FakeFM1()
     rc, data, log, _ = run(dev, n=1, midi=True)
     check(rc == 0 and data and len(data["sessioni"]) == 1, "the same plan and a 0.18.1 FM-1: it runs (%s)" % rc)
+    # 0.41.1: a BOOT the FM-1 never took (the user's, 0.41.0: 1 in 73; the session after it ran on what the one before
+    # had left and nothing said so): seen by its count of boots, sent again - every session from a restart of its own
+    check(R.took({"booted": 0, "boots": 0}, {"booted": 1, "boots": 1}) and R.took({"booted": 1, "boots": 4}, {"booted": 1, "boots": 5})
+          and not R.took({"booted": 1, "boots": 4}, {"booted": 1, "boots": 4}) and not R.took({"booted": 0, "boots": 0}, {"booted": 0, "boots": 0})
+          and not R.took({"booted": 1, "boots": 4}, None) and R.took(None, {"booted": 0}, close=True) and not R.took(None, {"booted": 1}, close=True),
+          "0.41.1 took: a BOOT by the count of boots (or from the normal app, by being in the test), a CLOSE by being out of it")
+    dev = FakeFM1(lost_boots=(2,))
+    rc, data, log, _ = run(dev, n=3)
+    hp = [s["fm1"]["hello_prima"]["boots"] for s in (data or {}).get("sessioni", [])]
+    check(rc == 0 and hp == [1, 2, 3] and dev.boot_frames == 4 and dev.boots == 3,
+          "0.41.1 a BOOT never taken: sent again, three sessions each from its own restart (%s, %d BOOTs sent, %s)" % (hp, dev.boot_frames, rc))
+    check(data and [s["fm1"].get("boot_rimandati") for s in data["sessioni"]] == [None, 1, None] and "non e' ripartito" in log and "lo rimando, 1 di 3" in log,
+          "... said in the log, and in that session's record (%s)" % [s["fm1"].get("boot_rimandati") for s in (data or {}).get("sessioni", [])])
+    dev = FakeFM1(lost_boots=(2, 3, 4, 5, 6, 7))
+    rc, data, log, _ = run(dev, n=3)
+    check(rc == 1 and data and len(data["sessioni"]) == 1 and dev.boot_frames == 2 + R.AGAIN and "non riparte: non prende il BOOT, mandato 4 volte" in log,
+          "0.41.1 an FM-1 that never takes it: %d more, then the run stops and says why - no session on a machine not restarted (%s, %d BOOTs, %s sessions)" % (
+              R.AGAIN, rc, dev.boot_frames, len((data or {}).get("sessioni", []))))
+    check(dev.closes == 1 and not dev.booted and dev.imported, "... and the FM-1 is put back all the same")
+    dev = FakeFM1(lost_closes=(1,))
+    rc, data, log, _ = run(dev)
+    check(rc == 0 and dev.close_frames == 2 and dev.closes == 1 and not dev.booted and dev.imported and "ancora nel test" in log and "spegnilo" not in log,
+          "0.41.1 the CLOSE never taken: sent again, the FM-1 out of the test and the project back (%s, %d CLOSEs)" % (rc, dev.close_frames))
     rules_of_the_comparison()
     rules_027()
     rules_0371()

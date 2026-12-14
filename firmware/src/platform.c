@@ -420,6 +420,7 @@ static void usb_reconnect(void)                     /* off now, on again in 0.4 
     usb_rc_pending = 1;
 }
 
+#include "frame_poll.h"
 /* ---- the main loop's duties: watchdog, USB, the installer's update request, the MASTER knob */
 static void platform_poll(void)
 {
@@ -433,12 +434,7 @@ static void platform_poll(void)
         usb_start();                                /* the host enumerates the FM-1 again */
     }
     usb_retry(fm1_ms);
-    if (sx_ready && sx_frame_len && sx_frame[0] == 0x7Du) {
-        RING_PUBLISH();                         /* the frame only after the flag (as ota_frame_get) */
-        app_sysex(sx_frame, sx_frame_len);
-        ota_frame_done();
-    }
-    ota_service();
+    frame_poll();                               /* 0.41.1: the frame that is ready, the app's or the installer's (frame_poll.h) */
     if (usb.ota_req) {
         usb.ota_req = 0;
         if (flash_ok)

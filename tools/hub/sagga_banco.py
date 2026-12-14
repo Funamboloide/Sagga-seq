@@ -906,6 +906,26 @@ def reconnect(backend, say, system, since, sysfs=K.SYSFS_USB, wait=time.sleep):
     return hub, hello, info
 
 
+def restart(hub, hello, frame, what, backend, say, system, sysfs=K.SYSFS_USB, wait=time.sleep):
+    """0.41.1: a BOOT (or the CLOSE) and the FM-1 that comes back -> (hub, hello, what happened, did it take it). One
+    that answers as the boot before never took the frame (X.took): it goes out again, X.AGAIN times at most, and the
+    session's record says how many ("rimandato"). The banco of 0.41.0 on the real FM-1: 1 BOOT in 73 never reached its
+    test (3 in 71 with 0.38.0), nothing said it, and the session after it ran on what the one before had left"""
+    before, again = hello, 0
+    while True:
+        t_boot = time.time()
+        hub.send_and_go(frame, what)
+        wait(2.0)
+        hub, hello, info = reconnect(backend, say, system, t_boot, sysfs=sysfs, wait=wait)
+        if again:
+            info["rimandato"] = again
+        ok = hub is not None and X.took(before, hello, close=what == "CLOSE")
+        if hub is None or ok or again >= X.AGAIN:
+            return hub, hello, info, ok
+        again += 1
+        say("  (l'FM-1 non e' ripartito: non ha preso il %s. Lo rimando, %d di %d)" % (what, again, X.AGAIN))
+
+
 def wait_for_hub(api, timeout=20.0, need_pages=True):
     """after the FM-1's reboot: RaspiMIDIHub sees it again and its cells are back (it restores them by itself)"""
     end = time.perf_counter() + timeout
@@ -1098,12 +1118,10 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
             keep = [c for c in keep if cell_key(c) not in away]
         for k, sess in enumerate(sessions):
             rebooted = True
-            t_boot = time.time()
-            hub.send_and_go(T.boot(), "BOOT")
-            wait(2.0)
-            hub, hello, reboot_info = reconnect(backend, say, system, t_boot, sysfs=sysfs, wait=wait)
-            if hub is None or not hello["booted"]:
-                say("Dopo il riavvio l'FM-1 non torna nel test: fermo qui.")
+            hub, hello, reboot_info, took = restart(hub, hello, T.boot(), "BOOT", backend, say, system, sysfs=sysfs, wait=wait)
+            if not took:
+                say("Dopo il riavvio l'FM-1 non torna nel test: fermo qui." if hub is None or not hello["booted"] else
+                    "L'FM-1 non riparte (non prende il BOOT, mandato %d volte): fermo qui." % (X.AGAIN + 1))
                 for ln in reboot_info.get("kernel", [])[-8:]:
                     say("  kernel: " + ln)
                 rc = 1
@@ -1192,10 +1210,7 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
         rc = 2
     finally:
         if hub is not None and hello and hello.get("booted"):
-            t_boot = time.time()
-            hub.send_and_go(T.close(), "CLOSE")
-            wait(2.0)
-            hub, hello, _ = reconnect(backend, say, system, t_boot, sysfs=sysfs, wait=wait)
+            hub, hello, _, _ = restart(hub, hello, T.close(), "CLOSE", backend, say, system, sysfs=sysfs, wait=wait)   # (0.41.1: again if it never took it)
         home = False                                    # (the project back in the FM-1's memory)
         if hub is not None and hello and hello.get("booted"):
             say("L'FM-1 e' ancora nel test: spegnilo e riaccendilo (ricarica l'ultimo slot salvato).")

@@ -478,18 +478,81 @@ def reread_span(lag):
     return min(REREAD_MS, lag + REREAD_OVER)
 
 
+QUIET_AFTER = 400                 # ms after a session's last event: where the replay puts the runner's QUIET
+
+
+def not_restarted(prev, session):
+    """0.41.1: this session began on an FM-1 that had NOT restarted: the BOOT sent after the session before never got to
+    its test (the runners before 0.41.1 did not look; from 0.41.1 they send it again). It answers the HELLO as the same
+    boot - its count of the test's boots stands - and on its own clock that HELLO comes after the last event of the
+    session before. The user's FM-1: s036 of the FM-1 completo of 0.41.0; b006, b009 and s026 of 0.38.0's"""
+    hw = (prev or {}).get("fm1") or {}
+    a, b = hw.get("hello_prima") or {}, (session.get("fm1") or {}).get("hello_prima") or {}
+    if not (a.get("booted") and b.get("booted") and "boots" in a and a["boots"] == b.get("boots")):
+        return False
+    last = max([v[0] for v in (hw.get("presi") or {}).values()] or [hw.get("go_ms") or 0])
+    return b.get("ms", 0) > last
+
+
+def split_at(out, what, k):
+    """the simulator's output in two, at its k-th (from 0) answer of that kind ("go", "hello") -> (before, from it on)"""
+    lines = out.splitlines()
+    seen = 0
+    for i, line in enumerate(lines):
+        m = SX_RE.match(line)
+        if m:
+            a = T.parse(bytes(int(x, 16) for x in m.group(2).split()))
+            if a and a[0] == what:
+                if seen == k:
+                    return "\n".join(lines[:i]), "\n".join(lines[i:])
+                seen += 1
+    return out, ""
+
+
+def before_lines(session):
+    """0.41.1: the host script that brings the simulator where the FM-1 was when this session began without a restart
+    (session["_prima"]: the session before) -> (its lines, how many GOs are in them): that session with every event where
+    the FM-1 took it - the replay its own comparison settled on, if it was compared ("_rp", "_hd") - then the QUIET the
+    runner ends a session with. One clock: the FM-1's ms are its ms since that boot, the simulator's the same"""
+    prev = session["_prima"]
+    hw = prev["fm1"]
+    lines, n = before_lines(prev) if prev.get("_prima") else ([], 0)
+    rp = prev.get("_rp") or {int(k): tuple(v) for k, v in hw["presi"].items()}
+    heard = prev["_hd"] if "_hd" in prev else hw.get("sentiti")
+    if heard:
+        evs, _ = with_heard(prev["eventi"], rp, heard, hw["go_ms"])
+        text, _ = sim_script(evs, hw["go_ms"])
+    else:
+        text, _ = sim_script(prev["eventi"], hw["go_ms"], replay=rp)
+    mine = [ln for ln in text.splitlines() if ln.strip() and ln.split()[1] != "end"]
+    last = max([v[0] for v in rp.values()] or [hw["go_ms"]])
+    quiet = min(last + QUIET_AFTER, session["fm1"]["go_ms"] - 60)      # (before this session's HELLO, whatever the gap)
+    return lines + mine + [_sx(quiet, T.quiet())], n + 1
+
+
 def session_replay(session, rp, heard=None):
     """the simulator with the session's events where rp says ({index: (ms, gc)}) and what the FM-1 heard from its ports
-    (heard) -> (its record, how many events it got)"""
+    (heard) -> (its record, how many events it got). 0.41.1: a session that began without a restart ("_prima") after
+    the session before in the same simulator, as the FM-1 did it - its record from its own GO on"""
     hw = session["fm1"]
     hp = hw.get("hello_prima") or {}
     settings = (hp.get("usb_ports", 1), hp.get("profile", 0)) if "usb_ports" in hp else None
+    pre, skip = [], 0
+    if session.get("_prima"):
+        if "_pre" not in session:
+            session["_pre"] = before_lines(session)
+        pre, skip = session["_pre"]
+
+    def run(text):
+        if not skip:
+            return run_sim(text, settings=settings)
+        return split_at(run_sim("\n".join(pre) + "\n" + text, settings=settings), "go", skip)[1]
     if heard:
         evs, orig = with_heard(session["eventi"], rp, heard, hw["go_ms"])
         text, _ = sim_script(evs, hw["go_ms"])
-        return remap(collect(run_sim(text, settings=settings)), orig), sum(1 for o in orig if o is not None)
+        return remap(collect(run(text)), orig), sum(1 for o in orig if o is not None)
     text, n = sim_script(session["eventi"], hw["go_ms"], replay=rp)
-    return collect(run_sim(text, settings=settings)), n
+    return collect(run(text)), n
 
 
 def compare(session, heard=None):
@@ -507,6 +570,11 @@ def compare(session, heard=None):
     if hw.get("go_ms") is None:
         found.append(("MORTO", "ERRORE", "l'FM-1 non ha risposto a GO"))
         return found, None
+    if session.get("_prima"):                          # 0.41.1 (confronta: not_restarted)
+        hq = hw.get("hello_prima") or {}
+        found.append(("RIAVVIO", "VISTO", "l'FM-1 non era ripartito prima di questa sessione: non aveva preso il BOOT (lo stesso "
+                      "avvio della %s: il contatore dei riavvii fermo a %s, acceso da %d s). Rifatta nel simulatore da dove quella "
+                      "era finita, come l'ha fatta l'FM-1" % (session["_prima"]["nome"], hq.get("boots"), hq.get("ms", 0) // 1000)))
     replay = {int(k): tuple(v) for k, v in hw["presi"].items()}
     hp = hw.get("hello_prima") or {}
     settings = (hp.get("usb_ports", 1), hp.get("profile", 0)) if "usb_ports" in hp else None
@@ -837,6 +905,14 @@ def compare(session, heard=None):
     lost = (hw.get("done") or {}).get("lost", 0)
     if lost:
         found.append(("SONDE", "DA GUARDARE", "%d sonde perse dall'FM-1" % lost))
+    session["_rp"], session["_hd"] = replay, heard     # (0.41.1: the replay settled on - for a session after this one that
+                                                       #  began without a restart: before_lines)
+    if session.get("_prima") and first:
+        # 0.41.1: different all the same - but what the FM-1 heard and did BETWEEN the two sessions is not in the
+        # collection (the pages and the bridge after the runner had stopped listening): to look at, not the FM-1's
+        why = " (partita senza riavvio: quello che l'FM-1 ha sentito fra le due sessioni non e' nella raccolta)"
+        found = [(r, "DA GUARDARE", w + why) if lv == "ERRORE" and r in ("SIMULATORE", "NOTE", "CLOCK", "PERSI") else (r, lv, w)
+                 for r, lv, w in found]
     return found, sim
 
 
@@ -856,6 +932,8 @@ REGOLE_HW = {
     "CICLO": "il ciclo principale non si ferma piu' di 60 ms (lo schermo, il salvataggio ...)",
     "SONDE": "ogni sonda arriva",
     "COSTRUZIONE": "le due macchine partono uguali",
+    "RIAVVIO": "0.41.1: ogni sessione parte da un FM-1 appena riavviato nel test (visto: una partita senza riavvio, il BOOT "
+               "che l'FM-1 non aveva preso - i programmi prima della 0.41.1 non guardavano - si rifa' da dove era finita quella prima)",
     "FERMATO": "nessuna mano sull'FM-1 durante il test",
     "TEMPO": "visto, non un errore: una sonda sul confine di uno step, o un gesto che l'FM-1 ha letto pochi ms dopo "
              "(i tasti si leggono a ogni giro di scansione, REC e TAKE scrivono al millisecondo): con quei ms il simulatore "
@@ -863,9 +941,16 @@ REGOLE_HW = {
 }
 
 
+# versions that play the same in the simulator: what changed between them is outside the code it runs (0.41.1: the
+# FM-1's own main loop, firmware/src/frame_poll.h, and the test's programs) - a collection of one is compared with the
+# other as it is
+SAME_PLAY = (("0.41.0", "0.41.1"),)
+
+
 def versions(fm1_version):
     """0.23.1: the line a report opens with when the collection and the simulator are not of the same version (the
-    differences can then be the version's: SAGGA_EXPLORE_ROOT= a checkout of the FM-1's version) - "" when they are"""
+    differences can then be the version's: SAGGA_EXPLORE_ROOT= a checkout of the FM-1's version) - "" when they are,
+    or when the two play the same (SAME_PLAY)"""
     fw = os.environ.get("SAGGA_EXPLORE_ROOT", E.ROOT)
     try:
         with open(os.path.join(fw, "firmware", "src", "dinghy.c")) as f:
@@ -873,15 +958,29 @@ def versions(fm1_version):
     except OSError:
         m = None
     mine = m.group(1) if m else "?"
-    if not fm1_version or fm1_version in (mine, "simulatore"):
+    if not fm1_version or fm1_version in (mine, "simulatore") or any(fm1_version in g and mine in g for g in SAME_PLAY):
         return ""
     return ("**ATTENZIONE: la raccolta e' di SAGGA SEQ %s, il simulatore e' la %s.** Quello che la %s ha cambiato esce qui "
             "come differenza: per un confronto giusto, SAGGA_EXPLORE_ROOT=<un checkout della %s>." % (fm1_version, mine, mine, fm1_version))
 
 
+def mark_unrestarted(sessions):
+    """0.41.1: every session that began on an FM-1 that had not restarted gets the one before it ("_prima") -> how many"""
+    prev, n = None, 0
+    for s in sessions:
+        if "fm1" not in s:
+            continue
+        if prev is not None and not_restarted(prev, s):
+            s["_prima"] = prev
+            n += 1
+        prev = s
+    return n
+
+
 def confronta(path, out_md, only=None, show=False):
     data = T.load(path)
     sessions = data["sessioni"]
+    mark_unrestarted(sessions)
     if only:
         sessions = [s for s in sessions if s["nome"] == only]
     t0 = time.time()
@@ -930,6 +1029,75 @@ def confronta(path, out_md, only=None, show=False):
     for s, x in errs[:20]:
         print("  %s | %s | %s: %s" % (x[0], s["nome"], s["situazione"], x[2][:200]))
     return 1 if errs else 0
+
+
+def run_unrestarted(a, b, lcdcost=True, settings=None, gap=9000):
+    """0.41.1: two sessions of a plan as an FM-1 that did not restart between them does them (the BOOT it never took):
+    one simulator - a, the runner's QUIET, and `gap` ms after a's last event b, on what a left -> their two records,
+    the HELLOs of one boot"""
+    ta, _ = sim_script(a["eventi"], GO_SIM, lcdcost=lcdcost)
+    go_b = GO_SIM + a["eventi"][-1][0] + gap
+    tb, _ = sim_script(b["eventi"], go_b)
+    la = [ln for ln in ta.splitlines() if ln.strip() and ln.split()[1] != "end"]
+    quiet = GO_SIM + a["eventi"][-1][0] + 600              # (the runner's, some time after the last event; the comparison
+    out = run_sim("\n".join(la + [_sx(quiet, T.quiet())]) + "\n" + tb, settings=settings)   # puts its own at QUIET_AFTER)
+    first, second = split_at(out, "hello", 1)
+    recs = []
+    for s, part in ((a, first), (b, second)):
+        o = dict(s)
+        o["fm1"] = collect(part)
+        recs.append(o)
+    return recs
+
+
+def prova_riavvio(length, seed):
+    """0.41.1: a session that began on an FM-1 that had not restarted (the user's: 1 in 73 with 0.41.0, 3 in 71 with
+    0.38.0), with the simulator as the FM-1 -> [(what, ok)]. The comparison must know it (the same boot, up since before
+    the session before), do it again from where that one ended and find it equal; the old way - from a fresh machine -
+    must find it different (or this proves nothing); and a difference put in it by hand must still be seen"""
+    import copy
+    plan = piano(3, length, seed, tablet=0)["sessioni"]
+    a = next(s for s in plan if "band" in s["situazione"])     # (one that leaves music and settings behind it)
+    b = next(s for s in plan if s is not a and "in play" in s["situazione"])   # (and one that plays what it finds)
+    ra, rb = run_unrestarted(a, b)
+    errs = lambda f: [x for x in f if x[1] == "ERRORE"]
+    out = []
+    ha, hb = ra["fm1"].get("hello_prima") or {}, rb["fm1"].get("hello_prima") or {}
+    out.append(("the stand-in: two sessions of one boot, every probe of both (%s %s; %d %d)" % (
+        ha.get("boots"), hb.get("boots"), len(ra["fm1"]["sonde"]), len(rb["fm1"]["sonde"])),
+        bool(ha) and ha.get("boots") == hb.get("boots") and hb.get("ms", 0) > ha.get("ms", 0) and ra["fm1"].get("done") and rb["fm1"].get("done")
+        and len(rb["fm1"]["sonde"]) == len(probe_events(b))))
+    fresh = [run_like_fm1(s) for s in (a, b)]
+    out.append(("two sessions each from its own restart: not taken for that", mark_unrestarted(fresh) == 0 and "_prima" not in fresh[1]))
+    old = copy.deepcopy(rb)
+    f_old, _ = compare(old)                                  # (as before 0.41.1: from a fresh machine)
+    out.append(("from a fresh machine the session is another one: SIMULATORE (%s)" % [x[2][:70] for x in errs(f_old)][:1],
+                any(x[0] == "SIMULATORE" for x in errs(f_old))))
+    pair = [copy.deepcopy(ra), copy.deepcopy(rb)]
+    n = mark_unrestarted(pair)
+    f_a, _ = compare(pair[0])
+    f_b, sim_b = compare(pair[1])
+    out.append(("known for what it is (%d), done again from where the one before ended: equal, RIAVVIO seen (%s)" % (n, [x[:2] for x in f_b if x[1] != "VISTO"]),
+                n == 1 and pair[1].get("_prima") is pair[0] and not errs(f_a) and not [x for x in f_b if x[1] != "VISTO"]
+                and any(x[0] == "RIAVVIO" and x[1] == "VISTO" for x in f_b)))
+    # ... and the replay's record is that session's alone, from its own GO: its probes and no other, its notes (the
+    # session before, left in, would add its own - and with more probes than the FM-1's the notes are not even counted)
+    ons = lambda rec: sum(1 for m in rec["midi"] if (m[1] & 0xF0) == 0x90 and m[3])
+    hw_b = pair[1]["fm1"]
+    out.append(("the replay's record is the second session's alone: its GO, its probes, its notes (%s %s; %d %d probes; %d %d notes)" % (
+        sim_b and sim_b.get("go_ms"), hw_b["go_ms"], len((sim_b or {}).get("sonde", {})), len(hw_b["sonde"]), ons(sim_b) if sim_b else -1, ons(hw_b)),
+        bool(sim_b) and sim_b.get("go_ms") == hw_b["go_ms"] and sorted(sim_b["sonde"], key=int) == sorted(hw_b["sonde"], key=int)
+        and ons(hw_b) > 0 and abs(ons(sim_b) - ons(hw_b)) <= 2))
+    bad = [copy.deepcopy(ra), copy.deepcopy(rb)]             # a difference of its own: the FM-1's last probes say another tempo
+    keys = sorted(bad[1]["fm1"]["sonde"], key=int)
+    for k in keys[len(keys) // 2:]:
+        bad[1]["fm1"]["sonde"][k] = bad[1]["fm1"]["sonde"][k].replace(" bpm=", " bpm=9", 1)
+    mark_unrestarted(bad)
+    compare(bad[0])
+    f_bad, _ = compare(bad[1])
+    out.append(("a difference put into it: still said, to look at (what came between the two sessions is not in the collection) (%s)" % [x[:2] for x in f_bad if x[0] == "SIMULATORE"],
+                any(x[0] == "SIMULATORE" and x[1] == "DA GUARDARE" and "partita senza riavvio" in x[2] for x in f_bad) and not errs(f_bad)))
+    return out
 
 
 def prova(n, length, seed, out_md, lcdcost=True):

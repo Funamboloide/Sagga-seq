@@ -64,7 +64,10 @@ loro comandi come se arrivassero dal Pi), e dopo ogni gesto l'FM-1 manda tutto i
    ```
    Sullo schermo dell'FM-1: `PC TEST? SEL = YES, ANOTHER KEY = NO`: **premi SEL**. Da lì non toccarlo: per ogni
    sessione si riavvia nel test (`PC TEST: A HAND ON A KEY STOPS IT`) e suona da solo. Ogni sessione scrive una riga
-   (`ok`, oppure cosa ha visto subito: FASE, NOTE APPESE, un errore).
+   (`ok`, oppure cosa ha visto subito: FASE, NOTE APPESE, un errore). **0.41.1**: il programma controlla che l'FM-1 sia
+   ripartito davvero prima di ogni sessione (il contatore dei riavvii nella sua risposta deve essere salito); se no
+   rimanda il comando, fino a tre volte, e lo scrive (`l'FM-1 non e' ripartito (non ha preso il comando): lo rimando,
+   1 di 3`). Se non riparte nemmeno così si ferma lì, e la raccolta tiene le sessioni fatte.
 3. Alla fine l'FM-1 si riavvia normale e il tuo progetto torna in memoria (`IMPORTED: SAVE TO KEEP IT`). Poi in WSL:
    ```sh
    python3 tests/sagga_explore.py --hw /mnt/c/Users/user/Downloads/sagga-esploratore/raccolta-<data>.json

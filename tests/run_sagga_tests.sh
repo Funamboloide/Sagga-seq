@@ -81,6 +81,10 @@ if python3 -c "import sys; sys.path.insert(0, 'tools'); import build; e = build.
 else echo "firmware registers: FAIL (a register outside firmware/hal)"; exit 1; fi
 cc -O2 -w -Ifirmware/src -Ifirmware/hal tests/usb_desc_test.c -o build/usb_desc_test
 step "usb descriptors" tail 1 build/usb_desc_test
+# 0.41.1: the frame the USB has ready, whose it is by one look at the flag (frame_poll.h) - usb.c's own code, the
+# interrupt fired at every moment: the app's frame reaches the app (with the two looks of 0.41.0 it was lost between them)
+cc -O2 -w -Ifirmware/src -Ifirmware/hal tests/sagga_frame_poll.c -o build/sagga_frame_poll
+step "frame poll" tail 1 build/sagga_frame_poll
 if python3 tools/gen_progs.py --check; then echo "gen_progs: the stock progressions are up to date"; else echo "FAIL: gen_progs"; FAILED="$FAILED [gen_progs]"; fi
 step "bridge" tail 1 python3 tests/sagga_bridge_tests.py
 # 0.32.2: the bridge's way out. Stopped by the banco on the Pi it never ended (python-rtmidi closes an input holding the

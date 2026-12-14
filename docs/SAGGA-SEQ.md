@@ -12,7 +12,7 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.41.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.41.1` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
@@ -20,7 +20,12 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.41
 
-0.41 ([RELEASE-NOTES-0.41.0.md](../RELEASE-NOTES-0.41.0.md), Italian) is one rule, asked by the player: **what is written
+0.41.1 ([RELEASE-NOTES-0.41.1.md](../RELEASE-NOTES-0.41.1.md), Italian) changes nothing that is played: a SysEx frame from the Pi
+(one of its patterns, the library, the editor, the PC test) could be lost inside the FM-1 when it came between two looks
+of the main loop at the USB, and now cannot (on the real FM-1 3 to 8 in 10000 of the test's own frames had to be sent
+again; that this was their path is likely, not proven: 0.41.1 is not tried on the real FM-1).
+
+0.41 ([RELEASE-NOTES-0.41.0.md](storia/RELEASE-NOTES-0.41.0.md), Italian) is one rule, asked by the player: **what is written
 where the track does not play is not heard**.
 
 * **A pattern loaded where its track does not play changes nothing of the track.** A track can write a pattern it does

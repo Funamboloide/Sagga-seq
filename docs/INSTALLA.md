@@ -8,8 +8,8 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero, e oggi è così: **0.41.0** (`sagga-0.41.0.fwsc` e
-`sagga-hub-0.41.0.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
+Di solito i due file hanno lo stesso numero, e oggi è così: **0.41.1** (`sagga-0.41.1.fwsc` e
+`sagga-hub-0.41.1.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
 pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1. Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
@@ -76,7 +76,13 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.41.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.41.0.zip`, poi `sagga-0.41.0.fwsc`). Fa una
+**La 0.41.1 è dell'FM-1 e del Pi** (`sagga-hub-0.41.1.zip`, poi `sagga-0.41.1.fwsc`), e non è obbligatoria: è la 0.41.0
+con una correzione, **non provata sull'FM-1 vero**. Un messaggio che il Pi manda all'FM-1 (un pattern del Pi, la libreria, l'editor, la prova) poteva
+perdersi dentro l'FM-1, qualche volta ogni diecimila; e il programma della prova sul Pi adesso si accorge se l'FM-1 non
+è ripartito fra una sessione e l'altra, e rimanda il comando. I progetti non cambiano: fra la 0.41.0 e la 0.41.1 passi
+avanti e indietro senza fare niente, e puoi anche mettere solo lo zip del Pi.
+**La 0.41.0 era dell'FM-1 e del Pi** (`sagga-hub-0.41.0.zip`, poi `sagga-0.41.0.fwsc`), provata sull'FM-1 vero il 14
+dicembre 2026. Fa una
 cosa: **quello che scrivi in un pattern che non suona non cambia più niente di quello che senti**. Una parte caricata
 lì (SEL + PRESETS, poi BEAT, KIT, BAND, un pattern del Pi, i dadi) scrive gli step e aspetta: swing, GROOVE, IN KEY,
 FOLLOW, strumento e sorgente della traccia restano quelli di prima finché quel pattern non entra, e arrivano in quel

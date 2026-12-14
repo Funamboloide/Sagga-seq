@@ -282,6 +282,24 @@ def connect(backend, want, say, timeout=0.0, quiet=False):
         time.sleep(0.7)
 
 
+AGAIN = 3                      # 0.41.1: a BOOT or a CLOSE the FM-1 never took goes out again, so many times at most
+
+
+def took(before, after, close=False):
+    """0.41.1: did the FM-1 take the BOOT (or the CLOSE) sent between these two HELLOs of its? It answers the second as
+    another boot: in the test, its count of the test's boots gone up (BOOT; from the normal app: in the test), or out of
+    the test (CLOSE). One that answers as the boot before never took the frame: 1 BOOT in 73 on the user's FM-1 with
+    0.41.0, 3 in 71 with 0.38.0 - and the session after it ran on what the one before had left, a difference from the
+    simulator that was the runner's own"""
+    if not after:
+        return False
+    if close:
+        return not after.get("booted")
+    if not after.get("booted"):
+        return False
+    return not (before or {}).get("booted") or after.get("boots") != (before or {}).get("boots")
+
+
 class _Note:
     def __init__(self): self.say = note
 
@@ -668,19 +686,28 @@ def main(argv=None, backend=None, wait=time.sleep):
         for k, sess in enumerate(sessions):
             print("%s  l'FM-1 si riavvia nel test..." % sess["nome"], flush=True)
             rebooted = True
-            hub.send_and_go(T.boot(), "BOOT")
-            note("%s: ports closed, waiting for the FM-1" % sess["nome"])
-            wait(2.0)
-            hub, hello = connect(backend, a.port, say, timeout=40.0, quiet=True)
-            if hub is None or not hello["booted"]:
+            before, again = hello, 0
+            while True:
+                hub.send_and_go(T.boot(), "BOOT")
+                note("%s: ports closed, waiting for the FM-1" % sess["nome"])
+                wait(2.0)
+                hub, hello = connect(backend, a.port, say, timeout=40.0, quiet=True)
+                if hub is None or took(before, hello) or again >= AGAIN:
+                    break
+                again += 1                              # (0.41.1: it answers as the boot before: the BOOT never got to its test)
+                say("%s  l'FM-1 non e' ripartito (non ha preso il comando): lo rimando, %d di %d" % (sess["nome"], again, AGAIN))
+            if hub is None or not took(before, hello):
                 say("Dopo il riavvio l'FM-1 non torna nel test (%s): fermo qui." % (
-                    "non risponde" if hub is None else "non si e' riavviato: ha detto di no al BOOT"))
+                    "non risponde" if hub is None else "non si e' riavviato: ha detto di no al BOOT" if not hello["booted"]
+                    else "non riparte: non prende il BOOT, mandato %d volte" % (again + 1)))
                 rc = 1
                 break
             print("%s  ci siamo: %s, circa %.0f s" % (sess["nome"], sess["situazione"], sess["eventi"][-1][0] / 1000.0 + 2), flush=True)
             t0 = time.perf_counter()
             rec = run_session(hub, sess, say, counts=vkey(hello.get("version")) >= (0, 23, 1))
             rec["hello_prima"] = hello
+            if again:
+                rec["boot_rimandati"] = again                           # (0.41.1: seen in the collection too)
             if rec.get("errore") or rec.get("abort") is not None:      # it may be rebooting by itself: wait for it
                 hub.close()
                 hub, h2 = connect(backend, a.port, say, timeout=30.0, quiet=True)
@@ -708,9 +735,15 @@ def main(argv=None, backend=None, wait=time.sleep):
     finally:
         if hub is not None and hello and hello.get("booted"):
             print("L'FM-1 si riavvia normale...", flush=True)
-            hub.send_and_go(T.close(), "CLOSE")
-            wait(2.0)
-            hub, hello = connect(backend, a.port, say, timeout=40.0, quiet=True)
+            again = 0
+            while True:
+                hub.send_and_go(T.close(), "CLOSE")
+                wait(2.0)
+                hub, hello = connect(backend, a.port, say, timeout=40.0, quiet=True)
+                if hub is None or took(None, hello, close=True) or again >= AGAIN:
+                    break
+                again += 1                              # (0.41.1: still in the test: the CLOSE never got to it)
+                say("L'FM-1 e' ancora nel test (non ha preso il comando): lo rimando, %d di %d" % (again, AGAIN))
         if hub is not None and hello and hello.get("booted"):
             say("L'FM-1 e' ancora nel test: spegnilo e riaccendilo (ricarica l'ultimo slot salvato).")
         elif hub is not None and rebooted and backup:

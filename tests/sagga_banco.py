@@ -485,6 +485,7 @@ def confronta(path, out_md):
     rows, allf = [], []
     for lv, txt in data.get("audit") or []:
         allf.append(({"nome": "-", "situazione": "la matrice"}, ("MATRICE", lv, txt)))
+    H.mark_unrestarted(data["sessioni"])               # 0.41.1: a session that began on an FM-1 not restarted
     for s in data["sessioni"]:
         if "fm1" not in s:
             continue
