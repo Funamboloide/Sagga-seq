@@ -163,8 +163,21 @@ Rimetti `sagga-0.40.0.fwsc` nell'FM-1 e, se vuoi, `sagga-hub-0.40.0.zip` nel Pi.
   suona o l'armonia. E una situazione nuova fatta così, con tutti i gesti.
 * Il file dei progetti: il pezzo nuovo c'è solo quando serve; un file tagliato in qualunque punto non fa leggere oltre
   la fine. Una prova nuova contro la 0.40.0 vera (sopra).
-* Tutta la suite passa.
+* L'esploratore: 43.946 gesti, uno per uno, più 600 coppie. Nessun errore.
+* Tutta la suite passa (nel simulatore 2.016 controlli).
 
 ## I numeri
 
-Arrivano dalla build di GitHub.
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.40.0 | 0.41.0 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 512.032 byte | **517.552 byte** | 581.564 |
+| la RAM fissa | 88.944 byte | 89.088 byte | 98.304 |
+| la memoria dei progetti (pool) | 342.084 byte | 342.372 byte | 344.064 |
+
+* Il firmware cresce di 5.520 byte: è il codice che fa aspettare i pattern e che tiene fermi gli strumenti e i dadi.
+  Restano liberi circa 64 KB.
+* La RAM fissa cresce di 144 byte. La memoria dei progetti cresce di 288 byte: tre per pattern (12 tracce per 8), per
+  ricordare la parte, la variante e se il pattern aspetta.
+* Il pacchetto è `sagga-0.41.0.fwsc`, 610.272 byte, identità `FM-1_991`.
