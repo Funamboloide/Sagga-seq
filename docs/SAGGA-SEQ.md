@@ -59,6 +59,8 @@ THEORY most of all: its four knobs keep their names and their places, and what t
   happens. While no leading track has a note, the last pattern loaded leads, as it always did.
 * A track that plays its part while you write an empty pattern of it (0.36) counted as empty: turning the genre knob
   renamed its instrument. It keeps its name now.
+* The loop is a ring for THEORY too: a part whose notes stand apart (a pad, a sub) takes no hit on the loop's last step
+  when its first one plays, and a note held over the loop's end keeps the first steps (they counted as free).
 * **Projects**: nothing changes in the file; a project of 0.38 opens as it is. Back on 0.38 a project of 0.39 opens
   too (the tracks you made lead, or not, are forgotten there).
 

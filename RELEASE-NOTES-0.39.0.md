@@ -61,6 +61,9 @@ Il secondo è nuovo, ed è quello che chiedevi: le tracce **master** e **slave**
   snapshot.
 * Finché nessuna traccia master ha una nota, guida l'ultimo pattern caricato, come prima. Così un progetto che parte
   dalla cassa e dal basso ha le progressioni del suo genere.
+* Una cosa che non è cambiata: il genere dell'armonia cambia **quando carichi**, non quando lanci. Se carichi gli
+  accordi nuovi in un pattern che non sta suonando (SEL + PRESETS, come nel finale del foglio), la progressione cambia
+  subito. Se non lo vuoi, metti LOCK finché non lanci.
 
 Attenzione: questo cambia anche i progetti che hai già. Se contavi sul fatto che caricare un basso cambiasse la
 progressione, adesso quella traccia va fatta master.
@@ -136,7 +139,8 @@ perde la scelta master o slave delle tracce.
 
 * Le regole di THEORY sono provate su tutte le 2.184 varianti della libreria: chi dice la stessa cosa in ogni battuta lo
   fa a ogni densità, un ghost va via prima di un colpo pieno, l'ossatura non si tocca, un accordo non cambia note, il
-  basso tiene la prima nota.
+  basso tiene la prima nota. E su pattern a caso in 7/8, 5/4 e 9/8: lì il test nuovo ha trovato un altro difetto
+  (l'ultimo step del giro non contava come vicino al primo), corretto.
 * Nel simulatore: sei scene nuove (la manopola dei generi che sfoglia soltanto, le battute uguali, LISTEN che risponde
   un ottavo dopo, MUTATE che non sposta il battere, GLO 5, master e slave) e quelle della 0.35 aggiornate.
 * L'esploratore prova anche i gesti della pagina nuova. Tutta la suite passa.
