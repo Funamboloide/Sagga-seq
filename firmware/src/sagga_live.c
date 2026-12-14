@@ -157,6 +157,8 @@ static void reload_track(uint32_t t)
     memcpy(project.step[t][pat], rl_row, sizeof rl_row);
     project.th.pat[t][pat] = th;                       /* 0.23: and what the engines knew of it when it was saved */
     project.pat_genre[t][pat] = sq_image_pat_genre(store_img, rl_len, (uint8_t)t, pat);   /* 0.40: and the genre it was of (not known there: the track's) */
+    sq_image_pat_src(store_img, rl_len, (uint8_t)t, pat, &project.pat_src[t][pat]);       /* 0.41: and what it was loaded as */
+    project.pat_src[t][pat].flags = 0u;                /* (the track's settings come back with it, from the slot: nothing of it waits) */
     *c = rl_cfg;
     prog_gone(c);                                      /* 0.40: a track a PROG made: the genre's chord part */
     track_cfg_back(t, &was, pat);                      /* 0.11: in time (the explorer) */
@@ -450,6 +452,8 @@ static void snap_apply(uint8_t n)
             track_loaded((uint8_t)t);                      /* 0.11: another loop: in time (0.23: another DIRECTION too - a snapshot that
                                                             * brought back FORWARD left the track where BACKWARD had it, a step off
                                                             * the bar until the next STOP: the explorer's sessions found it) */
+        pat_enter(t);                                      /* 0.41: a pattern that waited to be heard: the track takes what its load asked (the
+                                                            * snapshot's harmony, below, is the player's own act and stays the snapshot's) */
     }
     mute_mask = sn->mute; solo_mask = sn->solo; pending_mute = 0u;
     mac_vel = sn->mac[0]; mac_gate = sn->mac[1]; mac_swing = sn->mac[2];

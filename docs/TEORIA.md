@@ -16,7 +16,8 @@ Le regole dei 16 generi contati dalla libreria sono in un foglio a parte: `TEORI
 > play") dice tutto. **Dalla 0.39** le quattro manopole sono anche in **GLO pagina 5**, fanno la stessa cosa in tutte le
 > battute (niente più scelte a caso step per step), e ogni traccia segue le regole del genere **da cui è stata
 > caricata**, non del genere sulla manopola. **Dalla 0.40** il genere è del **pattern**: ognuno ricorda quello da cui è
-> stato caricato, e THEORY legge quello del pattern che suona. Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
+> stato caricato, e THEORY legge quello del pattern che suona (dalla 0.41 ricorda anche la parte e la variante, e una
+> parte caricata in un pattern che non suona non cambia niente della traccia finché non entra). Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
 > erano stati salvati. Il resto di questo foglio è la storia dei motori e la spiegazione delle regole, che THEORY legge
 > ancora.
 

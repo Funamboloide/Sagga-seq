@@ -270,7 +270,7 @@ static void gr_copy_pattern(uint8_t dst)
     memcpy(project.step[t][dst], project.step[t][src], sizeof project.step[0][0]);
     project.th.pat[t][dst] = project.th.pat[t][src];    /* 0.23: and what the engines know of it */
     project.pat_genre[t][dst] = project.pat_genre[t][src];   /* 0.40: and its genre */
-    harm_wait_g[t][dst] = harm_wait_g[t][src]; harm_wait_fn[t][dst] = harm_wait_fn[t][src];   /* (... not heard yet: the copy neither) */
+    project.pat_src[t][dst] = project.pat_src[t][src];       /* 0.41: and what it was loaded as (a pattern that waits: its copy waits too) */
     write_pattern(t, dst);
     {
         char *p = msg_buf;

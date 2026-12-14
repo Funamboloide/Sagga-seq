@@ -9,6 +9,7 @@
  * their middle.
  * 0.40: a third of them carry the genre of every pattern (chunk 8, SQ_CHUNK_PG), which 0.31 - as 0.39 - skips: it opens
  * them, and they come back with no pattern's genre known and everything else as it was.
+ * 0.41: and what every pattern was loaded as (chunk 9, SQ_CHUNK_PS), skipped in the same way.
  * Built twice by tests/sagga_compat31.sh: against this core ("write", "check") and against 0.31's as released ("relay",
  * -DOLD31).
  *   write DIR   0.32's projects (c32_N), what must come back after 0.31 (e32_N), projects 0.31 can hold whole (p32_N)
@@ -33,6 +34,14 @@ static void no_hlead(sq_project_t *p)
     /* 0.40: nor the genre of each pattern (chunk 8), which every firmware up to 0.39 skips: a project that goes through
      * an older one comes back with none of them known - its tracks have their one genre each, as there */
     memset(p->pat_genre, 0, sizeof p->pat_genre);
+#endif
+#ifdef SQ_CHUNK_PS
+    /* 0.41: nor what each pattern was loaded as, and whether it waits to be heard (chunk 9), skipped in the same way */
+    {
+        uint32_t t2, p2;
+        for (t2 = 0; t2 < SQ_TRACKS; t2++)
+            for (p2 = 0; p2 < SQ_PATTERNS; p2++) { p->pat_src[t2][p2].func = 255u; p->pat_src[t2][p2].var = 0u; p->pat_src[t2][p2].flags = 0u; }
+    }
 #endif
 }
 static sq_project_t a, b;
@@ -116,11 +125,18 @@ int main(int argc, char **argv)
             no_hlead(&a); sq_project_sanitize(&a);
             if (k % 3u == 0u) {                           /* 0.40: in a third of them every pattern says its genre, or none (chunk 8) */
                 uint32_t t2, p2;
-                for (t2 = 0; t2 < SQ_TRACKS; t2++) for (p2 = 0; p2 < SQ_PATTERNS; p2++) a.pat_genre[t2][p2] = (uint8_t)(rnd() % (SQ_SET_GENRES + 1u));
+                for (t2 = 0; t2 < SQ_TRACKS; t2++) for (p2 = 0; p2 < SQ_PATTERNS; p2++) {
+                    a.pat_genre[t2][p2] = (uint8_t)(rnd() % (SQ_SET_GENRES + 1u));
+                    if (a.pat_genre[t2][p2] && rnd() % 4u) {   /* 0.41: ... and most of those what they were loaded as, some waiting (chunk 9) */
+                        a.pat_src[t2][p2].func = (uint8_t)(rnd() % 27u);   /* (the parts there are: SQ_FUNCS) */ a.pat_src[t2][p2].var = (uint8_t)(rnd() % 250u);
+                        a.pat_src[t2][p2].flags = (uint8_t)(rnd() % 2u ? SQ_PS_WAITS | (rnd() & SQ_PS_ALL) : 0u);
+                    }
+                }
                 genres++;
             }
             n = sq_serialize(&a, img, sizeof img);
             if ((k % 3u == 0u) != (sq_image_chunk_at(img, n, SQ_CHUNK_PG) != 0u)) { printf("compat: project %u, chunk 8 is not where it should be\n", k); bad++; }
+            if ((k % 3u == 0u) != (sq_image_chunk_at(img, n, SQ_CHUNK_PS) != 0u)) { printf("compat: project %u, chunk 9 is not where it should be\n", k); bad++; }
             if (!n || put(argv[2], "c32", k, img, n)) return 1;
             memset(&b, 0x5A, sizeof b);                   /* (0.32 itself: all of it, round its own image) */
             if (sq_deserialize(&b, img, n) || memcmp(&a, &b, sizeof a)) { printf("compat: 0.32 loses something of project %u\n", k); bad++; }
@@ -129,7 +145,7 @@ int main(int argc, char **argv)
             if (!n || put(argv[2], "e32", k, img, n)) return 1;
             if (put(argv[2], "p32", k, img, n)) return 1;   /* (0.31 can hold it whole: saved again, the same bytes) */
         }
-        printf("compat 0.32: %u projects written (%u with the MASTER knob on the ENERGY, %u with the genre of every pattern - chunk 8), %u that this firmware does not keep whole\n",
+        printf("compat 0.32: %u projects written (%u with the MASTER knob on the ENERGY, %u with the genre of every pattern and what it was loaded as - chunks 8 and 9), %u that this firmware does not keep whole\n",
                PROJECTS, energy, genres, bad);
         return bad || energy < PROJECTS / 2u || genres < PROJECTS / 4u ? 1 : 0;
     }

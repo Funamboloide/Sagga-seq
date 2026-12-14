@@ -30,6 +30,14 @@ static void no_hlead(sq_project_t *p)
      * an older one comes back with none of them known - its tracks have their one genre each, as there */
     memset(p->pat_genre, 0, sizeof p->pat_genre);
 #endif
+#ifdef SQ_CHUNK_PS
+    /* 0.41: nor what each pattern was loaded as, and whether it waits to be heard (chunk 9), skipped in the same way */
+    {
+        uint32_t t2, p2;
+        for (t2 = 0; t2 < SQ_TRACKS; t2++)
+            for (p2 = 0; p2 < SQ_PATTERNS; p2++) { p->pat_src[t2][p2].func = 255u; p->pat_src[t2][p2].var = 0u; p->pat_src[t2][p2].flags = 0u; }
+    }
+#endif
 }
 static sq_project_t a, b;
 static uint8_t img[600000], img2[600000];

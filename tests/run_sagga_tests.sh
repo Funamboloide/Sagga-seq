@@ -47,6 +47,10 @@ step "compat 0.30" tail 1 sh tests/sagga_compat30.sh
 # 0.32: the MASTER knob's fourth job, the ENERGY (live.master_fn 3) - the image is 0.31's: 0.31 (its core from git) opens
 # what 0.32 saves (the knob on the TEMPO), 0.32 what 0.31 saves, and a project without it is saved by both byte for byte
 step "compat 0.31" tail 1 sh tests/sagga_compat31.sh
+# 0.41: what each pattern was loaded as and whether it waits to be heard is chunk 9, which 0.40.0 skips: 0.40.0 (its core
+# from git) opens what 0.41 saves (the patterns' genres kept, nothing waits), 0.41 what 0.40.0 saves, and a project
+# that says none of it is saved by both byte for byte
+step "compat 0.40" tail 1 sh tests/sagga_compat40.sh
 # 0.23: the THEORY engines (parts made from the rules of a genre, not loaded). First the rules counted from the library
 # (0.29: 16 genres: firmware/src/sagga_theory_data.h and its sheet docs/TEORIA-GENERI.md are what tools/theory/gen_rules.py
 # makes of the library as it is now), then what the engines promise over many seeds in the 22 genres and FREE, then the

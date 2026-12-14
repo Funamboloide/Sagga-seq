@@ -918,6 +918,17 @@ def sit_025_melody(s):
     return _play(s, t + 100)
 
 
+def sit_041_silent(s):
+    """0.41: WHAT IS WRITTEN WHERE THE TRACK DOES NOT PLAY IS NOT HEARD. TECHNO's band; track 3 (the hat) writes P5 (SEL +
+    PRESETS) and DUB's hat was loaded there: it waits. In play, track 3 selected: the tools, BEAT, the dice go to P5"""
+    t = _band(s, 200)
+    s.enc(t, S.E_SEL, 2); t += 60                           # track 3
+    s.press(t, S.SEL); s.enc(t + 30, S.E_PRE, 4); s.release(t + 80, S.SEL); t += 120
+    t = _genre(s, t, 11)                                    # DUB
+    s.press(t, S.SEQ); s.tap_key(t + 30, S.wk(9)); s.release(t + 100, S.SEQ); t += 220   # BEAT
+    return _play(s, t + 100)
+
+
 SITUAZIONI = [
     Situazione("vuoto, fermo", sit_vuoto, band=False),
     Situazione("vuoto, in play", sit_vuoto_play, band=False),
@@ -968,6 +979,8 @@ SITUAZIONI = [
                grid=True, tablet=True, want={"G": {"bpm": 140, "lfosel": 1, "lfod": 1}}),
     Situazione("0.32.1 le 32 scene e le 16 snapshot dal tablet: SCENES e SNAPS su 9-16, la scena 11 e la snapshot 10 dalla pagina Remote, tablet e grid, band in play", sit_0321,
                grid=True, tablet=True, want={"G": {"scene": 10, "snap": 9, "sbank": 8}}),   # (the panel's bank of snapshots went with the store)
+    Situazione("0.41 la traccia 3 scrive P5, dove aspetta l'hat di DUB, e suona P1: band TECHNO in play", sit_041_silent,
+               want={3: {"pat": 1, "wp": 5, "hw": "10", "src": "0/2/0"}, "G": {"sel": 3, "genre": 11, "hgenre": 0}}),
 ]
 
 
@@ -1203,6 +1216,14 @@ CH_OK = re.compile(r"^(HOME 1 (SEL\+)?K1|HOME\+SEL\+(bianco|nero) |HOME\+SAVE|fi
 #    the channels - each track on its own, the drums on 10, the selected track's one down and up)
 
 
+# 0.41: what the tools, BEAT, a set, the dice do to a track that WRITES A PATTERN IT DOES NOT PLAY (T.wp): its steps
+# there, and nothing of the track. SEQ + a white key - but EUCLID LIVE (6), WRITE LIVE (7) and UNDO (8), which are of what
+# plays - and SEQ + black 1-5 (the dice), 7 (KIT; held: BAND); the same from SEQ's window and from the tablet
+GEN_RE = re.compile(r"^(finestra )?SEQ\+(bianco ([1-5]|9|1[0-6])|nero [1-57])$|^tablet (DICE|BEAT)$")
+SET_RE = re.compile(r"nero (5|7)\b")                 # (DICE ALL, KIT, BAND: the parts that are heard bring their harmony)
+NON_SUONA = ("cfg#", "tx#", "steps#", "sw", "gv", "src", "role", "pen", "flags", "follow", "fm", "len", "start", "mode", "pg", "ch")
+
+
 class Finding:
     def __init__(self, rule, level, sit, gesto, what):
         self.rule, self.level, self.sit, self.gesto, self.what = rule, level, sit, gesto, what
@@ -1221,6 +1242,9 @@ REGOLE = {
                           "caricando qualcosa di un genere (BEAT, KIT, BAND, una scena, uno snapshot, un progetto); 0.40: un pattern "
                           "caricato dove la traccia non suonava porta il genere dell'armonia quando entra (T.hw: i pattern che aspettano)"),
     "LOCK": ("ERRORE", "con l'armonia su LOCK solo ARP 3-6, DICE PROG ed EDIT + ARP la cambiano"),
+    "NON SUONA": ("ERRORE", "0.41: gli strumenti, BEAT, KIT, BAND e i dadi su una traccia che scrive un pattern che non suona (SEL + "
+                            "PRESETS) scrivono i suoi step e basta: le impostazioni della traccia, gli step che suona, la sua sorgente "
+                            "non cambiano - e l'armonia nemmeno, se non e' un set che la porta con le parti che si sentono"),
     "CANALE": ("ERRORE", "il canale MIDI di una traccia lo cambia solo chi deve (HOME 1 K1, il grid TRACK 3, la riga 4 del grid "
                          "PROJ - 0.31 -, uno snapshot, un progetto caricato)"),
     "NOTE SCRITTE": ("ERRORE", "BAND e KIT non cambiano la nota di una traccia dove e' scritto qualcosa"),
@@ -1347,6 +1371,15 @@ def _check(sit, g, base, br, null, findings, off):
             findings.append(Finding("LOCK", "ERRORE", sit.name, name, _fmt(harm)))
         elif not locked and not HARM_OK.match(name):
             findings.append(Finding("ARMONIA", "ERRORE", sit.name, name, _fmt(harm)))
+    # NON SUONA (0.41): a track that writes a pattern it does not play, and still does after the gesture
+    if GEN_RE.match(name):
+        quiet = [t for t in range(1, 13) if base.get("T%d" % t, {}).get("wp", "0") != "0"
+                 and not any(f == "T%d.pat" % t for f, a, b in after)]
+        bad = [(f, a, b) for f, a, b in after if f[:1] == "T" and int(f[1:].split(".")[0]) in quiet and f.split(".", 1)[1] in NON_SUONA]
+        if quiet and base["G"].get("sel") in [str(t) for t in quiet] and not SET_RE.search(name):
+            bad += [(f, a, b) for f, a, b in after if f in ("G.hgenre", "G.hprog", "G.harm")]
+        if bad:
+            findings.append(Finding("NON SUONA", "ERRORE", sit.name, name, _fmt(bad)))
     # CANALE
     ch = [(f, a, b) for f, a, b in after if f.endswith(".ch")]
     if ch and not CH_OK.match(name):                         # (0.17: no VIAGGIO mode, whose K4 was the track's channel)
@@ -1853,8 +1886,9 @@ def main(argv):
                                             sit_di("0.30 "),    # (0.30: + scenes 17-32, the song past 64, snapshots 9-16, the tablet and the grid)
                                             sit_di("0.31 "),    # (0.31: + the groups, the bank of 9-12 on the grid: its mutes, an LFO on a group, LOOP without the drums)
                                             sit_di("0.32 "),    # (0.32: + the keys and the pads that did nothing)
-                                            sit_di("0.32.1 ")]  # (0.32.1: + the tablet's banks of scenes and snapshots. By name: counted from the
+                                            sit_di("0.32.1 "),  # (0.32.1: + the tablet's banks of scenes and snapshots. By name: counted from the
                                                                 #  end, each new situation pushed the oldest one out - the 0.28 one, with 0.32)
+                                            sit_di("0.41 ")]    # (0.41: + a track that writes a pattern it does not play: the tools, BEAT, the dice there)
     if a.solo:
         sits = [x for x in SITUAZIONI if x.name == a.solo] or [x for x in SITUAZIONI if a.solo in x.name]   # (0.23: or every one with this in its name)
         if not sits:

@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.40
+# SAGGA SEQ 0.41
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -12,15 +12,49 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.40.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.41.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.41
+
+0.41 ([RELEASE-NOTES-0.41.0.md](../RELEASE-NOTES-0.41.0.md), Italian) is one rule, asked by the player: **what is written
+where the track does not play is not heard**.
+
+* **A pattern loaded where its track does not play changes nothing of the track.** A track can write a pattern it does
+  not play (SEL + PRESETS, 0.36). Until 0.40 a part LOADED there - BEAT, KIT, BAND, one of the Pi's, the dice - changed
+  the track at once: the swing and the GROOVE of the new part, IN KEY and FOLLOW, the instrument's name, the source COOK
+  and GENRE LIVE go back to, and the place its loop starts from. The pattern that played changed its feel under the
+  player's hands. Now the load writes **the steps, and the pattern waits**: the track is as it is until that pattern
+  **comes to play** (HOME + its black key, PRESETS, a scene, a snapshot, the song, a chain), and takes what the load
+  asked then, once. BEAT says where it went: `DUB HAT #1 > P5`; a KIT, a BAND how many of their parts wait (`... 10
+  TRACKS, 2 WAIT`). Saved with the project.
+* **The tools and the dice there write steps only.** COOK, RANDOM and the dice on a pattern that does not play leave
+  the track's swing and GROOVE, its CC bases (nothing is sent), its LFOs and the harmony as they are. `DICE LFO` has
+  nothing to do there and says so; `DICE ALL`, which makes a piece of eight tracks - their modes, the key, the harmony -
+  is not done while one of them writes elsewhere.
+* **COOK and GENRE LIVE go on from what the PATTERN is** - the part and the variation IT was loaded as, not the track's
+  last load: after another pattern of the track was loaded and played, COOK on the first one still walks to that one's
+  next variation.
+* **A load taken back brings nothing**: UNDO, CLEAR, steps pasted over it. The dice put BACK over it: it waits again.
+  The grid's copy of a pattern that waits (SHIFT + a pattern button) waits too.
+* **TEMP and the dice's BACK put everything back.** They brought back the track's settings but not its GROOVE (since
+  0.16) nor - TEMP - the genre and the part of the pattern (0.23, 0.40). They do now; a pattern that came to play
+  under TEMP waits again when TEMP is let go.
+* **The dice and the pattern written.** A dice waits and the track goes to write another pattern: the next roll, or
+  ALG, keeps the dice first (0.36-0.40 made the rolls again in the new pattern, which nothing had kept: OCT- did not
+  empty it). On a BREAK track that writes another pattern the dice roll the pattern written (they rolled the one that
+  played).
+* **Projects**: a project of 0.40 opens as it is. Back on 0.40 (or before) a project of 0.41 opens too: a pattern that
+  waited there enters as steps, the track as it is - nothing else is lost.
+
+[The pattern you write](#the-pattern-you-write-036) says all of it.
+
 ## What is new in 0.40
 
-0.40 ([RELEASE-NOTES-0.40.0.md](../RELEASE-NOTES-0.40.0.md), Italian) ends the review that 0.39 began - the rest of the
+0.40 ([RELEASE-NOTES-0.40.0.md](storia/RELEASE-NOTES-0.40.0.md), Italian) ends the review that 0.39 began - the rest of the
 firmware, the Pi's side, the package for the Zynthian - and takes PROG away.
 
 * **PROG is gone.** From 0.8 to 0.39 SEQ + white 11 (and an entry of the BEAT list) put the key's tonic chord on a track
@@ -39,8 +73,8 @@ firmware, the Pi's side, the package for the Zynthian - and takes PROG away.
 * **The harmony waits for what is heard.** A pattern loaded where its track does not play brought its genre's
   progressions at the load, under the pattern that was still playing. Now it brings them **when it comes to play** (a
   launch, a scene, the song); a load taken back with UNDO before that brings nothing. Who leads the harmony's genre is
-  as in 0.39 (a track of chords; ARP 3, SEL + K4). What a load does to the TRACK - its swing and GROOVE - is still
-  heard at once ([the pattern you write](#the-pattern-you-write-036)).
+  as in 0.39 (a track of chords; ARP 3, SEL + K4). (In 0.40 what a load does to the TRACK - its swing and GROOVE - was
+  still heard at once: 0.41 makes that wait too - [the pattern you write](#the-pattern-you-write-036).)
 * **GLO 5's line fits the screen**: `GLO 5/5 THEORY: DRUMS+MELODIC` (0.39 wrote `THEORY ON ... (ALG)`, cut at the 29th
   column for the longer names). `(ALG)` is there when there is room. Six older lines that were cut mid-word (since
   0.14: HOME 2 and 3, SEL held, ARP 4, SAVE 2 and 3 - `ARP 4/6 HARMONY 2  FOLLOW, TH`) say less and fit.
@@ -613,7 +647,7 @@ for the bar line (the screen counts the bars); EVERY repeats the last tool used 
 | | |
 |---|---|
 | white keys 1-16 | CLEAR, REVERSE, SHIFT <, SHIFT >, RANDOM (**0.27: a roll of the dice**: OCT+ keeps it, OCT- puts it back, ALG goes through the rolls), **EUCLID LIVE on / off** (**0.16: on SEQ 2 the slot's algorithm: the READY one starts, else the one playing stops; a MIDI FX READY on the track (HOME 6): it starts**), **WRITE LIVE**, UNDO (a dice waiting: BACK; **held 0.6 s: REDO**), COOK (by the track's role; **held: the random COOK**; on a BREAK: the next chop of the library's genre, held: one of them at random), BEAT, **white 11: nothing** (0.40: `PROG IS GONE: BEAT A CHORD` - PROG until 0.39; the key is dark), COPY, PASTE, DOUBLE, INVERT (on an empty row: all on), HUMANIZE. UNDO, COOK, DICE SEQ and KIT act when the key is let go. On a TAPE track: CLEAR, SHIFT <, SHIFT >, DOUBLE |
-| black keys 1-11 | DICE SEQ (**held: DICE PROG**; on a BREAK: the backbone kept), DICE CC, DICE LFO, DICE GROOVE, DICE ALL, SCOPE (next; held + white keys: the CUSTOM tracks), KIT (**held: BAND**), DRIFT (**0.27: EVOLVE's RETURN at 0**, and back to the one it had), EVOLVE on / off, FREEZE, REVERT |
+| black keys 1-11 | DICE SEQ (**held: DICE PROG**; on a BREAK: the backbone kept), DICE CC, DICE LFO, DICE GROOVE, DICE ALL (**0.41: on a track that writes a pattern it does not play the dice write steps only, DICE LFO and DICE ALL are not done** - [the pattern you write](#the-pattern-you-write-036)), SCOPE (next; held + white keys: the CUSTOM tracks), KIT (**held: BAND**), DRIFT (**0.27: EVOLVE's RETURN at 0**, and back to the one it had), EVOLVE on / off, FREEZE, REVERT |
 | SELECT / ALG / PRESETS | BEAT part (the genre's band, then KIT, KIT + BASS, IN KEY, BAND; 0.40: no PROG) / variation 1-12 (1-6), **then the Pi's** (0.23-0.34, SOURCE THEORY: the NEXT SEED) / **the genre** (of everything; the harmony follows only what is loaded - **0.39: on a track that leads it**, ARP 3) |
 | SAVE | **the selected track's loop to the Pi** as a variation of its part (**ARP + SAVE**: the progression, the one being written on ARP 5 / 6, else the one playing) |
 
@@ -867,16 +901,44 @@ P1 PLAYS`. The track plays on what it plays; what writes a pattern writes that o
 
 On a pattern that does not play a tool works **at once** (WHEN is for what is heard), and EVERY keeps the tool it
 repeats. **DOUBLE is refused** there (`DOUBLE: NOT ON A PATTERN THAT DOES NOT PLAY`: the track would grow, and it
-plays); PASTE writes the whole of what it copied but does not make the track longer. The dice and COOK also change
-the track's sound where they always did (its swing and GROOVE, its CC bases, the LFOs aimed at it): those are heard
-at once - only the steps go to the pattern written.
+plays); PASTE writes the whole of what it copied but does not make the track longer.
 
-**What a pattern loaded there brings, and when** (0.40). Its steps go to the pattern written, and that pattern is of
-its genre from then on. What the load asks of the TRACK - the genre's swing and GROOVE for that part, IN KEY and FOLLOW
-for a melodic part - changes at once, as with the dice and COOK: a track has one swing and one GROOVE, whatever pattern
-it plays. What follows the music waits for it: **THEORY bends the pattern that plays by ITS genre** (0.39: by the
-track's last load - the pattern playing changed hits when another genre was loaded beside it), and **the harmony takes
-the new pattern's genre when it comes to play**, if its track leads it (0.36-0.39: at the load).
+**What is written there is not heard (0.41).** Until the pattern written comes to play, **nothing of the track
+changes**: not a note that goes out, not a setting. (0.36-0.40: a part loaded there changed the track's swing, GROOVE,
+IN KEY and FOLLOW at the load, under the pattern that played; the dice and COOK its swing, its CC bases, its LFOs.)
+
+* **A part loaded there** - BEAT, KIT, KIT + BASS, IN KEY, BAND, one of the Pi's, the dice's parts - writes its steps
+  and **waits**. BEAT says where it went: `DUB HAT #1 > P5`; a set how many of its parts wait: `DUB KIT #1: 6 TRACKS, 1
+  WAIT`. The pattern keeps what it was loaded as: its genre, its part, its variation.
+* **When that pattern comes to play** - HOME + its black key, PRESETS, a scene, a snapshot, the song, a chain - the track
+  takes what the load asked, **once**: the part's swing and GROOVE, IN KEY and FOLLOW for a melodic part (a drum's
+  track for a drum), the instrument's name (a KIT, a BAND: always; BEAT: on a track with none), the source COOK and
+  GENRE LIVE go back to, its loop from step 1, and - one of the Pi's of twelve steps, of twenty-four - its length.
+  A melodic part of a set or of the dice turns the HARMONY on, as it does where it plays; **the harmony takes the
+  pattern's genre** if its track leads it (ARP 3, SEL + K4). It is the track the same load makes where it plays.
+* **A set with some tracks playing and some not**: the tracks that play change at once, as ever, and bring the
+  HARMONY (a BAND: its genre's progressions); the others wait. Which track a part goes to is decided by the tracks as
+  they are now.
+* **The tools and the dice** write the steps and nothing of the track: COOK and RANDOM with the CC target write the
+  lanes the track has a base for (they do not give it one), with the LFO target they leave the LFOs; DICE GROOVE writes
+  the gates and the accents and leaves the swing and the GROOVE; DICE CC writes the lanes' steps (the CC target) and
+  moves no base, sends nothing - with the CC target off it has nothing to write there (`DICE CC: NOT ON A PATTERN THAT
+  DOES NOT PLAY`); DICE SEQ rolls no progression unless a melodic part of the roll is heard. `DICE LFO:
+  NOT ON A PATTERN THAT DOES NOT PLAY`; `DICE ALL: NOT WHILE A TRACK WRITES A PATTERN IT DOES NOT PLAY` (one of the
+  eight tracks of its bank).
+* **COOK there** walks the pattern written to the next variation of what IT was loaded as; the track's own place in
+  its part does not move.
+* **Taken back, it brings nothing**: UNDO, CLEAR, steps PASTEd over it (a paste is steps: it never brings settings).
+  The dice put BACK (OCT-) over a part that waited: it waits again. **SHIFT + a pattern button** on the grid copies
+  it with its wait. Under **TEMP** a pattern launched takes its settings while TEMP is held and waits again after.
+* **Saved** with the project (chunk 9 of the file: 0.40 and the ones before skip it - there the pattern enters as
+  steps).
+
+**THEORY bends the pattern that plays by ITS genre** (0.40; 0.39: by the track's last load).
+
+A track has **one** swing and one GROOVE, whatever pattern it plays: a pattern that waited brings them once, when it
+first plays. Back on the pattern of before, the feel is the last one brought (or set by hand): a snapshot keeps the
+swing with the patterns - [the limits](#limits-you-should-know).
 
 What plays stays on the pattern that plays: GENRE LIVE, THEORY's four knobs, the energy and the MOSSE, EVOLVE,
 EVERY's repeats, WRITE LIVE (it writes what is heard, into what plays), a scene stored (the patterns that play), a
@@ -964,8 +1026,8 @@ drawn: the same knobs give the same music, every loop.
   12 - cyan while THEORY bends something - puts the four back to the middle and the drift away
   (`THEORY: EVERY PART AS WRITTEN`).
 * **Saved** with the project (chunk 7: an older firmware skips it; 0.40: the genre of each pattern in chunk 8, which
-  0.39 and the ones before skip - there a track has the one genre of its last load). The drift is not saved: a project
-  opens as written.
+  0.39 and the ones before skip - there a track has the one genre of its last load; 0.41: the part and the variation
+  of each pattern, and whether it waits to be heard, in chunk 9). The drift is not saved: a project opens as written.
   A project of 0.23-0.34 made by the engines opens as the library's - its patterns as they were saved, playing as they
   are written; nothing is made again.
 * **Until 0.34**, THEORY was the engines ([RELEASE-NOTES-0.23.md](storia/RELEASE-NOTES-0.23.md)): a part made from a
@@ -1352,6 +1414,14 @@ In RaspiMIDIHub's matrix: the FM-1's port 2 ("Felucca MIDI 2") to the IN of each
 FM-1 (tools/raspimidihub/README.md). With one USB port nothing goes back (port 1 goes to the synths).
 
 ## Limits you should know
+
+* The pattern written and not played (0.41): the swing, the GROOVE, IN KEY and FOLLOW are the TRACK's - one of each,
+  whatever pattern plays. A pattern that waited brings them once, when it first plays; launched again later it
+  brings nothing, and the pattern of before, launched again, plays with the feel the track has then (a snapshot
+  brings a swing back, not a GROOVE: it never kept it). Steps written by hand, RANDOM, the dice's own rhythms ask
+  nothing of the track. On a pattern that does not play the CC target of COOK, RANDOM and DICE CC writes only the
+  lanes the track already has a base for. On a BREAK track COOK there moves the CHOP's name (a name: what plays is
+  as it was). RELOAD brings a track's settings back from the slot, not its GROOVE.
 
 * THEORY (0.35, 0.39): a part answers ONE group of parts (the hat the kick, not the snare too), the first audible
   track of it; its rules are read in sixteens of a 4/4 bar - in another metre DENSITY ranks the places by the metre

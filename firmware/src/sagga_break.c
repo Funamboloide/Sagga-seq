@@ -60,7 +60,9 @@ static void brk_chop_apply(uint32_t t, uint8_t chop)
 static void brk_dice_track(uint32_t t)        /* (dice_seq: inside a dice, the undo and the memory are the dice's) */
 {
     sq_track_cfg_t *c = &project.track[t];
-    sq_step_t *row = project.step[t][tr[t].pattern];
+    sq_step_t *row = project.step[t][pat_w(t)];   /* 0.41: the pattern the track WRITES, the one the dice kept (0.36-0.40: the one that played -
+                                                   * on a BREAK track that wrote another pattern the dice changed what was heard, and OCT- did
+                                                   * not bring it back) */
     sq_brk_dice(row, c->start, c->length, PEN(t), brk_slices(t), (uint8_t)SQ_BRK_SWAP(c->brk_cfg), (uint8_t)SQ_BRK_ROLL(c->brk_cfg),
                 tool_heat, &sq_rng_state);
     activate_row(t, row);

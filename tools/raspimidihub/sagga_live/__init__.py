@@ -210,8 +210,9 @@ four of 0.19: -12..+12; the new five: their whole range, the FM-1's screen says 
 joins the track's chain - again: it leaves; on OFF: they all stop); ALGO (READY), A B C, ALGO GO (on a CELL, with FM-1
 0.23.2, A is the rule: twice the knob - 85 is rule 170, 102 is 204, 120 is 240 - and the FM-1's screen says what the
 rule makes of the track's rhythm); EUCLID's PULSES and ROTATION, EUCLID
-on / off. COOK, BEAT, DICE (KEEP / BACK), UNDO on this track only; PROPOSAL writes a variation on a free pattern, QUEUE
-sends it in. THEORY (FM-1 0.35: SEQ 8's four knobs - 0.39: GLO 5's too -, for EVERY track - or the ones SEL + K1 chose
+on / off. COOK, BEAT, DICE (KEEP / BACK), UNDO on this track only (FM-1 0.41: into the pattern the track writes - one
+it does not play gets the steps and waits, the track takes the rest when it plays); PROPOSAL writes a variation on a
+free pattern, QUEUE sends it in. THEORY (FM-1 0.35: SEQ 8's four knobs - 0.39: GLO 5's too -, for EVERY track - or the ones SEL + K1 chose
 there): DENSITY 0 is the parts as written - down, each loses its light hits (never its backbone), up, each plays where
 its genre plays it, the same in every bar (0.39; 0.40: the genre of the pattern that plays, each its own); LISTEN lets a part leave room to the one it answers and answer it an
 eighth after (0.39; the hat and the bass the kick, the percussion the clap, a tune the chords); MUTATE lets the parts
