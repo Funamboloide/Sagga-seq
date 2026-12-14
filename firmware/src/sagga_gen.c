@@ -274,6 +274,44 @@ static void harm_follow_genre(uint8_t g)
     project.gen.harm_genre = g;
     ui_dirty = grid_dirty = 1u;
 }
+/* 0.39 MASTER AND SLAVE. From 0.11 to 0.38 ANY pattern loaded brought its genre's progressions - a kick, a bass, a tune
+ * of another genre over the chords that played, and the chords changed progression under them. Now a pattern loaded
+ * moves the harmony's genre only on a track that LEADS it: of its own, a track of chords (its role: CHORD, STAB, PAD,
+ * PIANO; a track with no role yet: a chord part loaded on it); and any track the player says so of - or says no of
+ * (ARP 3, SEL + K4: SQ_TF_HLEAD turns the track's own way over). What changes the whole set still brings its harmony:
+ * BAND, GENRE LIVE, the MOSSE's genre, a snapshot.
+ * While no leading track has a note written, the pattern loaded last leads, as it always did: a project begun from
+ * its drums and its bass has their genre's progressions when the HARMONY is turned on. */
+static uint8_t harm_leads(uint32_t t, uint8_t fn)
+{
+    const sq_track_cfg_t *c = &project.track[t];
+    uint8_t own = c->role ? (uint8_t)(sq_role_family(c->role) == SQ_ROLE_CHORD)
+                          : (uint8_t)(fn == SQ_FUNC_PROG || (fn < SQ_FUNCS && sq_func_kind(fn) == SQ_KIND_CHORD));
+    if (track_drum(t) || track_tape(t) || track_break(t)) own = 0u;
+    return (uint8_t)(own ^ ((c->flags & SQ_TF_HLEAD) ? 1u : 0u));
+}
+static void harm_follow_load(uint32_t t, uint8_t fn, uint8_t g)
+{
+    uint32_t k, i;
+    if (t < SQ_TRACKS && !harm_leads(t, fn))
+        for (k = 0; k < SQ_TRACKS; k++) {
+            const sq_step_t *row = project.step[k][tr[k].pattern];
+            if (k == t || !harm_leads(k, 255u)) continue;
+            for (i = 0; i < SQ_STEPS; i++) if (row[i].flags & SQ_STEP_ON) return;   /* (a track that leads plays something: it decides) */
+        }
+    harm_follow_genre(g);
+}
+static void harm_lead_set(uint32_t t, uint8_t on)
+{
+    sq_track_cfg_t *c = &project.track[t];
+    char *p = msg_buf;
+    if (harm_leads(t, 255u) != (on ? 1u : 0u)) c->flags ^= (uint8_t)SQ_TF_HLEAD;
+    p = put_s(p, "T"); p = put_u(p, t + 1u);
+    p = put_s(p, harm_leads(t, 255u) ? " LEADS THE HARMONY'S GENRE" : " LEAVES THE HARMONY'S GENRE AS IT IS");
+    finish(p);
+    status_msg(msg_buf);
+    ui_dirty = grid_dirty = 1u;
+}
 /* 0.10: the one genre of the machine changed: the library's, VIAGGIO's; GENRE LIVE reloads the tracks that came from
  * the library (at the next bar line, at once when stopped). 0.11 `act`: the change is an act (VIAGGIO, a phrase coming
  * back) and the harmony follows it; the knobs pass 0: they browse, and the harmony follows only in GENRE LIVE, where a
@@ -1653,7 +1691,7 @@ static uint8_t prog_onto_x(uint8_t t, uint8_t pat, uint8_t genre, uint8_t var, u
         c->src_func = SQ_FUNC_PROG; c->src_var = var;                 /* 0.10: GENRE LIVE loads it again from the new genre */
         c->src_genre = genre;                                         /* 0.11: COOK walks to the next one of this genre */
         if (!c->role) c->role = SQ_ROLE_CHORD;
-        harm_follow_genre(genre);                                     /* 0.11: a chord part of this genre: its progressions */
+        harm_follow_load(t, SQ_FUNC_PROG, genre);                     /* 0.11: a chord part of this genre: its progressions (0.39: on a track that leads) */
         track_loaded(t);                                              /* 0.11: in time with the clock, whatever length it had */
     }
     if (!project.gen.harm_on) project.gen.harm_on = 1u;
@@ -2171,7 +2209,7 @@ static uint8_t th_restyle(uint8_t t, uint8_t pat, uint8_t genre)
     if (style == SQ_TH_FREE) { o.swing = SQ_SWING_MIN; o.groove = SQ_GROOVE_OFF; o.groove_amt = 0u; }   /* (no genre: no feel of one) */
     beat_cfg_apply(t, pat, &o);
     c->src_func = fn; c->src_genre = genre;
-    harm_follow_genre(genre);
+    harm_follow_load(t, fn, genre);
     track_loaded(t);
     return 1u;
 }
@@ -2206,7 +2244,7 @@ static uint8_t beat_onto_s(uint8_t t, uint8_t pat, uint8_t genre, uint8_t func, 
         c->src_func = func; c->src_var = (uint8_t)(var % nv);        /* 0.10: GENRE LIVE knows where it came from */
         c->src_genre = genre;                                         /* 0.11: and COOK which genre's next variation */
         if (!c->role) c->role = sq_func_role(func);                   /* the library gives the track its role */
-        harm_follow_genre(genre);                                     /* 0.11: something of this genre plays: its progressions */
+        harm_follow_load(t, func, genre);                             /* 0.11: something of this genre plays: its progressions (0.39: on a track that leads) */
         track_loaded(t);                                              /* 0.11: the new loop in time with the clock */
     }
     if (cfg) *cfg = o;
@@ -2239,11 +2277,14 @@ static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
  * until 0.32 a new track took the part's General MIDI drum); a melodic part on a new track: its register.
  * Every part plays variation `beat_var` of its own (or the last it has). */
 enum { BL_BAND = 0, BL_KIT, BL_KITBASS, BL_KEYS };
+/* the track has something of its own: in the pattern it writes, or in the one it plays. (0.36-0.38 looked at the one it
+ * writes alone: a track that played its part while the player wrote an empty pattern of it counted as empty - turning the
+ * genre knob gave it another instrument's name, and THEORY bent what it played by that other part's rules) */
 static uint8_t row_written(uint32_t t)
 {
-    const sq_step_t *row = project.step[t][pat_w(t)];
+    const sq_step_t *row = project.step[t][pat_w(t)], *play = project.step[t][tr[t].pattern];
     uint32_t i;
-    for (i = 0; i < SQ_STEPS; i++) if (row[i].flags & (SQ_STEP_ON | SQ_STEP_SET)) return 1u;
+    for (i = 0; i < SQ_STEPS; i++) if ((row[i].flags | play[i].flags) & (SQ_STEP_ON | SQ_STEP_SET)) return 1u;
     return 0u;
 }
 static uint8_t band_takes(uint8_t mode, uint8_t fn)
@@ -2337,6 +2378,7 @@ static void band_load(uint8_t mode)
     }
     finish(p);
     status_msg(msg_buf);
+    if (mode == BL_BAND && done) harm_follow_genre(beat_genre);        /* 0.39: the whole band is the set's genre: its progressions, whoever leads */
     if (style != 255u) project.th.seed = (uint16_t)((seed + 1u) % SQ_TH_SEEDS);   /* (pressed again: another band) */
     else beat_var = (uint8_t)((v + 1u) % SQ_BEAT_VARS);
     /* the selected track may be another instrument now: the BEAT part is that one - but a set chosen in the list (KIT ..

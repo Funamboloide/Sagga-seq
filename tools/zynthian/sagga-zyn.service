@@ -1,0 +1,26 @@
+# SAGGA SEQ on a Zynthian (docs/SAGGA-ZYNTHIAN.md): the sequencer, started before JACK. It holds the Launchpads through
+# the ALSA sequencer first, so that JACK ("-X raw") cannot take them and the bridge can; it tells systemd it is ready
+# (Type=notify) only once they are held, and JACK, ordered after it, waits for that.
+# install.sh puts it in /etc/systemd/system/sagga-zyn.service.
+[Unit]
+Description=SAGGA SEQ, the sequencer for Zynthian
+After=sound.target
+Before=jack2.service a2jmidid.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+# (the USB devices plugged in at power-on are all there before it looks)
+ExecStartPre=-/usr/bin/udevadm settle --timeout=10
+ExecStart=/zynthian/sagga/sagga-zyn --dir /zynthian/sagga/state --www /zynthian/sagga
+Restart=always
+RestartSec=1
+TimeoutStartSec=30
+TimeoutStopSec=10
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+# (what the app prints is for the simulator's tests; its own lines go to the journal: journalctl -u sagga-zyn)
+StandardOutput=null
+
+[Install]
+WantedBy=multi-user.target

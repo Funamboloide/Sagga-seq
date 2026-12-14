@@ -11,6 +11,13 @@ the FM-1 keeps its own track, page and cursor (its screen says `TAB T5: ...` whe
 FM-1 sends its values back** (USB PORTS 2: on its port 2): the knobs and switches of the pages move when the FM-1
 changes them.
 
+## On a Zynthian (SAGGA SEQ running there, December 2026)
+
+`tools/zynthian/sagga_pagine.py` runs these pages without RaspiMIDIHub, as they are: it stands in for the part of the
+hub's plugin API they use, draws them in a page of its own (http://zynthian.local:8092/, wide or tall without a
+restart) and wires them to SAGGA SEQ's port 2 both ways; SAGGA BeatStep takes a BeatStep Pro plugged into the
+Zynthian. docs/SAGGA-ZYNTHIAN.md; tests/sagga_pagine_tests.py.
+
 ## 0.35: SAGGA Live's THEORY
 
 SAGGA Live 0.35.0 (with an FM-1 0.35): the row of THEORY is **DENSITY, LISTEN, MUTATE, TENSION** - SEQ 8's four knobs

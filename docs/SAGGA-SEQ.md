@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.38
+# SAGGA SEQ 0.39
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -12,15 +12,61 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.38.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.39.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.39
+
+0.39 ([RELEASE-NOTES-0.39.0.md](../RELEASE-NOTES-0.39.0.md), Italian) is a review of what 0.35-0.38 brought, and of
+THEORY most of all: its four knobs keep their names and their places, and what they do is made over.
+
+* **A bug: the genre knob changed what played.** THEORY bent every track by the rules of the genre ON THE KNOB (SEQ +
+  PRESETS), not of the genre the track's part came from: with DENSITY, LISTEN or the MOSSE's ENERGY off their middle,
+  turning the knob past other genres - loading nothing - changed what every track played. Now each track is bent by
+  **the genre its part was loaded from**; a part written by hand, by the genre most of the band came from (no part
+  loaded at all: the metre and the families, as GENRE FREE). The knob only browses.
+* **THEORY, the same in every bar.** 0.35-0.38 told two equal hits apart by a number made from the step: a part lost
+  its backbeat in bar 1 and kept it in bar 2, a hat was filled a 16th here and one there, a bass became a wall of
+  16ths. Now the places of a bar have an order of their own, and the same hit in the bars of a loop goes or comes
+  **together**: a part that says the same thing every bar still does, thinner or busier.
+  ([THEORY](#theory-the-parts-bent-while-they-play) has the four knobs as they are now.)
+  * **DENSITY**: a ghost goes before a hit, a hit before an accent, then the lighter place first; a hit it adds is a
+    share of the pattern's **loudest** hit (it was a share of the hit before it: a "hit" after a ghost was a ghost) and
+    takes its notes from **its own bar**. The MOSSE's ENERGY and FILL move through the same order; a FILL rises to the
+    bar line.
+  * **LISTEN**: no dice. A part leaves room on the lighter places first and answers **an eighth after** the one it
+    answers, where its genre has it; the same every loop (it was a chance for every step, drawn again each phrase:
+    single hits here and there).
+  * **MUTATE**: the changes a player makes - only light hits move or go (never a hit played full on a beat or an
+    off-beat), a new hit is a ghost, **a chord is never moved in pitch**, a sub and a rumble hold their note, and a
+    part carries a change for every four hits it has (it was eight for any part). In a project with no key its notes
+    step in the harmony's scale (they stepped by semitones, out of the chord).
+  * **TENSION**: a bass **keeps the note each bar begins with** and its strong notes - its root is always heard - and
+    its last note of the bar leans into the next one; a tune's weak notes become the step before the note they go to
+    (a passing note, an approach), not a step up or down by chance; the chords take the seventh and the ninth by the
+    knob's place, all of them alike.
+* **THEORY on GLO too: page 5.** The four knobs act on every track, so they are where the set's other moves are: GLO
+  held and OCT+ to page 5, or PERF (GLO tapped) - there the knobs work without holding anything. **ALG** on that page:
+  the tracks they act on. They are still on SEQ 8: the same four.
+* **MASTER AND SLAVE: who leads the harmony's genre.** Until 0.38 ANY pattern loaded brought its genre's progressions -
+  a bass or a kick of another genre changed the chords' progression. Now only a track that **leads**: of its own, a
+  track of chords (CHORD, STAB, PAD, PIANO); **ARP 3, SEL + K4** makes any track lead, or not (`T2 LEADS THE HARMONY'S
+  GENRE`, `T9 LEAVES THE HARMONY'S GENRE AS IT IS`; with SEL held the fourth cell says `T LEADS` or `T LEAVES`). BAND,
+  GENRE LIVE, the MOSSE's genre and a snapshot bring their harmony as before; HARMONY LOCK still keeps it whatever
+  happens. While no leading track has a note, the last pattern loaded leads, as it always did.
+* A track that plays its part while you write an empty pattern of it (0.36) counted as empty: turning the genre knob
+  renamed its instrument. It keeps its name now.
+* The loop is a ring for THEORY too: a part whose notes stand apart (a pad, a sub) takes no hit on the loop's last step
+  when its first one plays, and a note held over the loop's end keeps the first steps (they counted as free).
+* **Projects**: nothing changes in the file; a project of 0.38 opens as it is. Back on 0.38 a project of 0.39 opens
+  too (the tracks you made lead, or not, are forgotten there).
+
 ## What is new in 0.38
 
-0.38 ([RELEASE-NOTES-0.38.0.md](../RELEASE-NOTES-0.38.0.md), Italian) is the FM-1 and the Pi together, and one thing:
+0.38 ([RELEASE-NOTES-0.38.0.md](storia/RELEASE-NOTES-0.38.0.md), Italian) is the FM-1 and the Pi together, and one thing:
 **two genres for the live, DUB and HYPERPOP, in the places of EXPERIMENT and ELECTRO**. The roles of the tracks, the
 set, every view and every gesture are as they were; the genres are still 22, in the same order.
 
@@ -122,6 +168,8 @@ the FM-1 plays, then load it so it comes in on time** (6). ([The pattern you wri
 * Projects are as they were: the image has not changed, 0.35 opens what 0.36 saves.
 
 ## What is new in 0.35
+
+(**0.39** made the four knobs over - what they do now is in [THEORY](#theory-the-parts-bent-while-they-play); below, 0.35 as it came.)
 
 0.35 ([RELEASE-NOTES-0.35.0.md](storia/RELEASE-NOTES-0.35.0.md), Italian) is **THEORY made again**, from the player's words
 after 0.34: THEORY was "the library again, but worse" - a SOURCE that made a part from a seed, numbers in the place of
@@ -487,7 +535,7 @@ softest are dropped. **0.20**: nine effects (**0.29: eleven**, with ROLL and ACC
 | 5 EXPO 2 | VEL FLAT, FALL, RISE, BOUNCE, GRACE (the first hit at 75 %) | GATE 5-100 % | JITTER 0-50 % | NOTES CHORD, ARP, ARP +1 .. +3 OCT |
 | 6 TOOLS | random density 0-100 % | **WHEN**: NOW, BAR, 2, 4, 8, 16 BARS | **EVERY**: OFF, 1, 2, 4, 8, 16, 32 BARS | **GENRE**: FREE, ON, LIVE |
 | **7 BREAK** (0.12; **0.37: there for a BREAK track only** - one of a project made before: the panel makes none) | **CHOP**: the re-order written over the loop (16, one a white key: STRAIGHT .. BUILD; UNDO takes it back) | **ROLLS** 0-7: how many steps the dice rolls | **SWAP** 0-100 %: how much of the bar the dice re-orders | **SLICES** 8 / 16 / 32 |
-| **8 THEORY** (**0.35**, every track: [THEORY](#theory-the-parts-bent-while-they-play)) | **DENSITY** -50 .. +50 (0: as written; **SEL + K1: the tracks the four act on** - ALL, DRUMS, BASS, MELODIC, two of them) | **LISTEN** 0-100: the parts leave room to the one they answer and answer it | **MUTATE** 0-100: the parts drift a bar at a time (**SEL + K3: the drift goes, at once**) | **TENSION** -50 .. +50: the notes to the chord or away from it |
+| **8 THEORY** (**0.35**, every track: [THEORY](#theory-the-parts-bent-while-they-play); **0.39: on GLO 5 too**) | **DENSITY** -50 .. +50 (0: as written; **SEL + K1: the tracks the four act on** - ALL, DRUMS, BASS, MELODIC, two of them) | **LISTEN** 0-100: the parts leave room to the one they answer and answer it | **MUTATE** 0-100: the parts drift a bar at a time (**SEL + K3: the drift goes, at once**) | **TENSION** -50 .. +50: the notes to the chord or away from it |
 
 (The harmony, SEQ 4 and SEQ 8 until 0.11, is **ARP 3-6**.)
 
@@ -530,7 +578,7 @@ for the bar line (the screen counts the bars); EVERY repeats the last tool used 
 |---|---|
 | white keys 1-16 | CLEAR, REVERSE, SHIFT <, SHIFT >, RANDOM (**0.27: a roll of the dice**: OCT+ keeps it, OCT- puts it back, ALG goes through the rolls), **EUCLID LIVE on / off** (**0.16: on SEQ 2 the slot's algorithm: the READY one starts, else the one playing stops; a MIDI FX READY on the track (HOME 6): it starts**), **WRITE LIVE**, UNDO (a dice waiting: BACK; **held 0.6 s: REDO**), COOK (by the track's role; **held: the random COOK**; on a BREAK: the next chop of the library's genre, held: one of them at random), BEAT, PROG, COPY, PASTE, DOUBLE, INVERT (on an empty row: all on), HUMANIZE. UNDO, COOK, DICE SEQ and KIT act when the key is let go. On a TAPE track: CLEAR, SHIFT <, SHIFT >, DOUBLE |
 | black keys 1-11 | DICE SEQ (**held: DICE PROG**; on a BREAK: the backbone kept), DICE CC, DICE LFO, DICE GROOVE, DICE ALL, SCOPE (next; held + white keys: the CUSTOM tracks), KIT (**held: BAND**), DRIFT (**0.27: EVOLVE's RETURN at 0**, and back to the one it had), EVOLVE on / off, FREEZE, REVERT |
-| SELECT / ALG / PRESETS | BEAT part (the genre's band, PROG, KIT) / variation 1-12 (1-6), **then the Pi's** (0.23-0.34, SOURCE THEORY: the NEXT SEED) / **the genre** (of everything; the harmony follows only what is loaded) |
+| SELECT / ALG / PRESETS | BEAT part (the genre's band, PROG, KIT) / variation 1-12 (1-6), **then the Pi's** (0.23-0.34, SOURCE THEORY: the NEXT SEED) / **the genre** (of everything; the harmony follows only what is loaded - **0.39: on a track that leads it**, ARP 3) |
 | SAVE | **the selected track's loop to the Pi** as a variation of its part (**ARP + SAVE**: the progression, the one being written on ARP 5 / 6, else the one playing) |
 
 BEAT on one track loads the part chosen for the track's length (0.24: the track keeps it; a pattern shorter than the track comes with its copies) (KIT: the genre's drums; they become drum tracks; BAND:
@@ -576,7 +624,7 @@ multiple, so 0 and the round values are always reached. Turned fast (detents und
 |---|---|---|---|---|
 | 1 ARP | mode (13: BLOCK, UP, DOWN, UP-DN, DN-UP, UP&DN, CONV, DIV, RND, WALK, PLAYED, THUMB, PINKY) | octaves 1-3 | **RATE**: **1/4**, **1/2** (0.18: a note every 4 / 2 steps), ROLL (the chord inside its step), 1-4 notes a step | **RUN**: OFF / RETRIG / HOLD / HOLD+RT |
 | 2 CHORD | **shape** (36: 0.29) | **KEY**: DIATONIC / FREE / STRICT | voicing | strum |
-| 3 HARMONY | **OFF / ON / LOCK** | progression 1-8 of the genre (**0.29**; 1-6 until 0.28), USER 1-4, DICE/PI, **then the Pi's** (of the MOOD); **0.16: with the HARMONY off it is READY, K1 starts it** | bars a chord: the progression's own, 1, 2, 4, 8 | FOLLOW this track |
+| 3 HARMONY | **OFF / ON / LOCK** | progression 1-8 of the genre (**0.29**; 1-6 until 0.28), USER 1-4, DICE/PI, **then the Pi's** (of the MOOD); **0.16: with the HARMONY off it is READY, K1 starts it** | bars a chord: the progression's own, 1, 2, 4, 8 | FOLLOW this track. **0.39, SEL + K4: this track LEADS the harmony's genre, or leaves it** (a track of chords leads of its own) |
 | 4 HARMONY 2 | **FOLLOW**: HOLD, RETRIG, LEGATO, **MELODY** (0.25: a tune - it stays where it is written, its strong notes go to the chord), **SMOOTH** (0.26: chords - the notes two chords share stay, the others go to the nearest) (this track) | **the harmony's genre** (**0.16: FREE**, left of the first: no genre, ARP 3 K2 through all 150) | **MOOD**: ANY, SAD .. SUSPENDED | **RHYTHM**: BARS, GENRE, PUSH 16TH, PUSH 8TH, 3+3+2, TWO A BAR, 3+5, 3+1, 2 BARS |
 | 5 USER PROG | the progression USER 1-4, DICE/PI | the chord 1-8 | **its root**: I bII II bIII III IV #IV V bVI VI bVII VII, or `--` (the progression ends before it) | **its shape**: the key's chord with a colour (TRIAD, 7, 9, SUS4, SUS2, 6), then the chord shapes OCT .. 1-3-5-8, 7#9, 7B9, MAJ7#11, QUARTAL (0.29) |
 | 6 USER PROG 2 | **MOOD** (GUESSED: the machine's) | the lengths of a RHYTHM written into the chords | **the chord's length**: 1-64 16ths (0: the HARMONY's rhythm) | **PUSH** 0-4 16ths |
@@ -588,12 +636,14 @@ multiple, so 0 and the round values are always reached. Turned fast (detents und
 | 1 LIVE | MORPH | MORPH TO (the scene) | TRANSPOSE (the key) | QUANTISE |
 | 2 TRACK LIVE | the track's pattern (queued) | its length | the scale | MUTE QUEUE |
 | 3 MOSSE (0.17; VIAGGIO until 0.16) | the energy (the target) | the phrase: 4, 8, 16 bars | the genre (queued while playing) | the key's root (queued while playing) |
-| **4 THE METRE** (0.25) | **BAR**: 3-32 steps (16ths). Stopped: at once; playing: at the bar line (`BAR 14: 7/8 2+2+3 AT THE BAR`, the cell says `BAR >`) | **BEATS**: the ways that bar divides (14 steps: 2+2+3, 2+3+2, 3+2+2) | **SCENE METRE** (0.26): OFF / BRING IT - a scene stored keeps the metre, and brings it when recalled (the metre's name - 7/8, 5/4, 15/16 - is in the line under the cells: `GLO 4/4 METRE 7/8 = 2+2+3`) | (shows BAR.STEP: where the music is) |
+| **4 THE METRE** (0.25) | **BAR**: 3-32 steps (16ths). Stopped: at once; playing: at the bar line (`BAR 14: 7/8 2+2+3 AT THE BAR`, the cell says `BAR >`) | **BEATS**: the ways that bar divides (14 steps: 2+2+3, 2+3+2, 3+2+2) | **SCENE METRE** (0.26): OFF / BRING IT - a scene stored keeps the metre, and brings it when recalled (the metre's name - 7/8, 5/4, 15/16 - is in the line under the cells: `GLO 4/5 METRE 7/8 = 2+2+3`) | (shows BAR.STEP: where the music is) |
+| **5 THEORY** (0.39: SEQ 8's four, every track) | **DENSITY** -50 .. +50 | **LISTEN** 0-100 | **MUTATE** 0-100 | **TENSION** -50 .. +50 |
 
 In PERF mode (GLO tapped), **SEL + the knobs are TRACK LIVE** whatever page is shown, as in 0.11; SEL + ALG the tempo;
 **OCT- / OCT+ turn the pages** and **SEL + OCT- / OCT+** make the white keys mutes / solos. On page 3 (the MOSSE) ALG is
 MOVES AT and PRESETS the progression; the black keys are the moves. Page 4 with PICK: the white and black keys are
-the bar's steps (white 1 = 3 steps), or the ways it divides.
+the bar's steps (white 1 = 3 steps), or the ways it divides. On page 5 (THEORY, 0.39) **ALG is the tracks the four act
+on**; with GLO held, SEL + K1 is that too and SEL + K3 sends the drift home (`GLO 5/5 THEORY ON DRUMS (ALG)`).
 
 ### SAVE pages
 
@@ -824,29 +874,40 @@ project that never touches the page is as it was.
 
 ## THEORY: the parts bent while they play
 
-**0.35.** Until 0.34 THEORY was a SOURCE of patterns: SEQ 8 K1 on THEORY, and BEAT, KIT, BAND made their parts from
-the rules of the genre and a seed. Now SEQ 8 is four knobs for **every track at once** (or the ones SEL + K1 chooses),
-and they bend what PLAYS - your patterns, the library's, the Pi's - by the rules of its genre, without writing a step.
-At their middle (DENSITY 0, LISTEN 0, MUTATE 0, TENSION 0) every part is as written, and a project that never turns them
-plays as it always did. The screen and the grid show what plays: a step THEORY adds in cyan, one it silences dim. The
-rules are the genres' ([TEORIA.md](TEORIA.md), Italian): written by hand for TECHNO, HOUSE, DNB, DUBSTEP, REGGAETON and
-BALANI, counted from the library for the others ([TEORIA-GENERI.md](TEORIA-GENERI.md)); with GENRE FREE (SEQ 6 K4) the
-metre and the families of the parts.
+**0.35; 0.39: made over.** Until 0.34 THEORY was a SOURCE of patterns: SEQ 8 K1 on THEORY, and BEAT, KIT, BAND made
+their parts from the rules of the genre and a seed. Since 0.35 it is four knobs for **every track at once** (or the ones
+SEL + K1 chooses), on **SEQ 8** and (0.39) on **GLO 5**, and they bend what PLAYS - your patterns, the library's, the
+Pi's - without writing a step. At their middle (DENSITY 0, LISTEN 0, MUTATE 0, TENSION 0) every part is as written,
+and a project that never turns them plays as it always did. The screen and the grid show what plays: a step THEORY adds
+in cyan, one it silences dim.
+
+**Whose rules.** Each track is bent by the rules of **the genre its part was loaded from** (BEAT, BAND, the Pi's
+patterns, GENRE LIVE: the track remembers); a part written by hand, by the genre most of the band was loaded from; a
+project with nothing loaded, or GENRE FREE (SEQ 6 K4): the metre and the families of the parts. The genre on the knob
+(SEQ + PRESETS) changes nothing until something is loaded (0.35-0.38 used the knob's genre: browsing changed what
+played). The rules are the genres' ([TEORIA.md](TEORIA.md), Italian): written by hand for TECHNO, HOUSE, DNB, DUBSTEP,
+REGGAETON and BALANI, counted from the library for the others ([TEORIA-GENERI.md](TEORIA-GENERI.md)).
+
+**The same in every bar (0.39).** The places of a bar have an order - among places of the same weight the 'e's go
+first, then the 'a's, the '&'s, the beats, the one last; they come in the other order, the 16th before the bar line
+first - and the same hit in the bars of a loop is ONE choice: it goes, or comes, in all of them together. Nothing is
+drawn: the same knobs give the same music, every loop.
 
 | knob | what it does |
 |---|---|
-| **K1 DENSITY** -50 .. +50 | 0: as written. **Down**, each part loses its light hits - the hits of the lightest places of its genre first, the softest of them first - and never its backbone (a techno kick's four, a pad's chord, a step LOCKed). **Up**, each plays where its genre plays it most - a place it already plays in another bar first -, softer than what is written (a ghost, a soft hit, a hit: 45, 70, 90 % of the velocity of the hit before it, whose notes it plays). How much, by the part: a hat and a percussion breathe (at -50 all their light hits go, at +50 they play every place they may), a kick, a sub, a pad hold, a crash is never added, nor a pad. **One order**: what plays at +20 plays at +30; the same every loop (it is no dice) |
-| **K2 LISTEN** 0 .. 100 | 0: every part by itself. Up, a part leaves room to the one it answers where that one plays, and answers it a 16th or two after: the **hat, the open hat, the ride, the bass, the rumble, the log drum** answer the kick; the **percussion, the shaker, the conga, the tom, the cowbell** the snare or the clap; a **lead, a voice, a balafon** the chords; an **arpeggio** the tune. A tune that answers a tune takes its note. The kick, the snare, the chords lead. The choices stay for a phrase of the MOSSE and are others in the next |
-| **K3 MUTATE** 0 .. 100 | 0: the parts as written. Up, they drift, a bar at a time: a hit a 16th earlier or later, one more, one less; a note of a tune a step of the key up or down (never on a beat). Never the backbone, never a LOCKed step; at most eight changes a track - past that the oldest goes back. Back at 0, what drifted comes home, a change at a time; **SEL + K3**: all at once (`MUTATE: THE PARTS AS WRITTEN AGAIN`) |
-| **K4 TENSION** -50 .. +50 | 0: as written. Down, the notes go to the chord playing (a FOLLOW track's; else the key's first chord): a tune's strong notes first, then all of them; a chord loses the notes that are not the chord's (a minor seventh becomes its triad); a bass's strong notes go to the root. Up, they leave it: a weak note steps to its neighbour in the key, from +25 the strong ones too; a chord takes its seventh, from +35 its ninth; a bass moves off its root. Tracks IN KEY or FOLLOW, never a drum; no key: the minor of the root, as FOLLOW's |
-| **SEL + K1** | the tracks THEORY acts on: ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC (`THEORY ACTS ON: DRUMS`) |
+| **K1 DENSITY** -50 .. +50 | 0: as written. **Down**, each part loses its light hits - a ghost before a soft hit, a soft hit before a hit, a hit before an accent; of the same kind, the lighter place of its genre first - and never its backbone (a techno kick's four, a pad's chord, a step LOCKed). **Up**, each plays where its genre plays it most - a place it already plays in another bar first -, softer than what is written: a ghost, a soft hit, a hit are 45, 70, 90 % of the pattern's loudest hit; its notes are those of the written hit of its bar before it. How much, by the part: a hat and a percussion breathe (at -50 all their light hits go, at +50 they play every place they may), a kick, a sub, a pad hold, a crash is never added, nor a pad. **One order**: what plays at +20 plays at +30 |
+| **K2 LISTEN** 0 .. 100 | 0: every part by itself. Up, a part **leaves room** to the one it answers where that one plays - the lighter the place the sooner: a 16th between two beats from 19, an off-beat from 37, a beat from 61, the backbone never - and **answers it an eighth after**, where it wrote nothing and has not played since, if its genre has the part there (a place it plays often from 10, a rare one from 88; a 16th after only where the genre plays it most). The answer is soft. The **hat, the open hat, the ride, the bass, the rumble, the log drum** answer the kick; the **percussion, the shaker, the conga, the tom, the cowbell** the snare or the clap; a **lead, a voice, a balafon** the chords; an **arpeggio** the tune. A tune that answers a tune takes its note. The kick, the snare, the chords lead. A band whose parts already play each other's gaps (techno's off-beat bass and hats) changes little: that is LISTEN finding nothing to mend |
+| **K3 MUTATE** 0 .. 100 | 0: the parts as written. Up, they drift, a bar at a time, the way a player varies a part: a light hit goes to the step beside it, or goes; a ghost comes where the genre has the part (soft where it has it often); a single note of a tune steps in the key (never on a beat, never the first of its bar). Never the backbone, never a hit played full on a beat or an off-beat, never a LOCKed step; a chord keeps its notes; a sub and a rumble hold theirs. A part carries one change for every four hits it has (one at least, eight at most) - past that the oldest goes back. Back at 0, what drifted comes home, a change at a time; **SEL + K3**: all at once (`MUTATE: THE PARTS AS WRITTEN AGAIN`) |
+| **K4 TENSION** -50 .. +50 | 0: as written. **Down**, the notes go to the chord playing (a FOLLOW track's; else the key's first chord): a tune's strong notes first, then all of them; a chord loses the notes that are not the chord's (a minor seventh becomes its triad); a bass's strong notes go to the root. **Up**, they leave it as a player leaves it. A chord takes its seventh (off the beat from +13, every chord from +25) and its ninth (+38, +45). A **bass** keeps the note each bar begins with and its strong notes - the root is always heard -; from +15 the last note of its bar leans into the next (the step of the key before the note it goes to, as that note will play under the chord of then), from +36 another weak note now and then (3 in 10 at +50); a sub and a rumble hold their note. A **tune**: a weak note of the chord becomes the step before the note it goes to - a passing note, an approach; a note said twice turns to its neighbour - 6 in 10 at +50; from +37 a strong note now and then is the step above (an appoggiatura). The note a bar begins with stays, and one the line stops on, and one before a leap of more than a fifth. Tracks IN KEY or FOLLOW, never a drum; no key: the minor of the root, as FOLLOW's |
+| **SEL + K1** (GLO 5: **ALG**) | the tracks THEORY acts on: ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC (`THEORY ACTS ON: DRUMS`) |
 
 * **The MOSSE.** The ENERGY (GLO 3 K1, RISER, DROP, the grid's energy row, the remote) adds and takes hits in
   DENSITY's order, whatever SEL + K1 says: under 50 every part thinner (-40 at 0, never a kick's hit taken); **0.37:
   over 50 only the hats and the percussion busier (+40 at 100) and the snare and the clap a little (+10)** - the kick,
   the bass, the chords and the tunes as written (0.35-0.36: +30 on every part). The FILL's bar plays more (+25 at
   least), its second half the most (+50 at least), **0.37: the drums only - the snare's, the hats', the percussion's
-  places** (0.35-0.36: every part). Until 0.34 both added and took hits at random, other ones every loop.
+  places** (0.35-0.36: every part), **0.39: rising to the bar line** - its last quarter full hits, the one before at least
+  soft. Until 0.34 both added and took hits at random, other ones every loop.
 * **WRITE LIVE** (SEQ + white 7) writes what DENSITY and MUTATE play into the patterns of the SCOPE's tracks (a hit
   THEORY added comes with the notes and the velocity it played); then DENSITY - one knob for all the tracks - is 0
   again and the written tracks' drift is gone: `LIVE WRITTEN TO 1 TRACK, DENSITY BACK TO 0`. TENSION and LISTEN are not
@@ -1245,10 +1306,13 @@ FM-1 (tools/raspimidihub/README.md). With one USB port nothing goes back (port 1
 
 ## Limits you should know
 
-* THEORY (0.35): a part answers ONE group of parts (the hat the kick, not the snare too), the first audible track of
-  it; its rules are read in sixteens of a 4/4 bar - in another metre DENSITY ranks the places by the metre alone (the
-  one, the beats, their 8ths); a step of a 32nd is never added. MUTATE's drift and LISTEN's answers are not saved,
-  and WRITE LIVE does not write LISTEN nor TENSION. The counted genres' rules are their library's habits, not more.
+* THEORY (0.35, 0.39): a part answers ONE group of parts (the hat the kick, not the snare too), the first audible
+  track of it; its rules are read in sixteens of a 4/4 bar - in another metre DENSITY ranks the places by the metre
+  alone (the one, the beats, their 8ths); a step of a 32nd is never added. A track knows ONE genre - the last its part
+  was loaded from -, whatever its eight patterns hold. MUTATE's drift and LISTEN's answers are not saved, and WRITE
+  LIVE does not write LISTEN nor TENSION. The counted genres' rules are their library's habits, not more. TENSION's
+  approach notes look one note ahead: under a chord that changes with a LIVE CHORD played later, the note aimed at is
+  the one the progression said.
 * The metre (0.25): one metre for the whole project (a track in another metre is a track of another length: a
   polymetre); a track exactly one bar long follows the bar back and forth (a track of 14 in 4/4, the bar made 14 and
   then 16 again: 16); the BEATS cell holds nine characters (the line under it and the message have them whole); the

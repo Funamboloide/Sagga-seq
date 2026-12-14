@@ -18,6 +18,16 @@
 #include "sagga_seq_core.h"
 
 #define PROJECTS 40u
+/* 0.39: SQ_TF_HLEAD (who leads the harmony's genre) is the eighth bit of a track's flags, which no firmware up to 0.38
+ * keeps - a project that goes through an older one comes back without it, by design. The projects of chance of these
+ * tests are made without it, in their tracks and in their snapshots' */
+static void no_hlead(sq_project_t *p)
+{
+    uint32_t t, s;
+    for (t = 0; t < sizeof p->track / sizeof p->track[0]; t++) p->track[t].flags &= (uint8_t)~0x80u;
+    for (s = 0; s < sizeof p->snap / sizeof p->snap[0]; s++)
+        for (t = 0; t < sizeof p->snap[0].track / sizeof p->snap[0].track[0]; t++) p->snap[s].track[t].flags &= (uint8_t)~0x80u;
+}
 static sq_project_t a, b;
 static uint8_t img[600000], img2[600000];
 static uint32_t rs;
@@ -52,7 +62,7 @@ static void chance(sq_project_t *p, uint32_t k)
     sq_project_init(p);
     for (i = 0; i < sizeof *p; i++) if (rnd() % (every * 4u) == 0u) q[i] = (uint8_t)rnd();
     for (t = 0; t < SQ_TRACKS; t++) for (i = 0; i < SQ_PATTERNS * SQ_STEPS; i++) p->step[t][i / SQ_STEPS][i % SQ_STEPS].flags &= (uint8_t)~SQ_STEP_GHOST;
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 
 #ifndef OLD31
@@ -63,7 +73,7 @@ static uint32_t less_than_32(sq_project_t *p)
     uint32_t n = p->live.master_fn == SQ_MK_ENERGY;
     if (n) p->live.master_fn = SQ_MK_TEMPO;
     sq_tlive_default(&p->tl);
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
     return n;
 }
 #endif
@@ -96,7 +106,7 @@ int main(int argc, char **argv)
         for (k = 0; k < PROJECTS; k++) {
             chance(&a, k);
             if (k % 2u) a.live.master_fn = SQ_MK_ENERGY;   /* (in half of them, the MASTER knob on the ENERGY) */
-            sq_project_sanitize(&a);
+            no_hlead(&a); sq_project_sanitize(&a);
             n = sq_serialize(&a, img, sizeof img);
             if (!n || put(argv[2], "c32", k, img, n)) return 1;
             memset(&b, 0x5A, sizeof b);                   /* (0.32 itself: all of it, round its own image) */

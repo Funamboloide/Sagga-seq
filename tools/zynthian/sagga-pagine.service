@@ -1,0 +1,16 @@
+# SAGGA's tablet pages on a Zynthian (docs/SAGGA-ZYNTHIAN.md): the RaspiMIDIHub plugins of SAGGA SEQ (Remote, Live,
+# Motori, Mod, Mutes, Break, BeatStep) without RaspiMIDIHub, on http://zynthian.local:8092/, wired to SAGGA SEQ's port 2.
+# install.sh puts it in /etc/systemd/system/sagga-pagine.service.
+[Unit]
+Description=SAGGA pages (Remote, Live, Motori, Mod, Mutes, Break, BeatStep) for SAGGA SEQ on this Zynthian
+After=sagga-zyn.service
+Wants=sagga-zyn.service
+
+[Service]
+ExecStart=/usr/bin/python3 -u /zynthian/sagga/sagga_pagine.py --plugins /zynthian/sagga/pagine --dir /zynthian/sagga/state
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

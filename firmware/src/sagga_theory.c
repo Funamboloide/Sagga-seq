@@ -1385,24 +1385,41 @@ static uint64_t tl_covered(const sq_tl_t *x)
         if (!(st->flags & SQ_STEP_ON)) continue;
         span = st->length >= 102u ? (uint32_t)st->length - 100u : st->length == 101u ? 2u : 1u;
         if ((st->flags & SQ_STEP_LEGATO) && span < 2u) span = 2u;
-        for (k = 1; k < span && j + k < x->len; k++) m |= (uint64_t)1u << (j + k);
+        /* (0.39: round the loop - a note held over its end sounds over its first steps too; until 0.38 those counted as
+         * free in the first bar and not in the others) */
+        for (k = 1; k < span && k < (uint32_t)(x->len - x->start); k++) m |= (uint64_t)1u << (x->start + (j - x->start + k) % (uint32_t)(x->len - x->start));
     }
     return m;
 }
-static uint32_t tl_tie(uint32_t j) { return th_mix(j * 0x9E3779B1u + 0x35u) & 0xFFu; }
-/* the order DENSITY takes the hits away in (the lowest first): the lightest place, then the softest hit */
+/* 0.39: ONE ORDER, THE SAME IN EVERY BAR. Until 0.38 two hits of the same weight were told apart by a number made from
+ * the step (a hash): a part lost its backbeat in bar 1 and kept it in bar 2, a hat was filled a 16th here and one there.
+ * Now the places of a bar have an order of their own - among places of the same weight the 'e's go first, then the 'a's,
+ * the '&'s, the beats, the one last (and come in the other order: the 16th before the bar line first) - and the same
+ * place in the bars of the loop is ONE choice: a part that says the same thing every bar still does when it is thinner
+ * or busier. */
+static uint32_t tl_vclass(uint32_t v) { v &= 127u; return v < 56u ? 0u : v < 86u ? 1u : v < 112u ? 2u : 3u; }   /* a ghost, soft, a hit, an accent */
+static uint32_t tl_place(const sq_tl_t *x, uint32_t j, uint32_t s)
+{
+    static const uint8_t R44[16] = {15u, 0u, 8u, 4u, 12u, 2u, 10u, 6u, 14u, 1u, 9u, 5u, 13u, 3u, 11u, 7u};
+    if (s == 255u) return 448u + (j & 63u);              /* (between two 16ths: a place of its own) */
+    if (tl_44(x)) return R44[s & 15u];
+    return tl_metric(x, s) * 32u + (s & 31u);
+}
+/* the order DENSITY takes the hits away in (the lowest first): the softest kind of hit (a ghost before a hit, a hit
+ * before an accent), then the lightest place. The low byte is the bar: the key without it is the same for the same hit
+ * in every bar */
 static uint32_t tl_key_rm(const th_rule_t *q, const sq_tl_t *x, uint32_t j, uint8_t *fix)
 {
     uint8_t lv;
-    uint32_t w = tl_w(q, x, j, fix, &lv), v = x->row[j].velocity & 127u;
-    return (w << 24) | (v << 16) | (tl_tie(j) << 8) | j;
+    uint32_t bar, s = tl_pos(x, j, &bar), w = tl_w(q, x, j, fix, &lv);
+    return (tl_vclass(x->row[j].velocity) << 21) | (w << 17) | (tl_place(x, j, s) << 8) | (bar & 255u);
 }
 /* ... and the empty steps it plays, the likeliest first: the heaviest place, then a place the pattern plays in another
  * of its bars (the part grows its own way; pos: the places of the bar it plays, a bit a 16th) */
 static uint32_t tl_key_add(const sq_tl_t *x, uint32_t j, uint32_t w, uint32_t pos)
 {
     uint32_t bar, s = tl_pos(x, j, &bar), sim = s < 32u && ((pos >> s) & 1u) ? 1u : 0u;
-    return (w << 24) | (sim << 23) | (tl_tie(j + 64u) << 8) | j;
+    return (w << 18) | (sim << 17) | (tl_place(x, j, s) << 8) | (bar & 255u);
 }
 /* an empty step DENSITY may play: the part has a weight there, no written note holds over it, it is not LOCKed; a part
  * whose notes stand apart (a pad, a sub) not beside one of its hits */
@@ -1413,9 +1430,10 @@ static uint32_t tl_cand(const th_rule_t *q, const sq_tl_t *x, uint32_t j, uint64
     if ((cov >> j) & 1u) return 0u;
     *w = tl_w(q, x, j, &fix, &lv);
     if (*w < 2u) return 0u;
-    if ((q && (q->kick & TH_K_APART)) || x->func == SQ_FUNC_PAD) {
-        if (j > x->start && (x->row[j - 1u].flags & SQ_STEP_ON)) return 0u;
-        if (j + 1u < x->len && (x->row[j + 1u].flags & SQ_STEP_ON)) return 0u;
+    if ((q && (q->kick & TH_K_APART)) || x->func == SQ_FUNC_PAD) {   /* (0.39: beside, round the loop - its last step is beside its first) */
+        uint32_t n = (uint32_t)(x->len - x->start);
+        if (n > 1u && (x->row[x->start + (j - x->start + n - 1u) % n].flags & SQ_STEP_ON)) return 0u;
+        if (n > 1u && (x->row[x->start + (j - x->start + 1u) % n].flags & SQ_STEP_ON)) return 0u;
     }
     return 1u;
 }
@@ -1431,33 +1449,49 @@ uint32_t sq_tl_key(const sq_tl_t *x)
     return h | 1u;                                       /* (never 0: a plan not made yet) */
 }
 
+/* does the hit of key[i] go (take 1) or come (take 0), `share` being so many 5000ths of a hit of the `total` ranked
+ * with it? The hits before it in the order are counted, and the ones that are the same hit in another bar (the same
+ * key but for its low byte): they go or come TOGETHER, when the share reaches the middle of them */
+static uint32_t tl_taken(const uint32_t *key, const uint8_t *wid, const sq_tl_t *x, uint32_t i, uint32_t none, uint32_t take, uint32_t per)
+{
+    uint32_t k, total = 0u, lo = 0u, size = 0u, bi = key[i] >> 8;
+    for (k = x->start; k < x->len; k++) {
+        uint32_t bk = key[k] >> 8;
+        if (key[k] == none || (wid && wid[k] != wid[i])) continue;
+        total++;
+        if (bk == bi) size++;
+        else if (take ? bk < bi : bk > bi) lo++;
+    }
+    return (2u * lo + size) * 5000u <= 2u * total * per;
+}
+
 void sq_tl_plan(const sq_tl_t *x, sq_tl_plan_t *p)
 {
     const th_rule_t *q;
-    uint32_t key[SQ_STEPS], i, k, total, past, n, w, bar, pos = 0u;
+    uint32_t key[SQ_STEPS], i, w, bar, pos = 0u, per;
     uint8_t wid[SQ_STEPS], fix, lv;
-    p->key = sq_tl_key(x); p->rule = 0; p->cov = 0u; p->on = 0u; p->add = 0u;
+    p->key = sq_tl_key(x); p->rule = 0; p->cov = 0u; p->on = 0u; p->add = 0u; p->vref = 0u;
     for (i = 0; i < 4u; i++) p->lev[i] = 0u;
     if (!x->row || x->len > SQ_STEPS || x->start >= x->len) return;
-    for (i = x->start; i < x->len; i++) if (x->row[i].flags & SQ_STEP_ON) p->on |= (uint64_t)1u << i;
+    for (i = x->start; i < x->len; i++)
+        if (x->row[i].flags & SQ_STEP_ON) {
+            p->on |= (uint64_t)1u << i;
+            if ((x->row[i].velocity & 127u) > p->vref) p->vref = (uint8_t)(x->row[i].velocity & 127u);
+        }
     q = tl_rule(x);
     p->rule = q;
     p->cov = tl_covered(x);
     if (!x->density) return;
-    if (x->density < 0) {                                /* fewer: the hits of the lightest places go first, never the backbone */
-        for (total = 0u, i = x->start; i < x->len; i++) {
+    if (x->density < 0) {                                /* fewer: the softest hits of the lightest places go first, never the backbone */
+        for (i = x->start; i < x->len; i++) {
             key[i] = 0xFFFFFFFFu;
             if (!(x->row[i].flags & SQ_STEP_ON) || (x->row[i].flags & SQ_STEP_LOCK)) continue;
-            k = tl_key_rm(q, x, i, &fix);
-            if (fix) continue;
-            key[i] = k; total++;
+            w = tl_key_rm(q, x, i, &fix);
+            if (!fix) key[i] = w;
         }
-        n = (total * (uint32_t)(-(int32_t)x->density) * tl_elastic(x->func, 0u) + 2500u) / 5000u;
-        for (i = x->start; i < x->len; i++) {
-            if (key[i] == 0xFFFFFFFFu) continue;
-            for (past = 0u, k = x->start; k < x->len; k++) if (key[k] < key[i]) past++;
-            if (past < n) p->on &= ~((uint64_t)1u << i);
-        }
+        per = (uint32_t)(-(int32_t)x->density) * tl_elastic(x->func, 0u);
+        for (i = x->start; i < x->len; i++)
+            if (key[i] != 0xFFFFFFFFu && tl_taken(key, 0, x, i, 0xFFFFFFFFu, 1u, per)) p->on &= ~((uint64_t)1u << i);
         return;
     }
     for (i = x->start; i < x->len; i++) {                /* more: the empty steps the part would play, the likeliest first */
@@ -1468,19 +1502,18 @@ void sq_tl_plan(const sq_tl_t *x, sq_tl_plan_t *p)
         key[i] = 0u; wid[i] = (uint8_t)tl_wid(x, i);
         if (tl_cand(q, x, i, p->cov, &w)) key[i] = tl_key_add(x, i, w, pos);
     }
+    per = (uint32_t)x->density * tl_elastic(x->func, x->fill ? 2u : 1u);
     for (i = x->start; i < x->len; i++) {
-        if (!key[i]) continue;
-        for (total = 0u, past = 0u, k = x->start; k < x->len; k++) {
-            if (!key[k] || wid[k] != wid[i]) continue;
-            total++;
-            if (key[k] > key[i]) past++;
-        }
-        n = (total * (uint32_t)x->density * tl_elastic(x->func, x->fill ? 2u : 1u) + 2500u) / 5000u;
-        if (past >= n) continue;
+        if (!key[i] || !tl_taken(key, wid, x, i, 0u, 0u, per)) continue;
         p->on |= (uint64_t)1u << i; p->add |= (uint64_t)1u << i;
         tl_w(q, x, i, &fix, &lv);
-        w = key[i] >> 24;
+        w = key[i] >> 18;
         if (!lv) lv = w >= 10u ? TH_X : w >= 5u ? TH_O : TH_G;
+        if (x->fill) {                                   /* a FILL rises to the bar line: its last quarter hits, the one before at least soft */
+            uint32_t s = tl_pos(x, i, &bar), b16 = x->bar16 >= SQ_BAR_MIN && x->bar16 <= SQ_BAR_MAX ? x->bar16 : 16u;
+            if (s != 255u && s * 4u >= b16 * 3u) lv = TH_X;
+            else if (s != 255u && s * 2u >= b16 && lv < TH_O) lv = TH_O;
+        }
         p->lev[i >> 4] |= (uint32_t)(lv & 3u) << ((i & 15u) * 2u);
     }
 }
@@ -1512,16 +1545,60 @@ uint8_t sq_tl_room(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_t 
     return (uint8_t)r;
 }
 
+/* 0.39: the written hit of ITS BAR before it; none: the first one of its bar after it; a bar with no hit: the last one
+ * before it, round the loop. (0.35-0.38: always the last one before it - a hit at the top of a loop took the note the
+ * loop ends on, its turn towards the next round) */
 uint8_t sq_tl_source(const sq_tl_t *x, uint32_t j)
 {
-    uint32_t k, n;
+    uint32_t k, n, i, bar, b2;
     if (!x->row || j < x->start || j >= x->len) return 255u;
+    tl_pos(x, j, &bar);
+    for (i = j; i > x->start; ) {
+        i--;
+        tl_pos(x, i, &b2);
+        if (b2 != bar) break;
+        if (x->row[i].flags & SQ_STEP_ON) return (uint8_t)i;
+    }
+    for (i = j + 1u; i < x->len; i++) {
+        tl_pos(x, i, &b2);
+        if (b2 != bar) break;
+        if (x->row[i].flags & SQ_STEP_ON) return (uint8_t)i;
+    }
     n = x->len - x->start;
     for (k = 1; k <= n; k++) {
-        uint32_t i = x->start + (j - x->start + n - (k % n)) % n;
+        i = x->start + (j - x->start + n - (k % n)) % n;
         if (x->row[i].flags & SQ_STEP_ON) return (uint8_t)i;
     }
     return 255u;
+}
+
+/* where step j stands in the line its track plays: the first written note of its bar, the last one (SQ_TLN_FIRST,
+ * SQ_TLN_LAST); *next: the written note the line goes to after it, when that one begins within a beat (255: none - the
+ * line stops there, or the step is alone) */
+uint8_t sq_tl_line(const sq_tl_t *x, uint32_t j, uint8_t *next)
+{
+    uint32_t i, k, n, bar, b2, tk = x->ticks ? x->ticks : 6u;
+    uint8_t what = (uint8_t)(SQ_TLN_FIRST | SQ_TLN_LAST);
+    *next = 255u;
+    if (!x->row || j < x->start || j >= x->len || x->len > SQ_STEPS) return 0u;
+    tl_pos(x, j, &bar);
+    for (i = j; i > x->start; ) {
+        i--;
+        tl_pos(x, i, &b2);
+        if (b2 != bar) break;
+        if (x->row[i].flags & SQ_STEP_ON) { what &= (uint8_t)~SQ_TLN_FIRST; break; }
+    }
+    for (i = j + 1u; i < x->len; i++) {
+        tl_pos(x, i, &b2);
+        if (b2 != bar) break;
+        if (x->row[i].flags & SQ_STEP_ON) { what &= (uint8_t)~SQ_TLN_LAST; break; }
+    }
+    n = x->len - x->start;
+    for (k = 1; k < n && k * tk <= 24u; k++) {
+        i = x->start + (j - x->start + k) % n;
+        if (x->row[i].flags & SQ_STEP_ON) { *next = (uint8_t)i; break; }
+    }
+    return what;
 }
 
 uint8_t sq_tl_answers(uint8_t func)
@@ -1550,15 +1627,15 @@ uint8_t sq_tl_group(uint8_t func)
     }
 }
 
-/* MOVE: the empty step a hit of step i goes to - a 16th away, or two; the heavier place first, never one its genre does
- * not play it on (255: none) */
+/* MOVE: the empty step a hit of step i goes to - the step before it or the one after, the heavier place of the two;
+ * never one its genre does not play it on (255: none). (0.35-0.38: two steps away as well - a hit an 8th from where it
+ * was written is another rhythm, not the same one drifting) */
 static uint32_t tl_move_to(const th_rule_t *q, const sq_tl_t *x, uint32_t i, uint64_t cov, uint32_t odd)
 {
-    static const int8_t D[4] = {-1, 1, -2, 2};
-    uint32_t best = 255u, bw = 0u, k, w;
+    uint32_t best = 255u, bw = 1u, k, w;
     uint8_t fix, lv;
-    for (k = 0; k < 4u; k++) {
-        int32_t to = (int32_t)i + D[(k + odd) & 3u];
+    for (k = 0; k < 2u; k++) {
+        int32_t to = (int32_t)i + (((k + odd) & 1u) ? 1 : -1);
         if (to < (int32_t)x->start || to >= (int32_t)x->len) continue;
         if (x->row[to].flags & (SQ_STEP_ON | SQ_STEP_LOCK)) continue;
         if ((cov >> to) & 1u) continue;
@@ -1568,13 +1645,18 @@ static uint32_t tl_move_to(const th_rule_t *q, const sq_tl_t *x, uint32_t i, uin
     return best;
 }
 
+/* 0.39: the changes are the ones a player makes. A hit that carries the part - on a heavy place, played full - is never
+ * moved nor dropped: only the light ones; of two places drawn the heavier takes the new hit, of two hits drawn the
+ * lighter goes; a new hit is a ghost (soft where the genre plays the part often); a chord is never moved in pitch - only
+ * a single note, never the first of its bar, never on a beat. (0.35-0.38: any hit but the backbone, any place, all
+ * alike: a snare off its backbeat, ghost kicks in a row, a chord a step up) */
 uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, uint32_t rnd, sq_tl_mut_t *m)
 {
-    static const uint8_t KM[4] = {SQ_TLM_NOTE, SQ_TLM_MOVE, SQ_TLM_ADD, SQ_TLM_DROP};   /* (a tune: a note first, half the time) */
+    static const uint8_t KM[4] = {SQ_TLM_NOTE, SQ_TLM_ADD, SQ_TLM_MOVE, SQ_TLM_DROP};   /* (a tune: a note first, half the time) */
     const th_rule_t *q = (const th_rule_t *)p->rule;
     const uint8_t *K = melodic ? KM : KM + 1;
-    uint32_t i, n = 0u, pick, kind, tries, nk = melodic ? 4u : 3u, first;
-    uint8_t list[SQ_STEPS], fix, lv;
+    uint32_t i, n = 0u, a, b, pick, kind, tries, nk = melodic ? 4u : 3u, first, w, wb;
+    uint8_t list[SQ_STEPS], fix, lv, nx;
     uint64_t cov = p->cov;
     m->kind = SQ_TLM_NONE; m->step = 0u; m->to = 0u; m->deg = 0;
     if (!x->row || x->len > SQ_STEPS || x->start >= x->len) return 0u;
@@ -1585,21 +1667,28 @@ uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, u
         n = 0u;
         for (i = x->start; i < x->len; i++) {
             const sq_step_t *st = &x->row[i];
-            uint32_t w;
             if (st->flags & SQ_STEP_LOCK) continue;
             if (kind == SQ_TLM_ADD) { if (tl_cand(q, x, i, cov, &w)) list[n++] = (uint8_t)i; continue; }
             if (!(st->flags & SQ_STEP_ON)) continue;
-            tl_w(q, x, i, &fix, &lv);
+            w = tl_w(q, x, i, &fix, &lv);
             if (fix) continue;                           /* (the backbone does not drift) */
             if (kind == SQ_TLM_NOTE) {
                 uint32_t bar, s = tl_pos(x, i, &bar), beats = x->beats ? x->beats : SQ_BEATS_44;
-                if (s != 255u && ((beats >> s) & 1u)) continue;   /* (a note on a beat stays: the tune keeps its frame) */
-            }
+                if (st->note[0] > 127u || st->note[1] != SQ_NOTE_NONE) continue;   /* (a chord stays the chord it is) */
+                if (s == 255u || ((beats >> s) & 1u)) continue;                    /* (a note on a beat stays: the tune keeps its frame) */
+                if (sq_tl_line(x, i, &nx) & SQ_TLN_FIRST) continue;                /* (... and the note its bar begins with) */
+            } else if (tl_vclass(st->velocity) >= 2u && w >= 6u) continue;         /* (a hit that carries the part: played full, on a beat or an '&') */
             if (kind == SQ_TLM_MOVE && tl_move_to(q, x, i, cov, rnd & 1u) == 255u) continue;
             list[n++] = (uint8_t)i;
         }
         if (!n) continue;
-        pick = list[(rnd >> 16) % n];
+        a = list[(rnd >> 16) % n]; b = list[(rnd >> 4) % n];
+        pick = a;
+        if (kind == SQ_TLM_ADD) {
+            w = tl_w(q, x, a, &fix, &lv); wb = tl_w(q, x, b, &fix, &lv);
+            if (wb > w) { pick = b; w = wb; }
+            m->deg = (int8_t)(w >= 8u ? TH_O : TH_G);    /* (its level) */
+        } else if (kind != SQ_TLM_NOTE && tl_key_rm(q, x, b, &fix) < tl_key_rm(q, x, a, &fix)) pick = b;
         m->kind = (uint8_t)kind; m->step = (uint8_t)pick; m->to = (uint8_t)pick;
         if (kind == SQ_TLM_NOTE) {
             uint32_t r = rnd % 10u;
@@ -1613,15 +1702,29 @@ uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, u
     return 0u;
 }
 
-/* TENSION: the notes of a step against the chord. Below 0 they go to it - the strong ones first, then every note: at
- * -50 a tune of chord tones; a chord loses the notes that are not the chord's. Above 0 they leave it - a weak note of
- * the chord steps up or down the key (a passing note, a neighbour), from +25 the strong ones too (an appoggiatura); a
- * chord takes its seventh, from +35 its ninth. A bass keeps its strong notes, and they go to the root. */
+/* TENSION: the notes of a step against the chord.
+ * Below 0 they go to it - the strong ones first, then every note: at -50 a tune of chord tones; a chord loses the notes
+ * that are not the chord's; a bass's strong notes go to the root.
+ * Above 0 they leave it, the way a player does (0.39):
+ *   a chord    takes its seventh - the chords off the beat from +13, every chord from +25 - and its ninth (+38, +45)
+ *   a bass     keeps the note its bar begins with and its strong notes: the root is always heard. The last note of
+ *              its bar leans into the next one (a step of the key before the note it goes to; from +15), the other weak
+ *              ones do the same now and then from +36 (3 in 10 at +50). A sub and a rumble hold their note: the
+ *              firmware never asks for them
+ *   a tune     a weak note of the chord becomes the step of the key before the note it goes to - a passing note, an
+ *              approach; a note said twice turns to its neighbour - more of them as the knob rises (6 in 10 at +50);
+ *              from +37 a strong note now and then is the step above its own (an appoggiatura). The note a bar begins
+ *              with stays, and a note the line stops on: nothing would resolve it.
+ * (0.35-0.38: every weak note a step up or down, by a number of the step: a bass that never played its root, a tune
+ * that wandered.)
+ * what: SQ_TLN_* - where the note stands; dnext: the steps of the key from it to the note the line goes to (SQ_TLN_NEXT
+ * says there is one). h: a number of the step, the same each loop. */
 uint8_t sq_tl_tension(uint8_t *notes, uint8_t n, uint8_t root, uint8_t scale, const sq_hchord_t *c, int8_t tension,
-                      uint8_t strong, uint8_t bass, uint32_t h)
+                      uint8_t what, int8_t dnext, uint32_t h)
 {
-    uint8_t pc[SQ_POLY_OUT], np, k, j, out = n;
+    uint8_t pc[SQ_POLY_OUT], np, k, j, out = n, strong = (uint8_t)(what & SQ_TLN_STRONG), bass = (uint8_t)(what & SQ_TLN_BASS), is = 0u;
     uint32_t a, u = th_mix(h) % 100u, u2 = th_mix(h ^ 0x5bd1e995u) % 100u;
+    int32_t d;
     if (!n || !tension || !c) return n;
     np = sq_harm_tones(root, scale, c, pc);
     if (!np) return n;
@@ -1630,16 +1733,16 @@ uint8_t sq_tl_tension(uint8_t *notes, uint8_t n, uint8_t root, uint8_t scale, co
         if (n >= 2u) {                                   /* a chord: the notes that are not the chord's go */
             if (a < 50u) return n;
             for (k = 0, out = 0; k < n; k++) {
-                uint8_t is = 0u;
-                for (j = 0; j < np; j++) if (notes[k] % 12u == pc[j]) is = 1u;
-                if (is || k == 0u) notes[out++] = notes[k];
+                uint8_t in = 0u;
+                for (j = 0; j < np; j++) if (notes[k] % 12u == pc[j]) in = 1u;
+                if (in || k == 0u) notes[out++] = notes[k];
             }
             return out;
         }
         if (u < (strong ? (a * 2u > 100u ? 100u : a * 2u) : a)) {
             if (bass && strong) {                        /* (a bass on its strong notes: the root) */
                 uint8_t r = pc[0], best = notes[0];
-                int32_t d, bd = 99;
+                int32_t bd = 99;
                 for (d = -6; d <= 6; d++) {
                     int32_t v = (int32_t)notes[0] + d;
                     if (v >= 0 && v <= 127 && (uint32_t)v % 12u == r && (d < 0 ? -d : d) < bd) { bd = d < 0 ? -d : d; best = (uint8_t)v; }
@@ -1660,24 +1763,30 @@ uint8_t sq_tl_tension(uint8_t *notes, uint8_t n, uint8_t root, uint8_t scale, co
             if (iv == 10u || iv == 11u) have7 = 1u;
             if (iv == 2u) have9 = 1u;
         }
-        if (!have7 && u < a && out < SQ_POLY_OUT) {
+        if (!have7 && a >= (strong ? 50u : 25u) && out < SQ_POLY_OUT) {
             v = (int32_t)sq_scale_degree(base, root, scale, 6);
             while (v < (int32_t)lo) v += 12;
             if (v <= 127) notes[out++] = (uint8_t)v;
         }
-        if (!have9 && a > 70u && u2 < a && out < SQ_POLY_OUT) {
+        if (!have9 && a >= (strong ? 90u : 75u) && out < SQ_POLY_OUT) {
             v = (int32_t)sq_scale_degree(base, root, scale, 8);
             while (v < (int32_t)lo) v += 12;
             if (v <= 127) notes[out++] = (uint8_t)v;
         }
         return out;
     }
-    if (bass && strong) return n;
-    if (u < (strong ? (a > 50u ? a - 50u : 0u) : a)) {
-        uint8_t is = 0u;
-        for (j = 0; j < np; j++) if (notes[0] % 12u == pc[j]) is = 1u;
-        if (is) notes[0] = sq_scale_degree(notes[0], root, scale, (u2 & 1u) ? 1 : -1);
+    for (j = 0; j < np; j++) if (notes[0] % 12u == pc[j]) is = 1u;
+    if (!is || (what & SQ_TLN_FIRST)) return n;          /* (a note off the chord already; the note its bar begins with) */
+    if (strong) {                                        /* an appoggiatura: the step above, now and then - never a bass */
+        if (!bass && a > 72u && u < a - 72u) notes[0] = sq_scale_degree(notes[0], root, scale, 1);
+        return n;
     }
+    if (!(what & SQ_TLN_NEXT)) return n;                 /* (the line stops here) */
+    if (bass) { if (!((what & SQ_TLN_LAST) ? a >= 30u : (a > 70u && u < a - 70u))) return n; }
+    else if (u >= a * 6u / 10u) return n;
+    if (dnext > 4 || dnext < -4) return n;               /* (a leap of more than a fifth is the line's own gesture) */
+    d = dnext > 1 ? (int32_t)dnext - 1 : dnext < -1 ? (int32_t)dnext + 1 : dnext ? 0 : bass || (u2 & 1u) ? -1 : 1;
+    if (d) notes[0] = sq_scale_degree(notes[0], root, scale, d);
     return n;
 }
 

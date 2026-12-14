@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.38.0"
+#define SQ_VERSION "0.39.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -466,6 +466,7 @@ static void tl_run_reset(uint8_t boot);
 static void tl_write_begin(void);
 static void tl_write_end(uint16_t written, char *p);
 static void tl_knobs(int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t f1, int32_t f2, int32_t f3, int32_t f4, uint8_t sel);
+static void tl_scope_turn(int32_t d);
 static void tl_set(uint8_t which, uint8_t v);
 static void tl_reset(void);
 static uint8_t tl_neutral(void);
@@ -1459,10 +1460,13 @@ static uint8_t step_notes_x(uint32_t t, const sq_step_t *s, uint8_t *out, uint8_
     }
     if (idx < SQ_STEPS) n = tl_tension(t, idx, raw, n, root, scale, strong);   /* 0.35 THEORY: TENSION (idx 255: not a step that plays) */
     {
-        int32_t td = live_note_deg(t) + (idx < SQ_STEPS ? tl_note_deg(t, idx) : 0);   /* TURING on the notes: steps of the key (FREE: semitones); 0.35 MUTATE's */
+        int32_t td = live_note_deg(t), md = idx < SQ_STEPS ? tl_note_deg(t, idx) : 0;   /* TURING on the notes: steps of the key (FREE: semitones) */
         if (td) for (k = 0; k < n; k++)
             raw[k] = track_in_key(t) || (c->flags & SQ_TF_FOLLOW) ? sq_scale_degree(raw[k], root, scale, td)
                                                                   : clamp_note((int32_t)raw[k] + td);
+        /* 0.35 MUTATE's: a single note, steps of the key. 0.39: a project with no key (its scale: every semitone) counts
+         * them in the scale the harmony counts in - until 0.38 a "step of the key" was a semitone there, out of the chord */
+        if (md && n == 1u) raw[0] = sq_scale_degree(raw[0], root, sq_scale_mask(scale) == 0xFFFu ? sq_harm_scale(scale) : scale, md);
     }
     if (SQ_CHORD_MODE(c->chord_mode) == SQ_CHORD_ARP_PLAYED) {
         uint8_t m = 0u, j, dup;
@@ -4802,10 +4806,13 @@ static uint8_t arp_rate_pos(uint8_t r) { uint8_t i; for (i = 0; i <= SQ_ARP_RATE
 static const char *arp_rate_name(uint8_t r) { static const char *const N[SQ_ARP_RATE_MAX + 1u] = {"ROLL", "1", "2", "3", "4", "1/2", "1/4"}; return N[r <= SQ_ARP_RATE_MAX ? r : 0u]; }
 static uint8_t perf_page;                         /* 0.12: GLO (PERF) has three: LIVE, TRACK LIVE, VIAGGIO (0.17: the MOSSE) */
 
-/* 0.12: the knobs of GLO's three pages (GLO held, or PERF mode without holding it) */
-static void glo_page_knobs(uint8_t page, int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t f1, int32_t f2)
+/* 0.12: the knobs of GLO's three pages (GLO held, or PERF mode without holding it). 0.39: five - the fifth THEORY's
+ * four knobs (sel: SEL held with GLO - the tracks they act on, the drift) */
+static void glo_page_knobs(uint8_t page, int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t f1, int32_t f2, int32_t f3, int32_t f4, uint8_t sel)
 {
-    if (page == 1u) {                              /* 2 TRACK LIVE: pattern, length, scale, MUTE QUEUE */
+    if (page == 4u) {                              /* 5 THEORY (0.39): DENSITY, LISTEN, MUTATE, TENSION */
+        if (d1 || d2 || d3 || d4) tl_knobs(d1, d2, d3, d4, f1, f2, f3, f4, sel);
+    } else if (page == 1u) {                              /* 2 TRACK LIVE: pattern, length, scale, MUTE QUEUE */
         if (d1) queue_pattern(selected_track, change_u8(tr[selected_track].pending_pattern < SQ_PATTERNS ? tr[selected_track].pending_pattern : tr[selected_track].pattern, d1, 0u, 7u));
         if (d2) set_length(selected_track, (uint8_t)kstep(len_shown(selected_track), d2, f2, 1, 64));
         if (d3) set_key_scale(d3);
@@ -4835,7 +4842,7 @@ static void glo_page_knobs(uint8_t page, int32_t d1, int32_t d2, int32_t d3, int
 #define SEQ_PAGES 8u
 #define ARP_PAGES 6u
 #define SAVE_PAGES 5u                                  /* 0.13: 4 LIVE IN; 0.26: 5 CLICK */
-#define PERF_PAGES 4u                                  /* 0.25: 4 THE METRE */
+#define PERF_PAGES 5u                                  /* 0.25: 4 THE METRE; 0.39: 5 THEORY */
 #define LFO_PAGES 6u                                   /* 0.13: 4 RATE SEQ; 0.20: 5 ENV, 6 MOD */
 #define LFO_PAGE_ENV 4u
 #define LFO_PAGE_MOD 5u
@@ -5054,7 +5061,8 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
         else if (dp) { scene_cursor = change_u8(scene_cursor, dp, 0u, SQ_SCENES - 1u); ui_dirty = 1u; }
         if (dalg && (held & (1u << BTN_SEL))) set_bpm_to(kstep(project.bpm, dalg, fa, 30, 300));   /* SEL + ALG: the tempo */
         else if (dalg && perf_page == 2u) vg_quant_turn(dalg);           /* 0.17 the MOSSE: ALG, when the moves happen */
-        glo_page_knobs(perf_page, d1, d2, d3, d4, f1, f2);
+        else if (dalg && perf_page == 4u) tl_scope_turn(dalg);           /* 0.39 THEORY: ALG, the tracks it acts on */
+        glo_page_knobs(perf_page, d1, d2, d3, d4, f1, f2, f3, f4, (held & (1u << BTN_SEL)) ? 1u : 0u);
         return;
     }
 
@@ -5066,7 +5074,8 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
         else if (dp) { scene_cursor = change_u8(scene_cursor, dp, 0u, SQ_SCENES - 1u); ui_dirty = 1u; }
         if (dalg && (held & (1u << BTN_SEL))) set_bpm_to(kstep(project.bpm, dalg, fa, 30, 300));   /* SEL + ALG: the tempo */
         else if (dalg && mosse) vg_quant_turn(dalg);                      /* 0.17 the MOSSE: ALG, when the moves happen */
-        glo_page_knobs((held & (1u << BTN_SEL)) ? 1u : perf_page, d1, d2, d3, d4, f1, f2);
+        else if (dalg && perf_page == 4u) tl_scope_turn(dalg);            /* 0.39 THEORY: ALG, the tracks it acts on */
+        glo_page_knobs((held & (1u << BTN_SEL)) ? 1u : perf_page, d1, d2, d3, d4, f1, f2, f3, f4, 0u);
         return;
     }
 
@@ -5272,7 +5281,8 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             if (d1) harm_state_set(change_u8(harm_state(), d1, 0u, 2u));
             if (d2) harm_prog_turn(d2);
             if (d3) harm_bars_turn(d3);
-            if (d4) follow_set(t, d4 > 0 ? 1u : 0u);
+            if (d4 && (held & (1u << BTN_SEL))) harm_lead_set(t, d4 > 0 ? 1u : 0u);   /* 0.39 SEL + K4: this track leads the harmony's genre, or not */
+            else if (d4) follow_set(t, d4 > 0 ? 1u : 0u);
         } else if (arp_page == 3u) {                                          /* HARMONY 2: FOLLOW's way, the harmony's genre, the mood, the rhythm */
             if (d1) follow_mode_set(t, change_u8(cfg->follow_mode, d1, 0u, SQ_FMS - 1u));
             if (d2) harm_genre_turn(d2);                                      /* 0.16: FREE, then the genres */

@@ -3,7 +3,8 @@
  * SAGGA SEQ 0.35 THEORY LIVE - the parts as they are written, bent while they play. Included by dinghy.c after
  * sagga_viaggio.c (sagga_theory.h: what one track does with its own pattern; here, the tracks together and when).
  *
- * SEQ 8 (the panel), channel 12 CC 56-59 (the tablet's SAGGA Live): four knobs for every track of the project at once -
+ * SEQ 8 and (0.39) GLO 5 (the panel), channel 12 CC 56-59 (the tablet's SAGGA Live): four knobs for every track of the
+ * project at once -
  *   K1 DENSITY  50 as written. Down, a part loses its light hits (the softest of the lightest places first, never its
  *               backbone); up, it plays where its genre plays it most (the rules counted from the library), a place it
  *               already plays in another bar first. One order for each part: what is there at 60 is there at 70.
@@ -105,13 +106,32 @@ static int32_t tl_density(uint32_t t, uint8_t func)
     if (f && tl_busy_part(func) && d < (f == 2u ? 50 : 25)) d = f == 2u ? 50 : 25;
     return clamp_i32(d, -50, 50);
 }
+/* 0.39: the genre whose rules bend track t - the one its part was loaded from. A part written by hand has none: the
+ * genre most of the band was loaded from, and with no part loaded at all the metre and the families (FREE).
+ * (0.35-0.38: the genre on the knob, SEQ + PRESETS - so only turning it past other genres, loading nothing, changed what
+ * every track played as soon as DENSITY, LISTEN or the ENERGY were not in the middle) */
+static uint8_t tl_style(uint32_t t)
+{
+    uint8_t g = project.track[t].src_genre, n[SQ_GENRES], best = 255u;
+    uint32_t k;
+    if (project.gen.genre_mode == SQ_GM_FREE) return (uint8_t)SQ_TH_FREE;
+    if (g < SQ_GENRES) return sq_th_style(g);
+    for (k = 0; k < SQ_GENRES; k++) n[k] = 0u;
+    for (k = 0; k < SQ_TRACKS; k++) {
+        g = project.track[k].src_genre;
+        if (g >= SQ_GENRES) continue;
+        n[g]++;
+        if (best == 255u || n[g] > n[best]) best = g;
+    }
+    return best < SQ_GENRES ? sq_th_style(best) : (uint8_t)SQ_TH_FREE;
+}
 static void tl_in(uint32_t t, sq_tl_t *x)
 {
     const sq_track_cfg_t *c = &project.track[t];
     x->row = project.step[t][tr[t].pattern];
     x->start = c->start; x->len = c->length;
     x->ticks = eff_div_ticks(t);
-    x->style = project.gen.genre_mode == SQ_GM_FREE ? (uint8_t)SQ_TH_FREE : sq_th_style(beat_genre);
+    x->style = tl_style(t);
     x->func = tl_func(t);
     x->bar16 = bar_st(); x->beats = bar_bt();
     x->density = (int8_t)tl_density(t, x->func);
@@ -150,7 +170,7 @@ static uint8_t tl_decide(uint32_t t, uint32_t j, uint8_t *lev, uint8_t *src)
             }
             break;
         case SQ_TLM_ADD:
-            if (j == m->step && !res) { sa = sq_tl_source(&x, j); if (sa < SQ_STEPS) { res = 2u; *src = sa; *lev = TH_O; } }
+            if (j == m->step && !res) { sa = sq_tl_source(&x, j); if (sa < SQ_STEPS) { res = 2u; *src = sa; *lev = m->deg == TH_G ? (uint8_t)TH_G : (uint8_t)TH_O; } }
             break;
         case SQ_TLM_DROP:
             if (j == m->step) res = 0u;
@@ -168,12 +188,6 @@ static int32_t tl_mate(uint32_t t)
     if (g >= SQ_TL_GROUPS) return -1;
     for (k = 0; k < SQ_TRACKS; k++) if (k != t && sq_tl_group(tl_func(k)) == g && track_audible(k) && !track_tape(k)) return (int32_t)k;
     return -1;
-}
-static uint32_t tl_hash(uint32_t t, uint32_t j, uint32_t salt)
-{
-    uint32_t h = (t + 1u) * 0x9E3779B1u ^ (j + 1u) * 0x85EBCA6Bu ^ (bar_no() / vg_bars()) * 0xC2B2AE35u ^ salt * 0x27D4EB2Fu;
-    h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
-    return h;
 }
 /* the step that begins on this tick for track t (RETRIG puts it at the start) */
 static uint8_t tl_step_now(uint32_t t)
@@ -197,11 +211,16 @@ static void tl_decide_now(uint32_t t)
         uint8_t mnow = (uint8_t)(tl_at[m] == global_clock && tl_res[m]), w;
         tl_in(t, &x);
         p = tl_plan_of(t, &x);
-        if (res && mnow) {                             /* the one it answers plays here: room for it */
-            sq_tl_weight(&x, p, j, &fix);
-            if (!fix && !(project.step[t][tr[t].pattern][j].flags & SQ_STEP_LOCK) && tl_hash(t, j, 1u) % 100u < L * 7u / 10u) res = 0u;
-        } else if (!res && !mnow && (ago == 6u || ago == 12u) && sq_tl_room(&x, p, j, &w) && w >= 2u &&
-                   tl_hash(t, j, 2u) % 100u < (w >= 6u ? L : L / 2u)) {   /* ... it has just played: the answer */
+        /* 0.39: no dice. The one it answers plays here: room for it - the lighter the place the sooner (a 16th between
+         * two beats from 19, an '&' from 37, a beat from 61; the backbone never). It played an 8th ago, and this part has
+         * been silent since: the answer, where the part's genre has it (a place it plays often from 10, a rare one from
+         * 88) - a 16th after it only where the genre plays the part most. The same every bar: what LISTEN does is a
+         * rhythm, not hits here and there. (0.35-0.38: a chance for every step, drawn again each phrase) */
+        if (res && mnow) {
+            w = sq_tl_weight(&x, p, j, &fix);
+            if (!fix && !(project.step[t][tr[t].pattern][j].flags & SQ_STEP_LOCK) && L > (uint32_t)w * 6u) res = 0u;
+        } else if (!res && !mnow && (ago == 6u || ago == 12u) && !(tl_hit_any[t] && (int32_t)(tl_hitclk[t] - tl_hitclk[m]) > 0) &&
+                   sq_tl_room(&x, p, j, &w) && w >= (ago == 6u ? 10u : 2u) && L + (uint32_t)w * 6u >= (ago == 6u ? 130u : 100u)) {
             uint8_t s2 = sq_tl_source(&x, j);
             if (s2 < SQ_STEPS) {
                 res = 3u; src = s2; lev = TH_O;
@@ -253,7 +272,8 @@ static void tl_build(uint32_t t, uint8_t src, uint8_t lev, uint8_t note, sq_step
     const sq_step_t *s = &project.step[t][tr[t].pattern][src < SQ_STEPS ? src : 0u];
     uint32_t n;
     *buf = *s;
-    buf->velocity = (uint8_t)clamp_i32((int32_t)s->velocity * PCT[lev < 5u ? lev : 0u] / 100, 1, 127);
+    /* 0.39: a share of the loudest hit of the pattern (0.35-0.38: of its source's - a "hit" after a ghost was a ghost) */
+    if (lev && lev < 5u) buf->velocity = (uint8_t)clamp_i32((int32_t)(tl_plans[t].vref ? tl_plans[t].vref : s->velocity) * PCT[lev] / 100, 1, 127);
     if (buf->length > 100u) buf->length = 100u;
     buf->chance = 100u; buf->condition = SQ_COND_ALWAYS; buf->ratchet = 1u; buf->nudge = 0; buf->ramp = 0;
     buf->flags = (uint8_t)(SQ_STEP_ON | SQ_STEP_SET);
@@ -287,9 +307,38 @@ static int32_t tl_note_deg(uint32_t t, uint8_t idx)
     int32_t d = 0;
     uint8_t k;
     if (t >= SQ_TRACKS || !tl_scoped(t) || track_drum(t) || !(project.track[t].flags & (SQ_TF_SCALE | SQ_TF_FOLLOW))) return 0;
+    if (tl_func(t) == SQ_FUNC_SUB || tl_func(t) == SQ_FUNC_RUMBLE) return 0;   /* (0.39: the floor holds its note) */
     tl_sync(t);
     for (k = 0; k < tl_mut_n[t]; k++) if (tl_mut[t][k].kind == SQ_TLM_NOTE && tl_mut[t][k].step == idx) d += tl_mut[t][k].deg;
     return d;
+}
+/* the chord that will play `ahead` 16ths from now (0: the HARMONY is off) */
+static uint8_t tl_chord_ahead(sq_hchord_t *c, uint32_t ahead)
+{
+    sq_hprog_t h;
+    if (kb_chord_on && SQ_KB_IS_CHORD(project.ext.kb_mode)) { *c = kb_chord; return 1u; }
+    if (!project.gen.harm_on) return 0u;
+    harm_hprog_of(project.gen.harm_prog, &h);
+    sq_hprog_at(&h, harm_pos() + ahead, c);
+    return 1u;
+}
+static uint8_t step_strong(uint32_t t, const sq_step_t *s, uint8_t idx);
+/* the note step nx of track t will play, `ahead` 16ths from now: in the key, and on a FOLLOW track moved to the chord
+ * that will play then, the way step_notes_x moves a single note (key: the key's own scale) */
+static uint8_t tl_note_ahead(uint32_t t, uint8_t nx, uint32_t ahead, uint8_t root, uint8_t key)
+{
+    const sq_track_cfg_t *c = &project.track[t];
+    const sq_step_t *s = &project.step[t][tr[t].pattern][nx];
+    uint8_t v[SQ_POLY_OUT], k;
+    sq_hchord_t h2;
+    v[0] = key_note(t, (int32_t)s->note[0]);
+    for (k = 1; k < SQ_POLY_OUT; k++) v[k] = SQ_NOTE_NONE;
+    if ((c->flags & SQ_TF_FOLLOW) && !(c->flags & SQ_TF_DRUM) && tl_chord_ahead(&h2, ahead)) {
+        if (c->follow_mode == SQ_FM_MELODY) { if (step_strong(t, s, nx)) v[0] = sq_harm_melody(v[0], root, key, &h2); }
+        else if (c->follow_mode == SQ_FM_SMOOTH) sq_harm_smooth(v, 1u, root, key, &h2);
+        else sq_harm_apply_chord(v, 1u, root, key, &h2, 0u);
+    }
+    return v[0];
 }
 /* TENSION on the notes of step idx of track t (in step_notes_x, after FOLLOW): a melodic track IN KEY or FOLLOW, in the
  * scale the harmony counts in (no key: minor, as FOLLOW's) */
@@ -297,13 +346,28 @@ static uint8_t tl_tension(uint32_t t, uint8_t idx, uint8_t *raw, uint8_t n, uint
 {
     sq_hchord_t hc = {0, SQ_HC_TRIAD, 255u, 0u};       /* (the key's tonic chord) */
     const sq_track_cfg_t *c = &project.track[t];
-    int8_t ten = (int8_t)((int32_t)project.tl.tension - 50);
+    int8_t ten = (int8_t)((int32_t)project.tl.tension - 50), dnext = 0;
+    uint8_t what = strong ? (uint8_t)SQ_TLN_STRONG : 0u, key = scale;
     if (!ten || idx >= SQ_STEPS || !tl_scoped(t) || track_drum(t) || track_tape(t) || track_break(t)) return n;
     if (!(c->flags & (SQ_TF_SCALE | SQ_TF_FOLLOW))) return n;
     scale = sq_harm_scale(scale);
     if (c->flags & SQ_TF_FOLLOW) harm_chord(&hc, 0);   /* (FOLLOW: the chord playing; nothing playing - the tonic) */
-    return sq_tl_tension(raw, n, root, scale, &hc, ten, strong, (uint8_t)(sq_role_family(gen_role(t)) == SQ_ROLE_BASS),
-                         ((uint32_t)t << 16) + ((uint32_t)tr[t].pattern << 8) + idx);
+    if (sq_role_family(gen_role(t)) == SQ_ROLE_BASS) what |= (uint8_t)SQ_TLN_BASS;
+    if (n == 1u && ten > 0) {                          /* a line: where the note stands in its bar, the note it goes to */
+        const sq_step_t *row = project.step[t][tr[t].pattern];
+        uint8_t fn = tl_func(t), nx;
+        sq_tl_t x;
+        if (fn == SQ_FUNC_SUB || fn == SQ_FUNC_RUMBLE) return n;   /* (a sub and a rumble are the floor: they hold their note) */
+        tl_in(t, &x);
+        what |= sq_tl_line(&x, idx, &nx);
+        if (nx < SQ_STEPS && x.len > x.start && row[nx].note[0] < 128u) {   /* (the note it goes to, as it will play: under the chord of then) */
+            uint32_t steps = ((uint32_t)nx + (uint32_t)(x.len - x.start) - idx) % (uint32_t)(x.len - x.start);
+            uint8_t to = tl_note_ahead(t, nx, steps * (x.ticks ? x.ticks : 6u) / 6u, root, key);
+            dnext = (int8_t)clamp_i32(sq_scale_index(to, root, scale) - sq_scale_index(raw[0], root, scale), -100, 100);
+            what |= (uint8_t)SQ_TLN_NEXT;
+        }
+    }
+    return sq_tl_tension(raw, n, root, scale, &hc, ten, what, dnext, ((uint32_t)t << 16) + ((uint32_t)tr[t].pattern << 8) + idx);
 }
 static void tl_drop_oldest(uint32_t t)
 {
@@ -327,7 +391,12 @@ static void tl_bar_tick(void)
             sq_tl_mut_t m;
             tl_in(t, &x);
             if (sq_tl_mutate(&x, tl_plan_of(t, &x), (uint8_t)!track_drum(t), sq_rng_next(&sq_rng_state), &m)) {   /* (of the pattern as written) */
-                if (tl_mut_n[t] >= TL_MUTS) tl_drop_oldest(t);
+                /* 0.39: a change for every four hits written, one at least (0.35-0.38: eight for any part - a kick of
+                 * four hits with eight changes was another kick) */
+                uint32_t hits = 0u, cap, i;
+                for (i = x.start; i < x.len && i < SQ_STEPS; i++) if (x.row[i].flags & SQ_STEP_ON) hits++;
+                cap = hits / 4u < 1u ? 1u : hits / 4u > TL_MUTS ? TL_MUTS : hits / 4u;
+                while (tl_mut_n[t] >= cap) tl_drop_oldest(t);
                 tl_mut[t][tl_mut_n[t]++] = m;
                 if (t == selected_track) ui_dirty = grid_dirty = 1u;
             }
@@ -377,18 +446,26 @@ static void tl_show(uint8_t which)
     else if (which == 2u) tl_say("MUTATE", l->mutate, 0u, l->mutate ? ": THE PARTS DRIFT, A BAR AT A TIME" : ": WHAT DRIFTED COMES BACK");
     else tl_say("TENSION", (int32_t)l->tension - 50, 1u, l->tension == 50u ? ": AS WRITTEN" : l->tension < 50u ? ": THE NOTES GO TO THE CHORD" : ": THE NOTES LEAVE THE CHORD");
 }
-/* SEQ 8: K1 DENSITY, K2 LISTEN, K3 MUTATE, K4 TENSION; SEL + K1 the tracks they act on, SEL + K3 the drift goes now */
+/* the tracks the four act on: ALL, DRUMS, BASS, MELODIC, then two of them (SEQ 8: SEL + K1; GLO 5: the ALG knob) */
+static void tl_scope_turn(int32_t d)
+{
+    static const uint8_t ORDER[7] = {7u, 1u, 2u, 4u, 3u, 6u, 5u};   /* ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC */
+    sq_tlive_t *l = &project.tl;
+    uint8_t i, at = 0u;
+    char *p = msg_buf;
+    for (i = 0; i < 7u; i++) if (ORDER[i] == l->scope) at = i;
+    l->scope = ORDER[change_u8(at, d, 0u, 6u)];
+    p = put_s(p, "THEORY ACTS ON: "); p = put_s(p, tl_scope_name(l->scope)); finish(p);
+    status_msg(msg_buf);
+    ui_dirty = grid_dirty = 1u;
+}
+/* SEQ 8 and (0.39) GLO 5: K1 DENSITY, K2 LISTEN, K3 MUTATE, K4 TENSION; SEL + K1 the tracks they act on, SEL + K3 the
+ * drift goes now */
 static void tl_knobs(int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t f1, int32_t f2, int32_t f3, int32_t f4, uint8_t sel)
 {
     sq_tlive_t *l = &project.tl;
     if (sel) {
-        if (d1) {
-            static const uint8_t ORDER[7] = {7u, 1u, 2u, 4u, 3u, 6u, 5u};   /* ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC */
-            uint8_t i, at = 0u;
-            for (i = 0; i < 7u; i++) if (ORDER[i] == l->scope) at = i;
-            l->scope = ORDER[change_u8(at, d1, 0u, 6u)];
-            { char *p = msg_buf; p = put_s(p, "THEORY ACTS ON: "); p = put_s(p, tl_scope_name(l->scope)); finish(p); status_msg(msg_buf); }
-        }
+        if (d1) tl_scope_turn(d1);
         if (d3) { tl_drift_clear(); status_msg("MUTATE: THE PARTS AS WRITTEN AGAIN"); }
         ui_dirty = grid_dirty = 1u;
         return;

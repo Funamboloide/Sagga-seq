@@ -122,6 +122,7 @@ typedef struct {
     uint64_t cov;                /* the steps a written note holds over */
     uint64_t on, add;            /* the steps that play; of them, the ones DENSITY plays on an empty step */
     uint32_t lev[4];             /* ... their level (TH: 1 a ghost, 2 soft, 3 a hit), 2 bits a step */
+    uint8_t vref;                /* 0.39: the loudest written hit of the loop: what the level of a hit THEORY plays is a share of */
 } sq_tl_plan_t;
 uint32_t sq_tl_key(const sq_tl_t *x);
 void sq_tl_plan(const sq_tl_t *x, sq_tl_plan_t *p);
@@ -133,22 +134,29 @@ uint8_t sq_tl_weight(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_
 /* an empty step j a hit may be played on (the part has a weight there, *w; no written note holds over it, not LOCKed,
  * a part whose notes stand apart not beside one of its hits) */
 uint8_t sq_tl_room(const sq_tl_t *x, const sq_tl_plan_t *p, uint32_t j, uint8_t *w);
-/* the step a hit played on an empty step j takes its notes from: the last written hit before it, round the loop
- * (255: none) */
+/* the step a hit played on an empty step j takes its notes from: the written hit of its bar before it (none: the first
+ * of its bar after it; an empty bar: the last one before it, round the loop). 255: none */
 uint8_t sq_tl_source(const sq_tl_t *x, uint32_t j);
+/* 0.39: where step j stands in the line its track plays, for TENSION and MUTATE: SQ_TLN_FIRST the first written note
+ * of its bar, SQ_TLN_LAST the last one; *next the written step the line goes to, when it begins within a beat (255:
+ * none). The other bits are the firmware's to add: a strong note, a bass, and that there is a `next` */
+enum { SQ_TLN_STRONG = 1, SQ_TLN_BASS = 2, SQ_TLN_FIRST = 4, SQ_TLN_LAST = 8, SQ_TLN_NEXT = 16 };
+uint8_t sq_tl_line(const sq_tl_t *x, uint32_t j, uint8_t *next);
 /* LISTEN: the group of the parts a part answers (255: nobody - it leads), and the group a part leads */
 enum { SQ_TL_KICK = 0, SQ_TL_SNARE, SQ_TL_CHORDS, SQ_TL_TUNE, SQ_TL_GROUPS };
 uint8_t sq_tl_answers(uint8_t func);
 uint8_t sq_tl_group(uint8_t func);
-/* MUTATE: one change of a pattern - a hit MOVEs to an empty step beside it (step -> to), one is ADDed, one DROPped, a
- * note of a tune steps by `deg` degrees of the key (never on a beat). Never the backbone, never a LOCKed step.
+/* MUTATE: one change of a pattern - a light hit MOVEs to the empty step beside it (step -> to), one is ADDed (deg: its
+ * level, a ghost or soft), a light one DROPped, a single note of a tune steps by `deg` degrees of the key (never on a
+ * beat, never the first of its bar). Never the backbone, never a hit that carries the part, never a LOCKed step.
  * Returns 0 when there is nothing to change. */
 enum { SQ_TLM_NONE = 0, SQ_TLM_MOVE, SQ_TLM_ADD, SQ_TLM_DROP, SQ_TLM_NOTE };
 typedef struct { uint8_t kind, step, to; int8_t deg; } sq_tl_mut_t;
 uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, uint32_t rnd, sq_tl_mut_t *m);
 /* TENSION -50..+50 on the notes of a step (in the key: root, scale) against the chord c: notes holds SQ_POLY_OUT,
- * returns how many. `strong`: on a beat, or long; `bass`: a bass part; h: a number of the step (the same each loop) */
+ * returns how many. what: SQ_TLN_* (STRONG: on a beat, or long; BASS: a bass part; where it stands in its bar; NEXT: the
+ * line goes on to a note `dnext` steps of the key away); h: a number of the step (the same each loop) */
 uint8_t sq_tl_tension(uint8_t *notes, uint8_t n, uint8_t root, uint8_t scale, const sq_hchord_t *c, int8_t tension,
-                      uint8_t strong, uint8_t bass, uint32_t h);
+                      uint8_t what, int8_t dnext, uint32_t h);
 
 #endif

@@ -180,7 +180,7 @@ static void pipat_loaded(const uint8_t *text, const uint8_t *notes, uint8_t n)
                                                                                                      * Pi's next - 0.11-0.36: to the FM-1's first) */
     c->src_genre = g;
     if (!c->role) c->role = sq_func_role(f);
-    harm_follow_genre(g);
+    harm_follow_load(t, f, g);                           /* (0.39: on a track that leads the harmony's genre) */
     track_loaded(t);
     activate_row(t, row);
     p = put_s(p, sq_genre_name(g)); p = put_s(p, " "); p = put_s(p, sq_func_name(f)); p = put_s(p, " #");

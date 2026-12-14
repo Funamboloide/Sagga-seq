@@ -1,0 +1,17 @@
+# SAGGA GRID bridge on a Zynthian that runs SAGGA SEQ itself (docs/SAGGA-ZYNTHIAN.md): the two Launchpads and the
+# port "SAGGA SEQ 2" of sagga-zyn, on the same Pi. install.sh puts it in /etc/systemd/system/sagga-grid-bridge.service.
+# Two red / green Launchpad Minis, the left one turned (--frame); a Mini MK3: remove "--model mini". Left and right the
+# other way round: add --swap at the end of ExecStart, then systemctl daemon-reload && systemctl restart sagga-grid-bridge
+[Unit]
+Description=SAGGA GRID bridge (two Launchpads <-> SAGGA SEQ on this Zynthian)
+After=sagga-zyn.service
+Wants=sagga-zyn.service
+
+[Service]
+ExecStart=/usr/bin/python3 -u /zynthian/sagga/sagga_grid_bridge.py --fm1 "SAGGA SEQ" --model mini --frame --dump-dir /zynthian/sagga/projects
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

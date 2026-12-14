@@ -730,6 +730,9 @@ static void ui_build(void)
             ui_cell(1, g->harm_mood ? sq_mood_name(g->harm_mood) : "PROGRESSION", b, g->harm_on ? C_ACCENT : C_WHITE);
             if (g->harm_rhythm != SQ_HR_BARS) ui_cell(2, "RHYTHM", sq_hrhythm_name(g->harm_rhythm == SQ_HR_GENRE ? sq_genre_hrhythm(g->harm_genre) : g->harm_rhythm), C_ACCENT);
             else ui_cell(2, "BARS A CHORD", BB[g->harm_bars <= 8u ? g->harm_bars : 0u], C_WHITE);
+            if (in_held() & (1u << BTN_SEL))            /* 0.39 SEL held: who leads the harmony's genre (SEL + K4) */
+                ui_cell(3, "ITS GENRE", harm_leads(t, 255u) ? "T LEADS" : "T LEAVES", harm_leads(t, 255u) ? C_ON : SQ_C_DIM);
+            else
             ui_cell(3, cfg->follow_mode == SQ_FM_RETRIG ? "FOLLOW RETRIG" : cfg->follow_mode == SQ_FM_LEGATO ? "FOLLOW LEGATO" :
                        cfg->follow_mode == SQ_FM_MELODY ? "FOLLOW MELODY" : cfg->follow_mode == SQ_FM_SMOOTH ? "FOLLOW SMOOTH" : "FOLLOW",
                     f_onoff(cfg->flags & SQ_TF_FOLLOW), (cfg->flags & SQ_TF_FOLLOW) ? C_ON : SQ_C_DIM);
@@ -798,7 +801,7 @@ static void ui_build(void)
             ui_cell(1, len_pend[selected_track] ? "LENGTH>BAR" : "LENGTH", f_u(len_shown(selected_track)), len_pend[selected_track] ? C_WARN : C_WHITE);
             ui_cell(2, "SCALE", sq_scale_name(project.key_scale), project.key_scale ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "MUTE QUEUE", f_onoff(project.live.mute_q), project.live.mute_q ? C_ACCENT : SQ_C_DIM);
-            p = b; p = put_s(p, pp != perf_page ? "PERF+SEL TRACK LIVE  T" : "GLO 2/4 TRACK LIVE  T"); p = put_u(p, t + 1u); finish(p);
+            p = b; p = put_s(p, pp != perf_page ? "PERF+SEL TRACK LIVE  T" : "GLO 2/5 TRACK LIVE  T"); p = put_u(p, t + 1u); finish(p);
             ui_line(2, b, C_WARN);
         } else if (pp == 3u) {                       /* 0.25 THE METRE: the bar in steps, its beats; what it is called; where it is */
             char sig[8], spl[SQ_SPLIT_TEXT];
@@ -810,8 +813,16 @@ static void ui_build(void)
             ui_cell(2, "SCENE METRE", project.ext.scene_metre_on ? "BRING IT" : "OFF", project.ext.scene_metre_on ? C_ACCENT : SQ_C_DIM);   /* 0.26 (the metre's name: the line below) */
             p = b; if (playing) { p = put_u(p, bar_no() + 1u); p = put_s(p, "."); p = put_u(p, bar_into() / 6u + 1u); } else p = put_s(p, "--"); finish(p);
             ui_cell(3, "BAR.STEP", b, playing && bar_into() < 6u ? C_WARN : C_WHITE);
-            p = b; p = put_s(p, perf_mode ? "PERF 4/4 METRE " : "GLO 4/4 METRE "); p = put_s(p, sig); p = put_s(p, " = "); p = put_s(p, spl); finish(p);
+            p = b; p = put_s(p, perf_mode ? "PERF 4/5 METRE " : "GLO 4/5 METRE "); p = put_s(p, sig); p = put_s(p, " = "); p = put_s(p, spl); finish(p);
             ui_line(2, b, C_WARN);                    /* (the beats in full: the cell holds nine letters) */
+        } else if (pp == 4u) {                       /* 0.39 THEORY: the four knobs of every track, here where the set's other moves are (SEQ 8 too) */
+            const sq_tlive_t *l = &project.tl;
+            ui_cell(0, "DENSITY", f_i((int32_t)l->density - 50), l->density != 50u ? C_ACCENT : C_WHITE);
+            ui_cell(1, "LISTEN", f_u(l->listen), l->listen ? C_ACCENT : C_WHITE);
+            ui_cell(2, "MUTATE", f_u(l->mutate), l->mutate ? C_ACCENT : C_WHITE);
+            ui_cell(3, "TENSION", f_i((int32_t)l->tension - 50), l->tension != 50u ? C_ACCENT : C_WHITE);
+            p = b; p = put_s(p, perf_mode ? "PERF 5/5 THEORY ON " : "GLO 5/5 THEORY ON "); p = put_s(p, tl_scope_name(project.tl.scope)); p = put_s(p, " (ALG)"); finish(p);
+            ui_line(2, b, C_WARN);
         } else if (pp == 2u) {                       /* 0.17 the MOSSE: the energy, the phrase, the genre and key (queued) */
             static const char *const VQ2[SQ_VQS] = {"PHRASE", "BAR", "BEAT"};
             int32_t gq = vg_genre_shown(), kq = vg_key_shown();
@@ -821,7 +832,7 @@ static void ui_build(void)
             ui_cell(1, "PHRASE BAR", b, vg_bar + 1u == vg_bars() ? C_WARN : C_WHITE);
             ui_cell(2, gq != (int32_t)vg_set_genre_cur() ? "GENRE >" : "GENRE", sq_set_genre((uint8_t)gq)->name, gq != (int32_t)vg_set_genre_cur() ? C_WARN : C_ACCENT);
             ui_cell(3, kq != (int32_t)project.key_root ? "KEY >" : "KEY", sq_root_name((uint8_t)kq), kq != (int32_t)project.key_root ? C_WARN : project.key_scale ? C_ACCENT : SQ_C_DIM);
-            p = b; p = put_s(p, perf_mode ? "PERF 3/4 MOSSE  AT " : "GLO 3/4 MOSSE  AT "); p = put_s(p, VQ2[project.viaggio.quant < SQ_VQS ? project.viaggio.quant : 0u]);
+            p = b; p = put_s(p, perf_mode ? "PERF 3/5 MOSSE  AT " : "GLO 3/5 MOSSE  AT "); p = put_s(p, VQ2[project.viaggio.quant < SQ_VQS ? project.viaggio.quant : 0u]);
             if (vg_rec_t < SQ_TRACKS) p = put_s(p, " LOOP REC");
             finish(p);
             ui_line(2, b, C_WARN);
@@ -831,7 +842,7 @@ static void ui_build(void)
             ui_cell(1, "MORPH TO", f_pre("SCENE ", (uint32_t)project.live.morph_b + 1u), C_WHITE);
             ui_cell(2, ktrans_pend != SQ_KT_NONE ? "TRANSPOSE >" : "TRANSPOSE", f_i(kt), ktrans_pend != SQ_KT_NONE ? C_WARN : kt ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "QUANTISE", QUANT_NAME[project.live.quant < SQ_QUANTS ? project.live.quant : 0u], project.live.quant ? C_ACCENT : C_WHITE);
-            p = b; p = put_s(p, perf_mode ? "PERF SCENE " : "GLO 1/4 SCENE "); p = put_u(p, (uint32_t)scene_cursor + 1u);
+            p = b; p = put_s(p, perf_mode ? "PERF SCENE " : "GLO 1/5 SCENE "); p = put_u(p, (uint32_t)scene_cursor + 1u);
             p = put_s(p, pending_scene < SQ_SCENES ? " QUEUED" : "");
             if (project.live.mute_q) p = put_s(p, " MQ");
             if (project.song.len) { p = put_s(p, " SONG:"); p = put_u(p, project.song.len); }

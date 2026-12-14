@@ -88,7 +88,7 @@ static void test_tape(void)
     sq_project_init(&pa);
     pa.track[2].flags = SQ_TF_TAPE | SQ_TF_CHAIN; pa.track[3].flags = 0x80u | SQ_TF_DRUM; pa.track[4].flags = SQ_TF_BREAK | SQ_TF_DRUM | SQ_TF_SCALE;
     sq_project_sanitize(&pa);
-    CHECK(pa.track[2].flags == (SQ_TF_TAPE | SQ_TF_CHAIN) && pa.track[3].flags == SQ_TF_DRUM && pa.track[4].flags == SQ_TF_BREAK);   /* (0.12: a BREAK is neither a drum nor in key) */
+    CHECK(pa.track[2].flags == (SQ_TF_TAPE | SQ_TF_CHAIN) && pa.track[3].flags == (SQ_TF_HLEAD | SQ_TF_DRUM) && pa.track[4].flags == SQ_TF_BREAK);   /* (0.12: a BREAK is neither a drum nor in key; 0.39: the eighth bit is a flag too - who leads the harmony's genre - and stays) */
     /* full: 3072 events (0.30; 1536 until 0.29), the next is refused - and all of them go round the image (the first 1536
      * where 0.29 reads them, the rest in chunk 6) */
     sq_project_init(&pa);
@@ -989,7 +989,7 @@ static void test_serialize(void)
         proj_a.gen.scope = 9u; proj_a.gen.targets = 0xF0u; proj_a.gen.heat = 0u; proj_a.gen.evo_every = 7u;
         proj_a.song.len = 6u; proj_a.song.e[3].bars = 0u; proj_a.song.e[4].scene = 40u; proj_a.song.e[9].bars = 9u;   /* (0.30: 32 scenes; past the last: cleared) */
         sq_project_sanitize(&proj_a);
-        CHECK(proj_a.track[1].flags == SQ_TF_DRUM);
+        CHECK(proj_a.track[1].flags == (SQ_TF_DRUM | SQ_TF_HLEAD));   /* (0.39: SQ_TF_HLEAD is kept - until 0.38 the eighth bit was no flag, and went) */
         CHECK(proj_a.gen.scope == SQ_SCOPE_THIS && proj_a.gen.targets == SQ_GT_RHYTHM && proj_a.gen.heat == 1u && proj_a.gen.evo_every == 2u);
         CHECK(proj_a.song.len == 6u && proj_a.song.e[3].bars == 1u && proj_a.song.e[4].scene == 0u && proj_a.song.e[9].bars == 4u);
         proj_a.song.len = 130u;                          /* (0.30: 128 entries at most) */
