@@ -482,48 +482,12 @@ uint8_t sq_prog_at(uint8_t genre, uint8_t i, uint32_t bar, uint8_t bars_override
     return (uint8_t)k;
 }
 
-uint8_t sq_tonic_chord(uint8_t root, uint8_t scale, uint8_t center, uint8_t size, uint8_t *out)
+/* 0.40: the part PROG took its rhythms from - the genre's first part of chords (255: it has none). PROG is gone: a
+ * track that was loaded with it is a track of that part now (prog_gone, sagga_gen.c) */
+uint8_t sq_genre_chord_part(uint8_t genre)
 {
-    uint8_t hs = sq_harm_scale(scale), n = 0u;
-    int32_t k, j;
-    if (size < 3u) size = 3u;
-    if (size > SQ_POLY) size = (uint8_t)SQ_POLY;
-    if (center > 115u) center = 115u;
-    if (center < 12u) center = 12u;
-    for (k = 0; k < (int32_t)size; k++) {
-        int32_t v = sq_scale_nth(center, root, hs, 2 * k), dup = 0;
-        while (v - (int32_t)center >= 6) v -= 12;       /* close voicing: every note within a tritone of the centre */
-        while ((int32_t)center - v > 6) v += 12;
-        if (v < 0 || v > 127) continue;
-        for (j = 0; j < (int32_t)n; j++) if (out[j] == v) dup = 1;
-        if (dup) continue;
-        for (j = n; j > 0 && out[j - 1] > v; j--) out[j] = out[j - 1];   /* ascending */
-        out[j] = (uint8_t)v;
-        n++;
-    }
-    return n;
-}
-
-uint8_t sq_beat_chords(sq_step_t *row, uint8_t genre, uint8_t var, uint8_t root, uint8_t scale, uint8_t center)
-{
-    const char *r, *nt;
-    uint32_t i, n = 0u, k;
-    uint8_t chord[SQ_POLY], m, nv;
-    if (genre >= SQ_GENRES) genre = 0u;
-    nv = sq_beat_variants(genre, SQ_FUNC_PROG);
-    r = sq_beat_text(genre, SQ_FUNC_PROG, (uint8_t)(nv && var < nv ? var : 0u), &nt);
-    if (!r) return 0u;
-    n = text_len(r);
-    m = sq_tonic_chord(root, scale, center, sq_genre_chord_size(genre), chord);
-    for (i = 0; i < n; i++) {
-        sq_step_t *s = &row[i];
-        sq_step_default(s);
-        if (r[i] == '.' || r[i] == '-') continue;
-        hit(s, r[i], SQ_FUNC_CHORD);
-        for (k = 0; k < SQ_POLY; k++) s->note[k] = k < m ? chord[k] : SQ_NOTE_NONE;
-    }
-    hold_steps(row, r, n);
-    return (uint8_t)n;
+    const lib_part_t *p = part_of(genre, SQ_FUNC_PROG);
+    return p ? p->func : 255u;
 }
 
 uint8_t sq_beat_role(uint8_t drum, uint8_t note)
@@ -535,6 +499,6 @@ uint8_t sq_beat_role(uint8_t drum, uint8_t note)
         return SQ_FUNC_PERC;
     }
     if (note < 48u) return SQ_FUNC_BASS;
-    if (note < 60u) return SQ_FUNC_PROG;
+    if (note < 60u) return SQ_FUNC_CHORD;               /* (0.40: a chord register is a CHORD - PROG until 0.39) */
     return SQ_FUNC_ARP;
 }

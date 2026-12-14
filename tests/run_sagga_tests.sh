@@ -20,6 +20,13 @@ step() {
 }
 cc -std=c11 -Wall -Wextra -Werror -Ifirmware/src tests/sagga_core_tests.c firmware/src/sagga_seq_core.c firmware/src/sagga_beats.c -o build/sagga_core_tests
 step "core" tail 1 build/sagga_core_tests
+# 0.40: the same once more with ASan + UBSan, when this compiler has them. The test of 0.32.1 asks for the name of a chord
+# shape there is not, and it passed: the chord's quality was read past the end of the table of the shapes (0.29-0.39), from
+# whatever lay after it - nothing a run without them can see
+if echo 'int main(void){return 0;}' | cc -fsanitize=address,undefined -x c - -o build/san_probe 2>/dev/null && build/san_probe; then
+    cc -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Ifirmware/src tests/sagga_core_tests.c firmware/src/sagga_seq_core.c firmware/src/sagga_beats.c -o build/sagga_core_san
+    step "core san" tail 1 build/sagga_core_san
+else echo "core san: skipped (this compiler has no ASan + UBSan)"; fi
 # 0.32.1: every table of the firmware declared with a size has that many elements - the compiler counts them in a copy of
 # the sources (0.29 brought four chord shapes and the table of their names kept its 32: four null pointers, read on ARP 5)
 step "tables" tail 1 python3 tests/sagga_tables.py

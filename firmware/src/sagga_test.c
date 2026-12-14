@@ -210,6 +210,7 @@ static uint32_t probe_render(char *buf, uint32_t cap)
         pr_ku("euc", c->euc_pulses); pr_c('/'); pr_u(c->euc_rot); pr_ku("algo", c->algo); pr_k("slots"); pr_xm(slots);
         pr_ku("mfx", c->mfx); pr_k("mfxon"); pr_x(project.ext.mfxc[t].on, 2u); pr_k("mfxnew"); pr_x(project.ext.mfxd[t].on, 2u); pr_ku("pat", tr[t].pattern + 1u); pr_ku("step", tr[t].step); pr_k("ok"); pr_s(ok);
         pr_ku("lenpend", len_pend[t]); pr_ku("src", c->src_genre); pr_c('/'); pr_u(c->src_func); pr_c('/'); pr_u(c->src_var);
+        pr_ku("pg", pat_genre_now(t)); pr_k("hw"); pr_x(harm_wait_mask(t), 2u);   /* 0.40: the genre of the pattern that plays; the patterns loaded and not heard yet */
         pr_k("gh"); pr_s(tst_copies_ok(t)); pr_ku("own", sq_row_own(project.step[t][tr[t].pattern], c->start, c->length));   /* 0.24: the copies in order, the pattern's own length */
         {   /* 0.28: the most notes a written step of the pattern playing has (six at most), its steps with a lock on lane 7 or 8 */
             const sq_step_t *row = project.step[t][tr[t].pattern];

@@ -156,7 +156,9 @@ static void reload_track(uint32_t t)
     undo_add((uint8_t)t, pat);
     memcpy(project.step[t][pat], rl_row, sizeof rl_row);
     project.th.pat[t][pat] = th;                       /* 0.23: and what the engines knew of it when it was saved */
+    project.pat_genre[t][pat] = sq_image_pat_genre(store_img, rl_len, (uint8_t)t, pat);   /* 0.40: and the genre it was of (not known there: the track's) */
     *c = rl_cfg;
+    prog_gone(c);                                      /* 0.40: a track a PROG made: the genre's chord part */
     track_cfg_back(t, &was, pat);                      /* 0.11: in time (the explorer) */
     for (l = 0; l < SQ_LANES; l++)                     /* the synth's sound back as it was saved */
         if (c->lane_cc[l] != SQ_LANE_NONE && c->lane_base[l] != SQ_LANE_NONE) send_cc(track_ch(t), c->lane_cc[l], lane_val(l, c->lane_base[l]));

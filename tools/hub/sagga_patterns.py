@@ -26,7 +26,8 @@ GENRES = ['TECHNO', 'HARDTECHNO', 'DUBTECHNO', 'HOUSE', 'UKGARAGE', 'UKFUNKY', '
 # is one you kept yourself)
 RETIRED = {'AMAPIANO': 'REGGAETON', 'BASSLINE': 'UKGARAGE', 'GRIME': 'DUBSTEP', 'AFROHOUSE': 'GQOM',
            'EXPERIMENTAL': 'FOOTWORK', 'ELECTRO': 'TECHNO'}   # (0.38: DUB and HYPERPOP took their places; each to the genre its dice drew from)
-# the parts in SQ_FUNC_* order (PROG and KIT have no patterns of their own)
+# the parts in SQ_FUNC_* order (PROG and KIT have no patterns of their own; 0.40: PROG is the place of a number only -
+# the FM-1 has no PROG any more)
 PARTS = ['KICK', 'SNARE', 'HAT', 'PERC', 'BASS', 'CHORD', 'ARP', 'PROG', 'KIT',
          'CLAP', 'OHAT', 'RIDE', 'SHAKER', 'CONGA', 'TOM', 'RIM', 'CRASH', 'COWBELL',
          'RUMBLE', 'SUB', 'LOGDRUM', 'STAB', 'PAD', 'PIANO', 'LEAD', 'VOX', 'BALAFON']   # (0.29: the balafon)

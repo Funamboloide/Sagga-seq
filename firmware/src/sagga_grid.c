@@ -269,6 +269,8 @@ static void gr_copy_pattern(uint8_t dst)
     undo_add(t, dst);
     memcpy(project.step[t][dst], project.step[t][src], sizeof project.step[0][0]);
     project.th.pat[t][dst] = project.th.pat[t][src];    /* 0.23: and what the engines know of it */
+    project.pat_genre[t][dst] = project.pat_genre[t][src];   /* 0.40: and its genre */
+    harm_wait_g[t][dst] = harm_wait_g[t][src]; harm_wait_fn[t][dst] = harm_wait_fn[t][src];   /* (... not heard yet: the copy neither) */
     write_pattern(t, dst);
     {
         char *p = msg_buf;
@@ -778,7 +780,7 @@ static void gr_pad_beat(uint8_t x, uint8_t y)
         else if (x == 6u) harm_toggle();
         else if (x == 7u) harm_bars_turn(1);
         else if (x == 8u) follow_set(selected_track, (cfg->flags & SQ_TF_FOLLOW) ? 0u : 1u);
-        else if (x >= 9u && beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func) && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the seeds */
+        else if (x >= 9u && !SQ_FUNC_IS_SET(beat_func) && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the seeds */
             uint32_t base = project.th.seed - project.th.seed % 6u, sd = x == 9u ? base + 6u + project.th.seed % 6u : base + x - 10u;
             project.th.seed = (uint16_t)(sd % SQ_TH_SEEDS);
             status_num("NEXT SEED ", (uint32_t)project.th.seed + 1u);
@@ -2058,7 +2060,7 @@ static void gr_render_track(void)
     sq_step_t *cs = &gr_row()[cursor_step];
     uint8_t mode = SQ_CHORD_MODE(cfg->chord_mode), octs = SQ_CHORD_OCTS(cfg->chord_mode);
 
-    for (x = 0; x < TOOL_COUNT; x++) gr_put(x, 0, x == TOOL_UNDO ? (undo_valid ? GL_CURSOR : GL_FAINT) : x == TOOL_PASTE ? (clip_valid ? GL_ORANGE : GL_FAINT) : GL_ORANGE);
+    for (x = 0; x < TOOL_COUNT; x++) gr_put(x, 0, x == TOOL_NONE11 ? GL_OFF : x == TOOL_UNDO ? (undo_valid ? GL_CURSOR : GL_FAINT) : x == TOOL_PASTE ? (clip_valid ? GL_ORANGE : GL_FAINT) : GL_ORANGE);   /* (0.40: pad 11, PROG's, is dark) */
     for (x = 0; x < SQ_CHORD_COUNT; x++) gr_put(x, 1, mode == x ? GL_WHITE : GL_VIOLET);
     for (x = 13; x < 16u; x++) gr_put(x, 1, octs == x - 12u ? GL_WHITE : GL_BLUE);
     for (x = 0; x < 8u; x++) if (cfg->swing >= GR_SWING[x]) sw = x;
@@ -2195,7 +2197,7 @@ static void gr_render_beat(void)
     const sq_gen_t *g = &project.gen;
     const sq_track_cfg_t *cfg = &project.track[selected_track];
     uint8_t harm = g->harm_on, mine = 1u, st = th_style_now(beat_genre);
-    uint8_t th = (uint8_t)(st != 255u && beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func));   /* 0.23 THEORY: pads 11-16 are six seeds, pad 10 the next six */
+    uint8_t th = (uint8_t)(st != 255u && !SQ_FUNC_IS_SET(beat_func));   /* 0.23 THEORY: pads 11-16 are six seeds, pad 10 the next six */
     for (x = 0; x < 16u; x++) {
         if (x < 12u) {
             uint32_t gn = g_genre_page * 12u + x;
@@ -2209,7 +2211,7 @@ static void gr_render_beat(void)
         if (x < 9u) {
             uint8_t l[BEAT_LIST_MAX], n = beat_list(l), paged = n > 9u ? 1u : 0u, i = (uint8_t)(paged ? g_part_page * 8u + x : x);
             if (paged && x == 8u) gr_put(x, 1, g_part_page ? GL_CYAN : GL_BLUE);
-            else gr_put(x, 1, i >= n ? GL_OFF : l[i] == beat_func ? GL_WHITE : l[i] == SQ_FUNC_PROG || SQ_FUNC_IS_SET(l[i]) ? GL_ORANGE :
+            else gr_put(x, 1, i >= n ? GL_OFF : l[i] == beat_func ? GL_WHITE : SQ_FUNC_IS_SET(l[i]) ? GL_ORANGE :
                               i < sq_genre_band(beat_genre) ? GL_VIOLET : GL_DIM);   /* (the band violet, the parts kept dim) */
         }
         else if (x < 9u + SQ_SCOPES) gr_put(x, 1, g->scope == x - 9u ? GL_WHITE : GL_BLUE);

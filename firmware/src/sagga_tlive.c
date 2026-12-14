@@ -109,16 +109,18 @@ static int32_t tl_density(uint32_t t, uint8_t func)
 /* 0.39: the genre whose rules bend track t - the one its part was loaded from. A part written by hand has none: the
  * genre most of the band was loaded from, and with no part loaded at all the metre and the families (FREE).
  * (0.35-0.38: the genre on the knob, SEQ + PRESETS - so only turning it past other genres, loading nothing, changed what
- * every track played as soon as DENSITY, LISTEN or the ENERGY were not in the middle) */
+ * every track played as soon as DENSITY, LISTEN or the ENERGY were not in the middle)
+ * 0.40: the genre of the PATTERN that plays (pat_genre_now). 0.39 had one genre a track, its last load's: a pattern of
+ * another genre loaded where the track does not play (SEL + PRESETS, a proposal) changed the rules of the one playing */
 static uint8_t tl_style(uint32_t t)
 {
-    uint8_t g = project.track[t].src_genre, n[SQ_GENRES], best = 255u;
+    uint8_t g = pat_genre_now(t), n[SQ_GENRES], best = 255u;
     uint32_t k;
     if (project.gen.genre_mode == SQ_GM_FREE) return (uint8_t)SQ_TH_FREE;
     if (g < SQ_GENRES) return sq_th_style(g);
     for (k = 0; k < SQ_GENRES; k++) n[k] = 0u;
     for (k = 0; k < SQ_TRACKS; k++) {
-        g = project.track[k].src_genre;
+        g = pat_genre_now(k);
         if (g >= SQ_GENRES) continue;
         n[g]++;
         if (best == 255u || n[g] > n[best]) best = g;
