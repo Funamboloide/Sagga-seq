@@ -103,7 +103,7 @@ due i casi il Pi adesso se ne accorge e rimanda.
   niente da guardare; il banco 33 sessioni, 0 errori, una cosa da guardare (un campo degli LFO diverso all'inizio di
   una delle due sessioni partite senza riavvio: fra una sessione e l'altra il banco tocca le pagine, e quello non è
   nella raccolta).
-* Tutta la suite passa.
+* Tutta la suite passa (nel simulatore 2.016 controlli, nel test nuovo 56).
 
 **Non provato:** la 0.41.1 sull'FM-1 vero. E il pacchetto per lo Zynthian non è mai stato provato su uno Zynthian
 vero.
@@ -120,4 +120,14 @@ Lo zip del Pi 0.41.1 può restare.
 
 ## I numeri
 
-Arrivano dalla build di GitHub.
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.41.0 | 0.41.1 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 517.552 byte | **517.552 byte** | 581.564 |
+| la RAM fissa | 89.088 byte | 89.088 byte | 98.304 |
+| la memoria dei progetti (pool) | 342.372 byte | 342.372 byte | 344.064 |
+
+* Le tre misure sono le stesse della 0.41.0: la correzione cambia poche istruzioni e non aggiunge memoria.
+* Il pacchetto è `sagga-0.41.1.fwsc`, 610.272 byte, identità `FM-1_991`. Il contenuto è diverso da quello della
+  0.41.0 (li ho confrontati): il codice nuovo c'è.
