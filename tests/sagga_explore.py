@@ -1867,8 +1867,15 @@ def main(argv):
         os.makedirs(a.uscita, exist_ok=True)
         try:
             if a.hw_prova:
-                return H.prova(a.sessioni if a.sessioni is not None else 6, a.lunghe if a.lunghe != 60 else 30, a.seme,
-                               os.path.join(a.uscita, "RAPPORTO-HW-PROVA.md"))
+                rc = H.prova(a.sessioni if a.sessioni is not None else 6, a.lunghe if a.lunghe != 60 else 30, a.seme,
+                             os.path.join(a.uscita, "RAPPORTO-HW-PROVA.md"))
+                riavvio = H.prova_riavvio(a.lunghe if a.lunghe != 60 else 30, a.seme)   # 0.41.1: a session that began without a restart
+                for what, ok in riavvio:
+                    if not ok:
+                        print("  FAIL: " + what)
+                print("sagga explore hw, una sessione partita senza riavvio (0.41.1): %d prove, %s" % (
+                    len(riavvio), "a posto" if all(ok for _, ok in riavvio) else "NON A POSTO"))
+                return rc or (0 if all(ok for _, ok in riavvio) else 1)
             return H.confronta(a.hw, os.path.join(a.uscita, "RAPPORTO-HW.md"), only=a.sessione, show=a.vedi)
         finally:
             try:

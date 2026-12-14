@@ -567,6 +567,31 @@ def t_deaf_reboot():
     check("kernel: [ 812.1] usb 1-1.2: USB disconnect" in log and "something else" not in log, "the kernel's USB lines in the log, only those")
 
 
+def t_lost_boot():
+    group("0.41.1: a BOOT (and the CLOSE) the FM-1 never took: sent again, said, no session on a machine that did not restart")
+    dev = BancoFM1(lost_boots=(2,), lost_closes=(1,))
+    dev.version = "0.20.9"
+    api = FakeAPI(dev)
+    rc, data, report, log, status, left = run_main(dev, api, FakeSystem(), plan=mini_plan(3))
+    ss = (data or {}).get("sessioni", [])
+    hp = [s["fm1"]["hello_prima"]["boots"] for s in ss]
+    check(rc == 0 and hp == [1, 2, 3] and dev.boot_frames == 4 and dev.boots == 3,
+          "three sessions, each from its own restart: the BOOT not taken went out again (%s, %d BOOTs sent, rc %s)\n%s" % (hp, dev.boot_frames, rc, log[-600:]))
+    check([s["fm1"]["riavvio"].get("rimandato") for s in ss] == [None, 1, None] and "non ha preso il BOOT. Lo rimando, 1 di 3" in log,
+          "said in the log and in the session's record (%s)" % [s["fm1"]["riavvio"].get("rimandato") for s in ss])
+    check(dev.close_frames == 2 and dev.closes == 1 and not dev.booted and dev.imported and "non ha preso il CLOSE" in log and "ancora nel test" not in log,
+          "the CLOSE not taken: again, the FM-1 out of the test and the project back in memory (%d CLOSEs)" % dev.close_frames)
+    check(not left and all(len(s["fm1"]["sonde"]) == 3 for s in ss), "the cells back, every probe of every session")
+    # one that never takes it: the prova stops there (it was: the next session ran on the machine as the one before left it)
+    dev = BancoFM1(lost_boots=range(2, 12))
+    dev.version = "0.20.9"
+    rc, data, report, log, status, left = run_main(dev, FakeAPI(dev), FakeSystem(), plan=mini_plan(3))
+    check(rc == 1 and data and len(data["sessioni"]) == 1 and dev.boot_frames == 2 + R.X.AGAIN and "L'FM-1 non riparte (non prende il BOOT, mandato 4 volte): fermo qui." in log,
+          "an FM-1 that never restarts: %d more BOOTs, then the prova ends and says why (rc %s, %d BOOTs, %s sessions)" % (
+              R.X.AGAIN, rc, dev.boot_frames, len((data or {}).get("sessioni", []))))
+    check(dev.closes == 1 and not dev.booted and dev.imported and not left, "... the FM-1 put back, the cells too")
+
+
 def t_conti():
     group("0.23.1: the session's account - what the FM-1 says it sent against what the Pi heard: equal, nothing said; two note-offs lost on the way: said, and where")
     dev = CountFM1()
@@ -728,7 +753,7 @@ def t_backup_not_library():
 
 def main():
     only = os.environ.get("SAGGA_ONLY")                      # (0.32.2: a few of them by name, as the simulator's tests)
-    for t in (t_units, t_audit, t_prova, t_interrupted, t_fm1_plan, t_old_firmware, t_no_yes, t_lost_cells, t_deaf_reboot, t_conti, t_lost_fm1,
+    for t in (t_units, t_audit, t_prova, t_interrupted, t_fm1_plan, t_old_firmware, t_no_yes, t_lost_cells, t_deaf_reboot, t_lost_boot, t_conti, t_lost_fm1,
               t_bridge_stop, t_backup_not_library):
         if only and not any(o and o in t.__name__ for o in only.split(",")):
             continue

@@ -82,7 +82,12 @@ L'FM-1, il Pi e il grid provati insieme, per le strade vere (`docs/SAGGA-ESPLORA
   pagina chiede di premere SEL sull'FM-1 (0.20.4: il bridge resta acceso finché non dici sì, così lo schermo
   mostra la domanda; se nessuno risponde la domanda torna, fino a tre volte; **0.32.2: la domanda resta sullo schermo
   per tutti i suoi venti secondi** - fino alla 0.32.1 spariva dopo un secondo, coperta da `SAVED ON THE PI`, e la
-  prima richiesta andava sempre a vuoto: vedi sotto, "La copia del progetto"); poi l'FM-1 si riavvia nel suo test a ogni sessione (non toccarlo). Il Pi
+  prima richiesta andava sempre a vuoto: vedi sotto, "La copia del progetto"); poi l'FM-1 si riavvia nel suo test a ogni sessione (non toccarlo; **0.41.1: il Pi controlla che sia ripartito davvero** -
+  il contatore dei riavvii che l'FM-1 dice nella sua risposta deve essere salito - **e se no rimanda il comando, fino a
+  tre volte**, e lo scrive: `l'FM-1 non e' ripartito: non ha preso il BOOT. Lo rimando, 1 di 3`. Se non riparte
+  nemmeno così la prova si ferma lì. Lo stesso per il comando che alla fine lo fa tornare normale. Fino alla 0.41.0 non
+  guardava: una volta su 73 con la 0.41.0, tre su 71 con la 0.38.0, il comando si era perso dentro l'FM-1 e la sessione
+  dopo era partita con la musica di quella prima, diversa dal simulatore senza un errore dell'FM-1). Il Pi
   preme le pagine SAGGA dentro RaspiMIDIHub (con la sua API, come il tablet), fa girare il bridge del grid (il codice
   installato, con due Launchpad finti: il servizio del bridge è fermo durante la prova e riparte alla fine - **i
   Launchpad veri in quel tempo sono spenti (dalla 0.23.2; prima restavano accesi e fermi) e l'FM-1 dice GRID LOST: è

@@ -355,6 +355,50 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     buttato a 300 o a 30, un clock passato a EXT, un PANIC fanno dei tempi di una sessione un'altra faccenda), e sono
     byte per byte quelli di prima più la situazione nuova. Il piano del banco: 33 sessioni; l'FM-1 completo: 38.
 
+* **La 0.41.0 sull'FM-1 vero** (14 dicembre 2026; i file portano la data del 26 ottobre, l'orologio del Pi): il banco,
+  34 sessioni, e l'FM-1 completo, 39, senza i Launchpad (il banco usa i suoi due finti). **L'FM-1 fa quello che fa il
+  simulatore in tutte e 73**: il banco 0 errori e niente da guardare; l'FM-1 completo 0 errori e niente da guardare
+  una volta capita la sessione 36 (sotto). Nessun blocco, nessuna nota appesa, nessun messaggio perso per strada, il
+  clock giusto; il progetto tornato in memoria e le celle a posto alla fine di tutti e due i giri.
+  * **La 0.41 (quello che si scrive dove la traccia non suona non si sente)**: i caricamenti nuovi sono girati in sei
+    sessioni (`DUB HAT #n > P5`, `TAB T1: TECHNO KICK #n > P8`, `DUB KIT #n: 6 TRACKS, 1 WAIT`, `DUB BAND #n: 11
+    TRACKS, 1 WAIT`, `DICE ALL: NOT WHILE A TRACK WRITES A PATTERN IT DOES NOT PLAY`) e cinque volte un pattern ha
+    cominciato ad aspettare. **In nessuna delle 73 un pattern che aspettava è poi entrato a suonare**: quella metà
+    sull'FM-1 vero non è provata (a mano: i punti 5 e 6 di "Come provarla" nelle note della 0.41.0).
+  * **La sessione 36, e le tre del 9 dicembre.** Con i programmi della 0.41.0 il rapporto dell'FM-1 completo diceva 2
+    errori e 4 da guardare, tutti sulla s036 (1266 note dall'FM-1, 986 dal simulatore). Prima di lei **l'FM-1 non era
+    ripartito**: la sua risposta diceva ancora il riavvio numero 35, acceso da 64 secondi, e il kernel del Pi non aveva
+    visto nessun distacco. La s036 era partita sulla musica della s035. Era già successo il 9 dicembre con la 0.38.0
+    (b006 e b009 nel banco, s026 nell'FM-1 completo) e mai con la 0.37.0 (0 su 71); allora erano state lette come un
+    comando perso sul Pi. Il confronto adesso riconosce queste sessioni e le rifà da dove era finita quella prima
+    (la regola RIAVVIO, più sotto): la s036 è uguale al simulatore, con le stesse 1266 note; la s026 della 0.38.0 anche
+    (38 sessioni, 0 errori, niente da guardare); nel banco della 0.38.0 la b006 è uguale e nella b009 resta una cosa
+    da guardare, un campo degli LFO diverso alla prima sonda (33 sessioni, 0 errori, 1 da guardare).
+  * **Dove si perde il comando.** Non sul Pi: i contatori dell'FM-1, chiesti due secondi dopo, dicono che la sua USB
+    ha ricevuto **un pacchetto in più** dei messaggi che il suo test ha lavorato (918 e 917 con la 0.41.0, 875 e 874
+    con la 0.38.0; in 211 riavvii riusciti i due numeri sono uguali), nessuno scartato (`sx_missed`, `xport`, `bad`,
+    `held` a zero), e nessuna risposta al BOOT è partita. Il BOOT è arrivato intero e il test non l'ha mai visto.
+    Nel firmware c'è una strada sola dove un messaggio ricevuto intero non viene lavorato e nessun contatore lo
+    vede: il ciclo principale guardava **due volte** se la USB aveva un messaggio pronto, prima per l'app e poi per
+    l'installatore, e l'installatore prende qualunque messaggio e lo lascia andare se non è suo. Un messaggio finito
+    dall'interrupt della USB fra le due guardate andava perso così. Lo stesso per i messaggi della prova: in ognuno
+    dei sei giri (0.37.0, 0.38.0, 0.41.0) il Pi ne ha dovuti rimandare da 2 a 14, **43 su circa 112.000**, e tutti e 43
+    erano messaggi che l'FM-1 non aveva mai lavorato la prima volta (il loro evento è arrivato fra 406 e 417 ms in
+    ritardo: il secondo di attesa meno i 600 ms di anticipo; una risposta persa al ritorno l'avrebbe lasciato in
+    orario). Che sia questa la strada è **probabile, non provato**: non spiega perché il BOOT si perda più spesso
+    degli altri (4 su 215, contro 43 su circa 112.000), e lo può dire solo l'FM-1 vero.
+  * **Corretto nella 0.41.1** (`firmware/src/frame_poll.h`): il ciclo guarda una volta sola, e il messaggio pronto va
+    all'app o all'installatore secondo di chi è. `tests/sagga_frame_poll.c` prova le due maniere con il codice vero
+    della USB e dell'installatore e l'interrupt fatto scattare in ogni punto: con le due guardate il messaggio si perde,
+    con una mai, e la stretta di mano dell'installatore ha la sua risposta in tutte e due. E i
+    programmi della prova (il Pi e il PC) controllano che l'FM-1 sia ripartito e, se no, rimandano il comando. Tutto
+    provato rompendo i pezzi nuovi in quattordici punti, uno alla volta: al primo giro una rottura era passata (il
+    confronto che teneva la parte sbagliata di quello che fa il simulatore): era la prova a essere debole, ed è stata
+    rinforzata. **La 0.41.1 non è stata provata sull'FM-1 vero**: un nuovo giro della prova dirà se era quella la
+    strada (nessun messaggio rimandato, nessun BOOT rimandato).
+  * Visti: nel banco RaspiMIDIHub ha perso una cella dell'FM-1 in un riavvio, e il Pi l'ha rimessa; nell'FM-1 completo
+    in un riavvio su 39 l'FM-1 ha risposto dopo i 12 secondi e il Pi lo ha fatto ritrovare all'USB.
+
 * **La 0.32.2 del Pi con l'FM-1 vero** (23 novembre 2026, sera; il file porta la data del 26 ottobre, l'orologio del Pi):
   il banco, 33 sessioni, con l'FM-1 ancora alla 0.32.1. **Sul Pi le tre correzioni della 0.32.2 si vedono**: la domanda
   `PC TEST? SEL = YES` ha avuto il sì alla prima richiesta (nelle prove di prima, mai); il bridge del grid si è fermato
@@ -464,7 +508,7 @@ mano fa sul pannello e (0.18) il MIDI che entra: i comandi del tablet e i pad e 
 eventi del test e l'FM-1 prende come se arrivassero dalla porta del remoto (il PC al posto del Pi; il keep-alive del
 grid ogni 1,5 s). `--hw-tablet N` aggiunge N sessioni con il tablet e il grid; un piano con eventi MIDI vuole sull'FM-1
 la versione con cui è fatto, la 0.20 o più recente (il programma di Windows lo controlla). Ogni sessione parte da un riavvio dell'FM-1 nel test: nessun progetto, nessuno slot letto
-o scritto, come il simulatore appena acceso. L'FM-1 dice dove ha preso ogni evento: il suo millisecondo e il suo tick di
+o scritto, come il simulatore appena acceso (0.41.1: il programma **controlla che sia ripartito davvero** - il contatore dei riavvii nella risposta dell'FM-1 deve essere salito - e se no rimanda il comando, fino a tre volte, e lo dice; la raccolta tiene quante volte, `rimandato` nel banco e `boot_rimandati` dal PC. Fino alla 0.41.0 non guardava). L'FM-1 dice dove ha preso ogni evento: il suo millisecondo e il suo tick di
 clock. Il confronto rifà la sessione nel simulatore con ogni evento esattamente lì (fra gli stessi due tick), quindi le
 due macchine devono essere uguali sonda per sonda, anche se il PC o l'FM-1 sono arrivati in ritardo. Il rapporto
 (`build/explore/RAPPORTO-HW.md`) dice:
@@ -478,6 +522,7 @@ due macchine devono essere uguali sonda per sonda, anche se il PC o l'FM-1 sono 
 | CONTI | 0.23.1, con SAGGA SEQ 0.23.1 sull'FM-1: quello che l'FM-1 **dice di aver mandato** (lo conta lui, per porta e per tipo, e tiene i conti della sua coda USB) contro quello che il computer ha sentito e quello che ha ricevuto il suo driver USB. Dice dove un messaggio si è perso: dentro l'FM-1, per strada, o nel computer |
 | NOTE, CLOCK | le note e i tick che escono dall'USB contro quelli del simulatore: nessuno perso per strada (0.18: non le luci del grid sul canale 16, ne' gli interruttori degli LFO che tornano al tablet, note 100-115 sul canale 13) |
 | CICLO | il ciclo principale fermo più di 60 ms |
+| RIAVVIO | 0.41.1, visto: una sessione partita **senza che l'FM-1 fosse ripartito** (la sua risposta prima della sessione dice lo stesso avvio di quella prima: lo stesso contatore dei riavvii, e i suoi millisecondi oltre l'ultimo evento di quella). Non si può confrontare con un simulatore appena acceso: il confronto la rifà da dove era finita la sessione prima (quella, con ogni evento dove l'FM-1 l'aveva preso; il comando che lo ferma; poi lei) e tiene solo la sua parte. Se anche così è diversa, per quella sessione SIMULATORE, NOTE, CLOCK e PERSI sono da guardare e non errori: quello che l'FM-1 ha sentito fra le due sessioni non è nella raccolta. Con i programmi della 0.41.1 non succede più: vedi sotto |
 | TEMPO | visto, non un errore: una sonda presa sul tick in cui comincia uno step (gli step soli, di uno, e di nuovo uguali entro tre sonde; con loro il pattern che una coda cambia alla fine del loop), un messaggio che su una macchina è appena scaduto, o un gesto che l'FM-1 ha letto pochi ms dopo: il confronto prova a spostare gli eventi di quel gesto di 1-15 ms e se con uno spostamento il simulatore fa la stessa cosa lo tiene e va avanti (REC e TAKE scrivono le note al millisecondo). 0.23.1, due prove in più quando quelle non bastano: i messaggi che l'FM-1 ha **sentito dalle porte** prima di quella sonda (un pad del grid, un comando di una pagina) presi 1-3 ms prima o dopo; e **un solo evento di uno dei cinque gesti prima**, fino a 20 ms dopo, perché quello che un gesto mette in moto a volte si vede solo più tardi (il tasto di un loop tenuto a cavallo di un tick a 300 BPM, un THROW che finisce di scivolare una battuta dopo). Se una prova toglie una parte delle differenze senza farne di nuove, la tiene e cerca il resto da capo. Dal banco della 0.27: una sonda letta un tick di clock prima o dopo, **qualunque cosa mostri**, se alla sonda dopo è di nuovo uguale (il tick che cambia il pattern sulla battuta, un THROW che scivola); il passo di un **poliritmo** uno step avanti o indietro anche per più sonde di fila, se torna uguale mentre suona (l'FM-1 lo fa al suo giro del ciclo); i messaggi sentiti dalle porte spostati **fino a 9 ms** (l'FM-1 li lavora nel suo giro, fino a 8-9 ms dopo averli presi). 0.32.2, dalla 0.32.1 sull'FM-1 vero: **una sonda letta prima che l'FM-1 avesse finito il suo giro** - il lavoro di un millisecondo (un tick di clock, un passo di un THROW che scivola) l'FM-1 lo fa fino a 9 ms dopo, e una sonda può cadere lì in mezzo. Prima di ogni altra prova il confronto la fa rileggere al simulatore 1, 2, ... ms prima, fino al ritardo più lungo che l'FM-1 dice di sé in quella sonda (`lag`) più 4, mai più di 14: se così è uguale la tiene, e il rapporto dice quale sonda e di quanti ms. 0.32.3, dal banco della 0.32.2: **un messaggio delle porte preso un ms prima di un tick di clock e lavorato dopo** - il simulatore rimette ogni messaggio fra gli stessi due tick dove l'FM-1 l'ha preso, un ms prima se il tick è dovuto, e così non lo può mettere dopo quel tick: se spostarlo con il suo tick non basta, lo sposta senza (da 0 a 9 ms, o fino a 3 prima), e il rapporto dice `senza il loro tick` |
 
 Le note e il clock si contano solo fin dove il PC ha ascoltato (chiude le porte quando riavvia l'FM-1 per la sessione dopo);
