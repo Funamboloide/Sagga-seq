@@ -26,6 +26,12 @@ pannello. Nel profilo SEMPLICE le pagine sono 42: SEQ 2 e SEQ 3 restano nascoste
 > suonava cambiava subito quello che suonava). Il genere dell'armonia arriva **quando il pattern entra**, non quando lo
 > carichi in silenzio. **PROG non c'è più** (SEQ + bianco 11 e la voce della lista BEAT): accendi l'armonia (ARP 3 K1)
 > e carica con BEAT la parte di accordi della traccia, che la segue.
+>
+> **0.41: quello che scrivi in un pattern che non suona non si sente.** Tutti i generatori di questo foglio che
+> **scrivono** (BEAT, KIT, BAND, i pattern del Pi, COOK, RANDOM, i dadi) vanno nel pattern che la traccia scrive (SEL +
+> PRESETS). Se non è quello che suona, scrivono **gli step e basta**: lo swing, il GROOVE, IN KEY e FOLLOW, lo
+> strumento, la sorgente, le basi dei CC, gli LFO e l'armonia restano come sono. Quello che una parte caricata chiede
+> alla traccia arriva **quando il pattern entra**, una volta. DICE LFO e DICE ALL lì non partono e lo dicono.
 
 ## In una riga
 

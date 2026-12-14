@@ -361,7 +361,7 @@ length, dim red a muted track's hits.
 |---|---|
 | 1 | mute (blinking: queued, MUTE QUEUE) |
 | 2 | solo |
-| 3-10 | pattern 1-8 (green = playing, blinking = queued, **violet = written and not played, 0.36**). **SHIFT + a pad (0.36): that track is selected and WRITES that pattern, it plays on** (the FM-1's SEL + PRESETS); SHIFT + it again: written where it plays |
+| 3-10 | pattern 1-8 (green = playing, blinking = queued, **violet = written and not played, 0.36**). **SHIFT + a pad (0.36): that track is selected and WRITES that pattern, it plays on** (the FM-1's SEL + PRESETS); SHIFT + it again: written where it plays. **0.41: what is written there is not heard** - a part loaded there (the BEAT view, KIT, BAND, the dice) writes its steps and waits: the track takes its swing, its GROOVE and the rest when that pattern plays ([SAGGA-SEQ.md](SAGGA-SEQ.md), "The pattern you write") |
 | 11 | **RETRIG** (0.5.1): the track starts again from its first step on its next step (blinking until then) |
 | 12 | **KILL** (0.5.1) while held (SHIFT: latched); its notes stop at once |
 | 13-16 | where the track's playhead is (four positions); tap: select the track |
