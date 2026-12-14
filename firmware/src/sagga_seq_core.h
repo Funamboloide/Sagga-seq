@@ -355,7 +355,11 @@ enum { SQ_FM_HOLD = 0, SQ_FM_RETRIG, SQ_FM_LEGATO, SQ_FM_MELODY, SQ_FM_SMOOTH, S
 #define SQ_TF_TAPE   0x20u       /* 0.10: a TAPE track: what was played, with its timing, in a loop of bars (sq_tape_*) */
 #define SQ_TF_BREAK  0x40u       /* 0.12: a BREAK track: every step is a slice of a drum break (note = pen + slice - 1), never the
                                   * key; the chops, the dice and the live keys re-order the slices (sagga_break.c) */
-#define SQ_TF_MASK   0x7Fu
+#define SQ_TF_HLEAD  0x80u       /* 0.39: the track's part in the HARMONY's genre is the other one from its role's: a track of
+                                  * chords (CHORD, STAB, PAD, PIANO) LEADS it - a pattern loaded there brings its genre's
+                                  * progressions -, any other does not; this bit turns that over (ARP 3, SEL + K4). An image of
+                                  * 0.38 or before: 0 */
+#define SQ_TF_MASK   0xFFu
 enum { SQ_VOICE_CLOSE = 0, SQ_VOICE_INV1, SQ_VOICE_INV2, SQ_VOICE_DROP2, SQ_VOICE_OPEN, SQ_VOICES };
 /* the MIDI effects (HOME 6). 0.20: five more after the four of 0.19 - a 0.19 firmware knows only up to SQ_MFXS_019 */
 enum { SQ_MFX_OFF = 0, SQ_MFX_HARM, SQ_MFX_OCTAVE, SQ_MFX_ECHO, SQ_MFX_VELOCITY, SQ_MFXS_019,

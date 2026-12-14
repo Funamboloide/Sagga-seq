@@ -6733,8 +6733,8 @@ def t012_window():
     s.at(1300, "ui"); s.at(1300, "dump", 0)
     log = run(s, 1400)
     sc = log.screens()
-    check(wins(log) == [-1, -1, ENV] and len(sc) == 3 and sc[0]["lines"][2].startswith("PERF SCENE") and sc[1]["lines"][2].startswith("GLO 2/4 TRACK LIVE") and sc[2]["lines"][2].startswith("ENV"),
-          "GLO tapped: PERF, no window; OCT+: GLO 2/4; ENV tapped: its window, PERF off (%s %s)" % (wins(log), [x["lines"][2][:14] for x in sc]))
+    check(wins(log) == [-1, -1, ENV] and len(sc) == 3 and sc[0]["lines"][2].startswith("PERF SCENE") and sc[1]["lines"][2].startswith("GLO 2/5 TRACK LIVE") and sc[2]["lines"][2].startswith("ENV"),
+          "GLO tapped: PERF, no window; OCT+: GLO 2/5; ENV tapped: its window, PERF off (%s %s)" % (wins(log), [x["lines"][2][:14] for x in sc]))
     check(log.states[1]["msg"] == "PERF WHITE KEYS: SOLO", "PERF + SEL + OCT+: the whites solo (%s)" % log.states[1]["msg"])
     # a tap with another button held, or with a knob turned, is not a tap: HOME + SEQ (SEQ pressed with HOME held), SEQ + K1
     s = Script()
@@ -7864,15 +7864,15 @@ def t017_mosse():
     log = run(s, t + 200)
     v = log.viaggio
     sc = log.screens()
-    check(sc and sc[0]["lines"][2].startswith("PERF 3/4 MOSSE  AT PHRASE") and sc[0]["cells"][0] == ("ENERGY", "50"),
-          "SEL + GLO: PERF 3/4 MOSSE, the energy at 50 (%s %s)" % (sc[0]["lines"][2] if sc else None, sc[0]["cells"][0] if sc else None))
+    check(sc and sc[0]["lines"][2].startswith("PERF 3/5 MOSSE  AT PHRASE") and sc[0]["cells"][0] == ("ENERGY", "50"),
+          "SEL + GLO: PERF 3/5 MOSSE, the energy at 50 (%s %s)" % (sc[0]["lines"][2] if sc else None, sc[0]["cells"][0] if sc else None))
     check(v[0]["queue"] == ["FILL/0/0"] and log.states[0]["msg"] == "QUEUED: FILL", "black 1: FILL queued (%s)" % v[0]["queue"])
     check(v[1]["queue"] == [] and log.states[1]["msg"] == "CANCELLED FILL", "black 10: the last move cancelled (%s)" % log.states[1]["msg"])
     kl = log.key_leds()
     check(len(kl) == 2 and kl[0][1][BLACK[0]] == "X" and kl[0][1][BLACK[9]] == "X" and kl[0][1][BLACK[1]] != "X"
           and kl[1][1][BLACK[0]] != "X" and kl[1][1][BLACK[9]] != "X", "the black keys light what waits: FILL and black 10, then nothing (%s)" % [x[1] for x in kl])
     check(v[2]["queue"] == [] and log.states[2]["msg"] == "SCENE STORED 1", "page 1: SEL + black 1 stores scene 1, as ever (%s)" % log.states[2]["msg"])
-    check(len(sc) == 2 and sc[1]["lines"][2].startswith("PERF 3/4 MOSSE"), "SEL + GLO from page 1: the MOSSE (%s)" % (sc[1]["lines"][2] if len(sc) == 2 else sc))
+    check(len(sc) == 2 and sc[1]["lines"][2].startswith("PERF 3/5 MOSSE"), "SEL + GLO from page 1: the MOSSE (%s)" % (sc[1]["lines"][2] if len(sc) == 2 else sc))
     check(v[3]["on"] == 0 and v[3]["journey"] == 1 and log.states[3]["msg"].startswith("STUDIO"), "SEL + GLO on the MOSSE: the studio (%s)" % log.states[3]["msg"])
     # PRESETS on the MOSSE with the HARMONY off: the progression READY (as ARP 3 K2 since 0.16), not switched on
     s = Script()
@@ -10894,9 +10894,9 @@ def t025_metre():
     s.release(t, GLO); t += 60
     log = run(s, t + 100)
     sc, d, c, m, me = log.screens(), log.dumps, log.copies, [x["msg"] for x in log.states], log.metre
-    check(len(sc) == 4 and sc[0]["cells"] == [("> BAR", "16"), ("BEATS", "4x2"), ("SCENE METRE", "OFF"), ("BAR.STEP", "--")] and sc[0]["lines"][2].startswith("GLO 4/4 METRE 4/4 = 4x2"),
+    check(len(sc) == 4 and sc[0]["cells"] == [("> BAR", "16"), ("BEATS", "4x2"), ("SCENE METRE", "OFF"), ("BAR.STEP", "--")] and sc[0]["lines"][2].startswith("GLO 4/5 METRE 4/4 = 4x2"),
           "GLO page 4, THE METRE: a bar of 16 steps in four quarters (the mark: the knob the keys would set) (%s | %s)" % (sc[0]["cells"] if sc else sc, sc[0]["lines"][2] if sc else None))
-    check(sc[1]["cells"][:3] == [("> BAR", "14"), ("BEATS", "2+2+3"), ("SCENE METRE", "OFF")] and sc[1]["lines"][2].startswith("GLO 4/4 METRE 7/8 = 2+2+3") and m[1] == "BAR 14: 7/8 2+2+3, 12 TRACKS FOLLOW",
+    check(sc[1]["cells"][:3] == [("> BAR", "14"), ("BEATS", "2+2+3"), ("SCENE METRE", "OFF")] and sc[1]["lines"][2].startswith("GLO 4/5 METRE 7/8 = 2+2+3") and m[1] == "BAR 14: 7/8 2+2+3, 12 TRACKS FOLLOW",
           "K1 two down, stopped: a bar of 14 at once, 7/8 as 2+2+3, the sixteen tracks follow (%s | %s)" % (sc[1]["cells"][:3], m[1]))
     check(me[1]["bar"] == 14 and me[1]["beats"] == 0x111 and me[1]["sig"] == "7/8" and d[1]["length"] == 14 and c[1]["own"] == 14 and c[1]["row"][:17] == "x" * 16 + "r",
           "... the track is 14 long, its pattern keeps the two steps it does not play (and the mark of its end) (%s %X, %s, %s)" % (me[1]["bar"], me[1]["beats"], d[1]["length"], c[1]["row"][:18]))
@@ -13831,7 +13831,7 @@ def t033_save_perf():
     s.at(t, "dump", 0); t += 30
     log = run(s, t + 200)
     sc, v = log.screens(), log.viaggio
-    check(len(sc) == 2 and sc[0]["lines"][2].startswith("PERF 3/4 MOSSE") and sc[1]["lines"][2].startswith("PERF SCENE"),
+    check(len(sc) == 2 and sc[0]["lines"][2].startswith("PERF 3/5 MOSSE") and sc[1]["lines"][2].startswith("PERF SCENE"),
           "after the MOSSE, GLO alone opens PERF on its scenes (until 0.32: on the MOSSE again - the black keys were still the moves) (%s)"
           % [x["lines"][2] for x in sc])
     check(v and v[-1]["mute"] == 1 and v[-1]["queue"] == [], "... and black 2 brings scene 2 back - no move queued (mute %04X, %s)" % (v[-1]["mute"] if v else 0, v[-1]["queue"] if v else None))
@@ -14405,24 +14405,26 @@ def t035_density():
 
 
 def t035_listen_tension():
-    group("0.35 THEORY LIVE - LISTEN (SEQ 8 K2, 0 .. 100): a part leaves room to the one it answers and answers it a 16th "
-          "after - the hat, the bass and the ride the kick, the percussion the clap; the kick and the clap lead; the same "
-          "for a phrase. TENSION (K4): +50 a chord takes its seventh and its ninth, the bass leaves its root; -50 the pad "
-          "loses its seventh; the drums never")
+    group("0.35 THEORY LIVE - LISTEN (SEQ 8 K2, 0 .. 100): a part leaves room to the one it answers; the kick and the "
+          "clap lead. 0.39: no dice - the same every loop; in TECHNO's band the bass and the hats play the kick's off-beats "
+          "already, and nothing is added (0.35-0.38: single hits a 16th after the kick, drawn again each phrase). TENSION "
+          "(K4): +50 a chord takes its seventh and its ninth; 0.39: the bass keeps the note each bar begins with and leans "
+          "into the next bar from its last one, the rumble holds its note; -50 the pad loses its seventh; the drums never")
     base, t0 = tl_play()
     W = tl_written(base)
-    li, t1 = tl_play([(K2, 50)])
+    li, t1 = tl_play([(K2, 50)], loops=5)
     gl, gl2 = tl_got(li, t1), tl_got(li, t1, 2)
     pr = probes(li)[0]["G"]
-    kick1 = set(x + 1 for x in W[0])
-    answers = {ch: [st for st in gl[ch] if st in kick1 and st not in W[ch]] for ch in (1, 4, 6, 11)}
     on_kick = lambda g: len([st for st in g[11] if st in W[0]])
     check(pr["tll"] == "100" and pr["msg"] == "LISTEN 100: THE PARTS LEAVE ROOM AND ANSWER", "K2 up 50 clicks: LISTEN 100 (%s %s)" % (pr["tll"], pr["msg"]))
-    check(gl[0] == W[0] and gl[3] == W[3] and gl[9] == W[9] and sum(len(x) for x in answers.values()) >= 8 and len(answers[1]) >= 4,
-          "... the kick and the clap lead, as written; the bass, the hat, the open hat and the ride answer the kick a 16th after it (%s)" % (answers,))
+    perc = [st for st in gl[5] if st not in W[5]]
+    check(gl[0] == W[0] and gl[3] == W[3] and gl[9] == W[9] and all(set(gl[ch]) <= set(W[ch]) for ch in W if ch != 5) and gl[1] == W[1] and gl[4] == W[4],
+          "... the kick and the clap lead, as written; the bass and the hat answer the kick on its off-beats already: as written, nothing added (%s)" % (
+              [(ch, len(W[ch]), len(gl[ch])) for ch in W],))
+    check(set(W[5]) <= set(gl[5]) and len(perc) <= 2 and all((st - 2) % 32 in W[3] for st in perc),
+          "... the percussion keeps its hits and answers the clap an eighth after it, where it wrote nothing (steps %s; the clap on %s)" % (perc, W[3]))
     check(on_kick(gl) < on_kick(tl_got(base, t0)), "... the ride leaves room on the kick's steps (%d hits there, %d as written)" % (on_kick(gl), on_kick(tl_got(base, t0))))
-    perc = [st for st in gl[5] if st not in W[5] and st - 1 in W[3]]
-    check(perc and gl == gl2, "... the percussion answers the clap (steps %s); the next loop is the same (one phrase)" % perc)
+    check(gl == gl2 and gl == tl_got(li, t1, 3), "... and every loop is the same: no dice, no phrase drawn again")
     hi, t2 = tl_play([(K4, 25)])
     lo, t3 = tl_play([(K4, -25)])
     def chords(log, t0, ch):
@@ -14436,9 +14438,16 @@ def t035_listen_tension():
           and all(ph[st] == sorted(pw[st] + [74]) for st in pw),
           "TENSION +50: the stab's C minor takes its seventh and its ninth, the pad (a C minor 7) its ninth (%s -> %s; %s -> %s)" % (
               list(sw.values())[:1], list(sh.values())[:1], list(pw.values())[:1], list(ph.values())[:1]))
-    bw, bh = [n for _, n, _ in tl_loops(base, t0, 1).get(1, [])], [n for _, n, _ in tl_loops(hi, t2, 1).get(1, [])]
-    check(len(bw) == len(bh) and sum(1 for a, b in zip(bw, bh) if a != b) >= len(bw) // 2 and all(abs(a - b) <= 2 for a, b in zip(bw, bh)),
-          "... the bass's notes leave the root a step of the key, its rhythm the same (%s -> %s)" % (bw[:6], bh[:6]))
+    bw, bh = tl_loops(base, t0, 1).get(1, []), tl_loops(hi, t2, 1).get(1, [])
+    first = lambda L, bar: [n for st, n, _ in L if st // 16 == bar][:1]
+    last = lambda L, bar: [n for st, n, _ in L if st // 16 == bar][-1:]
+    check([st for st, _, _ in bw] == [st for st, _, _ in bh] and all(abs(a[1] - b[1]) <= 2 for a, b in zip(bw, bh))
+          and all(first(bh, b) == first(bw, b) for b in (0, 1)) and all(last(bh, b) != last(bw, b) for b in (0, 1))
+          and sum(1 for a, b in zip(bw, bh) if a[1] == b[1]) >= 4,
+          "... the bass's rhythm the same; the note each bar begins with stays (its root is heard), the last one of each bar leans a step of "
+          "the key into the next; most of its notes as written (%s -> %s)" % ([n for _, n, _ in bw], [n for _, n, _ in bh]))
+    rw, rh = tl_loops(base, t0, 2).get(1, []), tl_loops(hi, t2, 2).get(1, [])
+    check(rw and [(st, n) for st, n, _ in rw] == [(st, n) for st, n, _ in rh], "... the rumble holds its note: the floor does not move (%d notes)" % len(rw))
     check(probes(lo)[0]["G"]["msg"] == "TENSION -50: THE NOTES GO TO THE CHORD" and sl == sw and all(pl[st] == [60, 63, 67] for st in pw),
           "TENSION -50: the stab's triad stays, the pad loses its seventh (%s)" % (list(pl.values())[:1],))
     drums = lambda log, t0: [tl_loops(log, t0, ch).get(1, []) for ch in TL_DRUMS]
@@ -14555,6 +14564,238 @@ def t035_write_tablet_save():
           "0.35 opens it: the SOURCE is the library, no pattern is the engines' any more - each as it was saved (%s)" % probes(new)[0]["G"]["thsrc"])
     W = tl_written(new)
     check(tl_got(new, 600) == W, "... and plays as written")
+
+
+# ---- 0.39: THEORY LIVE made over (the same in every bar, no dice), each track bent by the genre its part came from, GLO 5,
+# the tracks that lead the harmony's genre
+def tl_genre(s, t, n):
+    """SEQ + PRESETS n detents: the genre on the knob (nothing loaded)"""
+    s.press(t, SEQ); t += 30
+    for _ in range(abs(n)):
+        s.enc(t, E_PRE, 1 if n > 0 else -1); t += 40
+    s.release(t, SEQ)
+    return t + 60
+
+
+def tl_bars(log, t0, ch, loop=1):
+    """channel ch's two bars of a loop, as steps of the bar: ([bar 1], [bar 2])"""
+    L = tl_loops(log, t0, ch).get(loop, [])
+    return sorted(set(st for st, _, _ in L if st < 16)), sorted(set(st - 16 for st, _, _ in L if st >= 16))
+
+
+def t039_same_every_bar():
+    group("0.39 THEORY LIVE, THE SAME IN EVERY BAR: a part that says the same thing in its two bars still does at DENSITY "
+          "+50 and -30 (0.35-0.38: a hit here in bar 1, there in bar 2, by a number of the step); the clap keeps both its "
+          "backbeats at -50 and loses its ghost; a hit THEORY adds is as loud as a share of the pattern's loudest hit")
+    base, t0 = tl_play()
+    W = tl_written(base)
+    def one_bar(ch):                                                               # the same hits, as loud, in both bars
+        L = tl_loops(base, t0, ch).get(1, [])
+        return sorted((st, v) for st, _, v in L if st < 16) == sorted((st - 16, v) for st, _, v in L if st >= 16)
+    same = [ch for ch in W if one_bar(ch)]
+    hi, t1 = tl_play([(K1, 25)])
+    lo, t2 = tl_play([(K1, -15)])
+    b_hi = {ch: tl_bars(hi, t1, ch) for ch in same}
+    b_lo = {ch: tl_bars(lo, t2, ch) for ch in same}
+    check(0 in same and all(a == b for a, b in b_hi.values()) and all(a == b for a, b in b_lo.values())
+          and len(b_hi[0][0]) > 4,
+          "TECHNO's band: the parts whose two bars are one (channels %s) play the same bar twice at +50 and at -30; the kick's new hits too (%s)" % (
+              same, b_hi[0][0]))
+    hat_hi = tl_bars(hi, t1, 4)
+    check(hat_hi[0][:15] == hat_hi[1][:15] and len(hat_hi[0]) >= 14,
+          "... the hat at +50: every 16th, the two bars alike but for the hit it wrote at the end of the second (%s | %s)" % hat_hi)
+    lo5, t3 = tl_play([(K1, -25)])
+    clap = tl_bars(lo5, t3, 3)
+    wclap = (sorted(x for x in W[3] if x < 16), sorted(x - 16 for x in W[3] if x >= 16))
+    check(clap[0] == [4, 12] and clap[1] == [4, 12] and len(wclap[1]) == 3,
+          "DENSITY -50: the clap keeps its backbeats in both bars, its ghost goes (%s | %s; written %s | %s)" % (clap + wclap))
+    kv = tl_loops(hi, t1, 0).get(1, [])
+    loud = max(v for _, _, v in kv)
+    soft = [v for st, _, v in kv if st not in W[0]]
+    check(soft and all(60 <= v * 100 // loud <= 80 or 40 <= v * 100 // loud <= 50 for v in soft),
+          "... a hit DENSITY adds to the kick: soft, 70 %% of the kick's loudest (a ghost: 45 %%) - (%s of %d)" % (soft[:4], loud))
+
+
+def t039_genre_knob_only_browses():
+    group("0.39 THE GENRE KNOB ONLY BROWSES: with DENSITY at +20, LISTEN at 60 or the MOSSE's ENERGY at 65, SEQ + PRESETS "
+          "turned to another genre and back changes nothing of what plays - each track is bent by the rules of the genre "
+          "its part was loaded from (0.35-0.38: by the knob's genre - every track changed as it turned)")
+    def scroll(s, t0):
+        t = int(t0 + 100 + 2 * TL_LOOP) + 40
+        t = tl_genre(s, t, 3)                                                      # TECHNO -> HOUSE, in play, nothing loaded
+        s.at(t, "probe")
+        return int(t0 + 100 + 5 * TL_LOOP)
+    for what, knobs in (("DENSITY +20", [(K1, 10)]), ("DENSITY -20", [(K1, -10)]), ("LISTEN 60", [(K2, 30)])):
+        log, t0 = tl_play(knobs, during=scroll, loops=5)
+        a, b = tl_got(log, t0, 1), tl_got(log, t0, 4)
+        na = {ch: tl_loops(log, t0, ch).get(1, []) for ch in TL_DRUMS + TL_KEYS}
+        nb = {ch: tl_loops(log, t0, ch).get(4, []) for ch in TL_DRUMS + TL_KEYS}
+        pr = probes(log)
+        check(len(pr) == 2 and pr[1]["G"]["genre"] == "3" and a == b and na == nb and sum(len(x) for x in a.values()) > 40,
+              "%s, the knob from TECHNO to HOUSE while it plays: the loop after is the loop before, note for note (genre %s; %s)" % (
+                  what, pr[1]["G"].get("genre") if len(pr) == 2 else None, [ch for ch in a if a[ch] != b[ch]]))
+    # the MOSSE's energy
+    s = Script()
+    t = tl_band(s)
+    s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL); t += 200     # the MOSSE
+    for _ in range(15):
+        s.enc(t, K1, 1); t += 130
+    s.tap_btn(t + 50, GLO); t += 200
+    s.tap_btn(t, PLAY); t0 = t
+    t = int(t0 + 100 + 2 * TL_LOOP) + 40
+    t = tl_genre(s, t, 3)
+    log = run(s, int(t0 + 100 + 5 * TL_LOOP + 300), std=True)
+    a, b = tl_got(log, t0, 1), tl_got(log, t0, 4)
+    W = tl_written(tl_play()[0])
+    check(a == b and a != W and all(set(W[ch]) <= set(a[ch]) for ch in W),
+          "the MOSSE on, ENERGY up: the hats and the percussion busier - and the same after the knob has browsed to HOUSE (%s)" % (
+              [(ch, len(W[ch]), len(a[ch]), len(b[ch])) for ch in W],))
+
+
+def t039_listen_answers():
+    group("0.39 LISTEN ANSWERS AN EIGHTH AFTER: DUBSTEP's band at LISTEN 100 - the percussion plays a soft hit an eighth "
+          "after the snare, where it wrote nothing; the snare and the kick lead; every loop the same")
+    def band(knobs):
+        s = Script()
+        t = tl_genre(s, 300, 6)                                                    # DUBSTEP
+        t = tl_band(s, t)
+        if knobs:
+            t = pg(s, t, SEQ, 7, knobs)
+        for k in range(12):
+            s.at(t + 10 * k, "dump", k)
+        t += 140
+        s.tap_btn(t, PLAY)
+        return run(s, int(t + 100 + 4 * TL_LOOP + 300), std=True), t
+    base, t0 = band(())
+    li, t1 = band([(K2, 50)])
+    W = {d["ch"] - 1: [i for i, c in enumerate(d["on"]) if c == "x"] for d in base.dumps[:12]}
+    snare, perc = 3, 5
+    gb, gl, gl2 = tl_got(base, t0, chans=(0, snare, perc)), tl_got(li, t1, chans=(0, snare, perc)), tl_got(li, t1, 2, chans=(0, snare, perc))
+    new = [st for st in gl[perc] if st not in W[perc]]
+    vel = dict((st, v) for st, _, v in tl_loops(li, t1, perc).get(1, []))
+    wv = max(v for _, _, v in tl_loops(base, t0, perc).get(1, [(0, 0, 1)]))
+    check(gb[snare] == W[snare] and gl[snare] == W[snare] and gl[0] == W[0],
+          "DUBSTEP's band: the kick and the snare play as written at LISTEN 0 and at 100 - they lead (%s)" % (W[snare],))
+    check(new and all((st - 2) % 32 in W[snare] for st in new) and all(vel[st] < wv for st in new) and gl == gl2,
+          "... the percussion answers the snare an eighth after it (steps %s, the snare on %s), softer than its own hits (%s < %d); "
+          "the next loop the same" % (new, W[snare], [vel[st] for st in new], wv))
+
+
+def t039_mutate_gentle():
+    group("0.39 MUTATE DRIFTS LIKE A PLAYER: at 100 for 16 loops the clap never leaves its backbeats, the kick its four on the "
+          "floor, the stab its chord (0.35-0.38: a snare a 16th off, a chord a semitone up); the kick has two changes at "
+          "most at a time; the rumble holds its note")
+    base, t0 = tl_play()
+    W = tl_written(base)
+    mu, t1 = tl_play([(K3, 50)], loops=16)
+    loops = [tl_got(mu, t1, n) for n in range(1, 16)]
+    stab = set(n for k in range(1, 16) for _, n, _ in tl_loops(mu, t1, 8).get(k, []))
+    wstab = set(n for _, n, _ in tl_loops(base, t0, 8).get(1, []))
+    rum = set(n for k in range(1, 16) for _, n, _ in tl_loops(mu, t1, 2).get(k, []))
+    wrum = set(n for _, n, _ in tl_loops(base, t0, 2).get(1, []))
+    kick_extra = max(len(set(g[0]) ^ set(W[0])) for g in loops)
+    check(len([g for g in loops if g != W]) >= 10 and all(set([4, 12, 20, 28]) <= set(g[3]) for g in loops)
+          and all(set(W[0]) <= set(g[0]) for g in loops),
+          "MUTATE 100, 15 loops: the parts drift (%d loops not as written); the clap's backbeats and the kick's four always there" % len([g for g in loops if g != W]))
+    check(stab == wstab and rum == wrum and 1 <= kick_extra <= 2,
+          "... the stab's chord is never another chord (%s), the rumble's note never another (%s); the kick: %d changes at most at a time" % (
+              sorted(stab), sorted(rum), kick_extra))
+
+
+def t039_glo_theory():
+    group("0.39 GLO 5 THEORY: the four knobs of every track on GLO's fifth page too (GLO held, or PERF without holding) - "
+          "the same four as SEQ 8's; ALG there: the tracks they act on; GLO + SEL + K3: the drift goes")
+    s = Script()
+    t = tl_band(s)
+    t = pg(s, t, GLO, 4, [(K1, 5), (K2, 10), (K3, 4), (K4, -3)])
+    s.press(t, GLO); t += 40; s.at(t, "ui"); t += 30; s.release(t, GLO); t += 80
+    s.at(t, "probe"); t += 40
+    t = pg(s, t, GLO, 4, [(E_ALG, 1)])
+    s.at(t, "probe"); t += 40
+    t = pg(s, t, SEQ, 7, ())                                                       # SEQ 8 shows the same four
+    s.press(t, SEQ); t += 40; s.at(t, "ui"); t += 30; s.release(t, SEQ); t += 80
+    s.tap_btn(t, GLO); t += 200                                                    # PERF: page 5 still, the knobs without holding
+    s.enc(t, K1, -2); t += 80
+    s.at(t, "ui"); s.at(t + 20, "probe"); t += 80
+    s.press(t, SEL); t += 30; s.enc(t, K2, 1); t += 60; s.at(t, "ui"); t += 30; s.release(t, SEL); t += 80   # PERF + SEL: TRACK LIVE as ever
+    s.at(t, "probe")
+    log = run(s, t + 400, std=True)
+    sc, pr = log.screens(), [p["G"] for p in probes(log)]
+    for x in sc:
+        x["cells"] = [(a[2:] if a.startswith("> ") else a, b) for a, b in x["cells"]]   # (the mark of the knob turned last)
+    check(len(sc) == 4 and sc[0]["cells"] == [("DENSITY", "+10"), ("LISTEN", "20"), ("MUTATE", "8"), ("TENSION", "-6")]
+          and sc[0]["lines"][2].startswith("GLO 5/5 THEORY ON ALL"),
+          "GLO held, OCT+ to page 5: DENSITY, LISTEN, MUTATE, TENSION - the knobs set them (%s | %s)" % (sc[0]["cells"] if sc else None, sc[0]["lines"][2] if sc else None))
+    check((pr[0]["tld"], pr[0]["tll"], pr[0]["tlm"], pr[0]["tlt"], pr[0]["tls"]) == ("60", "20", "8", "44", "7") and pr[1]["tls"] == "1"
+          and pr[1]["msg"] == "THEORY ACTS ON: DRUMS",
+          "... the project's four (%s); ALG on that page: THEORY ACTS ON DRUMS (%s)" % ((pr[0]["tld"], pr[0]["tll"], pr[0]["tlm"], pr[0]["tlt"]), pr[1]["msg"]))
+    check(sc[1]["cells"] == sc[0]["cells"] and sc[1]["lines"][2].startswith("SEQ 8/8 THEORY: DRUMS"), "SEQ 8 shows the same four (%s)" % (sc[1]["lines"][2],))
+    check(sc[2]["lines"][2].startswith("PERF 5/5 THEORY ON DRUMS") and sc[2]["cells"][0] == ("DENSITY", "+6") and pr[2]["tld"] == "56",
+          "PERF (GLO tapped): page 5 without holding - K1 two clicks down: DENSITY +6 (%s %s)" % (sc[2]["lines"][2], sc[2]["cells"][0]))
+    check(sc[3]["lines"][2].startswith("PERF+SEL TRACK LIVE") and pr[3]["tll"] == "20", "PERF + SEL + a knob is TRACK LIVE as on every page: LISTEN stays 20 (%s)" % pr[3]["tll"])
+
+
+def t039_harmony_leads():
+    group("0.39 MASTER AND SLAVE: a pattern loaded moves the harmony's genre only on a track that LEADS it - of its own a "
+          "track of chords; ARP 3, SEL + K4 makes any track lead, or not. TECHNO's band: a DUBSTEP bass on track 2 leaves "
+          "the harmony TECHNO's (0.11-0.38: DUBSTEP's), a DUBSTEP chord part on track 9 brings DUBSTEP's; a BAND always; "
+          "with no leading track written, the last pattern loaded leads, as it always did")
+    def beat(s, t):
+        s.press(t, SEQ); s.tap_key(t + 30, wk(9)); s.release(t + 100, SEQ)
+        return t + 220
+    s = Script()
+    t = tl_band(s)                                                                 # TECHNO's band, the harmony on
+    s.at(t, "probe"); t += 40
+    s.enc(t, E_SEL, 1); t += 80                                                    # track 2: the bass
+    t = tl_genre(s, t, 6)                                                          # DUBSTEP on the knob
+    s.at(t, "probe"); t += 40                                                      # (browsing: nothing)
+    t = beat(s, t)                                                                 # its bass loaded
+    s.at(t, "probe"); t += 40
+    s.enc(t, E_SEL, 7); t += 100                                                   # track 9: the chords
+    t = beat(s, t)
+    s.at(t, "probe"); t += 40
+    s.enc(t, E_SEL, -7); t += 100                                                  # track 2 again: it shall lead
+    t = pg(s, t, ARP, 2, ())                                                       # ARP's page 3: HARMONY
+    s.press(t, ARP); s.press(t + 20, SEL); t += 60
+    s.enc(t, K4, 1); t += 60                                                       # SEL + K4
+    s.at(t, "ui"); s.at(t + 10, "probe"); t += 40
+    s.release(t, SEL); s.release(t + 20, ARP); t += 100
+    t = tl_genre(s, t, -3)                                                         # HOUSE
+    t = beat(s, t)
+    s.at(t, "probe"); t += 40
+    s.enc(t, E_SEL, 7); t += 100                                                   # track 9: it shall not
+    s.press(t, ARP); s.press(t + 20, SEL); t += 60
+    s.enc(t, K4, -1); t += 60
+    s.at(t, "probe"); t += 40
+    s.release(t, SEL); s.release(t + 20, ARP); t += 100
+    t = tl_genre(s, t, -3)                                                         # TECHNO
+    t = beat(s, t)
+    s.at(t, "probe"); t += 40
+    t = tl_genre(s, t, 11)                                                         # DUB: its whole band
+    t = tl_band(s, t)
+    s.at(t, "probe"); t += 40
+    for k in (1, 8):
+        s.at(t, "dump", k); t += 20
+    log = run(s, t + 400, std=True)
+    pr, sc, d = [p["G"] for p in probes(log)], log.screens(), log.dumps
+    hg = [p["hgenre"] for p in pr]
+    check(len(pr) == 9 and hg[0] == "0" and hg[1] == "0" and hg[2] == "0",
+          "TECHNO's band: the harmony's genre TECHNO; the knob on DUBSTEP: still; DUBSTEP's bass loaded on track 2: still TECHNO (%s)" % hg[:3])
+    check(hg[3] == "6", "DUBSTEP's chords loaded on track 9: the harmony's genre is DUBSTEP (%s)" % hg[3])
+    check(pr[4]["msg"] == "T2 LEADS THE HARMONY'S GENRE" and sc and sc[0]["cells"][3][1] == "T LEADS" and sc[0]["cells"][3][0].endswith("ITS GENRE") and hg[5] == "3",
+          "ARP 3, SEL + K4 on track 2: it leads (%s, %s); HOUSE's bass loaded there: the harmony's genre HOUSE (%s)" % (pr[4]["msg"], sc[0]["cells"][3] if sc else None, hg[5]))
+    check(pr[6]["msg"] == "T9 LEAVES THE HARMONY'S GENRE AS IT IS" and hg[7] == "3",
+          "SEL + K4 left on track 9: it leaves it (%s); TECHNO's chords loaded there: HOUSE still (%s)" % (pr[6]["msg"], hg[7]))
+    check(hg[8] == "11", "DUB's BAND: the whole set - the harmony's genre DUB, whoever leads (%s)" % hg[8])
+    # nothing written on a track that leads: the last pattern loaded leads
+    s = Script()
+    s.enc(300, E_SEL, 1); t = 400
+    t = tl_genre(s, t, 6)
+    t = beat(s, t)
+    s.at(t, "probe")
+    log = run(s, t + 300, std=True)
+    pr = [p["G"] for p in probes(log)]
+    check(pr and pr[0]["hgenre"] == "6", "a new project, DUBSTEP's bass loaded first: no track of chords plays yet - the harmony's genre is DUBSTEP (%s)" % (pr[0]["hgenre"] if pr else None))
 
 
 # ------------------------------------------------------------------------------------------------ 0.36
@@ -15232,7 +15473,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t033_knobs_light_nothing, t033_save_perf, t033_set, t033_panel, t033_euclid_steps, t034_set_phrases, t034_old_layout,
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
-    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept, t038_dub_hyperpop]
+    t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept, t038_dub_hyperpop,
+    t039_same_every_bar, t039_genre_knob_only_browses, t039_listen_answers, t039_mutate_gentle, t039_glo_theory, t039_harmony_leads]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

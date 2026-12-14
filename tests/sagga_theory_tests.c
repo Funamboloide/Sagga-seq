@@ -835,10 +835,13 @@ static void t_answers(uint32_t seeds)
  * corpus), in its genre's style. DENSITY moves through one order (a hit there at one density is there at every higher
  * one; 0 is the pattern as written), takes the share of the hits its part gives up - never the backbone nor a LOCKed one
  * -, adds only where the part may play (a weight, no note held over it), never a crash nor a pad, a hat wherever it can
- * at +50; a FILL ranks the steps of its bar (its half) alone; an added hit takes its notes from the written hit before
- * it. MUTATE never touches the backbone nor a LOCKed step, moves a hit to an empty step beside it, a tune's note never
- * on a beat. TENSION -50 puts a tune on the chord and takes a chord's other notes away, +50 gives a chord its seventh
- * and ninth; 0 changes nothing. */
+ * at +50; a FILL ranks the steps of its bar (its half) alone; an added hit takes its notes from the written hit of its
+ * bar before it. MUTATE never touches the backbone, a hit that carries the part nor a LOCKed step, moves a hit to the
+ * empty step beside it, a tune's note never on a beat nor the first of its bar. TENSION -50 puts a tune on the chord and
+ * takes a chord's other notes away, +50 gives a chord its seventh and ninth; 0 changes nothing.
+ * 0.39: THE SAME IN EVERY BAR - a part that says the same thing in each of its bars still does at every density (the
+ * same hit of two bars goes or comes together: the share is kept to half a bar's worth); a ghost goes before a hit, a
+ * hit before an accent; a bass under TENSION keeps the note its bar begins with and its strong notes. */
 static void lfail(const char *what, unsigned g, unsigned f, unsigned v, int d)
 {
     failed++;
@@ -851,7 +854,7 @@ static uint32_t popc64(uint64_t m) { uint32_t n = 0u; while (m) { m &= m - 1u; n
 static void t_live_tension(void)
 {
     static const uint8_t SC[3] = {SQ_SC_MAJOR, SQ_SC_MINOR, SQ_SC_DORIAN};
-    uint32_t root, si, deg, nt, k, j, steps = 0u;
+    uint32_t root, si, deg, nt, k, j, steps = 0u, tried = 0u, moved = 0u;
     for (si = 0; si < 3u; si++)
         for (root = 0; root < 12u; root++)
             for (deg = 0; deg < 7u; deg += 3u) {           /* (the tonic, the fourth, the seventh step of the key) */
@@ -860,20 +863,55 @@ static void t_live_tension(void)
                 for (nt = 40u; nt <= 80u; nt++) {
                     uint8_t note = sq_scale_snap((uint8_t)nt, (uint8_t)root, SC[si]), a[SQ_POLY_OUT], n, in = 0u, is = 0u;
                     a[0] = note;
-                    n = sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 0, 0u, 0u, nt);
+                    n = sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 0, 0u, 0, nt);
                     LCHECK(n == 1u && a[0] == note, "TENSION 0 changes nothing", root, SC[si], nt, 0);
                     a[0] = note;
-                    sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, -50, 0u, 0u, nt * 7u);
+                    sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, -50, 0u, 0, nt * 7u);
                     for (k = 0; k < np; k++) if (a[0] % 12u == pc[k]) in = 1u;
                     LCHECK(in, "TENSION -50: a tune's note on the chord", root, SC[si], nt, -50);
                     a[0] = note;
-                    sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, -50, 1u, 1u, nt * 3u);
+                    sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, -50, SQ_TLN_STRONG | SQ_TLN_BASS, 0, nt * 3u);
                     LCHECK(a[0] % 12u == pc[0] && (uint32_t)(a[0] > note ? a[0] - note : note - a[0]) <= 6u, "TENSION -50: a bass's strong note on the root, near", root, SC[si], nt, -50);
                     for (k = 0; k < np; k++) if (note % 12u == pc[k]) is = 1u;
-                    if (is) {                            /* a weak note of the chord at +50: a step of the key away */
-                        a[0] = note;
-                        sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, 0u, 0u, nt * 5u);
-                        LCHECK(a[0] != note && ((sq_scale_mask(SC[si]) >> ((a[0] + 12u - root) % 12u)) & 1u), "TENSION +50: a weak chord tone leaves it, in the key", root, SC[si], nt, 50);
+                    if (is) {                            /* a note of the chord at +50 */
+                        static const int8_t DN[5] = {0, 1, -1, 3, -4};   /* (and a leap of more than a fifth: as written) */
+                        uint32_t r;
+                        for (r = 0; r < 5u; r++) {
+                            int32_t want = DN[r] > 1 ? DN[r] - 1 : DN[r] < -1 ? DN[r] + 1 : 0;
+                            /* a tune's weak note: as written, or the step of the key before the note it goes to (a note
+                             * said twice: its neighbour) - in the key */
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, SQ_TLN_NEXT, DN[r], nt * 5u + r);
+                            if (DN[r] != 1 && DN[r] != -1) { tried++; if (a[0] != note) moved++; }   /* (a note a step from the next one is the step before it already) */
+                            else LCHECK(a[0] == note, "TENSION +50: a note a step from the next one stays", root, SC[si], nt, DN[r]);
+                            LCHECK(a[0] == note || (DN[r] ? a[0] == sq_scale_degree(note, (uint8_t)root, SC[si], want)
+                                                          : (a[0] == sq_scale_degree(note, (uint8_t)root, SC[si], 1) || a[0] == sq_scale_degree(note, (uint8_t)root, SC[si], -1))),
+                                   "TENSION +50: a weak note of a tune is the step before the note it goes to", root, SC[si], nt, DN[r]);
+                            LCHECK((sq_scale_mask(SC[si]) >> ((a[0] + 12u - root) % 12u)) & 1u, "TENSION +50: in the key", root, SC[si], nt, 50);
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, SQ_TLN_NEXT, (int8_t)(r & 1u ? 5 : -7), nt * 5u + r);
+                            LCHECK(a[0] == note, "TENSION +50: before a leap of more than a fifth the note stays", root, SC[si], nt, 50);
+                            /* ... never the note its bar begins with, nor one the line stops on */
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, SQ_TLN_NEXT | SQ_TLN_FIRST, DN[r], nt * 5u + r);
+                            LCHECK(a[0] == note, "TENSION +50: the note a bar begins with stays", root, SC[si], nt, 50);
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, 0u, DN[r], nt * 5u + r);
+                            LCHECK(a[0] == note, "TENSION +50: a note the line stops on stays", root, SC[si], nt, 50);
+                            /* a bass: its strong notes and the first of its bar never; the last of its bar always, from +15 */
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, SQ_TLN_BASS | SQ_TLN_STRONG | SQ_TLN_NEXT | SQ_TLN_LAST, DN[r], nt * 5u + r);
+                            LCHECK(a[0] == note, "TENSION +50: a bass's strong note stays", root, SC[si], nt, 50);
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 50, SQ_TLN_BASS | SQ_TLN_FIRST | SQ_TLN_NEXT | SQ_TLN_LAST, DN[r], nt * 5u + r);
+                            LCHECK(a[0] == note, "TENSION +50: the note a bass's bar begins with stays", root, SC[si], nt, 50);
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 15, SQ_TLN_BASS | SQ_TLN_NEXT | SQ_TLN_LAST, DN[r], nt * 5u + r);
+                            LCHECK(a[0] == sq_scale_degree(note, (uint8_t)root, SC[si], DN[r] ? want : -1), "TENSION +15: the last note of a bass's bar leans into the next", root, SC[si], nt, 15);
+                            a[0] = note;
+                            sq_tl_tension(a, 1u, (uint8_t)root, SC[si], &c, 14, SQ_TLN_BASS | SQ_TLN_NEXT | SQ_TLN_LAST, DN[r], nt * 5u + r);
+                            LCHECK(a[0] == note, "TENSION +14: a bass as written", root, SC[si], nt, 14);
+                        }
                     }
                     steps++;
                 }
@@ -882,20 +920,30 @@ static void t_live_tension(void)
                     a[0] = (uint8_t)(48u + pc[0]); a[1] = (uint8_t)(48u + pc[1] + (pc[1] < pc[0] ? 12u : 0u)); a[2] = (uint8_t)(48u + pc[2] + (pc[2] < pc[0] ? 12u : 0u));
                     while (a[1] <= a[0]) a[1] = (uint8_t)(a[1] + 12u);
                     while (a[2] <= a[0]) a[2] = (uint8_t)(a[2] + 12u);
-                    n = sq_tl_tension(a, 3u, (uint8_t)root, SC[si], &c, 50, 1u, 0u, root);
+                    n = sq_tl_tension(a, 3u, (uint8_t)root, SC[si], &c, 50, SQ_TLN_STRONG, 0, root);
                     for (k = 0; k < n; k++) {
                         uint8_t iv = (uint8_t)((a[k] + 12u - pc[0]) % 12u);
                         if (iv == 10u || iv == 11u) have7 = 1u;
                         if (iv == 2u || iv == 1u) have9 = 1u;
                     }
                     LCHECK(n == 5u && have7 && have9, "TENSION +50: a chord takes its seventh and its ninth", root, SC[si], deg, 50);
+                    /* ... the same chords every time, no dice: off the beat the seventh from +13, on it from +25 */
+                    for (k = 0; k < 4u; k++) {
+                        static const int8_t T[4] = {12, 13, 24, 25};
+                        uint8_t want = (uint8_t)(k >= 1u ? 4u : 3u), wants = (uint8_t)(k >= 3u ? 4u : 3u);
+                        a[0] = (uint8_t)(48u + pc[0]); a[1] = (uint8_t)(a[0] + (pc[1] + 12u - pc[0]) % 12u); a[2] = (uint8_t)(a[0] + (pc[2] + 12u - pc[0]) % 12u);
+                        LCHECK(sq_tl_tension(a, 3u, (uint8_t)root, SC[si], &c, T[k], 0u, 0, root + k * 77u) == want, "TENSION: a chord off the beat takes its seventh from +13", root, SC[si], deg, T[k]);
+                        a[0] = (uint8_t)(48u + pc[0]); a[1] = (uint8_t)(a[0] + (pc[1] + 12u - pc[0]) % 12u); a[2] = (uint8_t)(a[0] + (pc[2] + 12u - pc[0]) % 12u);
+                        LCHECK(sq_tl_tension(a, 3u, (uint8_t)root, SC[si], &c, T[k], SQ_TLN_STRONG, 0, root + k * 77u) == wants, "TENSION: a chord on the beat takes its seventh from +25", root, SC[si], deg, T[k]);
+                    }
                     a[0] = (uint8_t)(48u + pc[0]); a[1] = (uint8_t)(a[0] + 1u); a[2] = (uint8_t)(a[0] + 6u); a[3] = (uint8_t)(48u + pc[1] + 12u);
-                    n = sq_tl_tension(a, 4u, (uint8_t)root, SC[si], &c, -50, 1u, 0u, root);
+                    n = sq_tl_tension(a, 4u, (uint8_t)root, SC[si], &c, -50, SQ_TLN_STRONG, 0, root);
                     for (k = 1; k < n; k++) { uint8_t in = 0u; for (j = 0; j < np; j++) if (a[k] % 12u == pc[j]) in = 1u; if (!in) ok = 0u; }
                     LCHECK(ok && n >= 2u && a[0] == 48u + pc[0], "TENSION -50: a chord keeps its own notes only", root, SC[si], deg, -50);
                 }
             }
     LCHECK(steps > 1000u, "TENSION: the notes tried", 0u, 0u, steps, 0);
+    LCHECK(moved * 100u >= tried * 45u && moved * 100u <= tried * 75u, "TENSION +50: about six weak notes of a tune in ten leave the chord", 0u, 0u, moved, (int)tried);
 }
 
 static void t_live(void)
@@ -909,9 +957,10 @@ static void t_live(void)
         char name[32], hits[SQ_STEPS + 16u];
         sq_step_t row[SQ_STEPS], row2[SQ_STEPS];
         sq_tl_t x;
-        sq_tl_plan_t p, prev = {0u, 0, 0u, 0u, 0u, {0u, 0u, 0u, 0u}};
+        sq_tl_plan_t p, prev = {0u, 0, 0u, 0u, 0u, {0u, 0u, 0u, 0u}, 0u};
         uint64_t written = 0u, fixm = 0u, cand = 0u;
-        uint32_t len, j, k, di, r;
+        uint64_t light = 0u;
+        uint32_t len, j, k, di, r, bars, periodic = 1u;
         uint8_t fix, lev, w, melodic;
         if (sscanf(line, "V\t%u\t%u\t%31[^\t]\t%u\t%u\t%u\t%79[^\t\n]", &g, &f, name, &kind, &fam, &v, hits) != 7 || f >= SQ_FUNCS) continue;
         len = (uint32_t)strlen(hits);
@@ -920,18 +969,24 @@ static void t_live(void)
         memset(row, 0, sizeof row);
         for (j = 0; j < len; j++) {
             row[j].length = 50u; row[j].velocity = 100u;
+            for (k = 0; k < SQ_POLY; k++) row[j].note[k] = k ? SQ_NOTE_NONE : 60u;
             if (is_hit(hits[j])) { row[j].flags = SQ_STEP_ON; row[j].velocity = lv_vel(hits[j]); written |= (uint64_t)1u << j; }
         }
+        bars = (len + 15u) / 16u;
+        for (j = 16u; j < len; j++) if (hits[j] != hits[j % 16u]) periodic = 0u;   /* (it says the same thing in each of its bars) */
+        if (len % 16u) periodic = 0u;
         memset(&x, 0, sizeof x);
         x.row = row; x.start = 0u; x.len = (uint8_t)len; x.ticks = 6u; x.style = sq_th_style((uint8_t)g); x.func = (uint8_t)f;
         x.bar16 = 16u; x.beats = SQ_BEATS_44;
         melodic = (uint8_t)(sq_func_kind((uint8_t)f) != SQ_KIND_DRUM);
         sq_tl_plan(&x, &p);
         for (j = 0; j < len; j++) {
-            sq_tl_weight(&x, &p, j, &fix);
+            uint8_t wj = sq_tl_weight(&x, &p, j, &fix);
             if (fix && ((written >> j) & 1u)) fixm |= (uint64_t)1u << j;
+            if (!fix && ((written >> j) & 1u) && !(row[j].velocity >= 86u && wj >= 6u)) light |= (uint64_t)1u << j;   /* (not a hit that carries the part) */
             if (sq_tl_room(&x, &p, j, &w)) cand |= (uint64_t)1u << j;
         }
+        if (p.rule && (((const th_rule_t *)p.rule)->kick & TH_K_TWO)) periodic = 0u;   /* (a rule for the bar and one for its answer: they may differ) */
         LCHECK(!(cand & written), "a step a hit may be added on is empty", g, f, v, 0);
         for (di = 0; di < sizeof D; di++) {
             uint64_t rm, ad;
@@ -945,7 +1000,12 @@ static void t_live(void)
             if (d < 0) {
                 uint32_t total = popc64(written & ~fixm);
                 LCHECK(!ad && !(rm & fixm), "fewer: nothing added, the backbone stays", g, f, v, d);
-                LCHECK(popc64(rm) == (total * (uint32_t)(-d) * tl_elastic((uint8_t)f, 0u) + 2500u) / 5000u, "fewer: the share of its hits the part gives up", g, f, v, d);
+                uint32_t share = (total * (uint32_t)(-d) * tl_elastic((uint8_t)f, 0u) + 2500u) / 5000u, got = popc64(rm);
+                LCHECK((got > share ? got - share : share - got) <= bars / 2u, "fewer: the share of its hits the part gives up (to half a bar's worth)", g, f, v, d);
+                for (j = 0; j < len; j++)                /* a ghost before a hit, a hit before an accent: no louder kind goes while a softer one of the same weight stays */
+                    for (k = 0; k < len; k++)
+                        if (((rm >> j) & 1u) && ((written & ~rm & ~fixm) >> k & 1u) && !(row[k].flags & SQ_STEP_LOCK))
+                            LCHECK(tl_vclass(row[j].velocity) <= tl_vclass(row[k].velocity), "fewer: the softer kind of hit first", g, f, v, d);
                 removed += popc64(rm);
             }
             if (d > 0) {
@@ -956,6 +1016,8 @@ static void t_live(void)
                 added += popc64(ad);
             }
             for (j = len; j < SQ_STEPS; j++) LCHECK(!sq_tl_at(&p, j, &lev), "nothing plays outside the loop", g, f, v, d);
+            if (periodic)                                /* 0.39: the same in every bar */
+                for (j = 16u; j < len; j++) LCHECK(((p.on >> j) & 1u) == ((p.on >> (j % 16u)) & 1u), "a part the same in each bar stays so at every density", g, f, v, d);
             prev = p;
         }
         /* a FILL at +50 (its second half) and +25 (its first): each window gets the share of its own places */
@@ -986,36 +1048,59 @@ static void t_live(void)
         sq_tl_plan(&x, &p);
         LCHECK(p.on == written, "+50: nothing on a LOCKed step", g, f, v, 50);
         x.row = row; x.density = 0;
-        /* the source of an added hit: the written hit before it, round the loop */
+        /* the source of an added hit: the written hit of its bar before it; none: the first of its bar after it; an
+         * empty bar: the last one before it, round the loop. And the line: the first and the last note of a bar, the
+         * note it goes to within a beat */
         if (written)
             for (j = 0; j < len; j++) {
-                uint8_t s = sq_tl_source(&x, j);
-                uint32_t between = 0u;
+                uint8_t s = sq_tl_source(&x, j), nx, what = sq_tl_line(&x, j, &nx);
+                uint32_t between = 0u, b0 = j - j % 16u, b1 = b0 + 16u < len ? b0 + 16u : len, before = 0u, after = 0u;
+                for (k = b0; k < j; k++) if ((written >> k) & 1u) before++;
+                for (k = j + 1u; k < b1; k++) if ((written >> k) & 1u) after++;
                 LCHECK(s < len && ((written >> s) & 1u), "the source is a written hit", g, f, v, 0);
-                if (s < len) for (k = (s + 1u) % len; k != j && between < len; k = (k + 1u) % len) if ((written >> k) & 1u) between++;
-                LCHECK(!between || s == j, "... the last one before the step", g, f, v, 0);
+                if (before) {
+                    for (k = s + 1u; k < j; k++) if ((written >> k) & 1u) between++;
+                    LCHECK(s >= b0 && s < j && !between, "... the last one of its bar before the step", g, f, v, 0);
+                } else if (after) {
+                    for (k = j + 1u; k < s; k++) if ((written >> k) & 1u) between++;
+                    LCHECK(s > j && s < b1 && !between, "... else the first one of its bar after it", g, f, v, 0);
+                }
+                LCHECK(!(what & SQ_TLN_FIRST) == (before != 0u) && !(what & SQ_TLN_LAST) == (after != 0u), "the line: the first and the last note of a bar", g, f, v, 0);
+                if (nx != 255u) LCHECK(nx < len && ((written >> nx) & 1u) && nx != j && (nx + len - j) % len <= 4u, "the line: the note it goes to, within a beat", g, f, v, 0);
+                else for (k = 1; k <= 4u && k < len; k++) LCHECK(!((written >> ((j + k) % len)) & 1u), "the line: no note within a beat, none to go to", g, f, v, 0);
             }
         /* MUTATE: never the backbone, never a LOCKed step; a hit moves to an empty step beside it; a note never on a beat */
         sq_tl_plan(&x, &p);
         for (r = 0; r < 12u; r++) {
             sq_tl_mut_t m;
             uint32_t rnd = (uint32_t)(r + 1u) * 0x9E3779B1u ^ (uint32_t)lines * 0x85EBCA6Bu;
-            if (!sq_tl_mutate(&x, &p, melodic, rnd, &m)) { LCHECK(!(written & ~fixm) && !cand, "MUTATE finds nothing only where there is nothing to change", g, f, v, 0); continue; }
+            if (!sq_tl_mutate(&x, &p, melodic, rnd, &m)) { LCHECK(!light && !cand, "MUTATE finds nothing only where there is nothing to change", g, f, v, 0); continue; }
             muts[m.kind < 5u ? m.kind : 0u]++;
             switch (m.kind) {
             case SQ_TLM_MOVE:
-                LCHECK(((written >> m.step) & 1u) && !((fixm >> m.step) & 1u) && m.to < len && !((written >> m.to) & 1u) && !((p.cov >> m.to) & 1u)
-                       && m.to != m.step && (uint32_t)(m.to > m.step ? m.to - m.step : m.step - m.to) <= 2u && (sq_tl_weight(&x, &p, m.to, &fix) || !p.rule),
-                       "MOVE: a hit, not the backbone, to an empty step beside it its genre plays", g, f, v, 0);
+                LCHECK(((light >> m.step) & 1u) && m.to < len && !((written >> m.to) & 1u) && !((p.cov >> m.to) & 1u)
+                       && m.to != m.step && (uint32_t)(m.to > m.step ? m.to - m.step : m.step - m.to) == 1u && sq_tl_weight(&x, &p, m.to, &fix) >= 2u,
+                       "MOVE: a light hit to the empty step beside it, one its genre plays", g, f, v, 0);
                 break;
-            case SQ_TLM_ADD: LCHECK((cand >> m.step) & 1u, "ADD: where the part may play", g, f, v, 0); break;
-            case SQ_TLM_DROP: LCHECK(((written >> m.step) & 1u) && !((fixm >> m.step) & 1u), "DROP: a hit, not the backbone", g, f, v, 0); break;
-            case SQ_TLM_NOTE:
+            case SQ_TLM_ADD: LCHECK(((cand >> m.step) & 1u) && (m.deg == TH_G || m.deg == TH_O), "ADD: where the part may play, a ghost or soft", g, f, v, 0); break;
+            case SQ_TLM_DROP: LCHECK((light >> m.step) & 1u, "DROP: a light hit - not the backbone, not one that carries the part", g, f, v, 0); break;
+            case SQ_TLM_NOTE: {
+                uint32_t before = 0u;
+                for (k = m.step - m.step % 16u; k < m.step; k++) if ((written >> k) & 1u) before++;
                 LCHECK(melodic && ((written >> m.step) & 1u) && !((fixm >> m.step) & 1u) && !((SQ_BEATS_44 >> (m.step % 16u)) & 1u)
-                       && m.deg && m.deg >= -2 && m.deg <= 2, "NOTE: a tune's note off the beat, a step or two of the key", g, f, v, 0);
+                       && before && m.deg && m.deg >= -2 && m.deg <= 2, "NOTE: a tune's note off the beat, not the first of its bar, a step or two of the key", g, f, v, 0);
                 break;
+            }
             default: LCHECK(0, "MUTATE: a change of a known kind", g, f, v, 0); break;
             }
+        }
+        memcpy(row2, row, sizeof row);                    /* chords: no change of a note */
+        for (j = 0; j < len; j++) row2[j].note[1] = 64u;
+        x.row = row2;
+        sq_tl_plan(&x, &p);
+        for (r = 0; r < 6u; r++) {
+            sq_tl_mut_t m;
+            if (sq_tl_mutate(&x, &p, melodic, (uint32_t)(r + 3u) * 0x85EBCA6Bu ^ (uint32_t)lines, &m)) LCHECK(m.kind != SQ_TLM_NOTE, "MUTATE: a chord is never moved in pitch", g, f, v, 0);
         }
         memcpy(row2, row, sizeof row);
         for (j = 0; j < len; j++) row2[j].flags |= SQ_STEP_LOCK;
