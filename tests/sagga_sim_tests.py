@@ -14737,7 +14737,7 @@ def t039_glo_theory():
 
 def t039_harmony_leads():
     group("0.39 MASTER AND SLAVE: a pattern loaded moves the harmony's genre only on a track that LEADS it - of its own a "
-          "track of chords; ARP 3, SEL + K4 makes any track lead, or not. TECHNO's band: a DUBSTEP bass on track 2 leaves "
+          "track of chords; ARP 3, SEL + K4 makes any track lead, or not. TECHNO's band: a DUBSTEP bass on track 6 leaves "
           "the harmony TECHNO's (0.11-0.38: DUBSTEP's), a DUBSTEP chord part on track 9 brings DUBSTEP's; a BAND always; "
           "with no leading track written, the last pattern loaded leads, as it always did")
     def beat(s, t):
@@ -14746,15 +14746,16 @@ def t039_harmony_leads():
     s = Script()
     t = tl_band(s)                                                                 # TECHNO's band, the harmony on
     s.at(t, "probe"); t += 40
-    s.enc(t, E_SEL, 1); t += 80                                                    # track 2: the bass
+    s.enc(t, E_SEL, 5); t += 100                                                   # track 6: the bass
+    s.at(t, "dump", 5); t += 30
     t = tl_genre(s, t, 6)                                                          # DUBSTEP on the knob
     s.at(t, "probe"); t += 40                                                      # (browsing: nothing)
     t = beat(s, t)                                                                 # its bass loaded
-    s.at(t, "probe"); t += 40
-    s.enc(t, E_SEL, 7); t += 100                                                   # track 9: the chords
+    s.at(t, "probe"); s.at(t + 10, "dump", 5); t += 50
+    s.enc(t, E_SEL, 3); t += 100                                                   # track 9: the chords
     t = beat(s, t)
     s.at(t, "probe"); t += 40
-    s.enc(t, E_SEL, -7); t += 100                                                  # track 2 again: it shall lead
+    s.enc(t, E_SEL, -3); t += 100                                                  # track 6 again: it shall lead
     t = pg(s, t, ARP, 2, ())                                                       # ARP's page 3: HARMONY
     s.press(t, ARP); s.press(t + 20, SEL); t += 60
     s.enc(t, K4, 1); t += 60                                                       # SEL + K4
@@ -14763,7 +14764,7 @@ def t039_harmony_leads():
     t = tl_genre(s, t, -3)                                                         # HOUSE
     t = beat(s, t)
     s.at(t, "probe"); t += 40
-    s.enc(t, E_SEL, 7); t += 100                                                   # track 9: it shall not
+    s.enc(t, E_SEL, 3); t += 100                                                   # track 9: it shall not
     s.press(t, ARP); s.press(t + 20, SEL); t += 60
     s.enc(t, K4, -1); t += 60
     s.at(t, "probe"); t += 40
@@ -14774,22 +14775,22 @@ def t039_harmony_leads():
     t = tl_genre(s, t, 11)                                                         # DUB: its whole band
     t = tl_band(s, t)
     s.at(t, "probe"); t += 40
-    for k in (1, 8):
-        s.at(t, "dump", k); t += 20
     log = run(s, t + 400, std=True)
     pr, sc, d = [p["G"] for p in probes(log)], log.screens(), log.dumps
     hg = [p["hgenre"] for p in pr]
-    check(len(pr) == 9 and hg[0] == "0" and hg[1] == "0" and hg[2] == "0",
-          "TECHNO's band: the harmony's genre TECHNO; the knob on DUBSTEP: still; DUBSTEP's bass loaded on track 2: still TECHNO (%s)" % hg[:3])
+    check(len(pr) == 9 and len(d) == 2 and d[0]["ch"] == 2 and d[0]["role"] == "BASS" and d[0]["hash"] != d[1]["hash"]
+          and hg[0] == "0" and hg[1] == "0" and hg[2] == "0",
+          "TECHNO's band: the harmony's genre TECHNO; the knob on DUBSTEP: still; DUBSTEP's bass loaded on track 6 (another pattern there): "
+          "still TECHNO (%s; track 6: channel %s, %s)" % (hg[:3], d[0]["ch"] if d else None, d[0].get("role") if d else None))
     check(hg[3] == "6", "DUBSTEP's chords loaded on track 9: the harmony's genre is DUBSTEP (%s)" % hg[3])
-    check(pr[4]["msg"] == "T2 LEADS THE HARMONY'S GENRE" and sc and sc[0]["cells"][3][1] == "T LEADS" and sc[0]["cells"][3][0].endswith("ITS GENRE") and hg[5] == "3",
-          "ARP 3, SEL + K4 on track 2: it leads (%s, %s); HOUSE's bass loaded there: the harmony's genre HOUSE (%s)" % (pr[4]["msg"], sc[0]["cells"][3] if sc else None, hg[5]))
+    check(pr[4]["msg"] == "T6 LEADS THE HARMONY'S GENRE" and sc and sc[0]["cells"][3][1] == "T LEADS" and sc[0]["cells"][3][0].endswith("ITS GENRE") and hg[5] == "3",
+          "ARP 3, SEL + K4 on track 6: it leads (%s, %s); HOUSE's bass loaded there: the harmony's genre HOUSE (%s)" % (pr[4]["msg"], sc[0]["cells"][3] if sc else None, hg[5]))
     check(pr[6]["msg"] == "T9 LEAVES THE HARMONY'S GENRE AS IT IS" and hg[7] == "3",
           "SEL + K4 left on track 9: it leaves it (%s); TECHNO's chords loaded there: HOUSE still (%s)" % (pr[6]["msg"], hg[7]))
     check(hg[8] == "11", "DUB's BAND: the whole set - the harmony's genre DUB, whoever leads (%s)" % hg[8])
     # nothing written on a track that leads: the last pattern loaded leads
     s = Script()
-    s.enc(300, E_SEL, 1); t = 400
+    s.enc(300, E_SEL, 5); t = 420                                                  # track 6
     t = tl_genre(s, t, 6)
     t = beat(s, t)
     s.at(t, "probe")

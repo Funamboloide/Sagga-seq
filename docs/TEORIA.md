@@ -9,11 +9,13 @@ Le regole dei 16 generi contati dalla libreria sono in un foglio a parte: `TEORI
 > è **THEORY**, quattro manopole che piegano **mentre suonano** le parti che ci sono già - le tue, della libreria, del
 > Pi - con le **stesse regole** di questo foglio, senza scrivere niente. **DENSITY** (K1): giù ogni parte perde i colpi
 > leggeri e mai la sua ossatura, su suona dove il suo genere la suonerebbe, sempre nello stesso ordine. **LISTEN**
-> (K2): una parte lascia spazio a quella a cui risponde e le risponde un sedicesimo dopo (il charleston e il basso alla
+> (K2): una parte lascia spazio a quella a cui risponde e le risponde un ottavo dopo (il charleston e il basso alla
 > cassa, le percussioni al rullante, una melodia agli accordi). **MUTATE** (K3): le parti si spostano una battuta alla
 > volta e tornano a casa quando la manopola torna a 0. **TENSION** (K4): le note vanno verso l'accordo o se ne
 > allontanano (un accordo prende la settima e la nona). Il manuale (`SAGGA-SEQ.md`, "THEORY: the parts bent while they
-> play") dice tutto. Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
+> play") dice tutto. **Dalla 0.39** le quattro manopole sono anche in **GLO pagina 5**, fanno la stessa cosa in tutte le
+> battute (niente più scelte a caso step per step), e ogni traccia segue le regole del genere **da cui è stata
+> caricata**, non del genere sulla manopola. Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
 > erano stati salvati. Il resto di questo foglio è la storia dei motori e la spiegazione delle regole, che THEORY legge
 > ancora.
 

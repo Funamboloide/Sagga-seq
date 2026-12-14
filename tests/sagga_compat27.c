@@ -15,6 +15,16 @@
 #endif
 
 #define PROJECTS 60u
+/* 0.39: SQ_TF_HLEAD (who leads the harmony's genre) is the eighth bit of a track's flags, which no firmware up to 0.38
+ * keeps - a project that goes through an older one comes back without it, by design. The projects of chance of these
+ * tests are made without it, in their tracks and in their snapshots' */
+static void no_hlead(sq_project_t *p)
+{
+    uint32_t t, s;
+    for (t = 0; t < sizeof p->track / sizeof p->track[0]; t++) p->track[t].flags &= (uint8_t)~0x80u;
+    for (s = 0; s < sizeof p->snap / sizeof p->snap[0]; s++)
+        for (t = 0; t < sizeof p->snap[0].track / sizeof p->snap[0].track[0]; t++) p->snap[s].track[t].flags &= (uint8_t)~0x80u;
+}
 static sq_project_t a, b;
 static uint8_t img[600000];
 static uint32_t rs;
@@ -60,7 +70,7 @@ static void old_fill(sq_project_t *p, uint32_t seed)
     p->lfo[0].enabled = 1u; p->lfo[0].dest = SQ_LD_VEL; p->lfo[0].target = 14u;
     p->lfo[1].enabled = 1u; p->lfo[1].dest = SQ_LD_GATE; p->lfo[1].target = (uint8_t)(seed % 12u);
     p->scene[0].mute_mask = (uint16_t)(0xF00Fu ^ (seed << 4));
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 #endif
 
@@ -73,7 +83,7 @@ static void fill(sq_project_t *p, uint32_t seed)
     sq_project_init(p);
     for (i = 0; i < sizeof *p; i++) if (rnd() % (every * 4u) == 0u) q[i] = (uint8_t)rnd();
     sq_tlive_default(&p->tl);                         /* (0.35's THEORY at its middle: a firmware of 0.34 or before has none - tests/sagga_compat31.c drops it) */
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 /* 0.29: a genre as it comes back from a firmware of 0.28 or before (its own numbers, no chunk 5): BALANI as GQOM */
 static uint8_t via_old(uint8_t g) { return sq_genre_from28(sq_genre_to28(g), 0u); }
@@ -158,7 +168,7 @@ static void strip(sq_project_t *p)
                 for (k = 6u; k < SQ_LANES; k++) p->step[t][pat][i].lane[k] = SQ_LANE_NONE;
             }
     }
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 #endif
 

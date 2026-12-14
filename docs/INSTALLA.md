@@ -8,8 +8,8 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero, e oggi è così: **0.38.0** (`sagga-0.38.0.fwsc` e
-`sagga-hub-0.38.0.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
+Di solito i due file hanno lo stesso numero, e oggi è così: **0.39.0** (`sagga-0.39.0.fwsc` e
+`sagga-hub-0.39.0.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
 pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1. Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
@@ -76,6 +76,12 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.39.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.39.0.zip`, poi `sagga-0.39.0.fwsc`). È una
+revisione. **THEORY è rifatto**: le quattro manopole fanno la stessa cosa in tutte le battute, senza scelte a caso, e
+sono anche in **GLO pagina 5**. Girare la manopola dei generi senza caricare niente non cambia più quello che suona
+(era un errore). Il genere dell'armonia lo cambia solo una traccia **master**: di serie le tracce di accordi; per le
+altre ARP 3, SEL + K4. I progetti non cambiano: la 0.38 apre quelli della 0.39 (dimentica solo le tracce master e
+slave che avevi scelto), e la 0.39 quelli della 0.38. Il Pi va aggiornato insieme perché l'editor tenga quella scelta.
 **La 0.38.0 è dell'FM-1 e del Pi**: fai tutti e due i passi (`sagga-hub-0.38.0.zip`, poi `sagga-0.38.0.fwsc`). Porta
 due generi per il live: **DUB** al posto di EXPERIMENT (il genere 11: si sceglie di nuovo, e sul grid il pad 12 della
 pagina 1 torna acceso) e **HYPERPOP** al posto di ELECTRO (il genere 12, pagina 2 pad 1). I ruoli delle tracce, il set

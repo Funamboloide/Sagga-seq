@@ -1,7 +1,7 @@
 # SAGGA SEQ sullo Zynthian
 
 Lo Zynthian fa i suoni, SAGGA SEQ fa il sequencer: al posto di zynseq, sullo stesso Raspberry Pi. È lo stesso codice
-dell'FM-1 (0.38.0), compilato per il Pi: le stesse tracce, gli stessi generi e generatori, VIAGGIO, THEORY, il grid.
+dell'FM-1 (0.39.0), compilato per il Pi: le stesse tracce, gli stessi generi e generatori, VIAGGIO, THEORY, il grid.
 Cambia solo il corpo:
 
 * **tasti, manopole e schermo dell'FM-1** → una pagina web sul tablet, **il pannello**;
@@ -24,17 +24,17 @@ ritocco.
 * i due Launchpad Mini attaccati allo Zynthian **prima di accenderlo**;
 * un tablet o un telefono sulla stessa rete dello Zynthian;
 * se vuoi, il BeatStep Pro (anche lui attaccato prima di accendere);
-* il file `sagga-zynthian-0.38.0.zip`.
+* il file `sagga-zynthian-0.39.0.zip`.
 
 ## 2. Installare (una volta)
 
 Dal PC, con lo Zynthian acceso e in rete:
 
 ```sh
-scp sagga-zynthian-0.38.0.zip root@zynthian.local:/root/
+scp sagga-zynthian-0.39.0.zip root@zynthian.local:/root/
 ssh root@zynthian.local
-unzip sagga-zynthian-0.38.0.zip
-cd sagga-zynthian-0.38.0
+unzip sagga-zynthian-0.39.0.zip
+cd sagga-zynthian-0.39.0
 sh install.sh
 reboot
 ```

@@ -7,14 +7,19 @@ Questa è la mappa: cosa fa ogni strada, dove due strade fanno la stessa cosa, e
 fatto quattro proposte; le hai volute tutte e quattro e sono nella 0.27 (sotto, [Cosa è cambiato in 0.27](#cosa-è-cambiato-in-027)).
 Non è stato tolto niente: i progetti salvati e i gesti che usi restano.
 
-I numeri: 43 pagine di manopole (HOME 8, SEQ 8, ENV 6, LFO 6, ARP 6, SAVE 5, GLO 4) e circa 3.000 gesti diversi sul
-pannello. Nel profilo SEMPLICE le pagine sono 41: SEQ 2 e SEQ 3 restano nascoste finché non suonano.
+I numeri: 44 pagine di manopole (HOME 8, SEQ 8, ENV 6, LFO 6, ARP 6, SAVE 5, GLO 5) e circa 3.000 gesti diversi sul
+pannello. Nel profilo SEMPLICE le pagine sono 42: SEQ 2 e SEQ 3 restano nascoste finché non suonano.
 
 > **0.35: i motori THEORY non sono più sul pannello.** SEQ 8 è **THEORY**: DENSITY, LISTEN, MUTATE, TENSION, per tutte
 > le tracce insieme. Rispondono alla domanda 3 (*muovilo mentre suona*): piegano le parti con le regole del genere e
 > non scrivono niente (WRITE LIVE scrive quello che fanno DENSITY e MUTATE). Nelle tabelle qui sotto le righe dei
 > motori (SEME, VARIAZIONE, BEAT con i motori) sono la storia fino alla 0.34; l'ENERGIA e il FILL delle MOSSE usano
 > l'ordine di DENSITY.
+>
+> **0.39: THEORY rifatto.** Le quattro manopole sono anche in **GLO pagina 5** (lì ALG sceglie su quali tracce). Fanno
+> la stessa cosa in tutte le battute, senza scelte a caso; ogni traccia segue le regole del genere da cui è stata
+> caricata, non di quello sulla manopola. E il genere dell'armonia lo cambia solo una traccia **master** (quelle di
+> accordi; ARP 3, SEL + K4 per le altre).
 
 ## In una riga
 
@@ -41,7 +46,7 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 | **COOK** | SEQ + bianco 9 | un tocco: qualche passo verso la variazione dopo (0.37: dopo l'ultima dell'FM-1, quelle del Pi). Tenuto: cucina a caso, battuta per battuta | sì, pochi passi alla volta | UNDO |
 | **EVOLVE** | SEQ + nero 9, pagina SEQ 3 | COOK da solo, ogni 1-16 battute. **RETURN** (SEQ 3, SEL + K2) dice quanto torna al pattern di partenza: 100 resta vicino, 0 si allontana | sì | REVERT (nero 11), FREEZE lo ferma |
 | **DRIFT** | SEQ + nero 8 | **dalla 0.27 è una scorciatoia**: EVOLVE con RETURN a 0; premuto di nuovo, il RETURN di prima | sì | REVERT |
-| **THEORY** (0.35): DENSITY, LISTEN, MUTATE, TENSION | pagina SEQ 8 (SEL + K1: su quali tracce); il tablet, SAGGA Live | piega tutte le parti mentre suonano, con le regole del genere: più vuote o più piene, che si rispondono, che si spostano e tornano, note verso l'accordo o lontano | no (WRITE LIVE scrive DENSITY e MUTATE) | rimetti le manopole al centro; il pad 12 del grid (BEAT, pagina 2 dei generi) |
+| **THEORY** (0.35; 0.39 rifatto): DENSITY, LISTEN, MUTATE, TENSION | pagina SEQ 8 (SEL + K1: su quali tracce) e, dalla 0.39, GLO 5 (ALG: su quali tracce); il tablet, SAGGA Live | piega tutte le parti mentre suonano, con le regole del genere: più vuote o più piene, che si rispondono, che si spostano e tornano, note verso l'accordo o lontano | no (WRITE LIVE scrive DENSITY e MUTATE) | rimetti le manopole al centro; il pad 12 del grid (BEAT, pagina 2 dei generi) |
 | ~~VARIAZIONE dei motori~~ | fino alla 0.34: SEQ 8 K4 | saltava alla variazione N dello stesso seme | sì | - |
 | ~~SEME dei motori~~ | fino alla 0.34: SEQ 8 K3 | un'altra parte, da un altro seme | sì | - |
 | **EUCLID LIVE** (EUCLID, TRESILLO, NUMERIC) | pagina SEQ 1, parte con SEQ + bianco 6 | un ritmo sopra il pattern: colpi distribuiti, o uno dei sedici ritmi | no (WRITE LIVE lo scrive) | lo spegni |

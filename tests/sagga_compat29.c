@@ -18,6 +18,16 @@
 #endif
 
 #define PROJECTS 40u
+/* 0.39: SQ_TF_HLEAD (who leads the harmony's genre) is the eighth bit of a track's flags, which no firmware up to 0.38
+ * keeps - a project that goes through an older one comes back without it, by design. The projects of chance of these
+ * tests are made without it, in their tracks and in their snapshots' */
+static void no_hlead(sq_project_t *p)
+{
+    uint32_t t, s;
+    for (t = 0; t < sizeof p->track / sizeof p->track[0]; t++) p->track[t].flags &= (uint8_t)~0x80u;
+    for (s = 0; s < sizeof p->snap / sizeof p->snap[0]; s++)
+        for (t = 0; t < sizeof p->snap[0].track / sizeof p->snap[0].track[0]; t++) p->snap[s].track[t].flags &= (uint8_t)~0x80u;
+}
 static sq_project_t a, b;
 static uint8_t img[600000], img2[600000];
 static uint32_t rs;
@@ -55,7 +65,7 @@ static void chance(sq_project_t *p, uint32_t k)
 #ifndef OLD29
     sq_tlive_default(&p->tl);                         /* (0.35's THEORY at its middle: tests/sagga_compat31.c drops it) */
 #endif
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 /* 0.29's own: BALANI (14), the balafon (26), ROLL and ACCENT on, a genre's 7th progression, a snapshot - the core it is
  * built for keeps them all */
@@ -71,7 +81,7 @@ static void own29(sq_project_t *p, uint32_t k)
     memcpy(p->snap[k % 8u].lfo, p->lfo, sizeof p->lfo);
     p->snap[k % 8u].genre = 14u; p->snap[k % 8u].harm_prog = 7u;
     p->scene[15].pattern[2] = 3u; p->song.len = 64u; p->song.e[63].scene = 15u; p->song.e[63].bars = 8u;
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 
 int main(int argc, char **argv)
@@ -110,7 +120,7 @@ int main(int argc, char **argv)
                 a.live.scene_cursor = 25u;
                 while (a.tape_n < 1536u + 200u + k) if (sq_tape_add(&a, (uint8_t)(a.tape_n % SQ_TRACKS), (uint16_t)(a.tape_n * 7u % 6144u), 12u, 60u, 90u)) break;
             }
-            sq_project_sanitize(&a);
+            no_hlead(&a); sq_project_sanitize(&a);
             n = sq_serialize(&a, img, sizeof img);
             if (!n || put(argv[2], "c30", k, img, n)) return 1;
             memset(&b, 0x5A, sizeof b);                   /* (0.30 itself: all of it, round its own image) */

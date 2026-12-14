@@ -1710,7 +1710,7 @@ uint8_t sq_tl_mutate(const sq_tl_t *x, const sq_tl_plan_t *p, uint8_t melodic, u
  *              firmware never asks for them
  *   a tune     a weak note of the chord becomes the step of the key before the note it goes to - a passing note, an
  *              approach; a note said twice turns to its neighbour - more of them as the knob rises (6 in 10 at +50);
- *              from +36 a strong note now and then is the step above its own (an appoggiatura). The note a bar begins
+ *              from +37 a strong note now and then is the step above its own (an appoggiatura). The note a bar begins
  *              with stays, and a note the line stops on: nothing would resolve it.
  * (0.35-0.38: every weak note a step up or down, by a number of the step: a bass that never played its root, a tune
  * that wandered.)

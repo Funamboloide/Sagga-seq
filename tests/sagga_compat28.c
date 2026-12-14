@@ -20,6 +20,16 @@
 
 #define PROJECTS 40u
 #define OLD_GENRES 25u
+/* 0.39: SQ_TF_HLEAD (who leads the harmony's genre) is the eighth bit of a track's flags, which no firmware up to 0.38
+ * keeps - a project that goes through an older one comes back without it, by design. The projects of chance of these
+ * tests are made without it, in their tracks and in their snapshots' */
+static void no_hlead(sq_project_t *p)
+{
+    uint32_t t, s;
+    for (t = 0; t < sizeof p->track / sizeof p->track[0]; t++) p->track[t].flags &= (uint8_t)~0x80u;
+    for (s = 0; s < sizeof p->snap / sizeof p->snap[0]; s++)
+        for (t = 0; t < sizeof p->snap[0].track / sizeof p->snap[0].track[0]; t++) p->snap[s].track[t].flags &= (uint8_t)~0x80u;
+}
 static sq_project_t a, b;
 static uint8_t img[600000];
 static uint32_t rs;
@@ -58,7 +68,7 @@ static void genre_fill(sq_project_t *p, uint8_t g, uint8_t g2, uint8_t pr)
     for (t = 0; t < SQ_TRACKS; t++) p->snap[0].track[t] = p->track[t];
     memcpy(p->snap[0].lfo, p->lfo, sizeof p->lfo);
     p->snap[0].genre = g2; p->snap[0].harm_genre = g; p->snap[0].track[2].src_genre = g; p->snap[0].harm_prog = (uint8_t)(10u - pr);
-    sq_project_sanitize(p);
+    no_hlead(p); sq_project_sanitize(p);
 }
 
 
@@ -136,7 +146,7 @@ int main(int argc, char **argv)
             if (k % 3u == 0u) { a.track[(k + 1u) % SQ_TRACKS].role = SQ_ROLE_BALAFON; a.track[(k + 1u) % SQ_TRACKS].src_func = 26u; a.gen.func = 26u; }   /* (and the balafon) */
             a.gen.harm_prog = (uint8_t)(k % SQ_PROGS_ALL);                  /* (every progression, the 7th and 8th too) */
             for (s = 0; s < SQ_SNAPS; s++) a.snap[s].harm_prog = (uint8_t)((k + 3u * s) % SQ_PROGS_ALL);
-            sq_project_sanitize(&a);
+            no_hlead(&a); sq_project_sanitize(&a);
             n = sq_serialize(&a, img, sizeof img);
             if (!n || put(argv[2], "c29", k, img, n)) return 1;
             /* what comes back: BALANI as GQOM wherever a genre is kept */
