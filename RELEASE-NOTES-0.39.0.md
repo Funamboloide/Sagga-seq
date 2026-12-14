@@ -75,7 +75,7 @@ PROG fa tre cose in un gesto: mette il ritmo degli accordi del genere, ci scrive
 tonalità** (la parte CHORD ha gli accordi come li ha scritti la libreria), e **accende l'ARMONIA** se era spenta. Con
 lo SCOPE su ALL lo fa su tutte le tracce melodiche insieme.
 Toglierlo però non libera spazio che serva: PROG pesa circa 1 KB (stima fatta sul computer, non sull'FM-1), cioè una
-cinquantina di pattern, e nella memoria del firmware ci sono già circa 70 KB liberi, posto per più di tremila pattern.
+cinquantina di pattern, e nella memoria del firmware ci sono già circa 68 KB liberi, posto per più di tremila pattern.
 Lo spazio non è il limite. In più i progetti che lo usano (GENRE LIVE, COOK) si romperebbero. L'ho lasciato.
 Se vuoi altri pattern nella libreria, dimmi quali: il posto c'è già.
 
@@ -147,4 +147,6 @@ perde la scelta master o slave delle tracce.
 
 ## La dimensione
 
-Da scrivere quando GitHub ha finito la build.
+Il firmware cresce di 3.604 byte: 513.468 su 581.564 (la 0.38.0: 509.864). Sono le regole nuove di THEORY, la pagina
+GLO 5 e le tracce master e slave. Restano liberi circa 68 KB. La RAM fissa cresce di 48 byte: 88.704 su 98.304. Lo
+spazio grande, dove sta il progetto, non cambia: 341.988 su 344.064.
