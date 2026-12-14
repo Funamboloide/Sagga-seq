@@ -18,14 +18,17 @@
  *   tap tempo
  */
 
+/* 0.40: PROG left (white 11): the tonic chord in the genre's chord rhythm, FOLLOW, the HARMONY on - what BEAT of a CHORD
+ * part does with the HARMONY on. Its place stays, empty (TOOL_NONE11): the tools after it keep their keys, their pads
+ * and their numbers in a project's EVERY */
 enum { TOOL_CLEAR = 0, TOOL_REV, TOOL_SHL, TOOL_SHR, TOOL_RAND, TOOL_EUC, TOOL_WRITE, TOOL_UNDO,
-       TOOL_COOK, TOOL_BEAT, TOOL_PROG, TOOL_COPY, TOOL_PASTE, TOOL_DOUBLE, TOOL_INVERT, TOOL_HUMAN, TOOL_COUNT };
+       TOOL_COOK, TOOL_BEAT, TOOL_NONE11, TOOL_COPY, TOOL_PASTE, TOOL_DOUBLE, TOOL_INVERT, TOOL_HUMAN, TOOL_COUNT };
 static const char *const TOOL_NAME[TOOL_COUNT] = {"CLEAR", "REVERSE", "SHIFT LEFT", "SHIFT RIGHT", "RANDOM", "EUCLID LIVE",
-                                                  "WRITE LIVE", "UNDO", "COOK", "BEAT", "PROG", "COPY", "PASTE", "DOUBLE",
+                                                  "WRITE LIVE", "UNDO", "COOK", "BEAT", "(NO TOOL)", "COPY", "PASTE", "DOUBLE",
                                                   "INVERT", "HUMANIZE"};
 static const char *const SCOPE_NAME[SQ_SCOPES] = {"THIS TRACK", "BANK", "ALL", "DRUMS", "MELODIC", "CUSTOM"};
 static uint8_t tool_every_now;                         /* 0.27: the tool running is EVERY's repeat */
-/* 0.36: the pattern a tool, BEAT, PROG, the dice write: the one the track writes (pat_w) - EVERY's repeat works on
+/* 0.36: the pattern a tool, BEAT, the dice write: the one the track writes (pat_w) - EVERY's repeat works on
  * what plays, as the live layers do */
 static uint8_t tool_pat(uint32_t t) { return tool_every_now ? tr[t].pattern : pat_w(t); }
 #define GEN_TARGET_SETS 6u
@@ -286,11 +289,11 @@ static uint8_t harm_leads(uint32_t t, uint8_t fn)
 {
     const sq_track_cfg_t *c = &project.track[t];
     uint8_t own = c->role ? (uint8_t)(sq_role_family(c->role) == SQ_ROLE_CHORD)
-                          : (uint8_t)(fn == SQ_FUNC_PROG || (fn < SQ_FUNCS && sq_func_kind(fn) == SQ_KIND_CHORD));
+                          : (uint8_t)(fn < SQ_FUNCS && sq_func_kind(fn) == SQ_KIND_CHORD);
     if (track_drum(t) || track_tape(t) || track_break(t)) own = 0u;
     return (uint8_t)(own ^ ((c->flags & SQ_TF_HLEAD) ? 1u : 0u));
 }
-static void harm_follow_load(uint32_t t, uint8_t fn, uint8_t g)
+static void harm_follow_now(uint32_t t, uint8_t fn, uint8_t g)
 {
     uint32_t k, i;
     if (t < SQ_TRACKS && !harm_leads(t, fn))
@@ -300,6 +303,53 @@ static void harm_follow_load(uint32_t t, uint8_t fn, uint8_t g)
             for (i = 0; i < SQ_STEPS; i++) if (row[i].flags & SQ_STEP_ON) return;   /* (a track that leads plays something: it decides) */
         }
     harm_follow_genre(g);
+}
+/* 0.40 EVERY PATTERN ITS GENRE (sagga_seq_core.h, SQ_CHUNK_PG): what loads a pattern says which genre it is of ... */
+static void pat_genre_set(uint32_t t, uint32_t pat, uint8_t g)
+{
+    if (t < SQ_TRACKS && pat < SQ_PATTERNS) project.pat_genre[t][pat] = g < SQ_GENRES ? (uint8_t)(g + 1u) : 0u;
+}
+/* ... and the genre of what track t plays is its pattern's; a pattern nobody loaded: the track's (its last load; 255:
+ * none). THEORY's rules are this genre's (tl_style) */
+static uint8_t pat_genre_now(uint32_t t)
+{
+    uint8_t g = project.pat_genre[t][tr[t].pattern < SQ_PATTERNS ? tr[t].pattern : 0u];
+    return g && g <= SQ_GENRES ? (uint8_t)(g - 1u) : project.track[t].src_genre;
+}
+/* 0.40 THE HARMONY WAITS FOR WHAT IS HEARD. A pattern loaded where its track does not play (0.36: SEL + PRESETS) brought
+ * its genre's progressions at the load - under the pattern that was still playing, bars before the new one came in.
+ * Now it brings them when it comes to play (harm_wait_tick: a launch, a scene, the song, a chain). What waits is kept a
+ * pattern: the genre it was loaded from (+ 1; 0: nothing waits) and the part. If the pattern is no more of that genre
+ * when it enters - an UNDO, the dice's BACK put back what was there - nothing is brought. */
+static uint8_t harm_wait_g[SQ_TRACKS][SQ_PATTERNS], harm_wait_fn[SQ_TRACKS][SQ_PATTERNS];
+static void harm_follow_load(uint32_t t, uint32_t pat, uint8_t fn, uint8_t g)
+{
+    if (t < SQ_TRACKS && pat < SQ_PATTERNS) {
+        if (pat != tr[t].pattern) {
+            harm_wait_g[t][pat] = g < SQ_GENRES ? (uint8_t)(g + 1u) : 0u;
+            harm_wait_fn[t][pat] = fn;
+            return;
+        }
+        harm_wait_g[t][pat] = 0u;
+    }
+    harm_follow_now(t, fn, g);
+}
+static void harm_wait_tick(void)
+{
+    uint32_t t;
+    for (t = 0; t < SQ_TRACKS; t++) {
+        uint8_t pat = tr[t].pattern, g;
+        if (pat >= SQ_PATTERNS || !(g = harm_wait_g[t][pat])) continue;
+        harm_wait_g[t][pat] = 0u;
+        if (project.pat_genre[t][pat] == g) harm_follow_now(t, harm_wait_fn[t][pat], (uint8_t)(g - 1u));
+    }
+}
+/* the patterns of track t that wait to be heard, a bit each (the probe, the tests) */
+static uint8_t harm_wait_mask(uint32_t t)
+{
+    uint32_t k, m = 0u;
+    for (k = 0; k < SQ_PATTERNS; k++) if (harm_wait_g[t][k]) m |= 1u << k;
+    return (uint8_t)m;
 }
 static void harm_lead_set(uint32_t t, uint8_t on)
 {
@@ -324,8 +374,8 @@ static void gen_genre_changed(uint8_t g, uint8_t act)
     beat_genre = g;
     beat_func_fit();                                      /* 0.11: the part chosen, in the new genre */
     std_genre_roles();                                    /* 0.33: the empty tracks of the set: the genre's instruments */
-    if (beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func)) beat_follow_track();   /* ... and the part the selected track plays in
-                                                           * it (a KIT, a BAND, PROG chosen: kept - the genres are tried with it) */
+    if (!SQ_FUNC_IS_SET(beat_func)) beat_follow_track();   /* ... and the part the selected track plays in
+                                                           * it (a KIT, a BAND chosen: kept - the genres are tried with it) */
     project.viaggio.set_genre = g;
     if (project.gen.genre_mode == SQ_GM_LIVE) {
         for (t = 0; t < SQ_TRACKS; t++) if (project.track[t].src_func != 255u) genre_reload_pend |= (uint16_t)(1u << t);
@@ -379,7 +429,7 @@ static uint8_t bf_variants(void) { return sq_beat_variants(beat_genre, SQ_FUNC_I
 static void gen_func_set(uint8_t f)
 {
     char *p = msg_buf;
-    if (f >= SQ_FUNCS && !SQ_FUNC_IS_SET(f)) return;
+    if ((f >= SQ_FUNCS && !SQ_FUNC_IS_SET(f)) || f == SQ_FUNC_PROG) return;   /* (0.40: PROG is no part to choose) */
     if (f != beat_func) beat_var = 0u;
     beat_func = f;
     p = put_s(p, "BEAT "); p = put_s(p, bf_name(f));
@@ -387,19 +437,19 @@ static void gen_func_set(uint8_t f)
     else if (f == SQ_FUNC_KEYS) p = put_s(p, ": ALL BUT THE DRUMS");
     else if (f == SQ_FUNC_BAND) p = put_s(p, ": ALL THE GENRE'S PARTS");
     else if (f == SQ_FUNC_KIT) p = put_s(p, ": THE DRUMS");
-    else if (f != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) p = put_s(p, " (THEORY)");   /* 0.23: made, any number of them */
-    else if (f != SQ_FUNC_PROG) { p = put_s(p, " ("); p = put_u(p, sq_beat_variants(beat_genre, f)); p = put_s(p, ")"); }
+    else if (th_style_now(beat_genre) != 255u) p = put_s(p, " (THEORY)");   /* 0.23: made, any number of them */
+    else { p = put_s(p, " ("); p = put_u(p, sq_beat_variants(beat_genre, f)); p = put_s(p, ")"); }
     finish(p);
     status_msg(msg_buf);
     ui_dirty = grid_dirty = 1u;
 }
-/* 0.11: what the instrument knob (SEQ + SELECT) goes through: the genre's parts (its band first), PROG, KIT; 0.33: and
- * what is between a KIT and a BAND - KIT + BASS, IN KEY (the band with no drums), BAND */
+/* 0.11: what the instrument knob (SEQ + SELECT) goes through: the genre's parts (its band first), KIT; 0.33: and
+ * what is between a KIT and a BAND - KIT + BASS, IN KEY (the band with no drums), BAND. (0.11-0.39: PROG between the
+ * parts and KIT) */
 #define BEAT_LIST_MAX (SQ_PARTS_MAX + 5u)
 static uint8_t beat_list(uint8_t *out)
 {
     uint8_t n = th_style_now(beat_genre) == SQ_TH_FREE ? sq_th_band(SQ_TH_FREE, out) : sq_genre_parts(beat_genre, out);   /* (0.23: no genre: FREE's band) */
-    out[n++] = SQ_FUNC_PROG;
     out[n++] = SQ_FUNC_KIT;
     out[n++] = SQ_FUNC_KITBASS;
     out[n++] = SQ_FUNC_KEYS;
@@ -420,7 +470,7 @@ static void beat_func_turn(int32_t d)
 /* the genre changed: the part chosen stays if the genre has it, else its family's */
 static void beat_func_fit(void)
 {
-    uint8_t f = beat_func == SQ_FUNC_PROG || SQ_FUNC_IS_SET(beat_func) ? beat_func : sq_genre_part_for(beat_genre, beat_func);
+    uint8_t f = SQ_FUNC_IS_SET(beat_func) ? beat_func : sq_genre_part_for(beat_genre, beat_func == SQ_FUNC_PROG ? (uint8_t)SQ_FUNC_CHORD : beat_func);   /* (PROG, in a project of 0.39 or before: the genre's chords) */
     if (f == 255u) { uint8_t l[BEAT_LIST_MAX]; beat_list(l); f = l[0]; }
     if (f != beat_func) { beat_func = f; beat_var = 0u; }
 }
@@ -568,6 +618,8 @@ static void undo_begin(void)
 }
 
 static const sq_thpat_t *undo_th_src;                 /* 0.23: the record that goes with a row that is not the project's (a dice's snapshot) */
+static const uint8_t *undo_pg_src;                    /* 0.40: ... and its genre (pat_genre) */
+static uint8_t undo_pg[U_ROWS];
 static void undo_add_row(uint8_t t, uint8_t pat, const sq_step_t *row, uint8_t len, uint8_t start)
 {
     uint32_t i, slot = U_ROWS;
@@ -582,6 +634,7 @@ static void undo_add_row(uint8_t t, uint8_t pat, const sq_step_t *row, uint8_t l
     }
     memcpy(undo_row[slot], row, sizeof undo_row[0]);
     undo_th[slot] = undo_th_src ? *undo_th_src : project.th.pat[t][pat < SQ_PATTERNS ? pat : 0u];   /* 0.23 */
+    undo_pg[slot] = undo_pg_src ? *undo_pg_src : project.pat_genre[t][pat < SQ_PATTERNS ? pat : 0u];   /* 0.40 */
     undo_track[slot] = t;
     undo_pat[slot] = pat;
     undo_len[slot] = len;
@@ -620,8 +673,11 @@ static void undo_apply(uint16_t txn)                     /* swap the rows of one
         for (i = 0; i < SQ_STEPS; i++) { tmp = row[i]; row[i] = undo_row[k][i]; undo_row[k][i] = tmp; }
         if (undo_pat[k] < SQ_PATTERNS) {                  /* 0.23: and what the engines knew of it */
             sq_thpat_t m = project.th.pat[undo_track[k]][undo_pat[k]];
+            uint8_t g = project.pat_genre[undo_track[k]][undo_pat[k]];
             project.th.pat[undo_track[k]][undo_pat[k]] = undo_th[k];
             undo_th[k] = m;
+            project.pat_genre[undo_track[k]][undo_pat[k]] = undo_pg[k];   /* 0.40: and the genre it was of */
+            undo_pg[k] = g;
         }
         c->length = undo_len[k]; c->start = undo_start[k];
         undo_len[k] = l; undo_start[k] = s0;
@@ -1667,37 +1723,27 @@ static uint8_t follow_way_for(const sq_track_cfg_t *c, uint8_t func)
     return (uint8_t)(c->follow_mode == SQ_FM_MELODY || c->follow_mode == SQ_FM_SMOOTH ? SQ_FM_HOLD : c->follow_mode);
 }
 
-/* PROG: the tonic chord on the genre's chord rhythm; the track follows the HARMONY, which starts if it was off */
 typedef struct { uint8_t length, swing, flags, pen, groove, groove_amt, fmode; } beat_cfg_t;   /* (0.16: the part's GROOVE too; 0.25: its FOLLOW way) */
-static uint8_t prog_onto_x(uint8_t t, uint8_t pat, uint8_t genre, uint8_t var, uint8_t apply, beat_cfg_t *cfg)
+
+/* 0.40: PROG is gone. A track a project of 0.10-0.39 loaded with it (src_func PROG: GENRE LIVE and COOK asked for it
+ * again) is a track of the part PROG took its rhythms from - the genre's first part of chords; its steps as they are */
+static void prog_gone(sq_track_cfg_t *c)
 {
-    sq_track_cfg_t *c = &project.track[t];
-    uint8_t center = PEN(t) >= 48u && PEN(t) <= 72u ? PEN(t) : 60u, n;
-    n = sq_beat_chords(project.step[t][pat < SQ_PATTERNS ? pat : tr[t].pattern], genre, var, gen_root(t), gen_scale(), center);
-    if (!n) return 0u;
-    project.th.pat[t][pat < SQ_PATTERNS ? pat : tr[t].pattern].style = 0u;   /* 0.23: the library's chords */
-    made_fit(t, pat < SQ_PATTERNS ? pat : tr[t].pattern, n);          /* 0.24: the track keeps its length */
-    if (cfg) {
-        cfg->length = 0u; cfg->swing = c->swing; cfg->flags = (uint8_t)((c->flags & ~SQ_TF_DRUM) | SQ_TF_SCALE | SQ_TF_FOLLOW); cfg->pen = c->pen;
-        cfg->groove = project.ext.track[t].groove; cfg->groove_amt = project.ext.track[t].groove_amt;
-        cfg->fmode = follow_way_for(c, SQ_FUNC_PROG);
-    }
-    if (apply) {
-        uint8_t st = c->start;
-        c->start = 0u;
-        if (st) track_fit(t, c->length, st, pat < SQ_PATTERNS ? pat : tr[t].pattern);   /* (the loop begins elsewhere: the other patterns) */
-        c->flags = (uint8_t)((c->flags & ~SQ_TF_DRUM) | SQ_TF_SCALE | SQ_TF_FOLLOW);
-        c->follow_mode = follow_way_for(c, SQ_FUNC_PROG);             /* 0.25: chords are no tune */
-        c->src_func = SQ_FUNC_PROG; c->src_var = var;                 /* 0.10: GENRE LIVE loads it again from the new genre */
-        c->src_genre = genre;                                         /* 0.11: COOK walks to the next one of this genre */
-        if (!c->role) c->role = SQ_ROLE_CHORD;
-        harm_follow_load(t, SQ_FUNC_PROG, genre);                     /* 0.11: a chord part of this genre: its progressions (0.39: on a track that leads) */
-        track_loaded(t);                                              /* 0.11: in time with the clock, whatever length it had */
-    }
-    if (!project.gen.harm_on) project.gen.harm_on = 1u;
-    return n;
+    uint8_t f;
+    if (c->src_func != SQ_FUNC_PROG) return;
+    f = sq_genre_chord_part(c->src_genre < SQ_GENRES ? c->src_genre : beat_genre);
+    c->src_func = f < SQ_FUNCS ? f : (uint8_t)SQ_FUNC_CHORD;
+    if (c->src_var >= sq_beat_variants(c->src_genre < SQ_GENRES ? c->src_genre : beat_genre, c->src_func)) c->src_var = 0u;
 }
-static void prog_onto(uint8_t t, uint8_t var) { prog_onto_x(t, tool_pat(t), beat_genre, var, 1u, 0); }
+/* ... a project that comes: its tracks, its snapshots' tracks, the part BEAT was on, the tool EVERY repeated */
+static void prog_gone_all(void)
+{
+    uint32_t t, k;
+    for (t = 0; t < SQ_TRACKS; t++) prog_gone(&project.track[t]);
+    for (k = 0; k < SQ_SNAPS; k++) for (t = 0; t < SQ_TRACKS; t++) prog_gone(&project.snap[k].track[t]);
+    if (beat_func == SQ_FUNC_PROG) { beat_func = SQ_FUNC_CHORD; beat_var = 0u; beat_func_fit(); }
+    if (project.gen.every_tool == TOOL_NONE11) project.gen.every_tool = 255u;
+}
 
 /* the track's settings a loaded pattern asks for (0.9: a proposal keeps them until it enters: vg_prop_cfg) */
 static void beat_cfg_for(const sq_track_cfg_t *c, uint8_t genre, uint8_t func, uint8_t n, uint8_t note, beat_cfg_t *o)
@@ -2209,7 +2255,8 @@ static uint8_t th_restyle(uint8_t t, uint8_t pat, uint8_t genre)
     if (style == SQ_TH_FREE) { o.swing = SQ_SWING_MIN; o.groove = SQ_GROOVE_OFF; o.groove_amt = 0u; }   /* (no genre: no feel of one) */
     beat_cfg_apply(t, pat, &o);
     c->src_func = fn; c->src_genre = genre;
-    harm_follow_load(t, fn, genre);
+    pat_genre_set(t, pat, genre);                        /* 0.40 */
+    harm_follow_load(t, pat, fn, genre);
     track_loaded(t);
     return 1u;
 }
@@ -2236,6 +2283,7 @@ static uint8_t beat_onto_s(uint8_t t, uint8_t pat, uint8_t genre, uint8_t func, 
     }
     if (!n) return 0u;
     made_fit(t, pi, n);                                  /* 0.24: the track keeps its length: the pattern again in what it has more */
+    pat_genre_set(t, pi, genre);                         /* 0.40: the pattern is of this genre (a proposal too: when it enters, THEORY knows) */
     beat_cfg_for(c, genre, func, n, note, &o);
     if (style == SQ_TH_FREE) { o.swing = SQ_SWING_MIN; o.groove = SQ_GROOVE_OFF; o.groove_amt = 0u; }   /* (no genre: no feel of one) */
     if (apply) {
@@ -2244,7 +2292,8 @@ static uint8_t beat_onto_s(uint8_t t, uint8_t pat, uint8_t genre, uint8_t func, 
         c->src_func = func; c->src_var = (uint8_t)(var % nv);        /* 0.10: GENRE LIVE knows where it came from */
         c->src_genre = genre;                                         /* 0.11: and COOK which genre's next variation */
         if (!c->role) c->role = sq_func_role(func);                   /* the library gives the track its role */
-        harm_follow_load(t, func, genre);                             /* 0.11: something of this genre plays: its progressions (0.39: on a track that leads) */
+        harm_follow_load(t, pi, func, genre);                         /* 0.11: something of this genre plays: its progressions (0.39: on a track that
+                                                                       *  leads; 0.40: when the pattern is the one that plays, or comes to) */
         track_loaded(t);                                              /* 0.11: the new loop in time with the clock */
     }
     if (cfg) *cfg = o;
@@ -2257,7 +2306,6 @@ static uint8_t beat_onto_x(uint8_t t, uint8_t pat, uint8_t genre, uint8_t func, 
 
 static void beat_onto(uint8_t t, uint8_t func, uint8_t var)
 {
-    if (func == SQ_FUNC_PROG) { prog_onto(t, var); return; }
     beat_onto_x(t, tool_pat(t), beat_genre, func, var, 1u, 0);
 }
 
@@ -2382,8 +2430,8 @@ static void band_load(uint8_t mode)
     if (style != 255u) project.th.seed = (uint16_t)((seed + 1u) % SQ_TH_SEEDS);   /* (pressed again: another band) */
     else beat_var = (uint8_t)((v + 1u) % SQ_BEAT_VARS);
     /* the selected track may be another instrument now: the BEAT part is that one - but a set chosen in the list (KIT ..
-     * BAND) and PROG stay chosen: BEAT again is the set's next variation, as KIT's always was */
-    if (beat_func != SQ_FUNC_PROG && !SQ_FUNC_IS_SET(beat_func)) beat_follow_track();
+     * BAND) stays chosen: BEAT again is the set's next variation, as KIT's always was */
+    if (!SQ_FUNC_IS_SET(beat_func)) beat_follow_track();
     ui_dirty = grid_dirty = 1u;
 }
 static void beat_kit(void) { band_load(BL_KIT); }
@@ -2409,7 +2457,7 @@ static th_walk_t th_walk[SQ_TRACKS];
  * FM-1's first. A track loaded from the Pi has src_var = the FM-1's count + the Pi's index (at most 254) */
 static uint8_t cook_pi_n(uint8_t g, uint8_t fn, uint8_t nv)    /* the Pi's patterns of the part, as far as they are known */
 {
-    uint8_t n = fn != SQ_FUNC_PROG ? pipat_count(g, fn) : 0u;
+    uint8_t n = pipat_count(g, fn);
     return (uint8_t)(n > 254u - nv ? 254u - nv : n);
 }
 static uint8_t cook_next(uint8_t t, uint8_t g, uint8_t fn, uint8_t nv)
@@ -2484,10 +2532,7 @@ static uint8_t cook_towards(uint8_t t)
         cook_said = 1u;
         return 1u;
     }
-    if (fn == SQ_FUNC_PROG) {
-        uint8_t center = PEN(t) >= 48u && PEN(t) <= 72u ? PEN(t) : 60u;
-        n = sq_beat_chords(target, g, next, gen_root(t), gen_scale(), center);
-    } else {
+    {
         uint8_t note = sq_func_kind(fn) != SQ_KIND_DRUM ? gen_root_note(t) : PEN(t);
         n = sq_beat_load_for(target, g, fn, next, note, made_len(t), 1u);   /* 0.24: for the track's length, as a phrase (as 0.11 did at 32 and 64) */
     }
@@ -2657,8 +2702,8 @@ static void tool_bar_tick(void)                         /* every bar line: the t
             sq_track_cfg_t *c = &project.track[t];
             if (!(genre_reload_pend & (1u << t)) || c->src_func == 255u || track_tape(t)) continue;
             undo_add((uint8_t)t, tr[t].pattern);
+            prog_gone(c);                                 /* (0.40) */
             if (th_restyle((uint8_t)t, tr[t].pattern, beat_genre)) { }   /* 0.23: the engines' own, in the new style, from its seed */
-            else if (c->src_func == SQ_FUNC_PROG) prog_onto_x((uint8_t)t, tr[t].pattern, beat_genre, c->src_var, 1u, 0);
             else {                                        /* 0.11: the new genre's part for it (a CLAP where it has no SNARE ...) */
                 uint8_t fn = sq_genre_part_for(beat_genre, c->src_func);
                 /* (0.23: the SOURCE on FREE has nothing to say about a genre: a track of the library takes the new
@@ -2683,6 +2728,7 @@ static void tool_bar_tick(void)                         /* every bar line: the t
 static void tool_apply(uint8_t tool)
 {
     if (tool >= TOOL_COUNT) return;
+    if (tool == TOOL_NONE11) { status_msg("PROG IS GONE: BEAT A CHORD"); ui_dirty = 1u; return; }   /* 0.40: white 11, the grid's pad 11 */
     if (tool_schedulable(tool) && !wr_silent(selected_track)) {   /* (0.36: on a pattern written and not played: at once - nobody
                                                                    *  hears it - and EVERY keeps the tool it repeats) */
         project.gen.every_tool = tool;                    /* EVERY repeats the last tool used */
@@ -2715,7 +2761,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
     uint16_t mask = gen_mask();
     uint32_t k;
     (void)now;
-    if (tool >= TOOL_COUNT) return;
+    if (tool >= TOOL_COUNT || tool == TOOL_NONE11) return;   /* (0.40: the place PROG left does nothing, whoever asks) */
     if (track_tape(t) && tool != TOOL_UNDO) { tape_tool(t, tool); return; }   /* 0.11 */
     if (tool == TOOL_EUC) { euclid_toggle(); return; }                   /* 0.8: EUCLID LIVE on / off (the scope) */
     if (tool == TOOL_WRITE) { if (dice_pending) dice_answer(1u); live_write(); return; }   /* 0.8: WRITE what is heard */
@@ -2727,6 +2773,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
         memcpy(clip_row, part, (uint32_t)len * sizeof(sq_step_t));
         for (k = 0; k < len; k++) clip_row[k].flags &= (uint8_t)~SQ_STEP_GHOST;   /* 0.24: what is pasted is the player's */
         clip_len = len; clip_valid = 1u;
+        clip_pg = project.pat_genre[t][pat];             /* 0.40: of this genre, wherever they are pasted */
         status_num("COPIED STEPS ", len);
         return;
     }
@@ -2739,6 +2786,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
         if (tool == TOOL_PASTE) {
             uint8_t n = clip_len < (uint8_t)(SQ_STEPS - lo) ? clip_len : (uint8_t)(SQ_STEPS - lo);
             memcpy(part, clip_row, (uint32_t)n * sizeof(sq_step_t));
+            if (clip_pg) project.pat_genre[t][pat] = clip_pg;   /* 0.40 */
             if (n > len && pat == tr[t].pattern) set_length(t, (uint8_t)(lo + n));   /* (0.3 lengthened it but copied only `len` steps; 0.36: not
                                                                           *  for a pattern that does not play - the track plays on as it is) */
         } else {
@@ -2759,7 +2807,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
             band_load(beat_func == SQ_FUNC_KITBASS ? BL_KITBASS : beat_func == SQ_FUNC_KEYS ? BL_KEYS : beat_func == SQ_FUNC_BAND ? BL_BAND : BL_KIT);
             return;
         }
-        if (beat_func != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the part made from the seed; again: the next seed */
+        if (th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: the part made from the seed; again: the next seed */
             uint16_t seed = project.th.seed;
             undo_begin();
             undo_add(t, pat);
@@ -2776,7 +2824,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
             return;
         }
         if (!nv) { status_msg("NO PATTERN"); return; }
-        if (beat_var >= nv && beat_func != SQ_FUNC_PROG) {   /* 0.11: one of the Pi's: asked, loaded when it comes */
+        if (beat_var >= nv) {                             /* 0.11: one of the Pi's: asked, loaded when it comes */
             uint8_t npi = pipat_count(beat_genre, beat_func);
             pipat_get(t, beat_genre, beat_func, (uint16_t)(beat_var - nv));
             beat_var = (uint8_t)(beat_var + 1u < nv + npi ? beat_var + 1u : 0u);
@@ -2784,12 +2832,7 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
         }
         undo_begin();
         undo_add(t, pat);
-        if (beat_func == SQ_FUNC_PROG) {
-            v = (uint8_t)(beat_var % nv);
-            prog_onto(t, v);
-            p = put_s(p, "PROG: TONIC CHORD, RHYTHM #"); p = put_u(p, (uint32_t)v + 1u);
-            beat_var = (uint8_t)((v + 1u) % nv);
-        } else {
+        {
             uint8_t npi = cook_pi_n(beat_genre, beat_func, nv);  /* (0.37: asked of the Pi at every press, known by the FM-1's last) */
             v = (uint8_t)(beat_var % nv);
             beat_onto(t, beat_func, v);
@@ -2805,22 +2848,6 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
         ui_dirty = grid_dirty = 1u;
         return;
     }
-    if (tool == TOOL_PROG) {                              /* PROG: the tonic chord on the melodic tracks; the HARMONY plays */
-        uint8_t any = 0u, nv = sq_beat_variants(beat_genre, SQ_FUNC_PROG);
-        undo_begin();
-        for (k = 0; k < SQ_TRACKS; k++) {
-            if (!(mask & (1u << k)) || (track_drum(k) && mask != (uint16_t)(1u << k))) continue;
-            undo_add((uint8_t)k, tool_pat(k));
-            prog_onto((uint8_t)k, (uint8_t)(nv ? beat_var % nv : 0u));
-            activate_row(k, project.step[k][tool_pat(k)]);
-            if (tr[k].step >= project.track[k].length) tr[k].step = 0u;
-            any = 1u;
-        }
-        if (!any) { status_msg("PROG: NO MELODIC TRACK"); return; }
-        harm_status();
-        ui_dirty = grid_dirty = 1u;
-        return;
-    }
     undo_begin();
     if (tool == TOOL_BEAT) {                              /* BEAT on several: each track the part that fits it */
         uint8_t v = beat_var;
@@ -2829,9 +2856,9 @@ static void tool_apply_x_(uint8_t tool, uint8_t now)
             if (!(mask & (1u << k))) continue;
             undo_add((uint8_t)k, tool_pat(k));
             fn = project.track[k].role ? sq_role_func(project.track[k].role) : sq_beat_role(track_drum(k), PEN(k));
-            if (fn != SQ_FUNC_PROG && th_style_now(beat_genre) != SQ_TH_FREE) fn = sq_genre_part_for(beat_genre, fn);   /* 0.11: the genre's part for it */
+            if (th_style_now(beat_genre) != SQ_TH_FREE) fn = sq_genre_part_for(beat_genre, fn);   /* 0.11: the genre's part for it */
             if (fn == 255u) continue;
-            beat_onto((uint8_t)k, fn, (uint8_t)(th_style_now(beat_genre) != 255u && fn != SQ_FUNC_PROG ? 0u : v));   /* (THEORY: one seed for all) */
+            beat_onto((uint8_t)k, fn, (uint8_t)(th_style_now(beat_genre) != 255u ? 0u : v));   /* (THEORY: one seed for all) */
             activate_row(k, project.step[k][tool_pat(k)]);
             if (tr[k].step >= project.track[k].length) tr[k].step = 0u;
         }
@@ -2857,6 +2884,7 @@ static uint16_t dsnap_mask;
 static sq_step_t dsnap_row[SQ_TRACKS][SQ_STEPS];    /* (0.30: in the RAM - the pool has the 16 snapshots, 32 scenes, 32 undo rows) */
 static sq_track_cfg_t dsnap_cfg[SQ_TRACKS];
 static sq_thpat_t dsnap_th[SQ_TRACKS];             /* 0.23: what the engines knew of each row */
+static uint8_t dsnap_pg[SQ_TRACKS];                /* 0.40: the genre each was of */
 static uint8_t dsnap_pat[SQ_TRACKS], dsnap_key[3], dsnap_harm[5];
 static sq_lfo_t dsnap_lfo[SQ_LFOS];
 static uint32_t dhist_seed[DICE_HIST];
@@ -2877,6 +2905,7 @@ static void dice_save(uint16_t mask)
         if (!(mask & ~dsnap_mask & (1u << t))) continue;
         dsnap_pat[t] = pat_w(t);                        /* (0.36: the pattern the track writes) */
         dsnap_th[t] = project.th.pat[t][dsnap_pat[t]];
+        dsnap_pg[t] = project.pat_genre[t][dsnap_pat[t]];
         memcpy(dsnap_row[t], project.step[t][dsnap_pat[t]], sizeof dsnap_row[t]);
         dsnap_cfg[t] = project.track[t];
         dsnap_mask |= (uint16_t)(1u << t);
@@ -2892,6 +2921,7 @@ static void dice_restore(void)
         was = *c;
         memcpy(project.step[t][dsnap_pat[t]], dsnap_row[t], sizeof dsnap_row[t]);
         project.th.pat[t][dsnap_pat[t]] = dsnap_th[t];
+        project.pat_genre[t][dsnap_pat[t]] = dsnap_pg[t];
         *c = dsnap_cfg[t];
         track_cfg_back(t, &was, dsnap_pat[t]);            /* 0.11: the loop as it was, in time (the explorer) */
         for (l = 0; l < SQ_LANES; l++)                    /* the synth's sound back as it was */
@@ -2922,9 +2952,9 @@ static void dice_answer(uint8_t keep)
         undo_begin();
         for (t = 0; t < SQ_TRACKS; t++) {
             if (!(dsnap_mask & (1u << t))) continue;
-            undo_th_src = &dsnap_th[t];
+            undo_th_src = &dsnap_th[t]; undo_pg_src = &dsnap_pg[t];
             undo_add_row((uint8_t)t, dsnap_pat[t], dsnap_row[t], dsnap_cfg[t].length, dsnap_cfg[t].start);
-            undo_th_src = 0;
+            undo_th_src = 0; undo_pg_src = 0;
         }
         status_msg("DICE KEPT");
     } else {
@@ -2953,11 +2983,11 @@ static void dice_seq(uint16_t mask)
         sq_step_t *row;
         if (!(mask & (1u << t))) continue;
         own = fn = project.track[t].role ? sq_role_func(project.track[t].role) : sq_beat_role(track_drum(t), PEN(t));
-        if (fn != SQ_FUNC_PROG) fn = sq_genre_part_for(beat_genre, fn);   /* 0.11: the genre's part for the track */
+        fn = sq_genre_part_for(beat_genre, fn);          /* 0.11: the genre's part for the track */
         nv = fn < SQ_FUNCS ? sq_beat_variants(beat_genre, fn) : 0u;
         row = project.step[t][pat_w(t)];
         if (track_break(t)) { brk_dice_track(t); continue; }   /* 0.12: the slices re-ordered, the backbone kept */
-        if (style != 255u && own != SQ_FUNC_PROG && own < SQ_FUNCS && !track_tape(t)) {   /* 0.23 THEORY: the part from a seed of the dice */
+        if (style != 255u && own < SQ_FUNCS && !track_tape(t)) {   /* 0.23 THEORY: the part from a seed of the dice */
             if (style == SQ_TH_FREE || fn >= SQ_FUNCS) fn = own;
             beat_onto((uint8_t)t, fn, (uint8_t)(1u + grand(250u)));
             activate_row(t, row);
@@ -2980,7 +3010,7 @@ static void dice_seq(uint16_t mask)
             }
             gen_phrase((uint8_t)t, row + c->start, span);
         }
-        if ((project.gen.targets & SQ_GT_NOTES) && !track_drum(t) && fn != SQ_FUNC_PROG)
+        if ((project.gen.targets & SQ_GT_NOTES) && !track_drum(t))
             sq_row_cook_notes(row + c->start, (uint8_t)(c->length - c->start), (uint8_t)(tool_heat / 3u + 1u), gen_root(t), gen_scale(), &sq_rng_state);
         activate_row(t, row);
         if (tr[t].step >= c->length) tr[t].step = 0u;
@@ -3127,9 +3157,15 @@ static void dice_roll(uint8_t kind)
     if (dhist_n >= DICE_HIST) {                       /* full: the oldest roll becomes part of where they start from */
         uint32_t i, t;
         dice_replay(0u);
+        if (th_made) th_answer();                     /* 0.40: with the parts that answer it as they answered when it was rolled (the
+                                                       * engines' next pass made them: the rows kept here were those of before it) */
         for (t = 0; t < SQ_TRACKS; t++) {
             if (!(dsnap_mask & (1u << t))) continue;
             memcpy(dsnap_row[t], project.step[t][dsnap_pat[t]], sizeof dsnap_row[t]);
+            dsnap_th[t] = project.th.pat[t][dsnap_pat[t]];   /* 0.40: and what the engines know of the row that is the start now (0.23-0.39 kept
+                                                              *  the record of before the first roll: OCT- after seventeen rolls gave the row of
+                                                              *  the first with the record of another pattern, and the engines made that one again) */
+            dsnap_pg[t] = project.pat_genre[t][dsnap_pat[t]];
             dsnap_cfg[t] = project.track[t];
         }
         memcpy(dsnap_lfo, project.lfo, sizeof dsnap_lfo);
@@ -3564,6 +3600,8 @@ static uint8_t song_runs(void) { return (uint8_t)(song_on && project.song.len); 
 /* a project is loaded: what was going on is over */
 static void gen_reset(void)
 {
+    prog_gone_all();                                /* 0.40: what a project of 0.39 or before says of PROG */
+    memset(harm_wait_g, 0, sizeof harm_wait_g);     /* 0.40: no pattern of the old project waits to be heard */
     dice_pending = 0u;
     dhist_n = dhist_pos = 0u;
     memset(algo_seen, 255, sizeof algo_seen);       /* the live layers start again from the patterns */

@@ -7,6 +7,8 @@
  *   - 0.31's own projects open in 0.32 and are saved again byte for byte.
  * 0.35: the projects of chance carry THEORY's four knobs too (chunk 7), which 0.31 - as 0.34 - skips: they come back at
  * their middle.
+ * 0.40: a third of them carry the genre of every pattern (chunk 8, SQ_CHUNK_PG), which 0.31 - as 0.39 - skips: it opens
+ * them, and they come back with no pattern's genre known and everything else as it was.
  * Built twice by tests/sagga_compat31.sh: against this core ("write", "check") and against 0.31's as released ("relay",
  * -DOLD31).
  *   write DIR   0.32's projects (c32_N), what must come back after 0.31 (e32_N), projects 0.31 can hold whole (p32_N)
@@ -27,6 +29,11 @@ static void no_hlead(sq_project_t *p)
     for (t = 0; t < sizeof p->track / sizeof p->track[0]; t++) p->track[t].flags &= (uint8_t)~0x80u;
     for (s = 0; s < sizeof p->snap / sizeof p->snap[0]; s++)
         for (t = 0; t < sizeof p->snap[0].track / sizeof p->snap[0].track[0]; t++) p->snap[s].track[t].flags &= (uint8_t)~0x80u;
+#ifdef SQ_CHUNK_PG
+    /* 0.40: nor the genre of each pattern (chunk 8), which every firmware up to 0.39 skips: a project that goes through
+     * an older one comes back with none of them known - its tracks have their one genre each, as there */
+    memset(p->pat_genre, 0, sizeof p->pat_genre);
+#endif
 }
 static sq_project_t a, b;
 static uint8_t img[600000], img2[600000];
@@ -102,12 +109,18 @@ int main(int argc, char **argv)
     return bad ? 1 : 0;
 #else
     if (!strcmp(argv[1], "write")) {
-        uint32_t energy = 0u;
+        uint32_t energy = 0u, genres = 0u;
         for (k = 0; k < PROJECTS; k++) {
             chance(&a, k);
             if (k % 2u) a.live.master_fn = SQ_MK_ENERGY;   /* (in half of them, the MASTER knob on the ENERGY) */
             no_hlead(&a); sq_project_sanitize(&a);
+            if (k % 3u == 0u) {                           /* 0.40: in a third of them every pattern says its genre, or none (chunk 8) */
+                uint32_t t2, p2;
+                for (t2 = 0; t2 < SQ_TRACKS; t2++) for (p2 = 0; p2 < SQ_PATTERNS; p2++) a.pat_genre[t2][p2] = (uint8_t)(rnd() % (SQ_SET_GENRES + 1u));
+                genres++;
+            }
             n = sq_serialize(&a, img, sizeof img);
+            if ((k % 3u == 0u) != (sq_image_chunk_at(img, n, SQ_CHUNK_PG) != 0u)) { printf("compat: project %u, chunk 8 is not where it should be\n", k); bad++; }
             if (!n || put(argv[2], "c32", k, img, n)) return 1;
             memset(&b, 0x5A, sizeof b);                   /* (0.32 itself: all of it, round its own image) */
             if (sq_deserialize(&b, img, n) || memcmp(&a, &b, sizeof a)) { printf("compat: 0.32 loses something of project %u\n", k); bad++; }
@@ -116,8 +129,9 @@ int main(int argc, char **argv)
             if (!n || put(argv[2], "e32", k, img, n)) return 1;
             if (put(argv[2], "p32", k, img, n)) return 1;   /* (0.31 can hold it whole: saved again, the same bytes) */
         }
-        printf("compat 0.32: %u projects written (%u with the MASTER knob on the ENERGY), %u that 0.32 does not keep whole\n", PROJECTS, energy, bad);
-        return bad || energy < PROJECTS / 2u ? 1 : 0;
+        printf("compat 0.32: %u projects written (%u with the MASTER knob on the ENERGY, %u with the genre of every pattern - chunk 8), %u that this firmware does not keep whole\n",
+               PROJECTS, energy, genres, bad);
+        return bad || energy < PROJECTS / 2u || genres < PROJECTS / 4u ? 1 : 0;
     }
     if (!strcmp(argv[1], "check")) {
         uint32_t same = 0u, own = 0u;

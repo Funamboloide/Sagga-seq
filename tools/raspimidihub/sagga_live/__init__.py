@@ -213,7 +213,7 @@ rule makes of the track's rhythm); EUCLID's PULSES and ROTATION, EUCLID
 on / off. COOK, BEAT, DICE (KEEP / BACK), UNDO on this track only; PROPOSAL writes a variation on a free pattern, QUEUE
 sends it in. THEORY (FM-1 0.35: SEQ 8's four knobs - 0.39: GLO 5's too -, for EVERY track - or the ones SEL + K1 chose
 there): DENSITY 0 is the parts as written - down, each loses its light hits (never its backbone), up, each plays where
-its genre plays it, the same in every bar (0.39); LISTEN lets a part leave room to the one it answers and answer it an
+its genre plays it, the same in every bar (0.39; 0.40: the genre of the pattern that plays, each its own); LISTEN lets a part leave room to the one it answers and answer it an
 eighth after (0.39; the hat and the bass the kick, the percussion the clap, a tune the chords); MUTATE lets the parts
 drift a bar at a time and, back at 0, come home; TENSION 0 is as written - down, the notes go to the chord, up, they
 leave it (a chord takes its seventh and its ninth, a bass keeps its root where the bar begins). Nothing is written:

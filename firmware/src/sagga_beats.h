@@ -117,11 +117,9 @@ void sq_prog_name(uint8_t genre, uint8_t i, uint8_t scale, char *out, uint32_t c
 /* the chord playing after `bar` bars of the transport: chord index, its step and colour; bars_override 0 = the
  * progression's own length per chord */
 uint8_t sq_prog_at(uint8_t genre, uint8_t i, uint32_t bar, uint8_t bars_override, int8_t *deg, uint8_t *col);
-/* the tonic chord of the key: `size` notes (3 or 4), close around `center`; returns how many */
-uint8_t sq_tonic_chord(uint8_t root, uint8_t scale, uint8_t center, uint8_t size, uint8_t *out);
-/* PROG: the tonic chord on the rhythm of the genre's first chord part, variation `var` (0.34: SQ_LIB_STEPS, its two
- * bars; 0.11: its held notes held); the HARMONY moves it */
-uint8_t sq_beat_chords(sq_step_t *row, uint8_t genre, uint8_t var, uint8_t root, uint8_t scale, uint8_t center);
+/* 0.40: PROG is gone (0.10-0.39: the tonic chord on the rhythm of the genre's first chord part, with FOLLOW - what a
+ * CHORD part loaded with the HARMONY on does). The part its rhythms were: the genre's first part of chords (255: none) */
+uint8_t sq_genre_chord_part(uint8_t genre);
 /* the part a track gets when BEAT goes onto several: a drum by its General MIDI note (35-36 kick, 37-40 snare / clap,
  * 42 44 46 hats, else perc), any other by its register (under C3 bass, C3-B3 chords, from C4 arp). Only the seven
  * 0.10 functions (and PROG): what a note says of a part is no more than its family. */

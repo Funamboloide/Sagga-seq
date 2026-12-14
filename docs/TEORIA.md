@@ -15,7 +15,8 @@ Le regole dei 16 generi contati dalla libreria sono in un foglio a parte: `TEORI
 > allontanano (un accordo prende la settima e la nona). Il manuale (`SAGGA-SEQ.md`, "THEORY: the parts bent while they
 > play") dice tutto. **Dalla 0.39** le quattro manopole sono anche in **GLO pagina 5**, fanno la stessa cosa in tutte le
 > battute (niente più scelte a caso step per step), e ogni traccia segue le regole del genere **da cui è stata
-> caricata**, non del genere sulla manopola. Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
+> caricata**, non del genere sulla manopola. **Dalla 0.40** il genere è del **pattern**: ognuno ricorda quello da cui è
+> stato caricato, e THEORY legge quello del pattern che suona. Un progetto della 0.23-0.34 fatto dai motori si apre come uno della libreria: i suoi pattern come
 > erano stati salvati. Il resto di questo foglio è la storia dei motori e la spiegazione delle regole, che THEORY legge
 > ancora.
 

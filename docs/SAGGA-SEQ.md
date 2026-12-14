@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.39
+# SAGGA SEQ 0.40
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -12,15 +12,51 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.39.0` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.40.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.40
+
+0.40 ([RELEASE-NOTES-0.40.0.md](../RELEASE-NOTES-0.40.0.md), Italian) ends the review that 0.39 began - the rest of the
+firmware, the Pi's side, the package for the Zynthian - and takes PROG away.
+
+* **PROG is gone.** From 0.8 to 0.39 SEQ + white 11 (and an entry of the BEAT list) put the key's tonic chord on a track
+  in the rhythm of the genre's chord part, with FOLLOW, and turned the HARMONY on. A part of chords loaded with the
+  HARMONY on does that, with the chords the genre plays: **ARP 3 K1 to ON, then BEAT with the track's CHORD, STAB, PIANO
+  or PAD** (a melodic part loaded while the HARMONY is on follows it). White 11 and the grid's pad 11 are dark and say
+  `PROG IS GONE: BEAT A CHORD`; the other tools keep their keys and pads. The BEAT list goes from the genre's parts
+  straight to KIT. **A project that used PROG opens as it is**: its steps are steps as any other; where the project named
+  PROG - the BEAT part, the tool EVERY repeats, the source COOK and GENRE LIVE go back to - it names the genre's chord
+  part (the one PROG took its rhythm from), and EVERY waits for the next tool you use.
+* **Every pattern its genre.** THEORY bends a part by the rules of the genre it was loaded from, and 0.39 kept ONE
+  genre a track, its last load's: a pattern of another genre loaded where the track does not play (SEL + PRESETS, 0.36),
+  or loaded and left for another pattern, changed the rules of the pattern that played - other hits, at the load. Now
+  **each pattern keeps the genre it was loaded from**, and THEORY reads the one that plays. UNDO, the dice's BACK, the
+  grid's copy of a pattern and PASTE carry it. It is saved with the project (a new chunk of the file: 0.39 skips it).
+* **The harmony waits for what is heard.** A pattern loaded where its track does not play brought its genre's
+  progressions at the load, under the pattern that was still playing. Now it brings them **when it comes to play** (a
+  launch, a scene, the song); a load taken back with UNDO before that brings nothing. Who leads the harmony's genre is
+  as in 0.39 (a track of chords; ARP 3, SEL + K4). What a load does to the TRACK - its swing and GROOVE - is still
+  heard at once ([the pattern you write](#the-pattern-you-write-036)).
+* **GLO 5's line fits the screen**: `GLO 5/5 THEORY: DRUMS+MELODIC` (0.39 wrote `THEORY ON ... (ALG)`, cut at the 29th
+  column for the longer names). `(ALG)` is there when there is room. Six older lines that were cut mid-word (since
+  0.14: HOME 2 and 3, SEL held, ARP 4, SAVE 2 and 3 - `ARP 4/6 HARMONY 2  FOLLOW, TH`) say less and fit.
+* **The dice, seventeen rolls.** The dice remember sixteen rolls; at the seventeenth the first becomes the place OCT-
+  goes back to. 0.23-0.39 kept its steps with what the THEORY engines knew of the pattern of BEFORE the dice: OCT- gave
+  the first roll with another pattern's seed, and the engines made that other pattern again at the next change of
+  energy. Now the first roll comes back whole, with the parts that answer it.
+* **The name of a chord shape there is not** (a file from elsewhere, a progression damaged) was read past the end of
+  the table of the shapes: it is a plain chord now, as its notes already were. The tests' core runs with the memory
+  checker too, which found it.
+* **Projects**: a project of 0.39 opens as it is. Back on 0.39 a project of 0.40 opens too: it forgets the genre of
+  each pattern (its tracks have one genre each again), nothing else.
+
 ## What is new in 0.39
 
-0.39 ([RELEASE-NOTES-0.39.0.md](../RELEASE-NOTES-0.39.0.md), Italian) is a review of what 0.35-0.38 brought, and of
+0.39 ([RELEASE-NOTES-0.39.0.md](storia/RELEASE-NOTES-0.39.0.md), Italian) is a review of what 0.35-0.38 brought, and of
 THEORY most of all: its four knobs keep their names and their places, and what they do is made over.
 
 * **A bug: the genre knob changed what played.** THEORY bent every track by the rules of the genre ON THE KNOB (SEQ +
@@ -568,7 +604,7 @@ to it in at most 8 rows; **60** and **102** longer phrases (up to 16 rows); **54
 every step or do nothing: the screen says which as you turn. With fewer CELLS than steps the row repeats inside the
 loop (8 cells: half a bar, twice).
 
-WHEN and EVERY apply to the tools that change a pattern (CLEAR, REVERSE, SHIFT, RANDOM, COOK, BEAT, PROG, PASTE,
+WHEN and EVERY apply to the tools that change a pattern (CLEAR, REVERSE, SHIFT, RANDOM, COOK, BEAT, PASTE,
 DOUBLE, INVERT, HUMANIZE; not UNDO, WRITE LIVE, EUCLID LIVE, COPY). With WHEN on BAR a tool pressed while playing waits
 for the bar line (the screen counts the bars); EVERY repeats the last tool used every so many bars from the next one.
 
@@ -576,9 +612,9 @@ for the bar line (the screen counts the bars); EVERY repeats the last tool used 
 
 | | |
 |---|---|
-| white keys 1-16 | CLEAR, REVERSE, SHIFT <, SHIFT >, RANDOM (**0.27: a roll of the dice**: OCT+ keeps it, OCT- puts it back, ALG goes through the rolls), **EUCLID LIVE on / off** (**0.16: on SEQ 2 the slot's algorithm: the READY one starts, else the one playing stops; a MIDI FX READY on the track (HOME 6): it starts**), **WRITE LIVE**, UNDO (a dice waiting: BACK; **held 0.6 s: REDO**), COOK (by the track's role; **held: the random COOK**; on a BREAK: the next chop of the library's genre, held: one of them at random), BEAT, PROG, COPY, PASTE, DOUBLE, INVERT (on an empty row: all on), HUMANIZE. UNDO, COOK, DICE SEQ and KIT act when the key is let go. On a TAPE track: CLEAR, SHIFT <, SHIFT >, DOUBLE |
+| white keys 1-16 | CLEAR, REVERSE, SHIFT <, SHIFT >, RANDOM (**0.27: a roll of the dice**: OCT+ keeps it, OCT- puts it back, ALG goes through the rolls), **EUCLID LIVE on / off** (**0.16: on SEQ 2 the slot's algorithm: the READY one starts, else the one playing stops; a MIDI FX READY on the track (HOME 6): it starts**), **WRITE LIVE**, UNDO (a dice waiting: BACK; **held 0.6 s: REDO**), COOK (by the track's role; **held: the random COOK**; on a BREAK: the next chop of the library's genre, held: one of them at random), BEAT, **white 11: nothing** (0.40: `PROG IS GONE: BEAT A CHORD` - PROG until 0.39; the key is dark), COPY, PASTE, DOUBLE, INVERT (on an empty row: all on), HUMANIZE. UNDO, COOK, DICE SEQ and KIT act when the key is let go. On a TAPE track: CLEAR, SHIFT <, SHIFT >, DOUBLE |
 | black keys 1-11 | DICE SEQ (**held: DICE PROG**; on a BREAK: the backbone kept), DICE CC, DICE LFO, DICE GROOVE, DICE ALL, SCOPE (next; held + white keys: the CUSTOM tracks), KIT (**held: BAND**), DRIFT (**0.27: EVOLVE's RETURN at 0**, and back to the one it had), EVOLVE on / off, FREEZE, REVERT |
-| SELECT / ALG / PRESETS | BEAT part (the genre's band, PROG, KIT) / variation 1-12 (1-6), **then the Pi's** (0.23-0.34, SOURCE THEORY: the NEXT SEED) / **the genre** (of everything; the harmony follows only what is loaded - **0.39: on a track that leads it**, ARP 3) |
+| SELECT / ALG / PRESETS | BEAT part (the genre's band, then KIT, KIT + BASS, IN KEY, BAND; 0.40: no PROG) / variation 1-12 (1-6), **then the Pi's** (0.23-0.34, SOURCE THEORY: the NEXT SEED) / **the genre** (of everything; the harmony follows only what is loaded - **0.39: on a track that leads it**, ARP 3) |
 | SAVE | **the selected track's loop to the Pi** as a variation of its part (**ARP + SAVE**: the progression, the one being written on ARP 5 / 6, else the one playing) |
 
 BEAT on one track loads the part chosen for the track's length (0.24: the track keeps it; a pattern shorter than the track comes with its copies) (KIT: the genre's drums; they become drum tracks; BAND:
@@ -624,7 +660,7 @@ multiple, so 0 and the round values are always reached. Turned fast (detents und
 |---|---|---|---|---|
 | 1 ARP | mode (13: BLOCK, UP, DOWN, UP-DN, DN-UP, UP&DN, CONV, DIV, RND, WALK, PLAYED, THUMB, PINKY) | octaves 1-3 | **RATE**: **1/4**, **1/2** (0.18: a note every 4 / 2 steps), ROLL (the chord inside its step), 1-4 notes a step | **RUN**: OFF / RETRIG / HOLD / HOLD+RT |
 | 2 CHORD | **shape** (36: 0.29) | **KEY**: DIATONIC / FREE / STRICT | voicing | strum |
-| 3 HARMONY | **OFF / ON / LOCK** | progression 1-8 of the genre (**0.29**; 1-6 until 0.28), USER 1-4, DICE/PI, **then the Pi's** (of the MOOD); **0.16: with the HARMONY off it is READY, K1 starts it** | bars a chord: the progression's own, 1, 2, 4, 8 | FOLLOW this track. **0.39, SEL + K4: this track LEADS the harmony's genre, or leaves it** (a track of chords leads of its own) |
+| 3 HARMONY | **OFF / ON / LOCK** | progression 1-8 of the genre (**0.29**; 1-6 until 0.28), USER 1-4, DICE/PI, **then the Pi's** (of the MOOD); **0.16: with the HARMONY off it is READY, K1 starts it** | bars a chord: the progression's own, 1, 2, 4, 8 | FOLLOW this track. **0.39, SEL + K4: this track LEADS the harmony's genre, or leaves it** (a track of chords leads of its own; **0.40**: a pattern loaded where the track does not play brings its genre when it comes to play) |
 | 4 HARMONY 2 | **FOLLOW**: HOLD, RETRIG, LEGATO, **MELODY** (0.25: a tune - it stays where it is written, its strong notes go to the chord), **SMOOTH** (0.26: chords - the notes two chords share stay, the others go to the nearest) (this track) | **the harmony's genre** (**0.16: FREE**, left of the first: no genre, ARP 3 K2 through all 150) | **MOOD**: ANY, SAD .. SUSPENDED | **RHYTHM**: BARS, GENRE, PUSH 16TH, PUSH 8TH, 3+3+2, TWO A BAR, 3+5, 3+1, 2 BARS |
 | 5 USER PROG | the progression USER 1-4, DICE/PI | the chord 1-8 | **its root**: I bII II bIII III IV #IV V bVI VI bVII VII, or `--` (the progression ends before it) | **its shape**: the key's chord with a colour (TRIAD, 7, 9, SUS4, SUS2, 6), then the chord shapes OCT .. 1-3-5-8, 7#9, 7B9, MAJ7#11, QUARTAL (0.29) |
 | 6 USER PROG 2 | **MOOD** (GUESSED: the machine's) | the lengths of a RHYTHM written into the chords | **the chord's length**: 1-64 16ths (0: the HARMONY's rhythm) | **PUSH** 0-4 16ths |
@@ -643,7 +679,8 @@ In PERF mode (GLO tapped), **SEL + the knobs are TRACK LIVE** whatever page is s
 **OCT- / OCT+ turn the pages** and **SEL + OCT- / OCT+** make the white keys mutes / solos. On page 3 (the MOSSE) ALG is
 MOVES AT and PRESETS the progression; the black keys are the moves. Page 4 with PICK: the white and black keys are
 the bar's steps (white 1 = 3 steps), or the ways it divides. On page 5 (THEORY, 0.39) **ALG is the tracks the four act
-on**; with GLO held, SEL + K1 is that too and SEL + K3 sends the drift home (`GLO 5/5 THEORY ON DRUMS (ALG)`).
+on**; with GLO held, SEL + K1 is that too and SEL + K3 sends the drift home (`GLO 5/5 THEORY: DRUMS (ALG)`; 0.40: the
+line fits the screen for every name - `GLO 5/5 THEORY: DRUMS+MELODIC`).
 
 ### SAVE pages
 
@@ -824,7 +861,7 @@ P1 PLAYS`. The track plays on what it plays; what writes a pattern writes that o
   TIE, SLIDE, FORCE, EARLIER / LATER, the extras), ENV's lanes and their tools, the PICK keys;
 * **REC**: the notes played (heard as they are played, as always) and the knobs and CCs recorded on the lanes, and
   TAKE (REC held) - into the pattern written, at the place the track is in its loop;
-* the SEQ tools (CLEAR, REVERSE, SHIFT, RANDOM, COOK, INVERT, HUMANIZE, COPY / PASTE), BEAT, PROG, KIT and BAND (each
+* the SEQ tools (CLEAR, REVERSE, SHIFT, RANDOM, COOK, INVERT, HUMANIZE, COPY / PASTE), BEAT, KIT and BAND (each
   track the pattern it writes), the dice, SEQ + SAVE (the loop to the Pi);
 * the grid's step views (STEP, DRUM, CC, TRACK 2 / 3, BEAT's preview).
 
@@ -833,6 +870,13 @@ repeats. **DOUBLE is refused** there (`DOUBLE: NOT ON A PATTERN THAT DOES NOT PL
 plays); PASTE writes the whole of what it copied but does not make the track longer. The dice and COOK also change
 the track's sound where they always did (its swing and GROOVE, its CC bases, the LFOs aimed at it): those are heard
 at once - only the steps go to the pattern written.
+
+**What a pattern loaded there brings, and when** (0.40). Its steps go to the pattern written, and that pattern is of
+its genre from then on. What the load asks of the TRACK - the genre's swing and GROOVE for that part, IN KEY and FOLLOW
+for a melodic part - changes at once, as with the dice and COOK: a track has one swing and one GROOVE, whatever pattern
+it plays. What follows the music waits for it: **THEORY bends the pattern that plays by ITS genre** (0.39: by the
+track's last load - the pattern playing changed hits when another genre was loaded beside it), and **the harmony takes
+the new pattern's genre when it comes to play**, if its track leads it (0.36-0.39: at the load).
 
 What plays stays on the pattern that plays: GENRE LIVE, THEORY's four knobs, the energy and the MOSSE, EVOLVE,
 EVERY's repeats, WRITE LIVE (it writes what is heard, into what plays), a scene stored (the patterns that play), a
@@ -881,9 +925,10 @@ Pi's - without writing a step. At their middle (DENSITY 0, LISTEN 0, MUTATE 0, T
 and a project that never turns them plays as it always did. The screen and the grid show what plays: a step THEORY adds
 in cyan, one it silences dim.
 
-**Whose rules.** Each track is bent by the rules of **the genre its part was loaded from** (BEAT, BAND, the Pi's
-patterns, GENRE LIVE: the track remembers); a part written by hand, by the genre most of the band was loaded from; a
-project with nothing loaded, or GENRE FREE (SEQ 6 K4): the metre and the families of the parts. The genre on the knob
+**Whose rules.** Each track is bent by the rules of **the genre the pattern it plays was loaded from** (BEAT, BAND, the
+Pi's patterns, GENRE LIVE: **0.40, every pattern remembers its own** - 0.39 kept one genre a track, the last loaded);
+a pattern nobody loaded, by the genre of the track's last load; a track with nothing loaded, by the genre most of the
+band plays; a project with nothing loaded, or GENRE FREE (SEQ 6 K4): the metre and the families of the parts. The genre on the knob
 (SEQ + PRESETS) changes nothing until something is loaded (0.35-0.38 used the knob's genre: browsing changed what
 played). The rules are the genres' ([TEORIA.md](TEORIA.md), Italian): written by hand for TECHNO, HOUSE, DNB, DUBSTEP,
 REGGAETON and BALANI, counted from the library for the others ([TEORIA-GENERI.md](TEORIA-GENERI.md)).
@@ -918,7 +963,9 @@ drawn: the same knobs give the same music, every loop.
   DENSITY and TENSION are 0 at 50); the FM-1 sends its own back. **The grid**: the BEAT view, the genres' page 2, pad
   12 - cyan while THEORY bends something - puts the four back to the middle and the drift away
   (`THEORY: EVERY PART AS WRITTEN`).
-* **Saved** with the project (chunk 7: an older firmware skips it). The drift is not saved: a project opens as written.
+* **Saved** with the project (chunk 7: an older firmware skips it; 0.40: the genre of each pattern in chunk 8, which
+  0.39 and the ones before skip - there a track has the one genre of its last load). The drift is not saved: a project
+  opens as written.
   A project of 0.23-0.34 made by the engines opens as the library's - its patterns as they were saved, playing as they
   are written; nothing is made again.
 * **Until 0.34**, THEORY was the engines ([RELEASE-NOTES-0.23.md](storia/RELEASE-NOTES-0.23.md)): a part made from a
@@ -1308,8 +1355,9 @@ FM-1 (tools/raspimidihub/README.md). With one USB port nothing goes back (port 1
 
 * THEORY (0.35, 0.39): a part answers ONE group of parts (the hat the kick, not the snare too), the first audible
   track of it; its rules are read in sixteens of a 4/4 bar - in another metre DENSITY ranks the places by the metre
-  alone (the one, the beats, their 8ths); a step of a 32nd is never added. A track knows ONE genre - the last its part
-  was loaded from -, whatever its eight patterns hold. MUTATE's drift and LISTEN's answers are not saved, and WRITE
+  alone (the one, the beats, their 8ths); a step of a 32nd is never added. A pattern knows the genre it was LOADED
+  from (0.40; 0.39: one genre a track): steps written by hand over it, or pasted from a pattern with no genre, leave
+  it that genre. MUTATE's drift and LISTEN's answers are not saved, and WRITE
   LIVE does not write LISTEN nor TENSION. The counted genres' rules are their library's habits, not more. TENSION's
   approach notes look one note ahead: under a chord that changes with a LIVE CHORD played later, the note aimed at is
   the one the progression said.

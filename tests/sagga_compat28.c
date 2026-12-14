@@ -29,6 +29,11 @@ static void no_hlead(sq_project_t *p)
     for (t = 0; t < sizeof p->track / sizeof p->track[0]; t++) p->track[t].flags &= (uint8_t)~0x80u;
     for (s = 0; s < sizeof p->snap / sizeof p->snap[0]; s++)
         for (t = 0; t < sizeof p->snap[0].track / sizeof p->snap[0].track[0]; t++) p->snap[s].track[t].flags &= (uint8_t)~0x80u;
+#ifdef SQ_CHUNK_PG
+    /* 0.40: nor the genre of each pattern (chunk 8), which every firmware up to 0.39 skips: a project that goes through
+     * an older one comes back with none of them known - its tracks have their one genre each, as there */
+    memset(p->pat_genre, 0, sizeof p->pat_genre);
+#endif
 }
 static sq_project_t a, b;
 static uint8_t img[600000];

@@ -92,8 +92,8 @@ def library():
 
 
 def lib_parts(genre):
-    """the names the instrument knob goes through (SEQ + SELECT): the genre's parts, PROG, KIT"""
-    return [p for p, _ in library()[genre]] + ["PROG", "KIT"]
+    """the names the instrument knob goes through (SEQ + SELECT): the genre's parts, KIT (0.40: no PROG between them)"""
+    return [p for p, _ in library()[genre]] + ["KIT"]
 
 
 def lib_text(genre, part, var):
@@ -1799,14 +1799,14 @@ def t_beat_cook():
     n = run(s, 3200).notes(ch=0, after=500)
     pos = [round((t - n[0][0]) / STEP_MS) for t, _, _ in n][:5]
     check(pos == [0, 4, 8, 12, 16] and all(d1 == 36 for _, d1, _ in n), "BEAT TECHNO BASS #1: on the offbeats, low (%s %s)" % (pos, [d1 for _, d1, _ in n[:4]]))
-    # 0.8 PROG: the tonic chord of the key (none set: C minor) on the genre's chord rhythm, the track FOLLOWs the live
-    # HARMONY, which PROG turns on; SEQ page 4 K2 picks the progression (TECHNO #4: i VII VI VII, a chord a bar);
-    # a BASS loaded while the harmony is on follows it too
+    # 0.40: PROG is gone (0.8-0.39: SEQ + white 11 - the tonic chord on the genre's chord rhythm, FOLLOW, the HARMONY on).
+    # What it did, without it: the HARMONY on (ARP 3 K1) and a part of chords loaded - it FOLLOWs; ARP 3 K2 picks the
+    # progression (TECHNO #4: i VII VI VII, a chord a bar); a BASS loaded while the harmony is on follows it too
     s = Script()
-    s.press(100, SEQ); s.tap_key(130, wk(10)); s.release(250, SEQ)                 # PROG on track 1
-    t = harm_knobs(s, 300, [(K2, 3)])                                             # progression 4 (ARP 3 K2)
+    t = harm_knobs(s, 100, [(K1, 1), (K2, 3)])                                    # HARMONY ON, progression 4 (ARP 3 K1, K2)
+    s.press(t, SEQ); s.enc(t + 30, E_SEL, lib_parts("TECHNO").index("STAB")); s.tap_key(t + 80, wk(9)); s.release(t + 200, SEQ); t += 300   # BEAT STAB on track 1
     s.tap_key(t, bk(1))                                                           # track 2
-    s.press(t + 100, SEQ); s.enc(t + 130, E_SEL, lib_parts("TECHNO").index("BASS")); s.tap_key(t + 180, wk(9)); s.release(t + 300, SEQ)
+    s.press(t + 100, SEQ); s.enc(t + 130, E_SEL, lib_parts("TECHNO").index("BASS") - lib_parts("TECHNO").index("STAB")); s.tap_key(t + 180, wk(9)); s.release(t + 300, SEQ)
     p = t + 500
     s.tap_btn(p, PLAY)
     log = run(s, p + int(64 * STEP_MS) + 100)
@@ -1814,7 +1814,8 @@ def t_beat_cook():
     for t2, d1, _ in log.notes(ch=0, after=p):
         ch.setdefault(round((t2 - p) / STEP_MS) // 16, set()).add(d1)
     bars = [sorted(ch.get(k, ())) for k in range(4)]
-    check(bars == [[55, 60, 63], [53, 58, 62], [51, 56, 60], [53, 58, 62]], "PROG + progression i VII VI VII: Cm, B flat, A flat, B flat (%s)" % bars)
+    check(bars == [[60, 63, 67], [58, 62, 65], [56, 60, 63], [58, 62, 65]],
+          "the HARMONY on, a STAB loaded + progression i VII VI VII: Cm, B flat, A flat, B flat (what PROG did, 0.8-0.39) (%s)" % bars)
     bb = [sorted({d1 for _, d1, _ in log.notes(ch=1, after=p + int(k * 16 * STEP_MS) + 20, before=p + int((k + 1) * 16 * STEP_MS) - 20)}) for k in range(4)]
     check(bb == [[36], [34], [32], [34]], "BASS follows the chords: C, B flat, A flat, B flat (%s)" % bb)
     # COOK stirs an all-on row
@@ -9191,6 +9192,31 @@ def t023_theory():
         hp = re.findall(r"harm11 T1 prog (\d+)", log.text)
         check(m and hp and hp[-1] == "12", "DICE PROG: a progression by TECHNO's rules, in the dice's slot (0.29: 12), which plays (%s, prog %s)" % (m, hp[-1:] if hp else None))
 
+        # ---- 0.40: seventeen rolls, then OCT-. The dice remember sixteen: at the seventeenth the first roll becomes the
+        # place they go back to - its steps, and what the engines know of them (0.23-0.39: its steps with the record of
+        # the pattern of before the dice, seed 0: the engines made that one again at the next change of energy)
+        s = Script()
+        t = lib64(s, 100)
+        t = pg(s, t, SEQ, 7, [(K1, 1)])
+        t = band(s, t)
+        t = seqkey(s, t, bk(5)); t = seqkey(s, t, bk(5))        # SCOPE: ALL
+        t = seqkey(s, t, bk(0))                                 # the first roll
+        t = look(s, t, [0, 7])
+        for _ in range(16):
+            t = seqkey(s, t, bk(0))                             # sixteen more
+        t = look(s, t, [0, 7])
+        s.tap_btn(t, OCT_DOWN); t += 150                        # BACK
+        t = look(s, t, [0, 7])
+        log = run(s, t + 200)
+        k1, b1, k17, b17, kb, bb = at(log, 0, 0), at(log, 7, 0), at(log, 0, 1), at(log, 7, 1), at(log, 0, 2), at(log, 7, 2)
+        check((k17[0]["hash"], b17[0]["hash"]) != (k1[0]["hash"], b1[0]["hash"]) and kb[0]["hash"] == k1[0]["hash"] and bb[0]["hash"] == b1[0]["hash"],
+              "seventeen rolls of the dice, OCT-: back to the first roll (the dice remember sixteen) (kick %s %s %s, bass %s %s %s)"
+              % (k1[0]["hash"], k17[0]["hash"], kb[0]["hash"], b1[0]["hash"], b17[0]["hash"], bb[0]["hash"]))
+        check((kb[1]["seed"], kb[1]["style"]) == (k1[1]["seed"], k1[1]["style"]) and (bb[1]["seed"], bb[1]["style"]) == (b1[1]["seed"], b1[1]["style"])
+              and (k1[1]["seed"] != 0 or b1[1]["seed"] != 0),
+              "... with what the engines know of the first roll - its seeds, not those of before the dice (kick %s -> %s, bass %s -> %s)"
+              % (k1[1]["seed"], kb[1]["seed"], b1[1]["seed"], bb[1]["seed"]))
+
         # ---- RELOAD and a power cycle: the pattern comes back with what the engines knew of it, and still follows the energy
         d = tempfile.mkdtemp()
         flash = os.path.join(d, "flash.bin")
@@ -14724,13 +14750,13 @@ def t039_glo_theory():
     for x in sc:
         x["cells"] = [(a[2:] if a.startswith("> ") else a, b) for a, b in x["cells"]]   # (the mark of the knob turned last)
     check(len(sc) == 4 and sc[0]["cells"] == [("DENSITY", "+10"), ("LISTEN", "20"), ("MUTATE", "8"), ("TENSION", "-6")]
-          and sc[0]["lines"][2].startswith("GLO 5/5 THEORY ON ALL"),
+          and sc[0]["lines"][2] == "GLO 5/5 THEORY: ALL (ALG)",
           "GLO held, OCT+ to page 5: DENSITY, LISTEN, MUTATE, TENSION - the knobs set them (%s | %s)" % (sc[0]["cells"] if sc else None, sc[0]["lines"][2] if sc else None))
     check((pr[0]["tld"], pr[0]["tll"], pr[0]["tlm"], pr[0]["tlt"], pr[0]["tls"]) == ("60", "20", "8", "44", "7") and pr[1]["tls"] == "1"
           and pr[1]["msg"] == "THEORY ACTS ON: DRUMS",
           "... the project's four (%s); ALG on that page: THEORY ACTS ON DRUMS (%s)" % ((pr[0]["tld"], pr[0]["tll"], pr[0]["tlm"], pr[0]["tlt"]), pr[1]["msg"]))
     check(sc[1]["cells"] == sc[0]["cells"] and sc[1]["lines"][2].startswith("SEQ 8/8 THEORY: DRUMS"), "SEQ 8 shows the same four (%s)" % (sc[1]["lines"][2],))
-    check(sc[2]["lines"][2].startswith("PERF 5/5 THEORY ON DRUMS") and sc[2]["cells"][0] == ("DENSITY", "+6") and pr[2]["tld"] == "56",
+    check(sc[2]["lines"][2] == "PERF 5/5 THEORY DRUMS (ALG)" and sc[2]["cells"][0] == ("DENSITY", "+6") and pr[2]["tld"] == "56",
           "PERF (GLO tapped): page 5 without holding - K1 two clicks down: DENSITY +6 (%s %s)" % (sc[2]["lines"][2], sc[2]["cells"][0]))
     check(sc[3]["lines"][2].startswith("PERF+SEL TRACK LIVE") and pr[3]["tll"] == "20", "PERF + SEL + a knob is TRACK LIVE as on every page: LISTEN stays 20 (%s)" % pr[3]["tll"])
 
@@ -14797,6 +14823,302 @@ def t039_harmony_leads():
     log = run(s, t + 300, std=True)
     pr = [p["G"] for p in probes(log)]
     check(pr and pr[0]["hgenre"] == "6", "a new project, DUBSTEP's bass loaded first: no track of chords plays yet - the harmony's genre is DUBSTEP (%s)" % (pr[0]["hgenre"] if pr else None))
+
+
+# ---- 0.40: PROG is gone; every pattern its genre (THEORY's rules, chunk 8 of the image); the harmony waits for the
+# pattern that is heard; GLO 5's line fits the screen
+def t040_beat(s, t):
+    s.press(t, SEQ); s.tap_key(t + 30, wk(9)); s.release(t + 100, SEQ)             # BEAT (SEQ + white 10)
+    return t + 220
+
+
+def t040_old_prog_image():
+    """a project as 0.39 or any firmware before it could save it, with PROG wherever it could be: the BEAT part, the tool
+    EVERY repeats, the source of tracks 9 and 3 and of a snapshot's tracks. Made with the firmware's core; returns the
+    image and [where every_tool is in sq_gen_t (not used), ..., SQ_FUNC_PIANO]"""
+    d = tempfile.mkdtemp()
+    src, exe, out = os.path.join(d, "p.c"), os.path.join(d, "p"), os.path.join(d, "p.sgq")
+    with open(src, "w") as f:
+        f.write(r"""
+#include <stdio.h>
+#include "sagga_seq_core.h"
+#include "sagga_beats.h"
+static sq_project_t p;
+static uint8_t img[600000];
+int main(int argc, char **argv)
+{
+    uint32_t n, i, t;
+    FILE *f;
+    if (argc != 2) return 2;
+    sq_project_init(&p);
+    p.gen.genre = SQ_GENRE_HOUSE; p.gen.func = SQ_FUNC_PROG; p.gen.var = 3u;
+    p.gen.every = 2u; p.gen.every_tool = 10u;                   /* EVERY repeated the tool PROG (white 11: the tenth, from 0) */
+    p.gen.harm_on = 1u; p.gen.harm_genre = SQ_GENRE_HOUSE;
+    p.key_root = 0u; p.key_scale = SQ_SC_MINOR;
+    for (t = 0; t < 2u; t++) {                                   /* tracks 9 and 3: what PROG made of them */
+        sq_track_cfg_t *c = &p.track[t ? 2u : 8u];
+        c->flags = (uint8_t)(SQ_TF_SCALE | SQ_TF_FOLLOW); c->length = 32u;
+        c->src_func = SQ_FUNC_PROG; c->src_genre = t ? 255u : SQ_GENRE_HOUSE; c->src_var = t ? 200u : 2u;
+        for (i = 0; i < 32u; i += 4u) {
+            sq_step_t *s = &p.step[t ? 2u : 8u][0][i];
+            s->flags = (uint8_t)(SQ_STEP_ON | SQ_STEP_SET); s->note[0] = 55u; s->note[1] = 60u; s->note[2] = 63u; s->velocity = 100u;
+        }
+    }
+    p.snap[0].used = 1u;
+    for (t = 0; t < SQ_TRACKS; t++) p.snap[0].track[t] = p.track[t];
+    for (i = 0; i < SQ_LFOS; i++) p.snap[0].lfo[i] = p.lfo[i];
+    p.track[8].swing = 60u;                                      /* (the snapshot is another state of track 9: recalled, it is seen) */
+    sq_project_sanitize(&p);
+    if (p.gen.func != SQ_FUNC_PROG || p.gen.every_tool != 10u || p.track[8].src_func != SQ_FUNC_PROG || p.snap[0].track[8].src_func != SQ_FUNC_PROG) return 3;
+    n = sq_serialize(&p, img, sizeof img);
+    if (!n || !(f = fopen(argv[1], "wb")) || fwrite(img, 1, n, f) != n) return 4;
+    fclose(f);
+    printf("%u %u\n", (unsigned)SQ_FUNC_PIANO, (unsigned)SQ_FUNC_PROG);
+    return 0;
+}
+""")
+    subprocess.run(["cc", "-std=c11", "-O1", "-I" + ROOT + "/firmware/src", src, ROOT + "/firmware/src/sagga_seq_core.c",
+                    ROOT + "/firmware/src/sagga_beats.c", "-o", exe], check=True)
+    nums = [int(x) for x in subprocess.run([exe, out], check=True, capture_output=True, text=True).stdout.split()]
+    with open(out, "rb") as f:
+        return f.read(), nums
+
+
+def t040_prog_gone():
+    group("0.40 PROG IS GONE (0.8-0.39: SEQ + white 11 and an entry of the BEAT list - the tonic chord in the genre's chord "
+          "rhythm, FOLLOW, the HARMONY on: what a part of chords loaded with the HARMONY on does). White 11 and the grid's "
+          "pad 11 say so and do nothing, dark; the BEAT list goes from the genre's parts to KIT; a project of before that "
+          "names PROG (the BEAT part, EVERY's tool, a track's source, a snapshot's) is one of the genre's chord part")
+    PROG, KIT = 7, 8
+    # the key and the pad
+    s = Script()
+    t = tl_band(s)                                                                 # TECHNO's band
+    s.enc(t, E_SEL, 8); t += 100                                                   # track 9: the chords
+    s.at(t, "dump", 8); s.at(t + 10, "probe"); t += 50
+    s.press(t, SEQ); s.at(t + 30, "leds"); s.tap_key(t + 50, wk(10)); s.at(t + 130, "probe"); s.release(t + 170, SEQ); t += 250   # SEQ + white 11
+    s.at(t, "dump", 8); t += 40
+    s.raw(t, "attach"); t += 100
+    t = view(s, t, GC_VTRACK)
+    tg = t + 100
+    s.pad(tg, 10, 0); s.at(tg + 100, "probe"); s.at(tg + 110, "dump", 8)           # the TRACK view's row 1, pad 11
+    log = run(s, tg + 400, std=True)
+    pr, d, kl = [p["G"] for p in probes(log)], log.dumps, log.key_leds()
+    pads, _ = log.leds(until=tg)
+    check(len(pr) == 3 and pr[1]["msg"] == "PROG IS GONE: BEAT A CHORD" and len(d) == 3 and d[1]["hash"] == d[0]["hash"]
+          and (pr[1]["harm"], pr[1]["hgenre"], pr[1]["bfunc"]) == (pr[0]["harm"], pr[0]["hgenre"], pr[0]["bfunc"]),
+          "SEQ + white 11: PROG IS GONE - nothing loaded, the harmony and the BEAT part as they were (%r; %s)" % (pr[1]["msg"] if len(pr) > 1 else None, [x["hash"] for x in d]))
+    check(kl and kl[0][1][WHITE[10]] == "." and kl[0][1][WHITE[9]] == "X" and kl[0][1][WHITE[11]] == "X",
+          "SEQ held: white 11 is dark, BEAT before it and COPY after it lit (%s)" % (kl[0][1] if kl else None))
+    check(pads.get(10) == GL_OFF and pads.get(9) == GL_ORANGE and pads.get(11) == GL_ORANGE and pr[2]["msg"] == "PROG IS GONE: BEAT A CHORD"
+          and d[2]["hash"] == d[0]["hash"],
+          "the grid's TRACK view: pad 11 of the tools is dark and says the same, nothing loaded (%s %r)" % ([pads.get(i) for i in (9, 10, 11)], pr[2]["msg"]))
+    # the BEAT list: every entry of four genres, from its first to its last - never PROG, KIT right after the parts
+    for genre, clicks in (("TECHNO", 0), ("HOUSE", 3), ("DUB", 11), ("HYPERPOP", 12)):
+        s = Script()
+        t = tl_genre(s, 300, clicks) if clicks else 300
+        s.press(t, SEQ); t += 30
+        s.enc(t, E_SEL, -40); t += 60
+        n = len(lib_parts(genre)) + 3
+        for _ in range(n + 2):
+            s.at(t, "probe"); t += 20
+            s.enc(t, E_SEL, 1); t += 40
+        s.release(t, SEQ)
+        log = run(s, t + 200, std=True)
+        f = [int(p["G"]["bfunc"]) for p in probes(log)]
+        check(len(f) == n + 2 and PROG not in f and f[len(lib_parts(genre)) - 1:n] == [KIT, 27, 28, 29] and f[n:] == [29, 29]
+              and len(set(f[:n])) == n,
+              "%s's BEAT list: its %d parts, then KIT, KIT + BASS, IN KEY, BAND - no PROG (%s)" % (genre, len(lib_parts(genre)) - 1, f))
+    # a project of 0.39 or before with PROG in it
+    img, (PIANO, PROG_C) = t040_old_prog_image()
+    s = Script()
+    t = sx_import(s, 300, img)
+    s.at(t, "probe"); s.at(t + 10, "dump", 8); t += 60
+    s.press(t, SAVE); s.tap_key(t + 30, bk(0)); s.release(t + 100, SAVE); t += 260   # the snapshot: its tracks
+    s.at(t, "probe"); t += 40
+    s.enc(t, E_SEL, 8); t += 100                                                   # track 9
+    s.press(t, SEQ); s.tap_key(t + 30, wk(8)); s.release(t + 100, SEQ); t += 220    # COOK: on to the chord part's next variation
+    s.at(t, "probe"); s.at(t + 10, "dump", 8); t += 60
+    log = run(s, t + 300)
+    pr, d, c = probes(log), log.dumps, cfgs(log)
+    check(PROG_C == PROG and len(pr) == 3 and pr[0]["G"]["bfunc"] == str(PIANO) and pr[0]["G"]["bvar"] == "0",
+          "a project whose BEAT part was PROG: HOUSE's part of chords, the PIANO (%s/%s)" % (pr[0]["G"]["bfunc"], pr[0]["G"]["bvar"]))
+    check(pr[0]["T9"]["src"] == "3/%d/2" % PIANO and pr[0]["T3"]["src"] == "255/%d/0" % PIANO,
+          "its tracks that PROG had loaded: tracks of the PIANO, the same variation (one there is not: the first) (%s %s)" % (pr[0]["T9"]["src"], pr[0]["T3"]["src"]))
+    check(c and c[0]["every"] == [2, 255], "the tool EVERY repeated, PROG: none - the next tool used (%s)" % (c[0]["every"] if c else None))
+    check(pr[1]["T9"]["src"] == "3/%d/2" % PIANO, "a snapshot's tracks too (recalled: %s)" % pr[1]["T9"]["src"])
+    check(pr[2]["G"]["msg"].startswith("COOK PIANO #4") and len(d) == 2 and d[1]["hash"] != d[0]["hash"],
+          "COOK on such a track walks to the PIANO's next variation (%r)" % pr[2]["G"]["msg"])
+
+
+def t040_pattern_genre():
+    group("0.40 EVERY PATTERN ITS GENRE: THEORY bends a part by the rules of the genre the PATTERN that plays was loaded "
+          "from. TECHNO's band, DENSITY up; the hat's track writes P5 (SEL + PRESETS) and DUB's hat is loaded there, not "
+          "heard: the hat that plays keeps its hits (0.39: DUB's rules at once - the track's last load); P5 launched: DUB's; "
+          "UNDO gives a pattern its genre back; the project keeps them (chunk 8), and one that says nothing is as 0.39's")
+    def scene(s, after=None):
+        t = tl_band(s)
+        t = pg(s, t, GLO, 4, [(K1, 6)])                                            # GLO 5 K1: DENSITY +12
+        s.enc(t, E_SEL, 2); t += 100                                               # track 3: the hat
+        s.at(t, "probe"); t += 40
+        return t
+    s = Script()
+    t = scene(s)
+    s.tap_btn(t, PLAY); t0 = t
+    t = int(t0 + 2 * TL_LOOP + 3 * STEP_MS)
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120      # the hat WRITES P5, P1 plays
+    t = tl_genre(s, t, 11)                                                         # DUB
+    t = t040_beat(s, t)                                                            # its hat, into P5
+    s.at(t, "probe"); t += 40
+    tl = int(t0 + 4 * TL_LOOP + 5 * STEP_MS)
+    s.press(tl, HOME); s.tap_key(tl + 30, bk(4)); s.release(tl + 100, HOME)         # HOME + black 5: P5 at the loop's end
+    s.at(int(t0 + 5 * TL_LOOP + 4 * STEP_MS), "probe")
+    log = run(s, int(t0 + 7 * TL_LOOP + 200), std=True)
+    pr = probes(log)
+    L = tl_loops(log, t0, 4)
+    steps = lambda k: sorted(set(st for st, _, _ in L.get(k, [])))
+    T3 = [p["T3"] for p in pr]
+    check(len(pr) == 3 and T3[0]["pg"] == "0" and T3[0]["src"].startswith("0/") and steps(0) == steps(1) and len(steps(1)) > 8,
+          "TECHNO's hat, DENSITY +12: the pattern that plays is TECHNO's, the same in every loop (%s %s)" % (T3[0]["pg"], steps(1)))
+    check(T3[1]["wp"] == "5" and T3[1]["pat"] == "1" and T3[1]["src"].startswith("11/") and T3[1]["pg"] == "0" and pr[1]["G"]["msg"].startswith("DUB HAT"),
+          "DUB's hat loaded into P5, which does not play: the track's last load is DUB's, the pattern that plays still TECHNO's (src %s, plays %s)" % (T3[1]["src"], T3[1]["pg"]))
+    check(steps(3) == steps(1) and steps(4) == steps(1),
+          "... and it plays the hits it played: bent by TECHNO's rules, not DUB's (0.39: other hits at once) (%s | %s)" % (steps(1), steps(3)))
+    check(T3[2]["pat"] == "5" and T3[2]["pg"] == "11" and steps(5) != steps(1) and steps(6) == steps(5),
+          "P5 launched: DUB's hat, bent by DUB's rules (%s: %s)" % (T3[2]["pg"], steps(5)))
+    # UNDO: the pattern is of the genre it was of
+    s = Script()
+    t = scene(s)
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)                                                            # DUB's hat where TECHNO's plays
+    s.at(t, "probe"); t += 40
+    s.press(t, SEQ); s.tap_key(t + 30, wk(7)); s.release(t + 100, SEQ); t += 220    # UNDO
+    s.at(t, "probe"); t += 40
+    log = run(s, t + 300, std=True)
+    T3 = [p["T3"] for p in probes(log)]
+    check(len(T3) == 3 and T3[1]["pg"] == "11" and T3[2]["pg"] == "0" and T3[2]["src"].startswith("11/"),
+          "DUB's hat loaded over TECHNO's: the pattern is DUB's; UNDO: TECHNO's hat back, and its genre with it (the track's last load "
+          "stays DUB's) (%s -> %s, src %s)" % (T3[1]["pg"], T3[2]["pg"], T3[2]["src"]))
+    # the project keeps them: EXPORT (SAVE + white 11), the image into a new FM-1
+    s = Script()
+    t = scene(s)
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120      # P5 written
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)
+    s.press(t, SAVE); s.tap_key(t + 30, wk(10)); s.release(t + 100, SAVE)           # EXPORT
+    log = run(s, t + 2500, std=True)
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import sagga_grid_bridge as B
+    rx, img = B.DumpReceiver(), None
+    for _, m in log.sysex:
+        r = rx.feed(m)
+        if r and r[0] == "image":
+            img = bytes(r[1])
+    check(img is not None, "EXPORT: the project's image comes out")
+    if img is not None:
+        s = Script()
+        t = sx_import(s, 300, img)
+        s.enc(t, E_SEL, 2); t += 100
+        s.at(t, "probe"); t += 40
+        s.press(t, HOME); s.tap_key(t + 30, bk(4)); s.release(t + 100, HOME); t += 250   # P5 (stopped: at once)
+        s.at(t, "probe"); t += 40
+        log = run(s, t + 300, std=True)
+        T3 = [p["T3"] for p in probes(log)]
+        check(len(T3) == 2 and T3[0]["pat"] == "1" and T3[0]["pg"] == "0" and T3[0]["src"].startswith("11/") and T3[1]["pat"] == "5" and T3[1]["pg"] == "11",
+              "the image in another FM-1: P1 is TECHNO's though the track's last load was DUB's, P5 is DUB's (%s)" % [(x["pat"], x["pg"], x["src"]) for x in T3])
+        # ... and without its chunk 8 (what 0.39 saves): the track's one genre, as 0.39 has it
+        at = img.find(bytes([8, 97, 0, 1]))
+        check(at > 0 and img.count(bytes([8, 97, 0, 1])) == 1, "the image has chunk 8: 96 genres after a version byte (at %d)" % at)
+        if at > 0:
+            s = Script()
+            t = sx_import(s, 300, img[:at] + img[at + 100:])
+            s.enc(t, E_SEL, 2); t += 100
+            s.at(t, "probe")
+            log = run(s, t + 300, std=True)
+            T3 = [p["T3"] for p in probes(log)]
+            check(len(T3) == 1 and T3[0]["pg"] == "11" and pr and "IMPORTED" in probes(log)[0]["G"]["msg"],
+                  "the same image without chunk 8 (a project of 0.39): it opens, and every pattern of the track is of its last load (%s)" % (T3[0]["pg"] if T3 else None))
+
+
+def t040_harmony_waits():
+    group("0.40 THE HARMONY WAITS FOR WHAT IS HEARD: a pattern loaded where its track does not play (SEL + PRESETS) brings "
+          "its genre's progressions when it comes to play - 0.36-0.39 at the load, under the pattern that still played. "
+          "TECHNO's band; track 9 (the chords) writes P5, DUB's chords go there: the harmony's genre stays TECHNO's; P5 "
+          "launched: DUB's. A track that does not lead (the bass) never brings its genre, loaded or launched")
+    s = Script()
+    t = tl_band(s)
+    s.enc(t, E_SEL, 8); t += 100                                                   # track 9: the chords
+    s.at(t, "probe"); t += 40
+    s.tap_btn(t, PLAY); t0 = t
+    t = int(t0 + 1 * TL_LOOP + 3 * STEP_MS)
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120      # P5 written, P1 plays
+    t = tl_genre(s, t, 11)                                                         # DUB
+    t = t040_beat(s, t)
+    s.at(t, "probe"); t += 40
+    tl = int(t0 + 2 * TL_LOOP + 5 * STEP_MS)
+    s.press(tl, HOME); s.tap_key(tl + 30, bk(4)); s.release(tl + 100, HOME)         # HOME + black 5: at the loop's end
+    s.at(tl + 150, "probe")
+    t = int(t0 + 3 * TL_LOOP + 4 * STEP_MS)
+    s.at(t, "probe"); t += 40
+    s.enc(t, E_SEL, -3); t += 100                                                  # track 6: the bass
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120      # P5 written
+    t = tl_genre(s, t, -8)                                                         # HOUSE
+    t = t040_beat(s, t)
+    s.at(t, "probe"); t += 40
+    s.press(t, HOME); s.tap_key(t + 30, bk(4)); s.release(t + 100, HOME)
+    t = int(t0 + 4 * TL_LOOP + 4 * STEP_MS)
+    s.at(t, "probe")
+    log = run(s, int(t0 + 5 * TL_LOOP), std=True)
+    pr = probes(log)
+    G, T9, T6 = [p["G"] for p in pr], [p["T9"] for p in pr], [p["T6"] for p in pr]
+    check(len(pr) == 6 and G[0]["hgenre"] == "0" and G[1]["msg"].startswith("DUB ") and G[1]["hgenre"] == "0" and T9[1]["hw"] == "10"
+          and T9[1]["wp"] == "5" and T9[1]["pat"] == "1",
+          "DUB's chords loaded into P5 of track 9 while P1 plays: the harmony's genre is still TECHNO's, P5 waits (%r, harmony %s, waiting %s)"
+          % (G[1]["msg"], G[1]["hgenre"], T9[1]["hw"]))
+    check(G[2]["hgenre"] == "0" and T9[2]["pat"] == "1" and T9[2]["hw"] == "10", "P5 asked for (HOME + black 5): until the loop's end, TECHNO's still (%s)" % G[2]["hgenre"])
+    check(G[3]["hgenre"] == "11" and T9[3]["pat"] == "5" and T9[3]["hw"] == "00" and T9[3]["pg"] == "11",
+          "P5 plays: the harmony's genre is DUB's, nothing waits (%s, %s)" % (G[3]["hgenre"], T9[3]["hw"]))
+    check(G[4]["msg"].startswith("HOUSE ") and T6[4]["hw"] == "10" and G[4]["hgenre"] == "11" and T6[5]["pat"] == "5" and T6[5]["hw"] == "00"
+          and G[5]["hgenre"] == "11",
+          "HOUSE's bass into P5 of track 6, then launched: the bass does not lead - DUB's still, before and after (%s %s)" % (G[4]["hgenre"], G[5]["hgenre"]))
+    # the load taken back (UNDO) before it was heard: the pattern launched brings nothing
+    s = Script()
+    t = tl_band(s)
+    s.enc(t, E_SEL, 8); t += 100
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL); t += 120      # track 9 writes P5
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)                                                            # DUB's chords there
+    s.press(t, SEQ); s.tap_key(t + 30, wk(7)); s.release(t + 100, SEQ); t += 220    # UNDO
+    s.at(t, "probe"); t += 40
+    s.press(t, HOME); s.tap_key(t + 30, bk(4)); s.release(t + 100, HOME); t += 250   # P5 (stopped: at once)
+    s.at(t, "probe"); t += 40
+    log = run(s, t + 300, std=True)
+    pr = probes(log)
+    check(len(pr) == 2 and pr[1]["T9"]["pat"] == "5" and pr[1]["G"]["hgenre"] == "0" and pr[1]["T9"]["hw"] == "00",
+          "DUB's chords loaded into P5 and taken back with UNDO; P5 launched: the harmony's genre stays TECHNO's (%s, waiting %s -> %s)"
+          % (pr[1]["G"]["hgenre"], pr[0]["T9"]["hw"], pr[1]["T9"]["hw"]))
+
+
+def t040_glo5_line():
+    group("0.40 GLO 5's line fits the screen: the tracks THEORY acts on in full, every one of the seven (0.39: 'GLO 5/5 "
+          "THEORY ON DRUMS+MELODIC (ALG)' was cut at the 29th column)")
+    NAMES = ["ALL", "DRUMS", "BASS", "MELODIC", "DRUMS+BASS", "BASS+MELODIC", "DRUMS+MELODIC"]
+    s = Script()
+    t = pg(s, 300, GLO, 4, ())
+    for k in range(7):
+        s.press(t, GLO); t += 40
+        if k:
+            s.enc(t, E_ALG, 1); t += 60
+        else:
+            t += 650                                                               # (held and not used for less than 0.6 s is a tap: PERF)
+        s.at(t, "ui"); t += 30
+        s.release(t, GLO); t += 80
+    s.tap_btn(t, GLO); t += 200                                                    # PERF: the same page
+    s.at(t, "ui"); t += 40
+    log = run(s, t + 300, std=True)
+    L = [x["lines"][2] for x in log.screens()]
+    want = [("GLO 5/5 THEORY: " + n + (" (ALG)" if len(n) <= 7 else "")) for n in NAMES]
+    check(L[:7] == want and all(len(x) <= 29 for x in L), "GLO 5, the ALG knob through the seven: %s" % L[:7])
+    check(len(L) == 8 and L[7] == "PERF 5/5 THEORY DRUMS+MELODIC" and len(L[7]) == 29, "PERF: %r" % (L[7] if len(L) > 7 else None))
 
 
 # ------------------------------------------------------------------------------------------------ 0.36
@@ -15475,7 +15797,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t035_density, t035_listen_tension, t035_mutate, t035_write_tablet_save,
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
     t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept, t038_dub_hyperpop,
-    t039_same_every_bar, t039_genre_knob_only_browses, t039_listen_answers, t039_mutate_gentle, t039_glo_theory, t039_harmony_leads]
+    t039_same_every_bar, t039_genre_knob_only_browses, t039_listen_answers, t039_mutate_gentle, t039_glo_theory, t039_harmony_leads,
+    t040_prog_gone, t040_pattern_genre, t040_harmony_waits, t040_glo5_line]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

@@ -23,7 +23,7 @@ static void test_layout(void)
     CHECK(sizeof(sq_gen_t) == 32u && SQ_GEN_A == 24u && sizeof(sq_song_t) == 2u + 4u * SQ_SONG_LEN);   /* 0.11: the harmony's rhythm and mood */
     CHECK(sizeof(sq_snap_t) == SQ_SNAP_HEAD + 12u * 104u + 16u * 10u + 48u * 3u && SQ_SNAP_HEAD == 36u && sizeof(sq27_snap_head_t) == 40u);
     {   /* the project: its parts end to end, no padding (images compare whole). 0.28: twelve tracks */
-        uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u + 8u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events; 0.35: THEORY's eight bytes) */
+        uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u + 8u + 12u * 8u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events; 0.35: THEORY's eight bytes) */
         CHECK(sizeof(sq_viaggio_t) == 24u && sizeof(sq27_viaggio_t) == 28u && sizeof(sq_phrase_t) == 22u && sizeof(sq_move_t) == 3u && sizeof(sq_expo_t) == 12u);
         CHECK(sizeof(sq_ext_t) == 1404u && sizeof(sq27_ext_t) == 1524u && sizeof(sq_theory_t) == 772u && sizeof(sq27_song_t) == 258u && sizeof(sq_tlive_t) == 8u);   /* (0.29: two MIDI effects more; 0.30: 32 scenes' metres) */
         CHECK(sizeof(sq_tape_ev_t) == 6u && sizeof(sq_tape_cfg_t) == 4u && sizeof(sq_key_t) == 4u && sizeof(sq_uprog_t) == 52u && SQ_UPROG_A == 18u);
@@ -1065,7 +1065,7 @@ static void test_generators(void)
 
     /* 0.8 progressions: each genre its own, chords as steps of the key and colours */
     {
-        uint8_t gg, p, j, out[SQ_POLY], m;
+        uint8_t gg, p, j;
         char nm[64];
         for (gg = 0; gg < SQ_GENRES; gg++)
             for (p = 0; p < SQ_PROGS; p++) {
@@ -1089,20 +1089,20 @@ static void test_generators(void)
             CHECK(sq_prog_at(SQ_GENRE_TECHNO, 3u, 5u, 2u, &d, &col) == 2u && d == 5);  /* two bars a chord */
             CHECK(sq_prog_at(SQ_GENRE_TECHNO, 1u, 3u, 0u, &d, &col) == 1u && d == 5);  /* "1 6" two bars each */
         }
-        m = sq_tonic_chord(0u, SQ_SC_MINOR, 60u, 3u, out);                /* C minor around C4: G C Eb */
-        CHECK(m == 3u && out[0] == 55u && out[1] == 60u && out[2] == 63u);
-        m = sq_tonic_chord(9u, SQ_SC_MAJOR, 60u, 4u, out);                /* A major, 4 notes: the 7th too */
-        CHECK(m == 4u);
-        for (j = 0; j < m; j++) CHECK(in_key(out[j], 9u, SQ_SC_MAJOR));
-        CHECK(sq_beat_chords(row, SQ_GENRE_HOUSE, 0u, 0u, SQ_SC_MINOR, 60u) == SQ_LIB_STEPS);   /* (0.34: the piano's phrase of two bars) */
-        for (i = 0; i < SQ_LIB_STEPS; i++) if (row[i].flags & SQ_STEP_ON) {
-            for (j = 0; j < SQ_POLY && row[i].note[j] != SQ_NOTE_NONE; j++) CHECK(in_key(row[i].note[j], 0u, SQ_SC_MINOR));
-            CHECK(j == 4u);                                                    /* house: 7th chords */
+        /* 0.40: PROG is gone (0.10-0.39: the tonic chord in the rhythm of the genre's first part of chords - sq_beat_chords,
+         * sq_tonic_chord). What stays of it: that part, which every genre has, with the rhythms PROG had - a track a project
+         * of before loaded with PROG is a track of it now */
+        for (gg = 0; gg < SQ_GENRES; gg++) {
+            uint8_t f = sq_genre_chord_part(gg);
+            CHECK(f < SQ_FUNCS && f != SQ_FUNC_PROG && f != SQ_FUNC_KIT && sq_func_kind(f) == SQ_KIND_CHORD && sq_genre_has(gg, f));
+            CHECK(sq_beat_variants(gg, f) >= 6u && sq_beat_variants(gg, f) == sq_beat_variants(gg, SQ_FUNC_PROG));
+            CHECK(sq_beat_load(row, gg, f, 0u, 60u) == SQ_LIB_STEPS);        /* (it loads: a phrase of two bars) */
         }
+        CHECK(sq_genre_chord_part(SQ_GENRES) == 255u && sq_genre_chord_part(SQ_GENRE_HOUSE) == SQ_FUNC_PIANO);
     }
-    /* roles */
+    /* roles (0.40: a chord's register is a CHORD - PROG until 0.39) */
     CHECK(sq_beat_role(1u, 36u) == SQ_FUNC_KICK && sq_beat_role(1u, 39u) == SQ_FUNC_SNARE && sq_beat_role(1u, 46u) == SQ_FUNC_HAT && sq_beat_role(1u, 56u) == SQ_FUNC_PERC);
-    CHECK(sq_beat_role(0u, 36u) == SQ_FUNC_BASS && sq_beat_role(0u, 55u) == SQ_FUNC_PROG && sq_beat_role(0u, 60u) == SQ_FUNC_ARP);
+    CHECK(sq_beat_role(0u, 36u) == SQ_FUNC_BASS && sq_beat_role(0u, 55u) == SQ_FUNC_CHORD && sq_beat_role(0u, 60u) == SQ_FUNC_ARP);
 }
 
 
@@ -1483,7 +1483,7 @@ static void test_beats(void)
                     CHECK(sq_beat_load_len(row, NEW[i], parts[k], (uint8_t)v, 60u, 64u) == 64u);
                 }
             }
-            CHECK(sq_beat_chords(row, NEW[i], 0u, 0u, SQ_SC_MINOR, 60u) >= 16u);
+            CHECK(sq_genre_chord_part(NEW[i]) < SQ_FUNCS);
             for (v = 0; v < SQ_PROGS; v++) CHECK(sq_prog_get(NEW[i], (uint8_t)v)->n >= 1u);
         }
         sq_genre_bpm(SQ_GENRE_UKDRILL, &lo, &hi); CHECK(lo == 140u && hi == 145u);
@@ -4577,6 +4577,63 @@ static void test_v032_master_energy(void)
     CHECK(a.live.master_fn == SQ_MK_TEMPO);
 }
 
+/* 0.40 EVERY PATTERN ITS GENRE: chunk 8 of the image (SQ_CHUNK_PG) - there only when a pattern says its genre, a project
+ * round its image whole, the numbers kept in range, and an image that says nothing, another version of the chunk or a
+ * cut one read as "not known" */
+static void test_v040_pat_genre(void)
+{
+    static sq_project_t a, b;
+    static uint8_t img[600000], img2[600000];
+    uint32_t n, n2, at, t, k, rs = 12345u;
+    sq_project_init(&a);
+    for (t = 0; t < SQ_TRACKS; t++) for (k = 0; k < SQ_PATTERNS; k++) CHECK(a.pat_genre[t][k] == 0u);
+    n = sq_serialize(&a, img, sizeof img);
+    CHECK(n > 0u && sq_image_chunk_at(img, n, SQ_CHUNK_PG) == 0u && sq_image_pat_genre(img, n, 0u, 0u) == 0u);   /* a new project: no chunk */
+    a.tl.density = 70u; a.tl.scope = 3u;                  /* (THEORY's knobs: chunk 7, and still no chunk 8) */
+    n = sq_serialize(&a, img, sizeof img);
+    CHECK(n > 0u && sq_image_chunk_at(img, n, SQ_CHUNK_TL) > 0u && sq_image_chunk_at(img, n, SQ_CHUNK_PG) == 0u);
+    a.pat_genre[5][0] = SQ_GENRE_TECHNO + 1u; a.pat_genre[5][4] = SQ_GENRE_DUB + 1u; a.pat_genre[11][7] = SQ_GENRES; a.pat_genre[0][0] = 1u;
+    a.pat_genre[3][2] = SQ_GENRES + 1u; a.pat_genre[3][3] = 255u;                 /* (no such genre: not known) */
+    sq_project_sanitize(&a);
+    CHECK(a.pat_genre[3][2] == 0u && a.pat_genre[3][3] == 0u && a.pat_genre[11][7] == SQ_GENRES && a.pat_genre[5][4] == SQ_GENRE_DUB + 1u);
+    n2 = sq_serialize(&a, img2, sizeof img2);
+    at = sq_image_chunk_at(img2, n2, SQ_CHUNK_PG);
+    CHECK(n2 == n + 3u + 1u + SQ_TRACKS * SQ_PATTERNS && sq_image_ok(img2, n2) == 0 && at > 0u && img2[at] == SQ_CHUNK_PG &&
+          img2[at + 1u] == 1u + SQ_TRACKS * SQ_PATTERNS && img2[at + 2u] == 0u && img2[at + 3u] == SQ_PG_VERSION);
+    memset(&b, 0x5A, sizeof b);
+    CHECK(sq_deserialize(&b, img2, n2) == 0 && !memcmp(&a, &b, sizeof a) && b.pat_genre[5][4] == SQ_GENRE_DUB + 1u && b.tl.density == 70u);
+    CHECK(sq_image_pat_genre(img2, n2, 5u, 4u) == SQ_GENRE_DUB + 1u && sq_image_pat_genre(img2, n2, 5u, 0u) == SQ_GENRE_TECHNO + 1u &&
+          sq_image_pat_genre(img2, n2, 11u, 7u) == SQ_GENRES && sq_image_pat_genre(img2, n2, 5u, 1u) == 0u &&
+          sq_image_pat_genre(img2, n2, SQ_TRACKS, 0u) == 0u && sq_image_pat_genre(img2, n2, 0u, SQ_PATTERNS) == 0u);
+    for (k = 0; k < 40u; k++) {                           /* projects of chance: every pattern a genre or none, round the image */
+        for (t = 0; t < SQ_TRACKS * SQ_PATTERNS; t++) { rs = rs * 1103515245u + 12345u; a.pat_genre[t / SQ_PATTERNS][t % SQ_PATTERNS] = (uint8_t)((rs >> 8) % (SQ_GENRES + 3u)); }
+        sq_project_sanitize(&a);
+        n2 = sq_serialize(&a, img2, sizeof img2);
+        memset(&b, 0xA5, sizeof b);
+        CHECK(n2 > 0u && sq_deserialize(&b, img2, n2) == 0 && !memcmp(&a, &b, sizeof a));
+        for (t = 0; t < SQ_TRACKS * SQ_PATTERNS; t++)
+            CHECK(sq_image_pat_genre(img2, n2, (uint8_t)(t / SQ_PATTERNS), (uint8_t)(t % SQ_PATTERNS)) == a.pat_genre[t / SQ_PATTERNS][t % SQ_PATTERNS] &&
+                  a.pat_genre[t / SQ_PATTERNS][t % SQ_PATTERNS] <= SQ_GENRES);
+    }
+    at = sq_image_chunk_at(img2, n2, SQ_CHUNK_PG);
+    CHECK(at > 0u);
+    img2[at + 3u] = SQ_PG_VERSION + 1u;                   /* a later numbering, which this firmware does not know: nothing of it is read */
+    memset(&b, 0x5A, sizeof b);
+    CHECK(sq_deserialize(&b, img2, n2) == 0 && sq_image_pat_genre(img2, n2, 5u, 4u) == 0u);
+    for (t = 0; t < SQ_TRACKS; t++) for (k = 0; k < SQ_PATTERNS; k++) CHECK(b.pat_genre[t][k] == 0u);
+    CHECK(b.tl.density == 70u && !memcmp(&a.track, &b.track, sizeof a.track) && !memcmp(a.step, b.step, sizeof a.step));   /* (the rest: all there) */
+    img2[at + 3u] = SQ_PG_VERSION;
+    img2[at + 4u + 2u * SQ_PATTERNS + 1u] = 200u;         /* a number that is no genre: not known (the sanitiser, and the one asked for) */
+    memset(&b, 0x5A, sizeof b);
+    CHECK(sq_deserialize(&b, img2, n2) == 0 && b.pat_genre[2][1] == 0u && sq_image_pat_genre(img2, n2, 2u, 1u) == 0u);
+    for (n = 4u; n < n2; n += 1u + n / 97u) {             /* the image cut anywhere: refused or read, never past its end */
+        memset(&b, 0x5A, sizeof b);
+        (void)sq_deserialize(&b, img2, n);
+        (void)sq_image_pat_genre(img2, n, 5u, 4u);
+    }
+    CHECK(sq_image_pat_genre(img2, at + 20u, 5u, 4u) == 0u);   /* (cut inside the chunk: it does not say) */
+}
+
 int main(void)
 {
     test_v012_break();
@@ -4637,6 +4694,7 @@ int main(void)
     test_v019_mfx_chain();
     test_v023_theory_chunk();
     test_v0231_cell();
+    test_v040_pat_genre();
     printf("sagga core: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

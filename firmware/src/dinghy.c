@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.39.0"
+#define SQ_VERSION "0.40.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -70,7 +70,7 @@ static sq_project_t project __attribute__((section(".pool")));
 #define U_ROWS 32u                                   /* 0.10: undo is a ring of 16 pattern rows shared by the last edits (0.30: 32) */
 static sq_step_t undo_row[U_ROWS][SQ_STEPS] __attribute__((section(".pool")));
 static sq_step_t clip_row[SQ_STEPS] __attribute__((section(".pool")));      /* COPY / PASTE */
-static uint8_t clip_len, clip_valid;
+static uint8_t clip_len, clip_valid, clip_pg;      /* (0.40 clip_pg: the genre the steps copied are of, + 1 - project.pat_genre) */
 static sq_track_rt_t tr[SQ_TRACKS];
 /* 0.36 THE PATTERN YOU WRITE: a track can be written in a pattern that does not play (SEL + PRESETS; the grid: PERF,
  * SHIFT + a pattern pad, and SHIFT + a pattern button, which copies there first. HOME + SEL + a black key is PICK's).
@@ -5087,7 +5087,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
     }
     if (dalg) {
         if (held & (1u << BTN_HOME)) set_loop_start(selected_track, change_u8(cfg->start, dalg, 0u, 63u));
-        else if ((held & (1u << BTN_SEQ)) && beat_func != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: SEQ + ALG the seed */
+        else if ((held & (1u << BTN_SEQ)) && th_style_now(beat_genre) != 255u) {   /* 0.23 THEORY: SEQ + ALG the seed */
             project.th.seed = (uint16_t)kstep(project.th.seed, dalg, fa, 0, (int32_t)SQ_TH_SEEDS - 1);
             ui_dirty = grid_dirty = 1u;
         }
@@ -5767,7 +5767,7 @@ static void update_leds(void)
         for (k = 0; k < 27u; k++) if (in_notes() & (1u << k)) fm1_led_key(KEY_LED(k), 1);
         if (track_drum(selected_track) && playing) for (i = 0; i < 4u; i++) fm1_led_key(KEY_LED(black_key[i]), rep_rate == i + 1u ? blink : 1);   /* 0.13: NOTE REPEAT's rates (the one held blinks) */
     } else if (held & (1u << BTN_SEQ)) {
-        for (i = 0; i < TOOL_COUNT; i++) fm1_led_key(KEY_LED(white_key[i]), i == TOOL_UNDO ? undo_valid : i == TOOL_RAND && dice_pending && dice_kind == DICE_RANDOM ? blink : 1u);   /* (0.27: RANDOM waiting: it blinks, as a dice) */
+        for (i = 0; i < TOOL_COUNT; i++) fm1_led_key(KEY_LED(white_key[i]), i == TOOL_NONE11 ? 0u : i == TOOL_UNDO ? undo_valid : i == TOOL_RAND && dice_pending && dice_kind == DICE_RANDOM ? blink : 1u);   /* (0.27: RANDOM waiting: it blinks, as a dice) */
         for (i = 0; i < 5u; i++) fm1_led_key(KEY_LED(black_key[i]), dice_pending && dice_kind == DICE_SEQ + i ? blink : 0u);
         fm1_led_key(KEY_LED(black_key[5]), project.gen.scope != SQ_SCOPE_THIS);
         fm1_led_key(KEY_LED(black_key[7]), evo_drifts());   /* (0.27: RETURN at 0) */
@@ -6129,6 +6129,7 @@ static void app_main(void)
         store_boot();
     }
     project_sanitize();
+    prog_gone_all();                                   /* 0.40: PROG left the tools and the parts (gen_reset does it at a LOAD) */
     mute_mask = (uint16_t)(project.live.mute_lo | ((uint16_t)project.live.mute_hi << 8));   /* 0.30: the mutes and the scene cursor as saved, */
     scene_cursor = project.live.scene_cursor < SQ_SCENES ? project.live.scene_cursor : 0u;  /* as a LOAD brings them (0.9-0.29: a power-on left
                                                                                              * them out - every track audible, scene 1); before
@@ -6183,6 +6184,7 @@ static void app_main(void)
         vg_service();                                  /* 0.9: a track key held = the dice */
         metre_sync();                                  /* 0.25: the metre as it is now, whoever changed it */
         wr_tick();                                     /* 0.36: the pattern written that has come to play: one again */
+        harm_wait_tick();                              /* 0.40: ... and it brings its genre's progressions now, if its track leads them */
         th_service();                                  /* 0.23: the engines' patterns follow the energy (0.25: and the metre), a track a pass */
         ghost_service();                               /* 0.24: the copies of a pattern follow it, a track a pass */
         regia_service();                               /* 0.9: STATO, TOCCATA, REGIA TASTO to the Pi */

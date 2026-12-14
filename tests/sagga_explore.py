@@ -1179,14 +1179,14 @@ def is_music(field):
 
 
 # the gestures that may change the harmony (by hand, or by loading something of a genre)
-# (SEQ + black 1-5: DICE SEQ CC LFO GROOVE ALL - ALL may pick a progression; black 7: KIT; white 10 BEAT, 11 PROG; SEQ +
-#  SEL + black 1: DICE PROG, black 7: BAND; 0.12: the harmony is ARP 3 / 4 (HARMONY, HARMONY 2), the user progressions ARP 5
+# (SEQ + black 1-5: DICE SEQ CC LFO GROOVE ALL - ALL may pick a progression; black 7: KIT; white 10 BEAT (0.40: white 11,
+#  PROG until 0.39, does nothing now - nor does the grid's pad 11 of the tools); SEQ + SEL + black 1: DICE PROG, black 7: BAND; 0.12: the harmony is ARP 3 / 4 (HARMONY, HARMONY 2), the user progressions ARP 5
 #  / 6, PICK (ARP + SEL + a key) sets those knobs by key; GLO 3 K3 is the set's genre: a move (stopped it happens
 #  at once), and the harmony follows a genre that is played, as with a load; 0.16: EDIT + ARP copies the progression into a
 #  USER slot, which plays from then on; 0.17: PRESETS on the MOSSE (GLO 3) is the progression, a move of the set)
-HARM_OK = re.compile(r"^(EDIT\+ARP$|ARP [34] (SEL\+)?K[1-4]|ARP [3456]\+?SEL\+(bianco|nero) |ARP [56] |SEQ\+(SEL\+)?nero (1|5|7)$|SEQ\+(SEL\+)?bianco (10|11)$|"
-                     r"finestra SEQ\+nero (1|5|7)$|finestra SEQ\+bianco (10|11)$|finestra ARP K[1-4] |grid PICK pad |"
-                     r"GLO 3 (SEL\+)?K3 |GLO 3 PRESETS |grid BEAT|grid PERF|grid SONG|grid (VIAGGIO|MOSSE|REGIA)|grid (SHIFT\+)?scena|grid pattern|grid TRACK (SHIFT\+)?pad (10|11),1$|"
+HARM_OK = re.compile(r"^(EDIT\+ARP$|ARP [34] (SEL\+)?K[1-4]|ARP [3456]\+?SEL\+(bianco|nero) |ARP [56] |SEQ\+(SEL\+)?nero (1|5|7)$|SEQ\+(SEL\+)?bianco 10$|"
+                     r"finestra SEQ\+nero (1|5|7)$|finestra SEQ\+bianco 10$|finestra ARP K[1-4] |grid PICK pad |"
+                     r"GLO 3 (SEL\+)?K3 |GLO 3 PRESETS |grid BEAT|grid PERF|grid SONG|grid (VIAGGIO|MOSSE|REGIA)|grid (SHIFT\+)?scena|grid pattern|grid TRACK (SHIFT\+)?pad 10,1$|"
                      r"HOME\+SAVE|SAVE, SAVE|tablet (DICE|BEAT)$|"       # (0.18: the tablet's DICE and BEAT are SEQ's)
                      r"tablet CH13 CC(31|11[578]) 127$|tablet CH14 CC(8[0-4]|117) 127$)")
 #   (0.32.1: the controllers at 127 - channel 13's 31 the MOSSE's next progression, 115 their genre, 117 the progression,
@@ -1218,7 +1218,8 @@ REGOLE = {
     "SFOGLIARE": ("ERRORE", "sfogliare (pagine, cursore, traccia, la libreria: genere, parte, variazione) non deve cambiare la musica "
                             "ne' l'armonia: solo cio' che e' sullo schermo"),
     "ARMONIA": ("ERRORE", "l'armonia (genere dell'armonia, progressione, accordo) cambia solo a mano (ARP 3-6, DICE PROG, EDIT + ARP) o "
-                          "caricando qualcosa di un genere (BEAT, KIT, BAND, PROG, una scena, uno snapshot, un progetto)"),
+                          "caricando qualcosa di un genere (BEAT, KIT, BAND, una scena, uno snapshot, un progetto); 0.40: un pattern "
+                          "caricato dove la traccia non suonava porta il genere dell'armonia quando entra (T.hw: i pattern che aspettano)"),
     "LOCK": ("ERRORE", "con l'armonia su LOCK solo ARP 3-6, DICE PROG ed EDIT + ARP la cambiano"),
     "CANALE": ("ERRORE", "il canale MIDI di una traccia lo cambia solo chi deve (HOME 1 K1, il grid TRACK 3, la riga 4 del grid "
                          "PROJ - 0.31 -, uno snapshot, un progetto caricato)"),
@@ -1336,6 +1337,11 @@ def _check(sit, g, base, br, null, findings, off):
     # the set's genre unless it is locked. Nothing saw it until a situation had the moves AT THE BAR: at the phrase's end
     # (the others) a move asked is still in the queue when the probe looks, two bars on
     mosse_genre = base["G"].get("vg") == "1" and not locked and re.match(r"^K3 ", name)
+    # 0.40: a pattern loaded where its track did not play (SEL + PRESETS, then BEAT) brings its genre's progressions when
+    # it comes to play: the genre of the harmony that changes while a waiting pattern enters (a bit of T.hw goes) is
+    # that load's, whatever gesture the launch falls in
+    if not locked and any(f.endswith(".hw") and int(a or "0", 16) & ~int(b or "0", 16) for f, a, b in after):
+        harm = [x for x in harm if x[0] != "G.hgenre"]
     if harm and g.kind not in ("sfoglia", "dado") and not live_genre and not mosse_prog and not mosse_genre:
         if locked and not HARM_OK_LOCK.match(name):
             findings.append(Finding("LOCK", "ERRORE", sit.name, name, _fmt(harm)))

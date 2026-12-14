@@ -351,7 +351,7 @@ static void ui_build(void)
             ui_cell(1, "SONG TEMPO", f_onoff(project.live.song_tempo), project.live.song_tempo ? C_ON : SQ_C_DIM);
             ui_cell(2, f_pre("DEVICE CH", (uint32_t)ch + 1u), sq_device_name(project.device[ch]), project.device[ch] ? C_ACCENT : C_WHITE);
             ui_cell(3, "LONG PATTERNS", project.gen.lib_len == SQ_LL_PHRASE ? "PHRASE" : "COPY", project.gen.lib_len ? C_ACCENT : C_WHITE);
-            ui_line(2, "SAVE 2/5  LOCKS AHEAD, SONG TEMPO, SYNTH", C_WARN);
+            ui_line(2, "SAVE 2/5  LOCKS, TEMPO, SYNTH", C_WARN);   /* (0.40: 29 columns - "LOCKS AHEAD, SONG TEMPO, SYNTH" was cut at "SONG T") */
             break;
         }
         ui_cell(0, "MASTER KNOB", MK_NAME[project.live.master_fn < SQ_MKS ? project.live.master_fn : 0u], C_WHITE);
@@ -377,13 +377,13 @@ static void ui_build(void)
             ui_cell(1, "SWING", f_pct(cfg->swing), cfg->swing > SQ_SWING_MIN ? C_WHITE : SQ_C_DIM);
             ui_cell(2, "OCTAVE", f_i(cfg->octave), cfg->octave ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "FOLLOW", f_onoff(cfg->flags & SQ_TF_FOLLOW), (cfg->flags & SQ_TF_FOLLOW) ? (project.gen.harm_on ? C_ON : C_WARN) : SQ_C_DIM);
-            ui_line(2, "HOME 2/8 PLAY  GLO+SEL+OCT: THE OCTAVE LIVE", C_WARN);
+            ui_line(2, "HOME 2/8 PLAY OCT:GLO+SEL+OCT", C_WARN);   /* (0.40: 29 columns - the octave live; it was cut at ": T") */
         } else if (home_page == 2u) {
             ui_cell(0, "KEY SLOT", f_u((uint32_t)project.key_cur + 1u), C_ACCENT);
             ui_cell(1, "ROOT", sq_root_name(project.key_root), project.key_scale ? C_ACCENT : SQ_C_DIM);
             ui_cell(2, "SCALE", sq_scale_name(project.key_scale), project.key_scale ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "SHIFT", f_i(project.key_shift), project.key_shift ? C_WHITE : SQ_C_DIM);
-            ui_line(2, "HOME 3/8 KEY  16 SLOTS; HOME+ARP: BAKE", C_WARN);
+            ui_line(2, "HOME 3/8 KEY  HOME+ARP: BAKE", C_WARN);   /* (0.40: 29 columns - it was cut at "HOME+") */
         } else if (home_page == 3u) {                                /* 0.10: mode, role, chord, key slot */
             ui_cell(0, "MODE", track_mode_name(t), track_mode(t) ? C_ON : SQ_C_DIM);
             ui_cell(1, "ROLE", sq_role_name(cfg->role), cfg->role ? C_ACCENT : SQ_C_DIM);
@@ -652,7 +652,7 @@ static void ui_build(void)
             p = put_s(p, "TOOLS: WHEN THEY APPLY, HOW OFTEN");
         } else if (seq_page == 6u) {
             p = put_s(p, track_break(t) ? "BREAK  ARP+KEYS: SLICES, BLACK: ROLL.." : modes_legacy ? "BREAK: HOME 4 K1 MAKES THE TRACK ONE" : "BREAK: NOT A BREAK TRACK");   /* (0.37) */
-        } else if (th_legacy && beat_func != SQ_FUNC_PROG && th_style_now(beat_genre) != 255u) {   /* (the simulator's old tests) */
+        } else if (th_legacy && th_style_now(beat_genre) != 255u) {   /* (the simulator's old tests) */
             p = put_s(p, th_style_now(beat_genre) == SQ_TH_FREE ? "FREE" : sq_genre_name(beat_genre)); p = put_s(p, " "); p = put_s(p, bf_name(beat_func));
             p = put_s(p, " SEED "); p = put_u(p, (uint32_t)project.th.seed + 1u);
         } else if (seq_page == 7u && !th_legacy) {          /* 0.35 THEORY: the tracks it acts on (SEL + K1; 29 columns: "SEQ 8/8 THEORY: DRUMS+MELODIC") */
@@ -671,7 +671,7 @@ static void ui_build(void)
         ui_cell(1, "HUMAN TIME", f_pct(cfg->hum_time), C_WHITE);
         ui_cell(2, "HUMAN VEL", f_u(cfg->hum_vel), C_WHITE);
         ui_cell(3, "PEN NOTE", f_note(PEN(t)), C_ACCENT);
-        ui_line(2, "SEL+KEYS: NOTES  SEL+ALG: TEMPO", C_WARN);
+        ui_line(2, "SEL+KEYS: NOTES SEL+ALG:TEMPO", C_WARN);   /* (0.40: 29 columns - it was cut at "TEM") */
         break;
     case UM_FX: {                                     /* FX: K1..K4 the macros; the keys: effects, LOOP / REPEAT */
         uint32_t k;
@@ -759,7 +759,7 @@ static void ui_build(void)
             ui_cell(1, "HARM GENRE", g->harm_free ? "FREE" : sq_genre_name(g->harm_genre), g->harm_lock ? C_WARN : C_ACCENT);   /* (0.16 FREE) */
             ui_cell(2, "MOOD", g->harm_mood ? sq_mood_name(g->harm_mood) : "ANY", g->harm_mood ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "RHYTHM", sq_hrhythm_name(g->harm_rhythm), g->harm_rhythm ? C_ACCENT : C_WHITE);
-            ui_line(2, "ARP 4/6 HARMONY 2  FOLLOW, THE HARMONY'S GENRE, MOOD, RHYTHM", C_WARN);
+            ui_line(2, "ARP 4/6 HARMONY 2", C_WARN);   /* (0.40: the cells say the rest - the line was cut at "FOLLOW, TH") */
         } else if (arp_page == 4u) {                 /* 0.10 USER PROG; 0.11: any root, any shape */
             const sq_uprog_t *u = &project.uprog[uprog_sel];
             static const char *const CN[SQ_HCS] = {"KEY", "KEY 7", "KEY 9", "KEY SUS4", "KEY SUS2", "KEY 6"};
@@ -821,7 +821,10 @@ static void ui_build(void)
             ui_cell(1, "LISTEN", f_u(l->listen), l->listen ? C_ACCENT : C_WHITE);
             ui_cell(2, "MUTATE", f_u(l->mutate), l->mutate ? C_ACCENT : C_WHITE);
             ui_cell(3, "TENSION", f_i((int32_t)l->tension - 50), l->tension != 50u ? C_ACCENT : C_WHITE);
-            p = b; p = put_s(p, perf_mode ? "PERF 5/5 THEORY ON " : "GLO 5/5 THEORY ON "); p = put_s(p, tl_scope_name(project.tl.scope)); p = put_s(p, " (ALG)"); finish(p);
+            p = b; p = put_s(p, perf_mode ? "PERF 5/5 THEORY " : "GLO 5/5 THEORY: "); p = put_s(p, tl_scope_name(project.tl.scope));
+            if ((uint32_t)(p - b) + 6u <= UI_COLS) p = put_s(p, " (ALG)");   /* 0.40: the knob's name where there is room - the line is 29
+                                                                             * columns, "GLO 5/5 THEORY: DRUMS+MELODIC" fills it (0.39 cut it) */
+            finish(p);
             ui_line(2, b, C_WARN);
         } else if (pp == 2u) {                       /* 0.17 the MOSSE: the energy, the phrase, the genre and key (queued) */
             static const char *const VQ2[SQ_VQS] = {"PHRASE", "BAR", "BEAT"};
@@ -960,7 +963,7 @@ static void ui_build(void)
     }
 
     /* line 5: what is going on */
-    if (mode == UM_SAVE && save_page == 2u) { ui_line(5, "SEL+K1 TWICE: RECONNECT USB  K2: LIGHTS", C_CYAN); return; }
+    if (mode == UM_SAVE && save_page == 2u) { ui_line(5, "SEL+K1 TWICE: USB  K2: LIGHTS", C_CYAN);   /* (0.40: 29 columns - it was cut after "RECONNECT USB") */ return; }
     p = b;
     if (dice_pending) p = put_s(p, "DICE? +KEEP -BACK ");
     if (evo_run) { p = put_s(p, evo_run == 2u ? "FROZEN " : "EVOLVE "); }

@@ -179,8 +179,9 @@ static void pipat_loaded(const uint8_t *text, const uint8_t *notes, uint8_t n)
     c->src_func = f; c->src_var = (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx);   /* (0.37: the Pi's; COOK walks on to the
                                                                                                      * Pi's next - 0.11-0.36: to the FM-1's first) */
     c->src_genre = g;
+    pat_genre_set(t, pat, g);                            /* 0.40: the pattern is of this genre */
     if (!c->role) c->role = sq_func_role(f);
-    harm_follow_load(t, f, g);                           /* (0.39: on a track that leads the harmony's genre) */
+    harm_follow_load(t, pat, f, g);                      /* (0.39: on a track that leads the harmony's genre; 0.40: when the pattern plays) */
     track_loaded(t);
     activate_row(t, row);
     p = put_s(p, sq_genre_name(g)); p = put_s(p, " "); p = put_s(p, sq_func_name(f)); p = put_s(p, " #");
