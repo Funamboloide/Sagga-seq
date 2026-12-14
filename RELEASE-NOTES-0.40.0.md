@@ -156,4 +156,17 @@ Rimetti `sagga-0.39.0.fwsc` nell'FM-1 e, se vuoi, `sagga-hub-0.39.0.zip` nel Pi.
 
 ## I numeri
 
-La build la fa GitHub: i numeri (quanto pesa il firmware, quanta memoria resta) li aggiungo qui appena finisce.
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.39.0 | 0.40.0 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 513.468 byte | **512.032 byte** | 581.564 |
+| la RAM fissa | 88.704 byte | 88.944 byte | 98.304 |
+| la memoria dei progetti (pool) | 341.988 byte | 342.084 byte | 344.064 |
+
+* Il firmware è **più piccolo di 1.436 byte**: è PROG che se ne va, meno il codice nuovo (il genere per pattern,
+  l'armonia che aspetta). Restano liberi circa 69,5 KB. Come ti avevo scritto, lo spazio non era il problema: con
+  1,4 KB ci stanno una settantina di pattern, e ne avevi già liberi per più di tremila.
+* La RAM fissa cresce di 240 byte (i generi che aspettano di entrare, e quelli tenuti da UNDO e dai dadi) e la memoria
+  dei progetti di 96 byte (un genere per pattern: 12 tracce per 8).
+* Il pacchetto è `sagga-0.40.0.fwsc`, 610.272 byte, identità `FM-1_990`.
