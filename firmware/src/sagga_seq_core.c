@@ -837,7 +837,11 @@ void sq_project_init(sq_project_t *p)
     sq_ext_default(&p->ext);
     sq_theory_default(&p->th);
     sq_tlive_default(&p->tl);
-    for (t = 0; t < SQ_TRACKS; t++) for (pat = 0; pat < SQ_PATTERNS; pat++) p->pat_genre[t][pat] = 0u;   /* 0.40 */
+    for (t = 0; t < SQ_TRACKS; t++)
+        for (pat = 0; pat < SQ_PATTERNS; pat++) {          /* 0.40, 0.41: no pattern says where it came from */
+            p->pat_genre[t][pat] = 0u;
+            p->pat_src[t][pat].func = 255u; p->pat_src[t][pat].var = 0u; p->pat_src[t][pat].flags = 0u;
+        }
     for (t = 0; t < SQ_TRACKS; t++) p->tape_cnt[t] = 0u;
     p->tape_n = 0u;
     p->tape_reserved = 0u;
@@ -1066,7 +1070,10 @@ void sq_project_sanitize(sq_project_t *p)
     sq_theory_sanitize(&p->th);
     sq_tlive_sanitize(&p->tl);
     for (t = 0; t < SQ_TRACKS; t++)                    /* 0.40: a genre there is (+ 1), or not known */
-        for (pat = 0; pat < SQ_PATTERNS; pat++) if (p->pat_genre[t][pat] > SQ_SET_GENRES) p->pat_genre[t][pat] = 0u;
+        for (pat = 0; pat < SQ_PATTERNS; pat++) {
+            if (p->pat_genre[t][pat] > SQ_SET_GENRES) p->pat_genre[t][pat] = 0u;
+            sq_patsrc_sanitize(&p->pat_src[t][pat], p->pat_genre[t][pat]);   /* 0.41 */
+        }
     for (t = 0; t < SQ_TRACKS; t++) sq_mfx_mirror(&p->ext.mfxc[t], &p->track[t]);   /* 0.19: the track shows its chain's first */
     sq_tape_sanitize(p);
     for (n = 0; n < SQ_LFOS; n++) sanitize_lfo(&p->lfo[n]);
@@ -2200,6 +2207,14 @@ void sq_ext_default(sq_ext_t *x)
 }
 
 /* 0.23: the THEORY block */
+/* 0.41: what a pattern was loaded as - a part there can be (the library checks the rest, as for a track's src_func), and
+ * only of a pattern that says its genre; it waits only with a part to wait for */
+void sq_patsrc_sanitize(sq_patsrc_t *r, uint8_t genre1)
+{
+    if (!genre1 || r->func >= 64u) { r->func = 255u; r->var = 0u; r->flags = 0u; return; }
+    r->flags &= SQ_PS_ALL;
+    if (!(r->flags & SQ_PS_WAITS)) r->flags = 0u;
+}
 void sq_tlive_default(sq_tlive_t *l)
 {
     l->density = 50u; l->listen = 0u; l->mutate = 0u; l->tension = 50u; l->scope = SQ_TL_ALL;
@@ -4259,6 +4274,17 @@ uint32_t sq_serialize(const sq_project_t *p, uint8_t *out, uint32_t cap)
             wr_put(&w, p->pat_genre, SQ_TRACKS * SQ_PATTERNS);
         }
     }
+    {   /* 0.41: chunk 9, what each pattern was loaded as and whether it waits to be heard, when any says so */
+        uint32_t n = 0u, tk, pk;
+        for (tk = 0; tk < SQ_TRACKS; tk++) for (pk = 0; pk < SQ_PATTERNS; pk++) if (p->pat_src[tk][pk].func != 255u) n++;
+        if (n) {
+            uint32_t len = 1u + SQ_TRACKS * SQ_PATTERNS * (uint32_t)sizeof(sq_patsrc_t);
+            uint8_t h[4];
+            h[0] = SQ_CHUNK_PS; h[1] = (uint8_t)(len & 0xFFu); h[2] = (uint8_t)(len >> 8); h[3] = SQ_PS_VERSION;
+            wr_put(&w, h, 4);
+            wr_put(&w, p->pat_src, SQ_TRACKS * SQ_PATTERNS * (uint32_t)sizeof(sq_patsrc_t));
+        }
+    }
     {   /* 0.30: chunk 6, what 0.29 has no room for - the scenes 17-32, the song past 64, the snapshots 9-16, the tapes past
          * 1536 (before chunk 4: its lanes 7-8 of those snapshots want them there) */
         uint8_t parts = x30_parts(p);
@@ -4553,6 +4579,17 @@ static int sq_parse(const uint8_t *in, uint32_t len, parse_t *q)
                 }
             }
             rd_skip(&r, n);
+        } else if (h[0] == SQ_CHUNK_PS && p && n >= 1u + SQ_TRACKS * SQ_PATTERNS * (uint32_t)sizeof(sq_patsrc_t)) {   /* 0.41 (another version: not read) */
+            if (in[r.pos] == SQ_PS_VERSION) {
+                uint32_t tk, pk;
+                for (tk = 0; tk < SQ_TRACKS; tk++) {
+                    uint8_t nt = map_track(tk, map);
+                    if (nt >= SQ_TRACKS) continue;
+                    for (pk = 0; pk < SQ_PATTERNS; pk++)
+                        bcopy_(&p->pat_src[nt][pk], in + r.pos + 1u + (tk * SQ_PATTERNS + pk) * (uint32_t)sizeof(sq_patsrc_t), (uint32_t)sizeof(sq_patsrc_t));
+                }
+            }
+            rd_skip(&r, n);
         } else if (h[0] == SQ_CHUNK_X28 && (p || q->cfg || q->row)) {
             x28_in(in + r.pos, n, q);
             rd_skip(&r, n);
@@ -4612,6 +4649,17 @@ uint8_t sq_image_pat_genre(const uint8_t *in, uint32_t len, uint8_t t, uint8_t p
     if (n < 1u + SQ_TRACKS * SQ_PATTERNS || at + 3u + n > len || in[at + 3u] != SQ_PG_VERSION) return 0u;
     g = in[at + 4u + (uint32_t)t * SQ_PATTERNS + pat];
     return g <= SQ_SET_GENRES ? g : 0u;
+}
+
+void sq_image_pat_src(const uint8_t *in, uint32_t len, uint8_t t, uint8_t pat, sq_patsrc_t *out)
+{
+    uint32_t at = sq_image_chunk_at(in, len, SQ_CHUNK_PS), n;
+    out->func = 255u; out->var = 0u; out->flags = 0u;
+    if (!at || t >= SQ_TRACKS || pat >= SQ_PATTERNS || at + 3u > len) return;
+    n = (uint32_t)in[at + 1u] | ((uint32_t)in[at + 2u] << 8);
+    if (n < 1u + SQ_TRACKS * SQ_PATTERNS * (uint32_t)sizeof(sq_patsrc_t) || at + 3u + n > len || in[at + 3u] != SQ_PS_VERSION) return;
+    bcopy_(out, in + at + 4u + ((uint32_t)t * SQ_PATTERNS + pat) * (uint32_t)sizeof(sq_patsrc_t), (uint32_t)sizeof(sq_patsrc_t));
+    sq_patsrc_sanitize(out, sq_image_pat_genre(in, len, t, pat));
 }
 
 int sq_deserialize(sq_project_t *p, const uint8_t *in, uint32_t len)

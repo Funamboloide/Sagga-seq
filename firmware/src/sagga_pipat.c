@@ -87,9 +87,10 @@ static void pipat_cook_send(void)
     for (t = 0; t < SQ_TRACKS; t++) if (pi_cook_want & (1u << t)) break;
     if (t >= SQ_TRACKS) return;
     {
-        const sq_track_cfg_t *c = &project.track[t];
+        uint8_t g, fn, v;
+        src_of(t, pi_cook_pat[t], &g, &fn, &v);            /* (0.41: where the pattern cooked came from - its own load's, else the track's) */
         pi_get.on = 1u; pi_get.t = (uint8_t)t; pi_get.pat = pi_cook_pat[t]; pi_get.cook = 1u;
-        pi_get.genre = c->src_genre < SQ_GENRES ? c->src_genre : beat_genre; pi_get.func = c->src_func; pi_get.idx = pi_cook_idx[t];
+        pi_get.genre = g < SQ_GENRES ? g : beat_genre; pi_get.func = fn; pi_get.idx = pi_cook_idx[t];
         pi_get.ms = fm1_ms;
     }
     q = sx_head(SX_PAT_GET);
@@ -99,7 +100,7 @@ static void pipat_cook_send(void)
 static void pipat_cook_ask(uint8_t t, uint8_t pat, uint8_t idx)
 {
     if (t >= SQ_TRACKS) return;
-    pi_cook_idx[t] = idx; pi_cook_pat[t] = pat; pi_cook_from[t] = project.track[t].src_var;
+    { uint8_t g, fn, v; src_of(t, pat, &g, &fn, &v); pi_cook_idx[t] = idx; pi_cook_pat[t] = pat; pi_cook_from[t] = v; }
     pi_cook_want |= (uint16_t)(1u << t);
     pipat_cook_send();
 }
@@ -112,8 +113,10 @@ static void pipat_cook_loaded(const uint8_t *text, const uint8_t *notes, uint8_t
     sq_track_cfg_t *c = &project.track[t];
     sq_step_t *row = project.step[t][pat];
     char *p = msg_buf;
+    uint8_t sg, sf, sv;
     pi_cook_want &= (uint16_t)~(1u << t);
-    if (c->src_func != f || c->src_var != pi_cook_from[t] || track_tape(t)) return;   /* (the track is something else now) */
+    src_of(t, pat, &sg, &sf, &sv);
+    if (sf != f || sv != pi_cook_from[t] || track_tape(t)) return;   /* (the track is something else now) */
     for (i = 0; i < n; i++) { r[i] = (char)text[i]; nt[i] = notes ? (char)notes[i] : '.'; }
     r[n] = nt[n] = 0;
     note = sq_func_kind(f) != SQ_KIND_DRUM ? gen_root_note(t) : PEN(t);
@@ -126,7 +129,7 @@ static void pipat_cook_loaded(const uint8_t *text, const uint8_t *notes, uint8_t
     steps = (uint8_t)(1u + ((uint32_t)tool_heat * len) / 800u);
     left = sq_row_approach(row, target, len, steps, &sq_rng_state);
     nv = sq_beat_variants(g, f);
-    if (!left) { c->src_var = (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx); sq_row_again(row, 0u, k, len); }
+    if (!left) { src_var_set(t, pat, sg < SQ_GENRES ? sg : g, f, (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx)); sq_row_again(row, 0u, k, len); }
     th_forget(t, pat);
     activate_row(t, row);
     regia_touched(t);
@@ -158,9 +161,8 @@ static void pipat_loaded(const uint8_t *text, const uint8_t *notes, uint8_t n)
 {
     static char r[SQ_STEPS + 1u], nt[SQ_STEPS + 1u];
     uint8_t t = pi_get.t, f = pi_get.func, g = pi_get.genre, len, note, nv, i, pat = pi_get.pat < SQ_PATTERNS ? pi_get.pat : tr[pi_get.t].pattern;
-    sq_track_cfg_t *c = &project.track[t];
+    uint8_t var, odd;
     sq_step_t *row = project.step[t][pi_get.pat < SQ_PATTERNS ? pi_get.pat : tr[t].pattern];
-    beat_cfg_t o;
     char *p = msg_buf;
     for (i = 0; i < n; i++) { r[i] = (char)text[i]; nt[i] = notes ? (char)notes[i] : '.'; }
     r[n] = nt[n] = 0;
@@ -171,18 +173,16 @@ static void pipat_loaded(const uint8_t *text, const uint8_t *notes, uint8_t n)
     if (!len) { status_msg("PI: NOT A PATTERN OF THIS PART"); return; }
     th_forget(t, pi_get.pat);                           /* 0.23: the Pi's pattern */
     made_fit_asis(t, pat, len);                         /* 0.24: the track keeps its length: the pattern again in what it has more (0.25: as it was written, in any metre) */
-    beat_cfg_for(c, g, f, len, note, &o);
-    if (16u % len && len % 16u && bar_st() % len && len % bar_st()) o.length = len;   /* (but one that does not fit a bar - 12 steps, 24: the track is as long as
-                                                                                        *  it is; 0.25: a bar of sixteen, or the metre's) */
-    beat_cfg_apply(t, pat, &o);
     nv = sq_beat_variants(g, f);
-    c->src_func = f; c->src_var = (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx);   /* (0.37: the Pi's; COOK walks on to the
-                                                                                                     * Pi's next - 0.11-0.36: to the FM-1's first) */
-    c->src_genre = g;
-    pat_genre_set(t, pat, g);                            /* 0.40: the pattern is of this genre */
-    if (!c->role) c->role = sq_func_role(f);
-    harm_follow_load(t, pat, f, g);                      /* (0.39: on a track that leads the harmony's genre; 0.40: when the pattern plays) */
-    track_loaded(t);
+    var = (uint8_t)((uint32_t)nv + pi_get.idx > 254u ? 254u : nv + pi_get.idx);   /* (0.37: the Pi's; COOK walks on to the Pi's next - 0.11-0.36: to the FM-1's first) */
+    odd = odd_len(len);                                 /* (one that does not fit a bar - 12 steps, 24: the track is as long as it is; 0.25: a bar
+                                                         *  of sixteen, or the metre's) */
+    if (pat != tr[t].pattern)                           /* 0.41: not the pattern that plays - the track takes its settings (its length too) when it does */
+        pat_src_set(t, pat, g, f, var, (uint8_t)(SQ_PS_WAITS | (odd ? SQ_PS_LEN : 0u)));
+    else {
+        pat_src_set(t, pat, g, f, var, 0u);              /* 0.40: the pattern is of this genre; 0.41: of this part */
+        load_settle(t, pat, g, f, var, 0u, odd, 0u);     /* (the settings, where COOK goes back to, the role, the harmony's genre if the track leads it) */
+    }
     activate_row(t, row);
     p = put_s(p, sq_genre_name(g)); p = put_s(p, " "); p = put_s(p, sq_func_name(f)); p = put_s(p, " #");
     p = put_u(p, (uint32_t)nv + pi_get.idx + 1u); p = put_s(p, " (PI)"); finish(p);

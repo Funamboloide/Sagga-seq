@@ -23,7 +23,7 @@ static void test_layout(void)
     CHECK(sizeof(sq_gen_t) == 32u && SQ_GEN_A == 24u && sizeof(sq_song_t) == 2u + 4u * SQ_SONG_LEN);   /* 0.11: the harmony's rhythm and mood */
     CHECK(sizeof(sq_snap_t) == SQ_SNAP_HEAD + 12u * 104u + 16u * 10u + 48u * 3u && SQ_SNAP_HEAD == 36u && sizeof(sq27_snap_head_t) == 40u);
     {   /* the project: its parts end to end, no padding (images compare whole). 0.28: twelve tracks */
-        uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u + 8u + 12u * 8u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events; 0.35: THEORY's eight bytes) */
+        uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u + 8u + 12u * 8u + 12u * 8u * 3u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events; 0.35: THEORY's eight bytes) */
         CHECK(sizeof(sq_viaggio_t) == 24u && sizeof(sq27_viaggio_t) == 28u && sizeof(sq_phrase_t) == 22u && sizeof(sq_move_t) == 3u && sizeof(sq_expo_t) == 12u);
         CHECK(sizeof(sq_ext_t) == 1404u && sizeof(sq27_ext_t) == 1524u && sizeof(sq_theory_t) == 772u && sizeof(sq27_song_t) == 258u && sizeof(sq_tlive_t) == 8u);   /* (0.29: two MIDI effects more; 0.30: 32 scenes' metres) */
         CHECK(sizeof(sq_tape_ev_t) == 6u && sizeof(sq_tape_cfg_t) == 4u && sizeof(sq_key_t) == 4u && sizeof(sq_uprog_t) == 52u && SQ_UPROG_A == 18u);
@@ -4634,6 +4634,97 @@ static void test_v040_pat_genre(void)
     CHECK(sq_image_pat_genre(img2, at + 20u, 5u, 4u) == 0u);   /* (cut inside the chunk: it does not say) */
 }
 
+/* 0.41 WHAT A PATTERN WAS LOADED AS, AND WHETHER IT WAITS TO BE HEARD: chunk 9 of the image (SQ_CHUNK_PS) - there only
+ * when a pattern says its part, beside chunk 8 as 0.40.0 writes it; a project round its image whole; a record with no
+ * genre, a part there cannot be, flags this firmware does not know, or that asks and does not wait: put right; another
+ * version of the chunk, a cut image: not known, nothing waits */
+static void test_v041_pat_src(void)
+{
+    static sq_project_t a, b;
+    static uint8_t img[600000], img2[600000];
+    uint32_t n, n2, at, at8, t, k, rs = 4242u;
+    sq_patsrc_t r;
+    CHECK(sizeof(sq_patsrc_t) == 3u && sizeof a.pat_src == 3u * SQ_TRACKS * SQ_PATTERNS && SQ_PS_ALL == 0x3Fu);
+    sq_project_init(&a);
+    for (t = 0; t < SQ_TRACKS; t++) for (k = 0; k < SQ_PATTERNS; k++) CHECK(a.pat_src[t][k].func == 255u && !a.pat_src[t][k].var && !a.pat_src[t][k].flags);
+    a.pat_genre[5][0] = SQ_GENRE_TECHNO + 1u;
+    n = sq_serialize(&a, img, sizeof img);                /* the genres alone: chunk 8 alone, as 0.40.0 writes it */
+    CHECK(n > 0u && sq_image_chunk_at(img, n, SQ_CHUNK_PG) > 0u && sq_image_chunk_at(img, n, SQ_CHUNK_PS) == 0u);
+    sq_image_pat_src(img, n, 5u, 0u, &r);
+    CHECK(r.func == 255u && r.var == 0u && r.flags == 0u);
+    a.pat_src[5][0].func = SQ_FUNC_HAT; a.pat_src[5][0].var = 3u;
+    a.pat_genre[5][4] = SQ_GENRE_DUB + 1u;
+    a.pat_src[5][4].func = SQ_FUNC_HAT; a.pat_src[5][4].var = 1u; a.pat_src[5][4].flags = SQ_PS_WAITS | SQ_PS_ROLE;
+    a.pat_src[2][2].func = SQ_FUNC_KICK; a.pat_src[2][2].flags = SQ_PS_WAITS;                       /* no genre: not known */
+    a.pat_genre[7][1] = SQ_GENRE_HOUSE + 1u;
+    a.pat_src[7][1].func = 64u; a.pat_src[7][1].var = 9u; a.pat_src[7][1].flags = SQ_PS_WAITS;      /* no such part: not known */
+    a.pat_genre[8][1] = SQ_GENRE_HOUSE + 1u;
+    a.pat_src[8][1].func = SQ_FUNC_BASS; a.pat_src[8][1].var = 200u; a.pat_src[8][1].flags = 0xFFu; /* flags it does not know: gone */
+    a.pat_genre[9][1] = SQ_GENRE_HOUSE + 1u;
+    a.pat_src[9][1].func = SQ_FUNC_BASS; a.pat_src[9][1].var = 2u; a.pat_src[9][1].flags = SQ_PS_ROLE | SQ_PS_HARM;   /* asks and does not wait: asks nothing */
+    a.pat_genre[10][1] = SQ_GENRE_HOUSE + 1u;
+    a.pat_src[10][1].func = 40u; a.pat_src[10][1].flags = SQ_PS_WAITS;                              /* a part of a later firmware: kept as it is */
+    sq_project_sanitize(&a);
+    CHECK(a.pat_src[5][0].func == SQ_FUNC_HAT && a.pat_src[5][0].var == 3u && a.pat_src[5][0].flags == 0u);
+    CHECK(a.pat_src[5][4].func == SQ_FUNC_HAT && a.pat_src[5][4].var == 1u && a.pat_src[5][4].flags == (SQ_PS_WAITS | SQ_PS_ROLE));
+    CHECK(a.pat_src[2][2].func == 255u && a.pat_src[2][2].flags == 0u && a.pat_src[7][1].func == 255u && a.pat_src[7][1].var == 0u && a.pat_src[7][1].flags == 0u);
+    CHECK(a.pat_src[8][1].func == SQ_FUNC_BASS && a.pat_src[8][1].var == 200u && a.pat_src[8][1].flags == SQ_PS_ALL && a.pat_src[9][1].flags == 0u && a.pat_src[9][1].var == 2u);
+    CHECK(a.pat_src[10][1].func == 40u && a.pat_src[10][1].flags == SQ_PS_WAITS);
+    n2 = sq_serialize(&a, img2, sizeof img2);
+    at = sq_image_chunk_at(img2, n2, SQ_CHUNK_PS);
+    at8 = sq_image_chunk_at(img2, n2, SQ_CHUNK_PG);
+    CHECK(n2 == n + 3u + 1u + 3u * SQ_TRACKS * SQ_PATTERNS && sq_image_ok(img2, n2) == 0 && at > 0u && at8 > 0u && img2[at] == SQ_CHUNK_PS &&
+          ((uint32_t)img2[at + 1u] | ((uint32_t)img2[at + 2u] << 8)) == 1u + 3u * SQ_TRACKS * SQ_PATTERNS && img2[at + 3u] == SQ_PS_VERSION);
+    CHECK(img2[at8 + 1u] == 1u + SQ_TRACKS * SQ_PATTERNS && img2[at8 + 2u] == 0u && img2[at8 + 3u] == SQ_PG_VERSION &&   /* chunk 8: what 0.40.0 reads */
+          !memcmp(img2 + at8 + 4u, a.pat_genre, SQ_TRACKS * SQ_PATTERNS));
+    memset(&b, 0x5A, sizeof b);
+    CHECK(sq_deserialize(&b, img2, n2) == 0 && !memcmp(&a, &b, sizeof a));
+    sq_image_pat_src(img2, n2, 5u, 4u, &r);
+    CHECK(r.func == SQ_FUNC_HAT && r.var == 1u && r.flags == (SQ_PS_WAITS | SQ_PS_ROLE));
+    sq_image_pat_src(img2, n2, 5u, 1u, &r);
+    CHECK(r.func == 255u && r.flags == 0u);
+    sq_image_pat_src(img2, n2, SQ_TRACKS, 0u, &r);
+    CHECK(r.func == 255u);
+    sq_image_pat_src(img2, n2, 0u, SQ_PATTERNS, &r);
+    CHECK(r.func == 255u);
+    for (k = 0; k < 40u; k++) {                           /* projects of chance: every pattern a genre or none, a record of any bytes; round the image */
+        for (t = 0; t < SQ_TRACKS * SQ_PATTERNS; t++) {
+            sq_patsrc_t *q = &a.pat_src[t / SQ_PATTERNS][t % SQ_PATTERNS];
+            rs = rs * 1103515245u + 12345u; a.pat_genre[t / SQ_PATTERNS][t % SQ_PATTERNS] = (uint8_t)((rs >> 8) % (SQ_GENRES + 3u));
+            rs = rs * 1103515245u + 12345u; q->func = (uint8_t)((rs >> 8) % 3u ? (rs >> 12) % 30u : (rs >> 12));
+            rs = rs * 1103515245u + 12345u; q->var = (uint8_t)(rs >> 8); q->flags = (uint8_t)(rs >> 16);
+        }
+        sq_project_sanitize(&a);
+        n2 = sq_serialize(&a, img2, sizeof img2);
+        memset(&b, 0xA5, sizeof b);
+        CHECK(n2 > 0u && sq_deserialize(&b, img2, n2) == 0 && !memcmp(&a, &b, sizeof a));
+        for (t = 0; t < SQ_TRACKS * SQ_PATTERNS; t++) {
+            const sq_patsrc_t *q = &a.pat_src[t / SQ_PATTERNS][t % SQ_PATTERNS];
+            sq_image_pat_src(img2, n2, (uint8_t)(t / SQ_PATTERNS), (uint8_t)(t % SQ_PATTERNS), &r);
+            CHECK(r.func == q->func && r.var == q->var && r.flags == q->flags);
+            CHECK(q->func == 255u ? (!q->var && !q->flags) : (q->func < 64u && a.pat_genre[t / SQ_PATTERNS][t % SQ_PATTERNS] && !(q->flags & (uint8_t)~SQ_PS_ALL) &&
+                                                             (!q->flags || (q->flags & SQ_PS_WAITS))));
+        }
+    }
+    at = sq_image_chunk_at(img2, n2, SQ_CHUNK_PS);
+    CHECK(at > 0u);
+    img2[at + 3u] = SQ_PS_VERSION + 1u;                   /* a later numbering, which this firmware does not know: nothing of it is read */
+    memset(&b, 0x5A, sizeof b);
+    CHECK(sq_deserialize(&b, img2, n2) == 0);
+    for (t = 0; t < SQ_TRACKS; t++) for (k = 0; k < SQ_PATTERNS; k++)
+        CHECK(b.pat_src[t][k].func == 255u && b.pat_src[t][k].flags == 0u && b.pat_genre[t][k] == a.pat_genre[t][k]);   /* (the genres: chunk 8, all there) */
+    sq_image_pat_src(img2, n2, 5u, 4u, &r);
+    CHECK(r.func == 255u && r.flags == 0u && !memcmp(&a.track, &b.track, sizeof a.track) && !memcmp(a.step, b.step, sizeof a.step));
+    img2[at + 3u] = SQ_PS_VERSION;
+    for (n = 4u; n < n2; n += 1u + n / 97u) {             /* the image cut anywhere: refused or read, never past its end */
+        memset(&b, 0x5A, sizeof b);
+        (void)sq_deserialize(&b, img2, n);
+        sq_image_pat_src(img2, n, 5u, 4u, &r);
+    }
+    sq_image_pat_src(img2, at + 20u, 5u, 4u, &r);         /* (cut inside the chunk: it does not say) */
+    CHECK(r.func == 255u && r.var == 0u && r.flags == 0u);
+}
+
 int main(void)
 {
     test_v012_break();
@@ -4695,6 +4786,7 @@ int main(void)
     test_v023_theory_chunk();
     test_v0231_cell();
     test_v040_pat_genre();
+    test_v041_pat_src();
     printf("sagga core: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

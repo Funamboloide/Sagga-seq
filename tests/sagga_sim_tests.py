@@ -14979,12 +14979,14 @@ def t040_pattern_genre():
     T3 = [p["T3"] for p in pr]
     check(len(pr) == 3 and T3[0]["pg"] == "0" and T3[0]["src"].startswith("0/") and steps(0) == steps(1) and len(steps(1)) > 8,
           "TECHNO's hat, DENSITY +12: the pattern that plays is TECHNO's, the same in every loop (%s %s)" % (T3[0]["pg"], steps(1)))
-    check(T3[1]["wp"] == "5" and T3[1]["pat"] == "1" and T3[1]["src"].startswith("11/") and T3[1]["pg"] == "0" and pr[1]["G"]["msg"].startswith("DUB HAT"),
-          "DUB's hat loaded into P5, which does not play: the track's last load is DUB's, the pattern that plays still TECHNO's (src %s, plays %s)" % (T3[1]["src"], T3[1]["pg"]))
+    check(T3[1]["wp"] == "5" and T3[1]["pat"] == "1" and T3[1]["src"].startswith("0/") and T3[1]["pg"] == "0" and T3[1]["ws"].startswith("12/2/")
+          and pr[1]["G"]["msg"] == "DUB HAT #1 > P5",
+          "DUB's hat loaded into P5, which does not play: P5 is DUB's hat, the pattern that plays still TECHNO's - and (0.41) so is the track, "
+          "its source too (%r, src %s, plays %s, written %s)" % (pr[1]["G"]["msg"], T3[1]["src"], T3[1]["pg"], T3[1]["ws"]))
     check(steps(3) == steps(1) and steps(4) == steps(1),
           "... and it plays the hits it played: bent by TECHNO's rules, not DUB's (0.39: other hits at once) (%s | %s)" % (steps(1), steps(3)))
-    check(T3[2]["pat"] == "5" and T3[2]["pg"] == "11" and steps(5) != steps(1) and steps(6) == steps(5),
-          "P5 launched: DUB's hat, bent by DUB's rules (%s: %s)" % (T3[2]["pg"], steps(5)))
+    check(T3[2]["pat"] == "5" and T3[2]["pg"] == "11" and T3[2]["src"].startswith("11/2/") and steps(5) != steps(1) and steps(6) == steps(5),
+          "P5 launched: DUB's hat, bent by DUB's rules; the track's source is DUB's hat now (%s, src %s: %s)" % (T3[2]["pg"], T3[2]["src"], steps(5)))
     # UNDO: the pattern is of the genre it was of
     s = Script()
     t = scene(s)
@@ -15023,20 +15025,32 @@ def t040_pattern_genre():
         s.at(t, "probe"); t += 40
         log = run(s, t + 300, std=True)
         T3 = [p["T3"] for p in probes(log)]
-        check(len(T3) == 2 and T3[0]["pat"] == "1" and T3[0]["pg"] == "0" and T3[0]["src"].startswith("11/") and T3[1]["pat"] == "5" and T3[1]["pg"] == "11",
-              "the image in another FM-1: P1 is TECHNO's though the track's last load was DUB's, P5 is DUB's (%s)" % [(x["pat"], x["pg"], x["src"]) for x in T3])
-        # ... and without its chunk 8 (what 0.39 saves): the track's one genre, as 0.39 has it
+        check(len(T3) == 2 and T3[0]["pat"] == "1" and T3[0]["pg"] == "0" and T3[0]["src"].startswith("0/") and T3[0]["hw"] == "10"
+              and T3[1]["pat"] == "5" and T3[1]["pg"] == "11" and T3[1]["src"].startswith("11/2/") and T3[1]["hw"] == "00",
+              "the image in another FM-1: P1 is TECHNO's and the track with it, P5 is DUB's and waits (0.41: chunk 9); launched, the track "
+              "takes what DUB's hat asks (%s)" % [(x["pat"], x["pg"], x["src"], x["hw"]) for x in T3])
+        # ... and without its chunks 8 and 9 (what 0.39 saves): the track's one genre, as 0.39 has it; nothing waits
         at = img.find(bytes([8, 97, 0, 1]))
-        check(at > 0 and img.count(bytes([8, 97, 0, 1])) == 1, "the image has chunk 8: 96 genres after a version byte (at %d)" % at)
-        if at > 0:
-            s = Script()
-            t = sx_import(s, 300, img[:at] + img[at + 100:])
-            s.enc(t, E_SEL, 2); t += 100
-            s.at(t, "probe")
-            log = run(s, t + 300, std=True)
-            T3 = [p["T3"] for p in probes(log)]
-            check(len(T3) == 1 and T3[0]["pg"] == "11" and pr and "IMPORTED" in probes(log)[0]["G"]["msg"],
-                  "the same image without chunk 8 (a project of 0.39): it opens, and every pattern of the track is of its last load (%s)" % (T3[0]["pg"] if T3 else None))
+        at9 = img.find(bytes([9, 0x21, 0x01, 1]))
+        check(at > 0 and img.count(bytes([8, 97, 0, 1])) == 1 and at9 > 0 and img.count(bytes([9, 0x21, 0x01, 1])) == 1,
+              "the image has chunk 8 (96 genres after a version byte) and chunk 9 (96 records of three bytes after one) (at %d, %d)" % (at, at9))
+        if at > 0 and at9 > 0:
+            cut = lambda im, a, n: im[:a] + im[a + n:]
+            old = cut(cut(img, max(at, at9), 292 if at9 > at else 100), min(at, at9), 100 if at9 > at else 292)
+            for what, im, want in (("without chunks 8 and 9 (a project of 0.39): every pattern of the track is of its last load heard, nothing waits", old, ("0", "0/", "00")),
+                                   ("without chunk 9 (as 0.40.0 saves it back): P5 is DUB's, and nothing waits - it enters as steps", cut(img, at9, 292), ("11", "0/", "00"))):
+                s = Script()
+                t = sx_import(s, 300, im)
+                s.enc(t, E_SEL, 2); t += 100
+                s.at(t, "probe"); t += 40
+                s.press(t, HOME); s.tap_key(t + 30, bk(4)); s.release(t + 100, HOME); t += 250   # P5
+                s.at(t, "probe")
+                log = run(s, t + 300, std=True)
+                pr = probes(log)
+                T3 = [p["T3"] for p in pr]
+                check(len(T3) == 2 and "IMPORTED" in pr[0]["G"]["msg"] and T3[0]["hw"] == "00" and T3[1]["pat"] == "5"
+                      and (T3[1]["pg"], T3[1]["src"][:2], T3[1]["hw"]) == want,
+                      "the same image %s (%s)" % (what, (T3[1]["pg"], T3[1]["src"], T3[1]["hw"]) if len(T3) == 2 else None))
 
 
 def t040_harmony_waits():
@@ -15119,6 +15133,590 @@ def t040_glo5_line():
     want = [("GLO 5/5 THEORY: " + n + (" (ALG)" if len(n) <= 7 else "")) for n in NAMES]
     check(L[:7] == want and all(len(x) <= 29 for x in L), "GLO 5, the ALG knob through the seven: %s" % L[:7])
     check(len(L) == 8 and L[7] == "PERF 5/5 THEORY DRUMS+MELODIC" and len(L[7]) == 29, "PERF: %r" % (L[7] if len(L) > 7 else None))
+
+
+# ------------------------------------------------------------------------------------------------ 0.41
+# WHAT IS WRITTEN WHERE THE TRACK DOES NOT PLAY IS NOT HEARD. A track can write a pattern it does not play (0.36: SEL +
+# PRESETS). Until 0.40 what was LOADED there (BEAT, KIT, BAND, the Pi's, the dice) changed the track at once - its
+# swing, its GROOVE, IN KEY and FOLLOW, its instrument, the source of COOK and GENRE LIVE - under the pattern that
+# played. Now the pattern waits: the track is as it is until that pattern comes to play, and takes them then, once
+def t041_tool(s, t, key, hold=40):
+    """SEQ + a key: a tool, a dice"""
+    s.press(t, SEQ); s.tap_key(t + 30, key, hold=hold); s.release(t + 70 + hold, SEQ)
+    return t + 190 + hold
+
+
+def t041_w5(s, t):
+    """SEL + PRESETS four clicks: the selected track writes the pattern four after the one it writes (P5 from P1)"""
+    s.press(t, SEL); s.enc(t + 30, E_PRE, 4); s.release(t + 80, SEL)
+    return t + 120
+
+
+def t041_p(s, t, n=5):
+    """HOME + a black key: pattern n of the selected track (playing: at the QUANTISE - AUTO: the loop's end)"""
+    s.press(t, HOME); s.tap_key(t + 30, bk(n - 1)); s.release(t + 100, HOME)
+    return t + 150
+
+
+def t041_midi(log, t0, until):
+    """every MIDI message of a run from t0 on, with its time from t0 and its port (the clock and the transport aside)"""
+    return [(t - t0, st, a, b, p) for (t, st, a, b), p in zip(log.msgs, log.port) if t0 <= t < until and st < 0xF0]
+
+
+T041_TRACK = ("ch", "len", "start", "div", "dir", "mode", "role", "pen", "chord", "oct", "trans", "follow", "fm", "flags", "euc", "algo",
+              "slots", "mfx", "mfxon", "mfxnew", "pat", "src", "pg", "cfg#", "tx#", "sw", "gv", "steps#", "own")
+T041_G = ("bpm", "harm", "hlock", "hgenre", "hprog", "hbars", "hrhythm", "hmood", "chord", "cpc", "key", "root", "scale", "shift", "mute",
+          "solo", "mac", "en", "tld", "tll", "tlm", "tlt", "tls", "bar", "beats", "uprog#", "keys#", "lfo#", "live#", "scenes#", "snaps#")
+
+
+def t041_same(a, b, tracks=range(1, 13)):
+    """what differs between two probes of what is heard: the settings and the playing steps of the tracks, the harmony,
+    the key, the LFOs ({} when nothing does)"""
+    d = {}
+    for k in tracks:
+        x, y = a["T%d" % k], b["T%d" % k]
+        dd = {q: (x.get(q), y.get(q)) for q in T041_TRACK if x.get(q) != y.get(q)}
+        if dd:
+            d["T%d" % k] = dd
+    dd = {q: (a["G"].get(q), b["G"].get(q)) for q in T041_G if a["G"].get(q) != b["G"].get(q)}
+    if dd:
+        d["G"] = dd
+    return d
+
+
+def t041_silent_writes():
+    group("0.41 WHAT IS WRITTEN WHERE THE TRACK DOES NOT PLAY IS NOT HEARD. TECHNO's band plays; five tracks write P5 (SEL + "
+          "PRESETS) and get there: DUB's hat (BEAT) and two COOKs, UK GARAGE's bass (BEAT) and a DICE GROOVE, a DICE SEQ on "
+          "the chords, a RANDOM on the kick with the CC target, a DICE CC on the open hat - every MIDI message that goes "
+          "out is the one that goes out when none of it is done, no track changes a setting, the harmony stays (0.36-0.40: "
+          "swing, GROOVE, IN KEY, the source, a CC base moved at once). DICE LFO and DICE ALL say no")
+    def scene(do):
+        s = Script()
+        m = []
+        t = tl_band(s)
+        s.enc(t, E_SEL, 4); t += 80                                                # track 5 (the open hat): a CC lane with a base
+        t = pg(s, t, ENV, 2, [(K3, 1)])
+        t = pg(s, t, SEQ, 2, [(K1, 2)])                                            # SEQ 3 K1: the tools' targets +CC
+        s.enc(t, E_SEL, -4); t += 80
+        s.at(t, "probe"); t += 40
+        s.tap_btn(t, PLAY); t0 = t
+        t = int(t0 + 1 * TL_LOOP + 3 * STEP_MS)
+        w5 = lambda t: t041_w5(s, t) if do else t
+        tool = lambda t, key: t041_tool(s, t, key) if do else t
+        beat = lambda t: t040_beat(s, t) if do else t
+        keep = lambda t: (s.tap_btn(t, OCT_UP), t + 80)[1] if do else t
+        def say(t, track, name):
+            if do:
+                s.at(t, "dump", track); m.append(name); t += 30
+            return t
+        s.enc(t, E_SEL, 2); t += 60                                                # track 3: the hat
+        t = w5(t)
+        t = tl_genre(s, t, 11)                                                     # DUB (the knob only browses: turned in both runs)
+        t = say(beat(t), 2, "hat")
+        t = tool(tool(t, wk(8)), wk(8))                                            # COOK twice
+        s.enc(t, E_SEL, 3); t += 60                                                # track 6: the bass
+        t = w5(t)
+        t = tl_genre(s, t, -7)                                                     # UK GARAGE
+        t = say(beat(t), 5, "bass")
+        t = keep(tool(t, bk(3)))                                                   # DICE GROOVE, kept
+        s.enc(t, E_SEL, 3); t += 60                                                # track 9: the chords
+        t = w5(t)
+        t = keep(tool(t, bk(0)))                                                   # DICE SEQ, kept
+        s.enc(t, E_SEL, -8); t += 60                                               # track 1: the kick (no CC base of its own)
+        t = w5(t)
+        t = keep(tool(t, wk(4)))                                                   # RANDOM, kept
+        s.enc(t, E_SEL, 4); t += 60                                                # track 5: the open hat
+        t = w5(t)
+        t = say(tool(t, bk(1)), 4, "cc")                                           # DICE CC (the lanes' steps: the target is there)
+        t = keep(t)
+        t = say(tool(t, bk(2)), 4, "lfo")                                          # DICE LFO: no
+        t = say(tool(t, bk(4)), 4, "all")                                          # DICE ALL: no
+        s.at(int(t0 + 4 * TL_LOOP + 2 * STEP_MS), "probe")
+        return run(s, int(t0 + 5 * TL_LOOP + 200), std=True), t0, m
+    a, t0, marks = scene(True)
+    b, t0b, _ = scene(False)
+    ma, mb = t041_midi(a, t0, t0 + 5 * TL_LOOP), t041_midi(b, t0b, t0b + 5 * TL_LOOP)
+    only = sorted(set(ma) ^ set(mb))
+    check(len(mb) > 900 and ma == mb, "five loops of TECHNO's band: the same %d MIDI messages at the same moments, with all of it done and with none "
+          "(%d with; the first that differ: %s)" % (len(mb), len(ma), only[:6]))
+    pa, pb = probes(a), probes(b)
+    d = t041_same(pa[-1], pb[-1]) if len(pa) == 2 and len(pb) == 2 else {"probes": (len(pa), len(pb))}
+    check(d == {}, "... and no track changed a setting nor a step that plays, the harmony, the key and the LFOs are the same (what differs: %s)" % d)
+    W = {k: pa[-1]["T%d" % k] for k in (1, 3, 5, 6, 9)} if len(pa) == 2 else {}
+    C = {k: pb[-1]["T%d" % k] for k in (1, 3, 5, 6, 9)} if len(pb) == 2 else {}
+    check(W and all(W[k]["wp"] == "5" and W[k]["pat"] == "1" and W[k]["wrow#"] != C[k]["wrow#"] for k in W),
+          "the five tracks write P5 and play P1, and P5 is written (%s)" % {k: (W[k]["wp"], W[k]["pon"]) for k in W})
+    check(W and W[3]["ws"].startswith("12/2/") and W[3]["hw"] == "10" and W[6]["ws"].startswith("5/4/") and W[6]["hw"] == "10"
+          and W[9]["ws"].startswith("5/") and W[9]["hw"] == "10" and W[1]["hw"] == "00" and W[5]["hw"] == "00",
+          "what was loaded waits with its pattern - DUB's hat, UK GARAGE's bass, the chords the dice rolled; the steps of RANDOM and of DICE CC "
+          "ask nothing (%s)" % {k: (W[k]["ws"], W[k]["hw"]) for k in W})
+    st = dict(zip(marks, [x["msg"] for x in a.states]))
+    check(st.get("hat") == "DUB HAT #1 > P5" and st.get("bass") == "UK GARAGE BASS #1 > P5", "BEAT says where it went: %r, %r" % (st.get("hat"), st.get("bass")))
+    check(st.get("lfo") == "DICE LFO: NOT ON A PATTERN THAT DOES NOT PLAY" and (st.get("all") or "").startswith("DICE ALL: NOT WHILE A TRACK WRITES")
+          and (st.get("cc") or "").startswith("DICE CC"),
+          "DICE LFO on a track that writes elsewhere and DICE ALL with one in its bank: not done, the screen says why (%r, %r; DICE CC: %r)"
+          % (st.get("lfo"), st.get("all"), st.get("cc")))
+
+
+def t041_band_silent():
+    group("0.41 A WHOLE BAND WHERE NOTHING PLAYS: every track writes P5 and UK GARAGE's BAND is loaded - not a note "
+          "changes, the harmony is TECHNO's, every track keeps its instrument and its note; the tracks launched one after "
+          "the other take what the band asked: when all have, they are the tracks a BAND loaded where it plays makes - "
+          "the same settings, the same roles, the same steps, UK GARAGE's harmony")
+    def scene(mode):                                                               # "silent", "heard", "none"
+        s = Script()
+        t = tl_band(s)
+        s.at(t, "probe"); t += 40
+        s.tap_btn(t, PLAY); t0 = t
+        t = int(t0 + 1 * TL_LOOP + 3 * STEP_MS)
+        for k in range(12):
+            if mode == "silent":
+                t041_w5(s, t)
+            t += 120
+            s.enc(t, E_SEL, 1 if k < 11 else -11); t += 50
+        t = tl_genre(s, t, 4)                                                      # UK GARAGE (the knob only browses: turned in the three runs)
+        if mode != "none":
+            t041_tool(s, t, bk(6), hold=700)                                       # BAND
+        t += 890
+        s.at(t, "probe"); t += 40
+        s.at(int(t0 + 3 * TL_LOOP + 2 * STEP_MS), "probe")
+        t = int(t0 + 3 * TL_LOOP + 4 * STEP_MS)
+        for k in range(12):
+            if mode == "silent":
+                t041_p(s, t)
+            t += 150
+            s.enc(t, E_SEL, 1 if k < 11 else -11); t += 50
+        s.at(int(t0 + 4 * TL_LOOP + 4 * STEP_MS), "probe")
+        return run(s, int(t0 + 6 * TL_LOOP + 200), std=True), t0
+    a, t0 = scene("silent")
+    b, t0b = scene("heard")                                                        # the band loaded where it plays
+    c, t0c = scene("none")
+    pa, pb, pc = probes(a), probes(b), probes(c)
+    ok = len(pa) == 4 and len(pb) == 4 and len(pc) == 4
+    ma, mc = t041_midi(a, t0, t0 + 3 * TL_LOOP), t041_midi(c, t0c, t0c + 3 * TL_LOOP)
+    check(ok and len(mc) > 500 and ma == mc, "three loops: the same %d MIDI messages with UK GARAGE's BAND loaded into P5 as with nothing done (%d; %s)"
+          % (len(mc), len(ma), sorted(set(ma) ^ set(mc))[:6]))
+    d = t041_same(pa[2], pc[2]) if ok else None
+    check(ok and d == {} and pa[1]["G"]["msg"].startswith("UK GARAGE BAND #1: "), "... every track as it was - its settings, its role, its note, its steps - and the harmony (%r; what differs: %s)"
+          % (pa[1]["G"]["msg"] if ok else None, d))
+    n = [k for k in range(1, 13) if ok and pa[2]["T%d" % k]["hw"] == "10"]
+    check(ok and len(n) >= 9 and all(pa[2]["T%d" % k]["pat"] == "1" for k in n) and pa[1]["G"]["msg"] == pb[1]["G"]["msg"] + ", %d WAIT" % len(n),
+          "the band's parts wait in P5 of their tracks, and the screen says how many: %s (%r)" % (n, pa[1]["G"]["msg"] if ok else None))
+    d = t041_same(pa[3], pb[3], tracks=n) if ok else None
+    if d:                                                                          # (the pattern's number is the one thing that differs: P5 here, P1 there)
+        d = {k: {q: v for q, v in x.items() if q != "pat"} for k, x in d.items()}
+        d = {k: x for k, x in d.items() if x}
+    check(ok and d == {} and pa[3]["G"]["hgenre"] == "4" and pa[3]["G"]["harm"] == "1" and all(pa[3]["T%d" % k]["hw"] == "00" for k in range(1, 13)),
+          "their tracks launched: the tracks UK GARAGE's BAND makes where it plays - settings, roles, notes, steps - and its harmony; nothing waits "
+          "(what differs: %s)" % d)
+    chs = [int(pa[0]["T%d" % k]["ch"]) - 1 for k in n] if ok else []
+    La, Lb = {ch: tl_loops(a, t0, ch).get(5) for ch in chs}, {ch: tl_loops(b, t0b, ch).get(5) for ch in chs}
+    check(ok and all(sorted(La[ch] or []) == sorted(Lb[ch] or []) for ch in chs) and sum(len(x or []) for x in La.values()) > 60,
+          "... and the sixth loop sounds the same on their channels (%d notes; what differs: %s)"
+          % (sum(len(x or []) for x in La.values()), [ch + 1 for ch in chs if sorted(La[ch] or []) != sorted(Lb[ch] or [])]))
+
+
+def t041_waits_then_plays():
+    group("0.41 THE TRACK TAKES WHAT THE LOAD ASKED WHEN THE PATTERN PLAYS, once. DUB's hat and UK GARAGE's bass loaded into "
+          "P5 while P1 plays: the tracks keep TECHNO's swing and GROOVE; P5 launched: they are the tracks the same loads "
+          "make where they play - swing 54 and 63, the GROOVE, the source - and sound the same. A KIT with the kick's track "
+          "writing elsewhere: the other drums change at once, the kick when its P5 plays. By a scene, by a snapshot, after "
+          "a save and a power cycle: the same")
+    def scene(silent, kit=False):
+        s = Script()
+        t = tl_band(s)
+        s.at(t, "probe"); t += 40
+        s.tap_btn(t, PLAY); t0 = t
+        t = int(t0 + 1 * TL_LOOP + 3 * STEP_MS)
+        if kit:
+            if silent:
+                t041_w5(s, t)                                                      # track 1: the kick
+            t += 120
+            t = tl_genre(s, t, 11)                                                 # DUB
+            t = t041_tool(s, t, bk(6))                                             # KIT
+        else:
+            s.enc(t, E_SEL, 2); t += 60                                            # track 3: the hat
+            if silent:
+                t041_w5(s, t)
+            t += 120
+            t = tl_genre(s, t, 11)                                                 # DUB
+            t = t040_beat(s, t)
+            s.enc(t, E_SEL, 3); t += 60                                            # track 6: the bass
+            if silent:
+                t041_w5(s, t)
+            t += 120
+            t = tl_genre(s, t, -7)                                                 # UK GARAGE
+            t = t040_beat(s, t)
+        s.at(int(t0 + 2 * TL_LOOP + 2 * STEP_MS), "probe")
+        t = int(t0 + 2 * TL_LOOP + 4 * STEP_MS)
+        if silent:
+            t041_p(s, t)                                                           # P5 of the track selected, at its loop's end
+        t += 150
+        if not kit:
+            s.enc(t, E_SEL, -3); t += 60
+            if silent:
+                t041_p(s, t)                                                       # the hat's
+        s.at(int(t0 + 3 * TL_LOOP + 4 * STEP_MS), "probe")
+        return run(s, int(t0 + 5 * TL_LOOP + 200), std=True), t0
+    a, t0 = scene(True)
+    b, t0b = scene(False)
+    pa, pb = probes(a), probes(b)
+    ok = len(pa) == 3 and len(pb) == 3
+    F = lambda p, k: (p["T%d" % k]["sw"], p["T%d" % k]["gv"], p["T%d" % k]["src"]) if ok else None
+    d = t041_same(pa[1], pa[0], tracks=[k for k in range(1, 13) if k != 8]) if ok else None   # (track 8 is empty: its instrument's name follows the genre knob)
+    check(ok and d == {} and pa[1]["T3"]["hw"] == "10" and pa[1]["T6"]["hw"] == "10" and F(pa[1], 3) == ("50", "1/40", "0/2/0") and F(pa[1], 6) == ("50", "0/0", "0/4/0"),
+          "DUB's hat and UK GARAGE's bass wait in P5: no track that plays has changed - the hat's swing, GROOVE and source %s, the bass's %s "
+          "(what differs: %s)" % (F(pa[1], 3), F(pa[1], 6), d))
+    check(ok and F(pb[1], 3) == ("54", "8/40", "11/2/0") and F(pb[1], 6) == ("63", "0/0", "4/4/0"),
+          "the same loads where the tracks play: at once DUB's hat %s, UK GARAGE's bass %s" % (F(pb[1], 3), F(pb[1], 6)))
+    d = t041_same(pa[2], pb[2]) if ok else None
+    if d:
+        d = {k: x for k, x in ((k, {q: v for q, v in x.items() if q != "pat"}) for k, x in d.items()) if x}
+    check(ok and d == {} and F(pa[2], 3) == F(pb[1], 3) and F(pa[2], 6) == F(pb[1], 6) and pa[2]["T3"]["pat"] == "5" and pa[2]["T6"]["pat"] == "5"
+          and pa[2]["T3"]["hw"] == "00" and pa[2]["T6"]["hw"] == "00",
+          "P5 launched on both: the tracks are the ones the loads make where they play, and nothing waits (hat %s, bass %s; what differs: %s)"
+          % (F(pa[2], 3), F(pa[2], 6), d))
+    La, Lb = [tl_loops(a, t0, ch) for ch in (4, 1)], [tl_loops(b, t0b, ch) for ch in (4, 1)]
+    check(all(sorted(x.get(4, [])) == sorted(y.get(4, [])) and len(x.get(4, [])) > 5 for x, y in zip(La, Lb))
+          and all(sorted(x.get(1, [])) != sorted(y.get(1, [])) for x, y in zip(La, Lb)),
+          "... and they sound the same from then on (the fifth loop: %s notes; the second: TECHNO's still here, the new parts there)"
+          % [len(x.get(4, [])) for x in La])
+    # a KIT, the kick's track writing P5
+    a, t0 = scene(True, kit=True)
+    b, t0b = scene(False, kit=True)
+    pa, pb = probes(a), probes(b)
+    ok = len(pa) == 3 and len(pb) == 3
+    d1 = t041_same(pa[1], pa[0], tracks=[1]) if ok else None
+    d2 = t041_same(pa[1], pb[1], tracks=range(2, 13)) if ok else None
+    check(ok and d1 == {} and d2 == {} and pa[1]["T1"]["hw"] == "10" and pa[1]["T1"]["ws"] == "12/0/0/3" and pa[1]["T2"]["src"].startswith("11/"),
+          "DUB's KIT with the kick's track writing P5: the kick as it was, DUB's kick waiting there with its role (%s); the other drums DUB's at once, "
+          "as with every track played (what differs: the kick %s, the others %s)" % (pa[1]["T1"]["ws"] if ok else None, d1, d2))
+    d = t041_same(pa[2], pb[2]) if ok else None
+    if d:
+        d = {k: x for k, x in ((k, {q: v for q, v in x.items() if q != "pat"}) for k, x in d.items()) if x}
+    check(ok and d == {} and pa[2]["T1"]["pat"] == "5" and pa[2]["T1"]["src"] == "11/0/0" and pa[2]["T1"]["sw"] == "54" and pa[2]["T1"]["hw"] == "00",
+          "its P5 launched: DUB's kick, the track the KIT makes where it plays (src %s swing %s; what differs: %s)"
+          % (pa[2]["T1"]["src"] if ok else None, pa[2]["T1"]["sw"] if ok else None, d))
+    # by a scene, by a snapshot: the hat's P5 (empty) is in scene 2 and in snapshot 1; back on P1, DUB's hat is loaded there
+    for how in ("scene", "snapshot"):
+        s = Script()
+        t = tl_band(s)
+        s.enc(t, E_SEL, 2); t += 60                                                # track 3
+        s.tap_btn(t, PLAY); t0 = t
+        t = int(t0 + 0 * TL_LOOP + 3 * STEP_MS)
+        if how == "scene":
+            s.tap_btn(t, GLO); t += 80                                             # PERF
+            s.press(t, SEL); s.tap_key(t + 30, bk(0)); s.release(t + 100, SEL); t += 160   # scene 1: P1 everywhere
+            s.tap_btn(t, GLO); t += 80
+        t041_p(s, t)                                                               # the hat's P5 (empty) at the loop's end
+        t = int(t0 + 1 * TL_LOOP + 3 * STEP_MS)
+        if how == "scene":
+            s.tap_btn(t, GLO); t += 80
+            s.press(t, SEL); s.tap_key(t + 30, bk(1)); s.release(t + 100, SEL); t += 160   # scene 2: the hat on P5
+            s.tap_key(t, bk(0)); t += 100                                          # scene 1 again, at the QUANTISE
+            s.tap_btn(t, GLO); t += 80
+        else:
+            s.press(t, SAVE); s.press(t + 20, SEL); s.tap_key(t + 50, bk(0)); s.release(t + 120, SEL); s.release(t + 140, SAVE); t += 220   # snapshot 1
+            t041_p(s, t, 1)                                                        # P1 again
+        t = int(t0 + 2 * TL_LOOP + 3 * STEP_MS)
+        s.at(t, "probe"); t += 30
+        t = t041_w5(s, t)
+        t = tl_genre(s, t, 11)
+        t = t040_beat(s, t)                                                        # DUB's hat into P5, which waits
+        s.at(t, "probe"); t += 40
+        if how == "scene":
+            s.tap_btn(t, GLO); t += 80
+            s.tap_key(t, bk(1)); t += 100                                          # scene 2
+            s.tap_btn(t, GLO); t += 80
+        else:
+            s.press(t, SAVE); s.tap_key(t + 30, bk(0)); s.release(t + 100, SAVE); t += 160   # snapshot 1
+        s.at(int(t0 + 3 * TL_LOOP + 4 * STEP_MS), "probe")
+        log = run(s, int(t0 + 4 * TL_LOOP + 200), std=True)
+        pr = probes(log)
+        T3 = [p["T3"] for p in pr]
+        check(len(pr) == 3 and T3[0]["pat"] == "1" and (T3[1]["pat"], T3[1]["wp"], T3[1]["hw"], T3[1]["sw"], T3[1]["src"]) == ("1", "5", "10", "50", "0/2/0")
+              and (T3[2]["pat"], T3[2]["hw"], T3[2]["sw"], T3[2]["gv"], T3[2]["src"]) == ("5", "00", "54", "8/40", "11/2/0"),
+              "by a %s that has the hat on P5: until it comes the track is TECHNO's, then DUB's hat's (%s -> %s)"
+              % (how, (T3[1]["pat"], T3[1]["hw"], T3[1]["sw"], T3[1]["src"]) if len(pr) == 3 else None,
+                 (T3[2]["pat"], T3[2]["hw"], T3[2]["sw"], T3[2]["gv"], T3[2]["src"]) if len(pr) == 3 else pr and pr[-1]["G"]["msg"]))
+    # a save, a power cycle
+    flash = os.path.join(tempfile.mkdtemp(), "flash.bin")
+    s = Script()
+    t = tl_band(s)
+    s.enc(t, E_SEL, 2); t += 60
+    t = t041_w5(s, t)
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)
+    s.press(t, SAVE); s.enc(t + 30, E_PRE, 2); s.release(t + 100, SAVE); s.tap_btn(t + 350, SAVE)
+    log = run(s, t + 1800, std=True, flash=flash)
+    s = Script()
+    t = 300
+    s.enc(t, E_SEL, 2); t += 60
+    s.at(t, "probe"); t += 30
+    t = t041_p(s, t) + 100                                                         # (stopped: at once)
+    s.at(t, "probe"); t += 30
+    t = t041_p(s, t, 1) + 100; t = t041_p(s, t) + 100                              # P1, P5 again: once is once
+    s.at(t, "probe")
+    lg = run(s, t + 300, std=True, flash=flash)
+    T3 = [p["T3"] for p in probes(lg)]
+    check(len(log.saves) == 1 and len(T3) == 3 and (T3[0]["pat"], T3[0]["hw"], T3[0]["sw"], T3[0]["src"]) == ("1", "10", "50", "0/2/0")
+          and (T3[1]["pat"], T3[1]["hw"], T3[1]["sw"], T3[1]["gv"], T3[1]["src"]) == ("5", "00", "54", "8/40", "11/2/0") and T3[2]["cfg#"] == T3[1]["cfg#"],
+          "saved while P5 waits, a power cycle: it still waits, and launched the track takes what DUB's hat asks (%s -> %s)"
+          % ((T3[0]["pat"], T3[0]["hw"], T3[0]["sw"], T3[0]["src"]) if T3 else None, (T3[1]["pat"], T3[1]["hw"], T3[1]["sw"], T3[1]["src"]) if len(T3) > 1 else None))
+
+
+def t041_pi_waits():
+    group("0.41 ONE OF THE PI'S PATTERNS, of twelve steps, into a pattern that does not play: the track stays 32 steps long "
+          "until that pattern plays, then it is twelve - as when it is loaded where the track plays")
+    hexs = lambda b: " ".join("%02X" % x for x in b)
+    PI = "x..x..x..x.."
+    def scene(silent):
+        s = Script()
+        t = 100
+        s.press(t, SEQ); s.enc(t + 30, E_ALG, 10); s.release(t + 100, SEQ); t += 200   # the kick's #11 (the Pi's count is asked)
+        t = t040_beat(s, t)
+        s.at(t, "sx", "7D 53 47 61 00 00 03 00"); t += 100                          # the Pi: 3 TECHNO KICKs
+        t = t040_beat(s, t)                                                         # #12, the FM-1's last
+        if silent:
+            t = t041_w5(s, t)
+        t = t040_beat(s, t)                                                         # #13: the Pi's first, asked
+        s.at(t + 30, "sx", "7D 53 47 63 00 00 00 00 0C 00 " + hexs(map(ord, PI))); t += 150
+        s.at(t, "probe"); t += 30
+        if silent:
+            t = t041_p(s, t) + 100                                                  # P5 (stopped: at once)
+        s.at(t, "probe"); s.at(t + 10, "dump", 0)
+        return run(s, t + 300, std=True)
+    a, b = scene(True), scene(False)
+    A, B = [p["T1"] for p in probes(a)], [p["T1"] for p in probes(b)]
+    ok = len(A) == 2 and len(B) == 2
+    check(ok and probes(a)[0]["G"]["msg"] == "TECHNO KICK #13 (PI)" and (A[0]["len"], A[0]["pat"], A[0]["wp"], A[0]["hw"], A[0]["ws"]) == ("32", "1", "5", "10", "1/0/12/17")
+          and A[0]["cfg#"] != A[1]["cfg#"],
+          "the Pi's twelve steps into P5: the track is 32 long and plays P1, P5 waits with its length (%s)"
+          % ((A[0]["len"], A[0]["pat"], A[0]["wp"], A[0]["hw"], A[0]["ws"]) if ok else None,))
+    check(ok and (A[1]["len"], A[1]["pat"], A[1]["hw"], A[1]["own"]) == ("12", "5", "00", "12") and B[0]["len"] == "12" and A[1]["cfg#"] == B[1]["cfg#"]
+          and a.dumps and b.dumps and a.dumps[-1]["on"] == PI and b.dumps[-1]["on"] == PI,
+          "P5 launched: twelve steps long, the track the same load makes where it plays (%s, there %s)"
+          % ((A[1]["len"], A[1]["pat"], A[1]["hw"]) if ok else None, B[0]["len"] if ok else None))
+
+
+def t041_taken_back():
+    group("0.41 A LOAD THAT IS TAKEN BACK BRINGS NOTHING: DUB's hat waits in P5 - UNDO, CLEAR, or steps PASTEd over it, and "
+          "P5 launched leaves the track as it is. The dice rolled over it and put BACK: it waits again. The grid's copy of "
+          "it (SHIFT + a pattern button) waits too. Launched under TEMP: the track is DUB's hat's while TEMP is held, as it "
+          "was when it is let go - and P5 waits again")
+    def scene(what):
+        s = Script()
+        t = tl_band(s)
+        if what == "temp":
+            t = remote13_on(s, t)
+        s.enc(t, E_SEL, 2); t += 60                                                # track 3: the hat
+        if what == "paste":
+            t = t041_tool(s, t, wk(11))                                            # COPY: TECHNO's hat
+        t = t041_w5(s, t)
+        t = tl_genre(s, t, 11)
+        t = t040_beat(s, t)                                                        # DUB's hat into P5
+        s.at(t, "probe"); t += 30
+        if what == "undo":
+            t = t041_tool(s, t, wk(7))
+        elif what == "clear":
+            t = t041_tool(s, t, wk(0))
+        elif what == "paste":
+            t = t041_tool(s, t, wk(12))
+        elif what == "dice":
+            t = t041_tool(s, t, bk(0))                                             # DICE SEQ over it
+            s.at(t, "probe"); t += 30
+            s.tap_btn(t, OCT_DOWN); t += 80                                        # BACK
+        elif what == "copy":
+            s.raw(t, "attach"); t = view(s, t + 100, GC_VPERF)
+            shift(s, t, 1); s.ctl(t + 20, GC_PAT0 + 5, hold=20); shift(s, t + 60, 0); t += 120   # SHIFT + pattern 6: P5 copied there, written
+        elif what == "temp":
+            s.raw(t, "midi 0xBD 37 127"); t += 40                                  # TEMP held
+            t = t041_p(s, t) + 60                                                  # P5 (stopped: at once)
+            s.at(t, "probe"); t += 30
+            s.raw(t, "midi 0xBD 37 0"); t += 60                                    # let go
+        s.at(t, "probe"); t += 30
+        t = t041_p(s, t, 6 if what == "copy" else 5) + 100                         # launched (stopped: at once)
+        s.at(t, "probe")
+        return probes(run(s, t + 300, std=True))
+    F = lambda x: (x["pat"], x["hw"], x["sw"], x["gv"], x["src"])
+    for what, say in (("undo", "UNDO"), ("clear", "CLEAR"), ("paste", "TECHNO's hat PASTEd over it")):
+        pr = scene(what)
+        T3 = [p["T3"] for p in pr]
+        check(len(T3) == 3 and T3[0]["hw"] == "10" and T3[1]["hw"] == "00" and F(T3[2]) == ("5", "00", "50", "1/40", "0/2/0") and T3[2]["cfg#"] == T3[0]["cfg#"]
+              and (what != "paste" or T3[1]["ws"] == "1/2/0/0"),
+              "%s: nothing waits; P5 launched: the track as it was (%s -> %s; P5 is %s)" % (say, T3[0]["hw"] if T3 else None, F(T3[2]) if len(T3) == 3 else None,
+                                                                                         T3[1]["ws"] if len(T3) == 3 else None))
+    pr = scene("dice")
+    T3 = [p["T3"] for p in pr]
+    check(len(T3) == 4 and T3[0]["ws"] == "12/2/0/1" and T3[1]["ws"].startswith("12/2/") and T3[1]["wrow#"] != T3[0]["wrow#"] and T3[1]["hw"] == "10"
+          and T3[2]["ws"] == "12/2/0/1" and T3[2]["wrow#"] == T3[0]["wrow#"] and T3[1]["cfg#"] == T3[0]["cfg#"] and F(T3[3]) == ("5", "00", "54", "8/40", "11/2/0"),
+          "DICE SEQ over it (another part of the dice's, waiting: %s) and OCT-: DUB's hat again, waiting; launched, the track takes what it asks (%s)"
+          % (T3[1]["ws"] if len(T3) == 4 else None, F(T3[3]) if len(T3) == 4 else None))
+    pr = scene("copy")
+    T3 = [p["T3"] for p in pr]
+    check(len(T3) == 3 and T3[1]["wp"] == "6" and T3[1]["hw"] == "30" and T3[1]["wrow#"] == T3[0]["wrow#"] and T3[1]["cfg#"] == T3[0]["cfg#"]
+          and (T3[2]["pat"], T3[2]["hw"], T3[2]["sw"], T3[2]["src"]) == ("6", "10", "54", "11/2/0"),
+          "the grid's SHIFT + pattern 6: P5 copied into P6, which waits too (%s); P6 launched: DUB's hat's track, P5 still waits (%s)"
+          % (T3[1]["hw"] if len(T3) == 3 else None, (T3[2]["pat"], T3[2]["hw"], T3[2]["sw"], T3[2]["src"]) if len(T3) == 3 else pr and pr[-1]["G"]["msg"]))
+    # a BEAT where the hat plays, under TEMP: everything of it goes back (0.16-0.40: the GROOVE stayed; 0.40: the pattern's genre too)
+    s = Script()
+    t = tl_band(s)
+    t = remote13_on(s, t)
+    s.enc(t, E_SEL, 2); t += 60
+    s.at(t, "probe"); t += 30
+    s.raw(t, "midi 0xBD 37 127"); t += 40
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)
+    s.at(t, "probe"); t += 30
+    s.raw(t, "midi 0xBD 37 0"); t += 60
+    s.at(t, "probe")
+    T3 = [p["T3"] for p in probes(run(s, t + 300, std=True))]
+    K = ("sw", "gv", "src", "pg", "ws", "cfg#", "tx#", "steps#")
+    check(len(T3) == 3 and (T3[1]["sw"], T3[1]["gv"], T3[1]["src"], T3[1]["pg"]) == ("54", "8/40", "11/2/0", "11") and all(T3[2][q] == T3[0][q] for q in K),
+          "DUB's hat loaded where TECHNO's plays, under TEMP: DUB's while it is held (%s); let go: TECHNO's hat, its swing, its GROOVE, its genre (%s)"
+          % ((T3[1]["sw"], T3[1]["gv"], T3[1]["src"]) if len(T3) == 3 else None, {q: (T3[0][q], T3[2][q]) for q in K if T3[2][q] != T3[0][q]} if len(T3) == 3 else None))
+    # ... and a BEAT on a pattern launched under TEMP: its steps stay there (as ever), the track goes back - so it waits
+    s = Script()
+    t = tl_band(s)
+    t = remote13_on(s, t)
+    s.enc(t, E_SEL, 2); t += 60
+    s.at(t, "probe"); t += 30
+    s.raw(t, "midi 0xBD 37 127"); t += 40
+    t = t041_p(s, t) + 60                                                          # P5, empty (stopped: at once)
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)                                                            # DUB's hat there, where the track plays now
+    s.at(t, "probe"); t += 30
+    s.raw(t, "midi 0xBD 37 0"); t += 60
+    s.at(t, "probe"); t += 30
+    t = t041_p(s, t) + 100
+    s.at(t, "probe")
+    T3 = [p["T3"] for p in probes(run(s, t + 300, std=True))]
+    check(len(T3) == 4 and F(T3[1]) == ("5", "00", "54", "8/40", "11/2/0") and F(T3[2]) == ("1", "10", "50", "1/40", "0/2/0") and T3[2]["cfg#"] == T3[0]["cfg#"]
+          and T3[2]["pon"].split("/")[4] != "0" and F(T3[3]) == ("5", "00", "54", "8/40", "11/2/0"),
+          "P5 launched and DUB's hat loaded there under TEMP; let go: P1, TECHNO's settings, and P5 - its steps stay - waits (%s); launched: DUB's hat's track (%s)"
+          % (F(T3[2]) if len(T3) == 4 else None, F(T3[3]) if len(T3) == 4 else None))
+    pr = scene("temp")
+    T3 = [p["T3"] for p in pr]
+    check(len(T3) == 4 and F(T3[1]) == ("5", "00", "54", "8/40", "11/2/0") and F(T3[2]) == ("1", "10", "50", "1/40", "0/2/0") and T3[2]["cfg#"] == T3[0]["cfg#"]
+          and T3[2]["tx#"] == T3[0]["tx#"] and F(T3[3]) == ("5", "00", "54", "8/40", "11/2/0"),
+          "P5 launched under TEMP: DUB's hat's track while it is held (%s); let go: P1 and TECHNO's settings, P5 waits again (%s); launched: DUB's (%s)"
+          % tuple(F(x) for x in T3[1:4]) if len(T3) == 4 else "TEMP: %s" % (pr and pr[-1]["G"]["msg"]))
+
+
+def t041_own_source():
+    group("0.41 COOK GOES ON FROM WHAT THE PATTERN IS: the hat's P5 was loaded with DUB's hat and played, then P1 - TECHNO's - "
+          "plays again. COOK walks P1 to TECHNO's next hat, as on a track that never had another pattern (0.36-0.40: "
+          "towards DUB's, the track's last load), and the track's source is TECHNO's hat again. COOK on a pattern that "
+          "does not play moves no source of the track")
+    def scene(other):
+        s = Script()
+        t = tl_band(s)
+        s.enc(t, E_SEL, 2); t += 60
+        s.at(t, "dump", 2); s.at(t + 10, "probe"); t += 40                         # TECHNO's hat #1
+        if other:
+            t = t041_w5(s, t)
+            t = tl_genre(s, t, 11)
+            t = t040_beat(s, t)                                                    # DUB's hat into P5
+            t = t041_p(s, t) + 100                                                 # P5 plays (stopped: at once): the track's source is DUB's hat
+            s.at(t, "dump", 2); s.at(t + 10, "probe"); t += 40
+            t = t041_p(s, t, 1) + 100                                              # P1 again
+        for k in range(14):
+            t = t041_tool(s, t, wk(8))                                             # COOK
+            s.at(t, "dump", 2); s.at(t + 10, "probe"); t += 40
+        return run(s, t + 300, std=True)
+    a, b = scene(True), scene(False)
+    ma, mb = [x["msg"] for x in a.states], [x["msg"] for x in b.states]
+    ra, rb = [i for i, m in enumerate(ma) if m.endswith(" REACHED")], [i for i, m in enumerate(mb) if m.endswith(" REACHED")]
+    pa, pb = probes(a), probes(b)
+    check(bool(ra and rb) and ra[0] == rb[0] + 1 and ma[ra[0]] == mb[rb[0]] and ma[ra[0]].startswith("COOK HAT #")
+          and a.dumps[ra[0]]["on"] == b.dumps[rb[0]]["on"] and a.dumps[ra[0]]["on"] != a.dumps[0]["on"] and a.dumps[1]["pat"] == 5 and a.dumps[2]["pat"] == 1,
+          "COOK on P1 after DUB's P5 played: it walks to TECHNO's next hat - %r, the steps of the track that never had another pattern (%s)"
+          % (ma[ra[0]] if ra else ma[-3:], a.dumps[ra[0]]["on"] if ra else None))
+    check(bool(ra and rb) and pa[0]["T3"]["src"] == "0/2/0" and pa[1]["T3"]["src"] == "11/2/0" and pa[ra[0]]["T3"]["src"] == pb[rb[0]]["T3"]["src"]
+          and pa[ra[0]]["T3"]["src"].startswith("0/2/") and pa[ra[0]]["T3"]["src"] != "0/2/0",
+          "the track's source: DUB's hat while P5 played, TECHNO's hat and its new variation when COOK is there (%s -> %s)"
+          % (pa[1]["T3"]["src"] if len(pa) > 1 else None, pa[ra[0]]["T3"]["src"] if ra else None))
+    # COOK on the pattern written and not played: its own variation moves, the track's source stays
+    s = Script()
+    t = tl_band(s)
+    s.enc(t, E_SEL, 2); t += 60
+    t = t041_w5(s, t)
+    t = tl_genre(s, t, 11)
+    t = t040_beat(s, t)
+    s.at(t, "probe"); t += 30
+    for k in range(14):
+        t = t041_tool(s, t, wk(8))
+        s.at(t, "probe"); t += 30
+    pr = probes(run(s, t + 300, std=True))
+    T3 = [p["T3"] for p in pr]
+    there = [i for i, p in enumerate(pr) if p["G"]["msg"].endswith(" REACHED")]
+    check(there and T3[there[0]]["ws"].startswith("12/2/") and T3[there[0]]["ws"] != T3[0]["ws"] and T3[there[0]]["ws"].endswith("/1")
+          and all(x["src"] == "0/2/0" and x["cfg#"] == T3[0]["cfg#"] and x["steps#"] == T3[0]["steps#"] for x in T3),
+          "COOK on DUB's hat in P5, not played: P5 is DUB's next hat and still waits (%s -> %s); the track and what it plays as they were (%s)"
+          % (T3[0]["ws"], T3[there[0]]["ws"] if there else [p["G"]["msg"] for p in pr[-3:]], T3[-1]["src"]))
+
+
+def t041_dice_moved():
+    group("0.41 THE DICE AND THE PATTERN WRITTEN: a dice waits on the hat's P1; the track goes to write P5 and the dice is "
+          "rolled again - the first roll is kept where it was made, the new one is P5's alone, and OCT- empties P5 again "
+          "(0.36-0.40: the rolls were made again into P5, which nothing had kept - OCT- put P1 back and left P5 rolled)")
+    s = Script()
+    t = tl_band(s)
+    s.enc(t, E_SEL, 2); t += 60
+    s.at(t, "probe"); t += 30
+    t = t041_tool(s, t, bk(0))                                                     # DICE SEQ on P1, which plays
+    s.at(t, "probe"); t += 30
+    t = t041_w5(s, t)
+    s.at(t, "probe"); t += 30
+    t = t041_tool(s, t, bk(0))                                                     # again: P5's
+    s.at(t, "probe"); t += 30
+    s.tap_btn(t, OCT_DOWN); t += 80                                                # BACK
+    s.at(t, "probe")
+    pr = probes(run(s, t + 300, std=True))
+    T3 = [p["T3"] for p in pr]
+    check(len(T3) == 5 and T3[1]["steps#"] != T3[0]["steps#"] and pr[1]["G"]["dice"] == "1" and T3[3]["steps#"] == T3[1]["steps#"]
+          and T3[3]["wrow#"] != T3[2]["wrow#"] and pr[3]["G"]["dice"] == "1",
+          "DICE SEQ on P1; the track writes P5; DICE SEQ again: P1 keeps its roll, P5 has the new one (%s)"
+          % [(x["steps#"], x["wrow#"]) for x in T3[:4]])
+    check(len(T3) == 5 and pr[4]["G"]["msg"] == "DICE: BACK AS IT WAS" and T3[4]["wrow#"] == T3[2]["wrow#"] and T3[4]["steps#"] == T3[1]["steps#"]
+          and T3[4]["hw"] == "00",
+          "OCT-: P5 empty again, P1 as the first roll left it - kept when the track moved on (%r)" % (pr[4]["G"]["msg"] if len(T3) == 5 else None))
+    # a DICE GROOVE put back: the GROOVE too (0.16-0.40: the swing came back, the GROOVE the dice had brought stayed)
+    s = Script()
+    t = tl_band(s)
+    s.enc(t, E_SEL, 2); t += 60
+    s.at(t, "probe"); t += 30
+    t = tl_genre(s, t, 4)                                                          # UK GARAGE: another swing, another GROOVE
+    t = t041_tool(s, t, bk(3))                                                     # DICE GROOVE where the hat plays
+    s.at(t, "probe"); t += 30
+    s.tap_btn(t, OCT_DOWN); t += 80
+    s.at(t, "probe")
+    T3 = [p["T3"] for p in probes(run(s, t + 300, std=True))]
+    check(len(T3) == 3 and T3[1]["gv"] != T3[0]["gv"] and T3[1]["sw"] != T3[0]["sw"] and (T3[2]["sw"], T3[2]["gv"], T3[2]["cfg#"], T3[2]["tx#"], T3[2]["steps#"])
+          == (T3[0]["sw"], T3[0]["gv"], T3[0]["cfg#"], T3[0]["tx#"], T3[0]["steps#"]),
+          "DICE GROOVE where the hat plays: its swing and GROOVE move (%s -> %s); OCT-: both back (%s)"
+          % ((T3[0]["sw"], T3[0]["gv"]), (T3[1]["sw"], T3[1]["gv"]), (T3[2]["sw"], T3[2]["gv"])) if len(T3) == 3 else "DICE GROOVE: %d probes" % len(T3))
+
+
+@legacy_modes                                  # (a BREAK track made on the panel, as 0.11-0.36 did)
+def t041_break_dice():
+    group("0.41 THE DICE ON A BREAK TRACK THAT WRITES ANOTHER PATTERN roll the pattern written (0.36-0.40: the one that "
+          "played, which OCT- did not bring back)")
+    s = Script()
+    t = pg(s, 100, HOME, 3)
+    t = pick(s, t, HOME, wk(4))                                                    # track 1: BREAK
+    t = break_knobs(s, t, [(K1, 1)])                                               # a chop, written over P1
+    t = t041_w5(s, t)
+    s.at(t, "probe"); t += 30
+    t = t041_tool(s, t, bk(0))                                                     # DICE SEQ
+    s.at(t, "probe"); t += 30
+    s.tap_btn(t, OCT_DOWN); t += 80
+    s.at(t, "probe")
+    pr = probes(run(s, t + 300))
+    T1 = [p["T1"] for p in pr]
+    check(len(T1) == 3 and T1[0]["mode"] == "B" and T1[0]["wp"] == "5" and T1[1]["steps#"] == T1[0]["steps#"] and T1[1]["wrow#"] != T1[0]["wrow#"]
+          and T1[2]["wrow#"] == T1[0]["wrow#"] and T1[2]["steps#"] == T1[0]["steps#"],
+          "the BREAK's P1 plays on as it is, the dice's slices are in P5; OCT-: P5 as it was (%s)" % [(x["steps#"], x["wrow#"]) for x in T1])
 
 
 # ------------------------------------------------------------------------------------------------ 0.36
@@ -15798,7 +16396,9 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t036_write_silent, t036_rec_tools, t036_beat_dice, t036_grid, t036_pi_patterns, t036_pi_copies, t036_pi_halfway,
     t037_modes, t037_moves, t037_roll, t037_pi_beat_cook, t0371_msg_kept, t038_dub_hyperpop,
     t039_same_every_bar, t039_genre_knob_only_browses, t039_listen_answers, t039_mutate_gentle, t039_glo_theory, t039_harmony_leads,
-    t040_prog_gone, t040_pattern_genre, t040_harmony_waits, t040_glo5_line]
+    t040_prog_gone, t040_pattern_genre, t040_harmony_waits, t040_glo5_line,
+    t041_silent_writes, t041_band_silent, t041_waits_then_plays, t041_pi_waits, t041_taken_back, t041_own_source, t041_dice_moved,
+    t041_break_dice]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

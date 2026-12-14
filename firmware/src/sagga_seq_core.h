@@ -690,6 +690,28 @@ typedef struct __attribute__((packed)) {
  * skips it (its tracks have their one genre each); a later numbering says so in the version byte. */
 #define SQ_CHUNK_PG 8u
 #define SQ_PG_VERSION 1u
+/* 0.41 WHAT IS WRITTEN WHERE THE TRACK DOES NOT PLAY IS NOT HEARD. A pattern loaded (BEAT, KIT, BAND, the Pi's, the dice)
+ * asks things of its TRACK: the part's swing and GROOVE, IN KEY and FOLLOW, the instrument's name, where COOK and GENRE
+ * LIVE go back to. Until 0.40 the track took them at the load - also when the pattern loaded was not the one playing
+ * (0.36: SEL + PRESETS), and the pattern that played changed its feel under the player's hands. Now a pattern keeps
+ * what it was loaded as - with its genre (pat_genre), its part and its variation - and, loaded where the track does not
+ * play, it WAITS: the track is as it is until that pattern comes to play, and takes what the load asked then, once.
+ * Chunk 9 of the image when a pattern says something: a version byte (1), then SQ_TRACKS x SQ_PATTERNS records. An
+ * older firmware skips it: a pattern that waited there enters as steps only, the track as it is. */
+#define SQ_CHUNK_PS 9u
+#define SQ_PS_VERSION 1u
+#define SQ_PS_WAITS 0x01u        /* loaded where the track did not play, not heard since: the track takes the rest when it plays */
+#define SQ_PS_ROLE  0x02u        /* ... and becomes that instrument (KIT, BAND: the track's role) */
+#define SQ_PS_FREE  0x04u        /* ... with no genre's feel (the engines of GENRE FREE: no swing, no GROOVE) */
+#define SQ_PS_HARM  0x08u        /* ... and the HARMONY on (a melodic part of a set, of the dice: it FOLLOWs) */
+#define SQ_PS_LEN   0x10u        /* ... and is as long as the pattern, if that still fits no bar (one of the Pi's, of 12 steps, of 24) */
+#define SQ_PS_PEN   0x20u        /* ... and, a new track (its note the default), the register the part was made in */
+#define SQ_PS_ALL   0x3Fu
+typedef struct __attribute__((packed)) {
+    uint8_t func;                /* the part it was loaded as (SQ_FUNC_*; 255: not known) */
+    uint8_t var;                 /* its variation (as a track's src_var) */
+    uint8_t flags;               /* SQ_PS_* */
+} sq_patsrc_t;                   /* 3 bytes */
 void sq_tlive_default(sq_tlive_t *l);
 void sq_tlive_sanitize(sq_tlive_t *l);
 void sq_thpat_sanitize(sq_thpat_t *m);
@@ -1093,6 +1115,7 @@ struct sq_project {
     sq_theory_t th;              /* 0.23: chunk 2 of the image */
     sq_tlive_t tl;               /* 0.35: chunk 7 */
     uint8_t pat_genre[SQ_TRACKS][SQ_PATTERNS];   /* 0.40: chunk 8 - the genre each pattern was loaded from, + 1 (0: not known) */
+    sq_patsrc_t pat_src[SQ_TRACKS][SQ_PATTERNS];  /* 0.41: chunk 9 - the part and the variation it was loaded as; whether it waits to be heard */
     uint16_t tape_cnt[SQ_TRACKS];                /* events of each track, in tape_ev one track after the other */
     uint16_t tape_n;                             /* events in tape_ev in all (the sum of tape_cnt) */
     uint16_t tape_reserved;                      /* (keeps the struct a multiple of 4: no padding bytes to compare) */
@@ -1509,6 +1532,9 @@ int sq_image_ok(const uint8_t *in, uint32_t len);
 uint32_t sq_image_chunk_at(const uint8_t *in, uint32_t len, uint8_t id);
 /* 0.40: the genre + 1 an image says pattern `pat` of track `t` is of (0: it does not say - SQ_CHUNK_PG) */
 uint8_t sq_image_pat_genre(const uint8_t *in, uint32_t len, uint8_t t, uint8_t pat);
+/* 0.41: ... and what it was loaded as (SQ_CHUNK_PS; the image does not say: func 255, nothing waits) */
+void sq_image_pat_src(const uint8_t *in, uint32_t len, uint8_t t, uint8_t pat, sq_patsrc_t *out);
+void sq_patsrc_sanitize(sq_patsrc_t *r, uint8_t genre1);
 /* 0.30: 1 if a scene is as a new project has it (nothing stored in it) */
 uint8_t sq_scene_empty(const sq_scene_t *sc);
 /* 0.29: a genre (or a THEORY style) of 0.28's numbering as 0.29 numbers it (v29: the image is 0.29's - its AFRO HOUSE is

@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.40.0"
+#define SQ_VERSION "0.41.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -71,6 +71,7 @@ static sq_project_t project __attribute__((section(".pool")));
 static sq_step_t undo_row[U_ROWS][SQ_STEPS] __attribute__((section(".pool")));
 static sq_step_t clip_row[SQ_STEPS] __attribute__((section(".pool")));      /* COPY / PASTE */
 static uint8_t clip_len, clip_valid, clip_pg;      /* (0.40 clip_pg: the genre the steps copied are of, + 1 - project.pat_genre) */
+static sq_patsrc_t clip_ps;                        /* (0.41: and the part, the variation - project.pat_src) */
 static sq_track_rt_t tr[SQ_TRACKS];
 /* 0.36 THE PATTERN YOU WRITE: a track can be written in a pattern that does not play (SEL + PRESETS; the grid: PERF,
  * SHIFT + a pattern pad, and SHIFT + a pattern button, which copies there first. HOME + SEL + a black key is PICK's).
@@ -482,6 +483,7 @@ static uint8_t vg_mosse_shown(void);
 static uint8_t vg_move_lit(int bi, uint8_t blink);
 static uint8_t perf_page;                                  /* (GLO's page: 0.17 the MOSSE on the third) */
 static void vg_pattern_in(uint32_t t);                     /* 0.17: a pattern entered by the hands: a proposal's settings */
+static void pat_enter(uint32_t t);                         /* 0.41 (sagga_gen.c): ... and the settings of one that waited to be heard */
 static uint8_t vg_prop_queue(uint8_t t);                   /* 0.17 PRESETS: a proposal waiting is queued first */
 static void vg_quant_turn(int32_t d);
 static void vg_service(void);
@@ -1716,13 +1718,14 @@ static uint8_t bound_look(uint32_t t, uint32_t at, uint32_t from, uint8_t *pat, 
         if (sc->key_slot < SQ_KEYS && sc->key_slot != project.key_cur && track_in_key(t)) return 2u;
         if (scene_metre_moves(s)) return 2u;
         if (sc_restart && p != tr[t].pattern) *rs = 1u;
+        if (p != tr[t].pattern && (project.pat_src[t][p].flags & SQ_PS_WAITS)) return 2u;   /* 0.41: it brings the track's settings: decided in its slot */
         *pat = p;
         mutes = sc->mute_mask;                                              /* (and the mutes that waited are gone) */
         if (sc->pc[ch] <= 127u && pc_last[ch] != sc->pc[ch]) *pc = sc->pc[ch];
     } else if (q) {
         mutes = (uint16_t)(mutes ^ pending_mute);
         if (project.live.quant != SQ_Q_AUTO && tr[t].pending_pattern < SQ_PATTERNS) {   /* (AUTO: at the track's own wrap) */
-            if (vg_pattern_brings(t, tr[t].pending_pattern)) return 2u;
+            if (vg_pattern_brings(t, tr[t].pending_pattern) || (project.pat_src[t][tr[t].pending_pattern].flags & SQ_PS_WAITS)) return 2u;   /* (0.41: or one that waited) */
             *pat = tr[t].pending_pattern;
             *rs = 1u;
         }
@@ -2051,6 +2054,7 @@ static void apply_scene_x(uint8_t s, uint8_t restart)
         if (restart && playing && p != tr[t].pattern) track_restart(t);
         tr[t].pattern = p;
         tr[t].pending_pattern = SQ_NO_PENDING;
+        pat_enter(t);                                    /* 0.41: a pattern that waited comes with the scene: the track takes what its load asked */
     }
     scene_cursor = s;
     scene_send_pc(s);
@@ -2100,6 +2104,7 @@ static void quant_tick(void)
         tr[t].pattern = tr[t].pending_pattern;
         tr[t].pending_pattern = SQ_NO_PENDING;
         vg_pattern_in(t);                                /* 0.17: a proposal brings its settings */
+        pat_enter(t);                                    /* 0.41: and a pattern loaded where the track did not play */
         track_restart(t);
         ui_dirty = grid_dirty = 1u;
     }
@@ -2207,6 +2212,7 @@ static void track_step(uint32_t t, uint32_t now, uint32_t dur, uint16_t fx)
             tr[t].pattern = tr[t].pending_pattern;
             tr[t].pending_pattern = SQ_NO_PENDING;
             vg_pattern_in(t);                    /* 0.17 */
+            pat_enter(t);                        /* 0.41 */
         } else if (wrapped && project.ext.track[t].chain_on) {
             chain_wrap(t);                       /* 0.13 CHAIN LIST: the next pattern of the list */
         } else if (wrapped && (project.track[t].flags & SQ_TF_CHAIN)) {
@@ -3002,6 +3008,7 @@ static void queue_pattern(uint8_t t, uint8_t p)
         tr[t].pending_pattern = SQ_NO_PENDING;
         pre[t].state = 0u;
         vg_pattern_in(t);                                      /* 0.17 */
+        pat_enter(t);                                          /* 0.41 */
     } else tr[t].pending_pattern = p != tr[t].pattern ? p : SQ_NO_PENDING;
     ui_dirty = grid_dirty = 1u;
 }
@@ -6184,7 +6191,9 @@ static void app_main(void)
         vg_service();                                  /* 0.9: a track key held = the dice */
         metre_sync();                                  /* 0.25: the metre as it is now, whoever changed it */
         wr_tick();                                     /* 0.36: the pattern written that has come to play: one again */
-        harm_wait_tick();                              /* 0.40: ... and it brings its genre's progressions now, if its track leads them */
+        pat_enter_tick();                              /* 0.41: ... and a pattern that waited (loaded where its track did not play) brings
+                                                        * what its load asked of the track - whatever brought it in (a launch and a
+                                                        * scene call pat_enter themselves, on the line) */
         th_service();                                  /* 0.23: the engines' patterns follow the energy (0.25: and the metre), a track a pass */
         ghost_service();                               /* 0.24: the copies of a pattern follow it, a track a pass */
         regia_service();                               /* 0.9: STATO, TOCCATA, REGIA TASTO to the Pi */
