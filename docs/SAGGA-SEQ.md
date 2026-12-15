@@ -23,7 +23,7 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 0.41.1 ([RELEASE-NOTES-0.41.1.md](../RELEASE-NOTES-0.41.1.md), Italian) changes nothing that is played: a SysEx frame from the Pi
 (one of its patterns, the library, the editor, the PC test) could be lost inside the FM-1 when it came between two looks
 of the main loop at the USB, and now cannot (on the real FM-1 3 to 8 in 10000 of the test's own frames had to be sent
-again; that this was their path is likely, not proven: 0.41.1 is not tried on the real FM-1).
+again; with 0.41.1, on 15 December 2026, none of 30860).
 
 0.41 ([RELEASE-NOTES-0.41.0.md](storia/RELEASE-NOTES-0.41.0.md), Italian) is one rule, asked by the player: **what is written
 where the track does not play is not heard**.

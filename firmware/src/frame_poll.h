@@ -11,8 +11,10 @@
  * and the session after it ran on a machine that had not restarted; and of the test's own frames 3 to 8 in 10000 sent
  * again, every one a frame never handled the first time (its event came 406-417 ms late: the second of waiting less
  * the 600 ms of advance; an answer lost on the way back would have left it on time). These two looks are the one
- * path found in the firmware where a frame received whole is neither handled nor counted; that it is the path those
- * frames took is likely, not proven - only the real FM-1 can say (no frame sent again in a run of the test).
+ * path found in the firmware where a frame received whole is neither handled nor counted. That it is the path the
+ * test's frames took the real FM-1 has said: 0.41.1 on it, 15 December 2026, the same plan of 39 sessions - none of
+ * 30860 events sent again (9 with 0.41.0), the latest taken 11 ms late (409 ms). No BOOT lost either, which 39 in a
+ * row do not prove (it was 4 in 215); why the BOOT was lost more often than the other frames is not explained.
  * In a live it is a pattern asked of the Pi that never comes.
  *
  * Now: no frame ready at the look, nothing is done, and one that comes in a moment later is there at the next pass

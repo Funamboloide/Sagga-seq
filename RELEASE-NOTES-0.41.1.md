@@ -10,6 +10,11 @@ L'FM-1 e il Pi. È la 0.41.0 con una correzione sola, trovata dalle tue prove de
 
 Lo schermo dice `SAGGA SEQ 0.41.1` per tre secondi dopo l'accensione.
 
+**Aggiornamento del 15 dicembre: provata sull'FM-1 vero.** Hai rifatto l'FM-1 completo con la 0.41.1 nell'FM-1 e nel
+Pi: 39 sessioni, tutte come il simulatore. Nessun messaggio della prova rimandato (con la 0.41.0, nello stesso giro,
+erano 9) e nessun comando di riavvio perso: per i messaggi della prova la strada era quella. Puoi tenerla per il live.
+Da qui in giù le note sono come le avevo scritte il 14, prima della tua prova.
+
 **La 0.41.1 non l'ho provata sull'FM-1 vero.** La 0.41.0 l'hai provata tu, e va. Per il live del 29 puoi restare sulla
 0.41.0: quello che suoni è identico nelle due. Se metti la 0.41.1, fai un giro della prova prima del live ([più
 sotto](#come-si-vede-se-funziona) cosa guardare).

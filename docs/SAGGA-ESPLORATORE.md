@@ -355,6 +355,33 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     buttato a 300 o a 30, un clock passato a EXT, un PANIC fanno dei tempi di una sessione un'altra faccenda), e sono
     byte per byte quelli di prima più la situazione nuova. Il piano del banco: 33 sessioni; l'FM-1 completo: 38.
 
+* **La 0.41.1 sull'FM-1 vero** (15 dicembre 2026; il file porta la data del 26 ottobre, l'orologio del Pi): l'FM-1
+  completo, 39 sessioni in 39 minuti, il Pi alla 0.41.1, senza i Launchpad. **L'FM-1 fa quello che fa il simulatore in
+  tutte e 39**: 0 errori, niente da guardare (TEMPO 38, visti). Il progetto tornato in memoria e le celle a posto alla
+  fine. Il banco con la 0.41.1 non è stato fatto: nel Pi, fra la 0.41.0 e la 0.41.1, è cambiato solo il programma
+  della prova.
+  * **Nessun messaggio rimandato: la strada era quella.** Con le due guardate lo stesso giro ne aveva avuti 9
+    (0.41.0), 8 (0.38.0) e 14 (0.37.0), e il banco 4, 2 e 6: 43 in sei giri, mai un giro senza. Con una guardata sola,
+    lo stesso piano e gli stessi 30.860 eventi: **0**. Lo dice anche l'FM-1 per conto suo, con i suoi millisecondi:
+    tutti i 30.860 eventi presi in orario (`late` 0, il più in ritardo di 11 ms), dove con la 0.41.0 ne aveva contati
+    112 in ritardo, fino a 409 ms, in nove gruppi (i nove messaggi rimandati e gli eventi in coda dietro di loro). Fra
+    i due giri nel firmware è cambiata solo la guardata, e nei programmi della prova il conto dei messaggi rimandati
+    non è cambiato; l'FM-1 era sulla stessa presa USB del Pi. Con la frequenza di prima un giro senza nemmeno un
+    messaggio rimandato capita meno di una volta su mille (e^-8, con il conto più basso dei tre giri uguali).
+  * **Nessun BOOT perso**: il contatore dei riavvii dell'FM-1 va da 1 a 39, uno per sessione; nessuna riga `Lo
+    rimando` nel log; a ogni riavvio l'FM-1 ha lavorato tutti e due i pacchetti che ha ricevuto (`frames` 2,
+    `rx_pkts` 2). Da solo questo dice poco: il BOOT si perdeva 4 volte su 215, e 39 riavvii buoni di fila capitavano
+    una volta su due anche prima. Il BOOT passa dalla stessa strada degli altri messaggi; perché si perdesse più
+    spesso di loro resta non spiegato. I programmi adesso guardano e rimandano comunque.
+  * **Della 0.41**, come il 14 dicembre: i caricamenti nuovi in tre sessioni, due pattern che cominciano ad aspettare,
+    nessuno che poi entra. Quella metà resta da provare a mano.
+  * **Non visto da questo giro**: l'installatore che risponde dalla 0.41.1 (l'installazione della 0.41.1 l'ha fatta
+    quello della 0.41.0). Si vede dalla pagina FIRMWARE del Pi, che chiede all'FM-1 chi è: deve mostrarlo con il suo
+    nome. Al computer lo prova `tests/sagga_frame_poll.c`.
+  * Visto nel log, prima della prova: il bridge del grid si è fermato quando l'FM-1 è passato all'installatore
+    (`ALSA client 44 (Felucca) is now 'Felucca Update'`), è ripartito da solo e 35 secondi dopo ha ritrovato l'FM-1.
+    È quello che deve fare.
+
 * **La 0.41.0 sull'FM-1 vero** (14 dicembre 2026; i file portano la data del 26 ottobre, l'orologio del Pi): il banco,
   34 sessioni, e l'FM-1 completo, 39, senza i Launchpad (il banco usa i suoi due finti). **L'FM-1 fa quello che fa il
   simulatore in tutte e 73**: il banco 0 errori e niente da guardare; l'FM-1 completo 0 errori e niente da guardare
@@ -385,8 +412,9 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     dei sei giri (0.37.0, 0.38.0, 0.41.0) il Pi ne ha dovuti rimandare da 2 a 14, **43 su circa 112.000**, e tutti e 43
     erano messaggi che l'FM-1 non aveva mai lavorato la prima volta (il loro evento è arrivato fra 406 e 417 ms in
     ritardo: il secondo di attesa meno i 600 ms di anticipo; una risposta persa al ritorno l'avrebbe lasciato in
-    orario). Che sia questa la strada è **probabile, non provato**: non spiega perché il BOOT si perda più spesso
-    degli altri (4 su 215, contro 43 su circa 112.000), e lo può dire solo l'FM-1 vero.
+    orario). Il 14 dicembre che fosse questa la strada era **probabile, non provato**: non spiega perché il BOOT si
+    perda più spesso degli altri (4 su 215, contro 43 su circa 112.000), e lo poteva dire solo l'FM-1 vero. L'ha
+    detto il giorno dopo, per i messaggi della prova: la voce qui sopra.
   * **Corretto nella 0.41.1** (`firmware/src/frame_poll.h`): il ciclo guarda una volta sola, e il messaggio pronto va
     all'app o all'installatore secondo di chi è. `tests/sagga_frame_poll.c` prova le due maniere con il codice vero
     della USB e dell'installatore e l'interrupt fatto scattare in ogni punto: con le due guardate il messaggio si perde,
@@ -394,8 +422,8 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     programmi della prova (il Pi e il PC) controllano che l'FM-1 sia ripartito e, se no, rimandano il comando. Tutto
     provato rompendo i pezzi nuovi in quattordici punti, uno alla volta: al primo giro una rottura era passata (il
     confronto che teneva la parte sbagliata di quello che fa il simulatore): era la prova a essere debole, ed è stata
-    rinforzata. **La 0.41.1 non è stata provata sull'FM-1 vero**: un nuovo giro della prova dirà se era quella la
-    strada (nessun messaggio rimandato, nessun BOOT rimandato).
+    rinforzata. Il giro della 0.41.1 sull'FM-1 vero è del 15 dicembre (la voce qui sopra): nessun messaggio
+    rimandato, nessun BOOT rimandato.
   * Visti: nel banco RaspiMIDIHub ha perso una cella dell'FM-1 in un riavvio, e il Pi l'ha rimessa; nell'FM-1 completo
     in un riavvio su 39 l'FM-1 ha risposto dopo i 12 secondi e il Pi lo ha fatto ritrovare all'USB.
 

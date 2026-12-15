@@ -77,7 +77,8 @@ progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggi
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
 **La 0.41.1 è dell'FM-1 e del Pi** (`sagga-hub-0.41.1.zip`, poi `sagga-0.41.1.fwsc`), e non è obbligatoria: è la 0.41.0
-con una correzione, **non provata sull'FM-1 vero**. Un messaggio che il Pi manda all'FM-1 (un pattern del Pi, la libreria, l'editor, la prova) poteva
+con una correzione, **provata sull'FM-1 vero il 15 dicembre 2026** (l'FM-1 completo: 39 sessioni come il simulatore,
+nessun messaggio rimandato). Un messaggio che il Pi manda all'FM-1 (un pattern del Pi, la libreria, l'editor, la prova) poteva
 perdersi dentro l'FM-1, qualche volta ogni diecimila; e il programma della prova sul Pi adesso si accorge se l'FM-1 non
 è ripartito fra una sessione e l'altra, e rimanda il comando. I progetti non cambiano: fra la 0.41.0 e la 0.41.1 passi
 avanti e indietro senza fare niente, e puoi anche mettere solo lo zip del Pi.
