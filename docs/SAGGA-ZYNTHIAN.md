@@ -46,6 +46,11 @@ prima di JACK (vedi §8).
 
 * **Aggiornare**: lo stesso giro con lo zip nuovo. I progetti restano.
 * **Togliere**: `sh install.sh --remove` dalla cartella dello zip. I progetti restano in `/zynthian/sagga`.
+* **Il pilota (0.42) e il giardino (0.43)** ci sono anche qui, nel bridge, e arrivano spenti. Si accendono con un
+  file nella cartella dei progetti, poi `systemctl restart sagga-grid-bridge`: `echo acceso >
+  /zynthian/sagga/projects/pilota.txt` (il pilota), `echo acceso > /zynthian/sagga/projects/giardino.txt` (il
+  giardino; il suo humus è `humus.json.gz` nella stessa cartella). Sul grid: la vista REGIA, la prima riga il pilota,
+  la seconda il giardino (`SAGGA-GRID.md`, 1.1f e 1.1g, nel repository).
 
 ## 3. Cosa dire allo Zynthian (una volta)
 

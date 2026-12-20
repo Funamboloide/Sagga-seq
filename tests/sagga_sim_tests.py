@@ -16368,6 +16368,143 @@ def t038_dub_hyperpop():
           "DUB's KICK #1-#4 are the one drop - the kick alone on the third beat -, #9-#11 the steppers' four on the floor (%s)" % kicks[:1])
 
 
+# ------------------------------------------------------------------------------------------- 0.43 the wider phrase
+def t043_hexs(frame):
+    return " ".join("%02X" % b for b in frame)
+
+
+def t043_frase(track, bars, steps, flags=0):
+    """the body of a FRASE (between F0 and F7): T BARS|flags N (STEP NOTE VEL LEN)*N"""
+    body = [0x7D, 0x53, 0x47, 0x51, track, bars | flags, len(steps)]
+    for st, note, vel, ln in steps:
+        body += [st, note, vel, ln]
+    return t043_hexs(body)
+
+
+def t043_hello(s, t):
+    s.at(t, "sx", "7D 53 47 54 " + " ".join(["00"] * 16))         # the regista speaks: STATO and the rest come
+    return t + 50
+
+
+def t043_risp(log):
+    return [(t, m[5], m[6]) for t, m in log.sysex if m[4] == 0x52]
+
+
+def t043_all_tracks():
+    group("0.43 A PHRASE WAITS ON EVERY TRACK: three tracks' phrases in one bar are written together at the bar line "
+          "(until 0.42 one in all: the others were told busy); a second phrase for the same track in the same bar is "
+          "still busy")
+    s = Script()
+    t = t043_hello(s, 100)
+    t_play = 300
+    s.tap_btn(t_play, PLAY)
+    t1 = t_play + BAR_MS + 200                                       # in bar 2: as a regista sends them at a loop's start
+    s.at(t1, "sx", t043_frase(0, 2, [(st, 60, 100, 50) for st in range(0, 32, 4)]))     # T1, the kick
+    s.at(t1 + 5, "sx", t043_frase(5, 2, [(0, 45, 100, 0), (16, 52, 100, 0)]))          # T6, the bass
+    s.at(t1 + 10, "sx", t043_frase(8, 2, [(0, 72, 90, 0), (8, 74, 90, 0)]))            # T9
+    s.at(t1 + 15, "sx", t043_frase(5, 2, [(0, 40, 100, 0)]))                          # T6 again, the same bar: busy
+    log = run(s, t_play + 5 * BAR_MS, std=True)
+    risp = t043_risp(log)
+    line = t_play + 2 * BAR_MS
+    written = sorted(tr for tm, tr, code in risp if code == 0 and abs(tm - line) < 120)
+    busy = [(tr, code) for tm, tr, code in risp if code == 1]
+    check(written == [0, 5, 8], "the three phrases written at the same bar line (RISPOSTA 0 for T1, T6, T9: %s)" % risp)
+    check(busy == [(5, 1)], "the second for T6 in the same bar: busy (%s)" % busy)
+    bar2 = lambda ch: sorted(n for tm, n, v in log.notes(ch=ch, after=line - 30, before=line + BAR_MS - 30))
+    check(bar2(0)[:4] == [60, 60, 60, 60] and bar2(1) == [45] and bar2(8) == [72, 74],
+          "from that bar on all three play their phrases (kick %s, bass %s, T9 %s)" % (bar2(0), bar2(1), bar2(8)))
+
+
+def t043_chords_long():
+    group("0.43 A CHORD AND LONG NOTES IN A PHRASE: entries of one step are a chord (until 0.42 the last one stayed "
+          "alone); LEN 102..164 is 2..64 steps (until 0.42 two at the most), 101 a step and a half")
+    s = Script()
+    t = t043_hello(s, 100)
+    # T9, stopped (written at once): C E G on step 1, eight steps long; a D alone on step 9, a step and a half; T10 a
+    # note of 64 steps (a 4-bar pad)
+    s.at(t, "sx", t043_frase(8, 2, [(0, 60, 90, 108), (0, 64, 80, 104), (0, 67, 100, 102), (8, 62, 90, 101)])); t += 50
+    s.at(t, "sx", t043_frase(9, 4, [(0, 48, 90, 164)])); t += 50
+    s.at(t, "dump", 8); s.at(t + 1, "dump", 9); t += 100
+    t_play = t + 100
+    s.tap_btn(t_play, PLAY)
+    log = run(s, t_play + 5 * BAR_MS, std=True)
+    risp = t043_risp(log)
+    check([(tr, c) for _, tr, c in risp] == [(8, 0), (9, 0)], "both written at once (%s)" % risp)
+    on9 = [(tm, n, v) for tm, n, v in log.notes(ch=8, after=t_play) if tm < t_play + BAR_MS]
+    chord = sorted(n for tm, n, v in on9 if tm < t_play + 50)
+    check(chord == [60, 64, 67] and all(v == 100 for tm, n, v in on9 if tm < t_play + 50),
+          "step 1 plays the chord C E G, at the loudest's velocity (%s)" % on9)
+    off = lambda ch, note: [tm for tm, n in log.offs(ch=ch) if n == note and tm > t_play]
+    c_len = (off(8, 60) or [0])[0] - t_play
+    check(abs(c_len - 8 * STEP_MS) < 40, "the chord lasts the longest's eight steps (%.0f ms, a step %.0f)" % (c_len, STEP_MS))
+    d_on = [tm for tm, n, v in on9 if n == 62]
+    d_off = [tm for tm in off(8, 62) if d_on and tm > d_on[0]]
+    check(d_on and d_off and abs((d_off[0] - d_on[0]) - 1.5 * STEP_MS) < 40, "LEN 101: a step and a half (%s %s)" % (d_on, d_off[:1]))
+    pad_on = [tm for tm, n, v in log.notes(ch=9, after=t_play) if n == 48]
+    pad_off = [tm for tm in off(9, 48) if pad_on and tm > pad_on[0]]
+    check(pad_on and pad_off and abs((pad_off[0] - pad_on[0]) - 64 * STEP_MS) < 60,
+          "LEN 164: a note of 64 steps, four bars (%s %s)" % (pad_on[:1], pad_off[:1]))
+    check(log.dumps[0]["length"] == 32 and log.dumps[1]["length"] == 64, "the tracks take the phrases' lengths (%s %s)" % (log.dumps[0]["length"], log.dumps[1]["length"]))
+
+
+def t043_no_undo():
+    group("0.43 BARS | 0x10: A PHRASE NOT PUT ON UNDO - the player's UNDO takes back the player's own last change, not "
+          "the Pi's phrase; without the flag UNDO takes the phrase back, as since 0.9")
+    def scene(flag):
+        s = Script()
+        t = t043_hello(s, 100)
+        s.at(t, "sx", t043_frase(0, 1, [(0, 60, 100, 50), (8, 60, 100, 50)], flag)); t += 100
+        s.at(t, "dump", 0); t += 50
+        t = seq_page(s, t, 0, keys=[wk(7)]) + 100                     # UNDO
+        s.at(t, "dump", 0)
+        return run(s, t + 200, std=True)
+    a, b = scene(0x10), scene(0)
+    check(a.dumps[0]["on"].startswith("x.......x") and a.dumps[1]["on"] == a.dumps[0]["on"],
+          "with the flag: UNDO leaves the phrase (%s -> %s)" % (a.dumps[0]["on"], a.dumps[1]["on"]))
+    check(b.dumps[0]["on"].startswith("x.......x") and b.dumps[1]["on"] != b.dumps[0]["on"],
+          "without it: UNDO takes it back (%s -> %s)" % (b.dumps[0]["on"], b.dumps[1]["on"]))
+
+
+def t043_frames():
+    group("0.43 WHAT A FRASE MAY SAY: an unknown flag, a LEN over 164, no bars - broken (3); STATO ends with the "
+          "regista's protocol, 2")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t043_frase(1, 1, [(0, 60, 100, 50)], 0x20)); t += 50     # a flag 0.43 does not know
+    s.at(t, "sx", t043_frase(2, 1, [(0, 60, 100, 165)])); t += 50          # 65 steps
+    s.at(t, "sx", t043_frase(3, 0, [])); t += 50                           # no bars
+    s.at(t, "sx", t043_frase(4, 1, [(0, 60, 100, 100)])); t += 50          # as 0.9 said them: written
+    log = run(s, t + 200, std=True)
+    risp = [(tr, c) for _, tr, c in t043_risp(log)]
+    check(risp == [(1, 3), (2, 3), (3, 3), (4, 0)], "broken, broken, broken, written (%s)" % risp)
+    st = [m for _, m in log.sysex if m[4] == 0x50]
+    check(st and len(st[0]) == 5 + 16 + 1 and st[0][-2] == 2, "STATO has 16 bytes, the last the protocol: 2 (%s)" % (st[0] if st else None))
+
+
+def t043_regia_rows():
+    group("0.43 TWO ROWS OF RULES: 32 LEDs from the Pi light rows 1 and 2 of the REGIA view, a pad of row 2 is rule "
+          "17-32 (REGIA TASTO 16-31); 16 LEDs: one row again, row 2 the MOSSE's")
+    def nav(s, t):
+        for k in range(4):                                             # PERF, SONG, MOSSE, REGIA
+            s.at(t, "ctl", GC_VPERF, 127); s.at(t + 40, "ctl", GC_VPERF, 0); t += 100
+        return t
+    g = Script()
+    g.at(50, "attach")
+    leds = [1, 0, 2] + [0] * 13 + [0, 2, 0, 1] + [0] * 12
+    g.at(100, "sx", "7D 53 47 54 " + " ".join("%02X" % v for v in leds))
+    t = nav(g, 200)
+    g.pad(t + 100, 3, 1)                                               # row 2, pad 4: rule 20
+    t2 = t + 400
+    g.at(t2, "sx", "7D 53 47 54 " + " ".join(["00"] * 16))           # one row again
+    g.pad(t2 + 200, 5, 1)                                              # row 2 is the MOSSE's: no rule
+    log = run(g, t2 + 600, std=True)
+    pads, _ = log.leds(until=t + 90)
+    check([pads.get(i) for i in (0, 2, 17, 19)] == [GL_ON, GL_PLAY, GL_PLAY, GL_ON],
+          "rows 1 and 2 show the Pi's 32 LEDs (%s)" % [pads.get(i) for i in (0, 1, 2, 16, 17, 18, 19)])
+    keys = [m[5] for _, m in log.sysex if m[4] == 0x55]
+    check(keys == [19], "row 2, pad 4: REGIA TASTO 19 (rule 20); after 16 LEDs, row 2 sends no rule (%s)" % keys)
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -16398,7 +16535,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t039_same_every_bar, t039_genre_knob_only_browses, t039_listen_answers, t039_mutate_gentle, t039_glo_theory, t039_harmony_leads,
     t040_prog_gone, t040_pattern_genre, t040_harmony_waits, t040_glo5_line,
     t041_silent_writes, t041_band_silent, t041_waits_then_plays, t041_pi_waits, t041_taken_back, t041_own_source, t041_dice_moved,
-    t041_break_dice]
+    t041_break_dice, t043_all_tracks, t043_chords_long, t043_no_undo, t043_frames, t043_regia_rows]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

@@ -60,6 +60,9 @@ GRID_STATE, GRID_SIDES, GRID_SERVICE = '/run/sagga-grid.json', 'grid_sides.json'
 # _pages), in a file with the projects; RaspiMIDIHub's unit, started again when the word changes
 PAGES_FILE, HUB_SERVICE = 'pagine.txt', 'raspimidihub'
 PILOT_FILE = 'pilota.txt'                                   # 0.42: the pilot in the grid's bridge (sagga_grid_bridge.py PILOT_FILE)
+GARDEN_FILE = 'giardino.txt'                                # 0.43: the garden in the grid's bridge (sagga_grid_bridge.py GARDEN_FILE)
+GARDEN_CMD = 'giardino-cmd.json'                            # 0.43: what the page asks the garden (sagga_giardino.py CMD_FILE)
+CONTROL_DIR = os.environ.get('SAGGA_CONTROL', '/run/sagga')  # (the bridge's: sagga_grid_bridge.py CONTROL_DIR)
 PILOT_ON = ('acceso', 'on', 'si', 's\u00ec', '1', 'yes')     # (the words the bridge takes for on: PILOT_ON there)
 PAGES_WORDS = {'larghe': 'larghe', 'wide': 'larghe', 'strette': 'strette', 'tall': 'strette'}
 GUARD = 'X-Sagga-Hub'          # 0.20.1: the page's own requests carry it (a form of another site cannot: no CSRF)
@@ -664,7 +667,8 @@ class State:
             except OSError:
                 alive = False
         return dict(mode=(st or {}).get('mode') if alive else None, alive=alive, since=(st or {}).get('since') if alive else None,
-                    sides=sides, pilota=(st or {}).get('pilota') if alive else None)
+                    sides=sides, pilota=(st or {}).get('pilota') if alive else None,
+                    giardino=(st or {}).get('giardino') if alive else None)
 
     grid_run = None                                         # (a test's: what runs systemctl)
 
@@ -757,11 +761,64 @@ class State:
             return ('la scelta è scritta, ma ' + err[0] + ': riavvia il grid', err[1]), False
         return None, True
 
+    # 0.43: THE GARDEN. HUMUS's garden grows on SAGGA's tracks (sagga_giardino.py) when giardino.txt with the projects
+    # says "acceso": the page writes the word and starts the bridge again, as for the pilot; what the garden does comes
+    # with the bridge's state; what the page asks it (harvest, keep, throw away, a new garden) goes in a file of the
+    # bridge's control folder, which the bridge takes in twice a second
+    def garden_status(self):
+        try:
+            with open(os.path.join(self.proj_dir, GARDEN_FILE), encoding='utf-8') as f:
+                return f.read(40).strip().lower() in PILOT_ON
+        except (OSError, ValueError):
+            return False
+
+    def garden_set(self, word, run=None):
+        """-> (None, True: the bridge starts again - False: it was so already), or ((what went wrong, code), False)"""
+        if word not in ('acceso', 'spento'):
+            return ('acceso o spento', 400), False
+        if self.banco_running():
+            return ("l'esploratore del banco sta usando il grid: aspetta che finisca", 409), False
+        if (word == 'acceso') == self.garden_status():
+            return None, False
+        try:
+            BootWriter(self.proj_dir).write(os.path.join(self.proj_dir, GARDEN_FILE), (word + '\n').encode())
+        except Exception as e:
+            return ('non riesco a scrivere la scelta (%s: %s)' % (type(e).__name__, e), 500), False
+        err = self.grid_restart(run)
+        if err:
+            return ('la scelta è scritta, ma ' + err[0] + ': riavvia il grid', err[1]), False
+        return None, True
+
+    def garden_cmd(self, cmd):
+        """a request for the garden -> None, or (what went wrong, code)"""
+        if not isinstance(cmd, dict):
+            return ('una richiesta del giardino', 400)
+        c = cmd.get('cmd')
+        ok = {'raccogli': lambda: isinstance(cmd.get('traccia'), int) and 1 <= cmd['traccia'] <= 12,
+              'proteggi': lambda: isinstance(cmd.get('seme'), str) and isinstance(cmd.get('on', True), bool),
+              'elimina': lambda: isinstance(cmd.get('seme'), str),
+              'terra_nuova': lambda: True}
+        if c not in ok or not ok[c]():
+            return ('richiesta sconosciuta', 400)
+        g = self.grid_status()
+        if not g['alive'] or not g.get('giardino') or not g['giardino'].get('on'):
+            return ('il giardino non gira', 409)
+        folder = os.environ.get('SAGGA_CONTROL') or CONTROL_DIR
+        try:
+            os.makedirs(folder, exist_ok=True)
+            tmp = os.path.join(folder, GARDEN_CMD + '.tmp')
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump({k: cmd[k] for k in ('cmd', 'traccia', 'seme', 'on') if k in cmd}, f)
+            os.replace(tmp, os.path.join(folder, GARDEN_CMD))
+        except OSError as e:
+            return ('non riesco a chiederlo (%s)' % e, 500)
+        return None
+
     def snapshot(self):
         return dict(packages=self.packages(), projects=self.projects(), busy=self.busy(), job=self.job,
                     result=self.result, log=self.log[-60:], device=self.device if self.watched else self.probe(), version=hub_version(),
                     update=self.update_status(), banco=self.banco_status(), celle=self.keeper_status(), grid=self.grid_status(),
-                    pagine=self.pages_status(), pilota=self.pilot_status())
+                    pagine=self.pages_status(), pilota=self.pilot_status(), giardino=self.garden_status())
 
 
 def watch_fm1(state, period=2.0, sleep=time.sleep):
@@ -794,6 +851,10 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <h2>IL PILOTA</h2><div class="dev" id="ilst">...</div>
 <div class="row"><button class="sec" onclick="pilota('acceso')">Acceso</button><button class="sec" onclick="pilota('spento')">Spento</button><small id="ilm"></small></div>
 <small>Il pilota guida la forma del brano da solo, frase dopo frase, per i minuti che scegli: ESSENZIALE, PIENO, RESPIRO, TENSIONE e alla fine FINE, dove il brano si ferma. Usa i comandi remoti dell'FM-1 (REMOTE <b>13 + 14</b>: SAVE + K2) e il viaggio. <b>Acceso</b> qui lo carica nel bridge del grid; poi si comanda dal grid: vista <b>REGIA</b> (il tasto 5, quello di PERF: PERF, SONG, MOSSE, REGIA), prima riga &mdash; tasto 1 parte / si ferma, 2-7 i minuti (5, 10, 15, 20, 30, 60), 9-13 una sezione alla frase dopo. Quando cambi, il grid si spegne un paio di secondi e riparte.</small>
+<h2>IL GIARDINO</h2><div class="dev" id="gdst">...</div>
+<div class="row"><button class="sec" onclick="giardino('acceso')">Acceso</button><button class="sec" onclick="giardino('spento')">Spento</button><button class="sec" onclick="gcmd({cmd:'terra_nuova'},'Terra nuova? Tutte le voci tornano nell\'humus e il giardino riparte da lì.')">Terra nuova</button><small id="gdm"></small></div>
+<div id="gdv"></div><div id="gdh"></div>
+<small>Il giardino è HUMUS dentro SAGGA: sulle tracce che gli dai nascono voci che crescono un livello per frase, mutano, appassiscono e muoiono, e al loro posto ne nasce un'altra, con le regole del genere che suona. Quello che muore va nell'<b>humus</b>, i semi da cui nascono le voci nuove: resta sulla scheda da una sera all'altra. Sul grid: vista <b>REGIA</b>, la <b>seconda riga</b> &mdash; tasti 1-12 le tracce (accesa: è del giardino; rossa: la sua voce muore), 13 AUTOSEMINA, 14 VENTO, 15 GELA, 16 FINE. Una mano su una traccia del giardino e il giardino se ne va da lì. Serve l'FM-1 0.43. Quando cambi, il grid si spegne un paio di secondi e riparte.</small>
 <h2>LE PAGINE DEL TABLET</h2><div class="dev" id="pst">...</div>
 <div class="row"><button class="sec" onclick="pagine('larghe')">Larghe</button><button class="sec" onclick="pagine('strette')">Strette</button><small id="pm"></small></div>
 <small>Le pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes). <b>Larghe</b>: per il tablet di traverso, dodici celle per riga, la pagina quasi tutta in vista. <b>Strette</b>: quattro celle per riga, com'erano fino alla 0.34.1, per un telefono in piedi. Le celle e i loro collegamenti sono gli stessi: cambia solo dove stanno. Quando cambi, <b>RaspiMIDIHub riparte</b>: per una decina di secondi il MIDI che passa dal Pi si ferma e le sue pagine spariscono. Non farlo mentre suoni; se hai cambiato la matrice e non l'hai salvata, salvala prima.</small>
@@ -842,7 +903,14 @@ const h=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot
 async function tick(){let s;try{s=await (await fetch('/api/state')).json();}catch(e){document.getElementById('dev').innerHTML='<small>il Pi non risponde (le sue pagine si stanno riavviando?)</small>';return;}
 document.getElementById('ver').textContent=s.version||'';
 const g=s.grid||{};document.getElementById('gst').innerHTML=!g.alive?'<b>il bridge del grid non gira</b> <small>(Riavvia il grid; se non basta: Controlla la matrice, pi&ugrave; sotto)</small>':g.mode=='grid'?'<b>il grid funziona</b>'+(g.sides?` <small>sinistro: presa USB ${h(g.sides.left)} &middot; destro: presa USB ${h(g.sides.right)}</small>`:' <small>(prese USB non riconosciute: vale l\'ordine in cui il Pi li trova)</small>'):g.mode=='headless'?'<b>senza grid</b> <small>il Pi non vede due Launchpad: controlla i cavi (appena li vede tutti e due il grid si accende da solo)</small>':`<small>${h(g.mode||'?')}</small>`;
-{const gp=g.pilota;document.getElementById('ilst').innerHTML=!s.pilota?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gp?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gp.error?`<b>fermo per un errore</b> <small>${h(gp.error)} &middot; Riavvia il grid</small>`:gp.on?`<b>${gp.armed?'parte alla prossima frase':gp.playing?'guida':'aspetta PLAY'}</b> <small>${gp.minutes} minuti &middot; frase ${gp.phrase} di ${gp.phrases}${gp.section?' &middot; '+h(gp.section):''}${gp.coming&&gp.coming!=gp.section?' &rarr; '+h(gp.coming):''}</small>`:`<b>pronto</b> <small>${gp.minutes} minuti &middot; sul grid: vista REGIA, tasto 1 della prima riga${gp.section?' &middot; ora '+h(gp.section):''}</small>`;}
+const REFUSED=w=>w=='regista'?'<b>spento</b> <small>nel bridge del grid c\'&egrave; un altro regista (HUMUS REGISTA?): toglilo con il suo <span class="mono">sudo sh disinstalla.sh</span>, poi Riavvia il grid</small>':w=='file'?'<b>spento</b> <small>sul Pi manca un suo file: aggiorna il Pi</small>':`<b>non parte</b> <small>${h(String(w))} &middot; Riavvia il grid</small>`;
+{const gp=g.pilota;document.getElementById('ilst').innerHTML=!s.pilota?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gp?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gp.refused?REFUSED(gp.refused):gp.error?`<b>fermo per un errore</b> <small>${h(gp.error)} &middot; Riavvia il grid</small>`:gp.on?`<b>${gp.armed?'parte alla prossima frase':gp.playing?'guida':'aspetta PLAY'}</b> <small>${gp.minutes} minuti &middot; frase ${gp.phrase} di ${gp.phrases}${gp.section?' &middot; '+h(gp.section):''}${gp.coming&&gp.coming!=gp.section?' &rarr; '+h(gp.coming):''}</small>`:`<b>pronto</b> <small>${gp.minutes} minuti &middot; sul grid: vista REGIA, tasto 1 della prima riga${gp.section?' &middot; ora '+h(gp.section):''}</small>`;}
+{const gd=g.giardino,ROLE={cassa:'cassa',rullante:'rullante',hat:'hat',percussioni:'percussioni',piatti:'piatti',basso:'basso',basso2:'basso 2',lead:'lead',accordi:'accordi',pad:'pad',arpeggio:'arpeggio',campioni:'campioni'};
+document.getElementById('gdst').innerHTML=!s.giardino?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gd?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gd.refused?REFUSED(gd.refused):gd.error?`<b>fermo</b> <small>${h(gd.error)} &middot; Riavvia il grid</small>`:`<b>${gd.playing?'cresce':'aspetta PLAY'}</b> <small>${(gd.rules||[]).filter(r=>r<=12).length?'sulle tracce '+(gd.rules||[]).filter(r=>r<=12).map(r=>'T'+r).join(' '):'nessuna traccia: accendile dalla vista REGIA, seconda riga'}${gd.species?' &middot; '+h(gd.species):''}${gd.fine?' &middot; FINE':''}${gd.frozen?' &middot; gelato':''}${gd.old_fm1?' &middot; <b>l\'FM-1 &egrave; prima della 0.43: aggiornalo</b> (scrive una frase alla volta, note lunghe al massimo due step)':''}</small>`;
+let vv='';if(gd&&!gd.error&&!gd.refused){const tv=gd.track_voice||[],vo=gd.voices||[];for(const r of (gd.rules||[]).filter(r=>r<=12)){const v=vo[tv[r-1]];vv+=`<div class="dev"><b>T${r}</b> <small>${h(String(ROLE[(gd.tracks||[])[r-1]]||(gd.tracks||[])[r-1]||''))}</small> ${v?h(String(v[0]))+' <small>('+h(String(v[1]))+')</small> <button class="sec" onclick="gcmd({cmd:\'raccogli\',traccia:'+r+'})">raccogli</button>':'<small>niente ancora</small>'}</div>`;}}
+document.getElementById('gdv').innerHTML=vv;
+let hh='';if(gd&&gd.humus){const hu=gd.humus,o=hu.origins||{};hh=`<div class="dev"><b>humus</b> <small>${hu.count} semi, ${hu.kept} conservati &middot; ${Object.keys(o).map(k=>h(k)+' '+o[k]).join(', ')}</small></div>`;for(const sd of (hu.newest||[]).slice(0,12)){hh+=`<div class="dev"><small>${h(String(sd.name))} &middot; ${h(String(sd.species))} &middot; ${h(String(sd.role))} &middot; ${h(String(sd.origin))} &middot; ${Math.round((sd.fresh||0)*100)}%</small> <button class="sec" data-s="${h(String(sd.id))}" data-on="${sd.kept?0:1}" onclick="gcmd({cmd:'proteggi',seme:this.dataset.s,on:this.dataset.on=='1'})">${sd.kept?'lascia':'conserva'}</button><button class="sec" data-s="${h(String(sd.id))}" onclick="gcmd({cmd:'elimina',seme:this.dataset.s},'Togli questo seme dall\\'humus?')">togli</button></div>`;}}
+document.getElementById('gdh').innerHTML=hh;}
 PG=s.pagine||'larghe';document.getElementById('pst').innerHTML=PG=='strette'?'<b>strette</b> <small>quattro celle per riga: un telefono in piedi</small>':'<b>larghe</b> <small>dodici celle per riga: il tablet di traverso</small>';
 const u=s.update,upd_on=!!(u&&u.running);document.getElementById('ub').disabled=upd_on||s.busy;
 document.getElementById('ust').innerHTML=!u?'<small>nessun aggiornamento da quando il Pi &egrave; acceso</small>':u.running?`<b>aggiornamento ${h(u.version)} in corso</b> <small>(la pagina sparisce qualche secondo e torna)</small>`:u.rc===0?`<b>aggiornato a ${h(u.version)}</b>`:u.rc===null?`<b>aggiornamento ${h(u.version)} interrotto</b> <small>(il Pi si &egrave; spento? rifallo)</small>`:`<b>aggiornamento ${h(u.version)} non riuscito</b> <small>(exit ${u.rc}: il log qui sotto)</small>`;
@@ -867,6 +935,13 @@ async function upd(){const f=document.getElementById('hz').files[0],m=document.g
 if(!confirm('Aggiornare il Pi con '+f.name+'? Le sue pagine si riavviano: qualche secondo.'))return;
 m.textContent='carico...';const fd=new FormData();fd.append('f',f,f.name);
 try{const r=await fetch('/api/update',{method:'POST',body:fd,headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?'':await r.text();if(r.ok)document.getElementById('hz').value='';}catch(e){m.textContent='non arriva al Pi: '+e;}tick();}
+async function giardino(w){const m=document.getElementById('gdm');
+if(!confirm('Giardino '+w+'? Il grid si spegne un paio di secondi e riparte.'))return;
+m.textContent='...';try{const r=await fetch('/api/giardino?come='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});
+m.textContent=r.ok?((await r.json()).riparte?'fatto: il grid riparte':'era gi\u00e0 '+w):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
+async function gcmd(c,ask){const m=document.getElementById('gdm');if(ask&&!confirm(ask))return;
+try{const r=await fetch('/api/giardino/cmd',{method:'POST',headers:{'X-Sagga-Hub':'1','Content-Type':'application/json'},body:JSON.stringify(c)});
+m.textContent=r.ok?'chiesto al giardino':await r.text();}catch(e){m.textContent='il Pi non risponde';}setTimeout(tick,700);}
 async function pilota(w){const m=document.getElementById('ilm');
 if(!confirm('Pilota '+w+'? Il grid si spegne un paio di secondi e riparte.'))return;
 m.textContent='...';try{const r=await fetch('/api/pilota?come='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});
@@ -1122,7 +1197,7 @@ def make_handler(state):
             origin = self.headers.get('Origin')
             if origin is not None and urllib.parse.urlparse(origin).netloc != self.headers.get('Host', ''):
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
-            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid', '/api/pagine', '/api/pilota') and self.headers.get(GUARD) != '1':
+            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid', '/api/pagine', '/api/pilota', '/api/giardino', '/api/giardino/cmd') and self.headers.get(GUARD) != '1':
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
             if u.path == '/api/pagine':                           # 0.34.2: the SAGGA pages wide or tall, RaspiMIDIHub started again
                 word = urllib.parse.parse_qs(u.query).get('come', [''])[0]
@@ -1130,6 +1205,22 @@ def make_handler(state):
                 if err:
                     return self.send(err[1], err[0], 'text/plain; charset=utf-8')
                 return self.send(200, json.dumps(dict(ok=True, pagine=word, riparte=again)), 'application/json')
+            if u.path == '/api/giardino':                         # 0.43: the garden on or off, the bridge started again
+                word = urllib.parse.parse_qs(u.query).get('come', [''])[0]
+                err, again = state.garden_set(word)
+                if err:
+                    return self.send(err[1], err[0], 'text/plain; charset=utf-8')
+                return self.send(200, json.dumps(dict(ok=True, giardino=word, riparte=again)), 'application/json')
+            if u.path == '/api/giardino/cmd':                     # 0.43: harvest, keep, throw away, a new garden
+                try:
+                    n = int(self.headers.get('Content-Length') or 0)
+                    cmd = json.loads(self.rfile.read(min(n, 4096)) or b'{}')
+                except (ValueError, OSError):
+                    cmd = None
+                err = state.garden_cmd(cmd)
+                if err:
+                    return self.send(err[1], err[0], 'text/plain; charset=utf-8')
+                return self.send(200, json.dumps(dict(ok=True)), 'application/json')
             if u.path == '/api/pilota':                           # 0.42: the pilot in the grid's bridge on or off, the bridge started again
                 word = urllib.parse.parse_qs(u.query).get('come', [''])[0]
                 err, again = state.pilot_set(word)

@@ -46,6 +46,9 @@ install -d /opt/sagga/hub
 case "$(basename "$HERE")" in sagga-hub-*) basename "$HERE" | sed 's/^sagga-hub-//' > /opt/sagga/hub/VERSION ;; esac
 install -m 755 "$HERE/sagga_grid_bridge.py" "$HERE/fm1_install.py" /opt/sagga/
 install -m 644 "$HERE/sagga_pilota.py" /opt/sagga/          # 0.42: the pilot (the bridge loads it when pilota.txt says acceso)
+install -m 644 "$HERE/sagga_giardino.py" /opt/sagga/        # 0.43: the garden (giardino.txt: acceso) and HUMUS's engine under it
+rm -rf /opt/sagga/giardino.new && cp -r "$HERE/giardino" /opt/sagga/giardino.new && find /opt/sagga/giardino.new -name __pycache__ -prune -exec rm -rf {} + \
+    && rm -rf /opt/sagga/giardino && mv /opt/sagga/giardino.new /opt/sagga/giardino
 [ -f "$HERE/patches.json" ] && install -m 644 "$HERE/patches.json" /opt/sagga/ || true
 install -m 755 "$HERE/sagga_m8_host.py" /opt/sagga/
 install -m 755 "$HERE/hub/sagga_pc_host.py" "$HERE/hub/sagga_fw.py" "$HERE/hub/usbmidi_pkt.py" /opt/sagga/hub/

@@ -20,6 +20,7 @@ complete source under the same licence too.
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
 | The idea of one grid made of two Launchpads, and what it knows about the Launchpad Mini MK3 (`tools/sagga_grid_bridge.py`) | from [midigrid](https://github.com/jaggednz/midigrid), GPL-3.0 | no code copied |
 | The plugins in `tools/raspimidihub/` run inside [RaspiMIDIHub](https://github.com/wamdam/raspimidihub) and use its plugin API | RaspiMIDIHub is GPL | not included here |
+| The garden (0.43, `tools/giardino/`): HUMUS's engine (`tools/giardino/humus/`, as HUMUS REGISTA 1.0 carries it) and the mind of HUMUS REGISTA 1.0 (`regista_core.py`, here `tools/giardino/nucleo.py`, adapted to SAGGA 0.43's wider phrase and its humus kept on the SD card) | GPL-3.0-only, as SAGGA SEQ | the files keep their own notes |
 
 ## Trademarks
 

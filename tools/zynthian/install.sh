@@ -45,6 +45,8 @@ for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_break 
 done
 install -m 755 "$ROOT/tools/sagga_grid_bridge.py" $DEST/
 install -m 644 "$ROOT/tools/sagga_pilota.py" $DEST/       # 0.42: the pilot (pilota.txt with the projects: acceso)
+install -m 644 "$ROOT/tools/sagga_giardino.py" $DEST/     # 0.43: the garden (giardino.txt: acceso)
+rm -rf $DEST/giardino && cp -r "$ROOT/tools/giardino" $DEST/giardino && find $DEST/giardino -name __pycache__ -prune -exec rm -rf {} +
 install -m 644 "$ROOT/tools/hub/sagga_patterns.py" "$ROOT/tools/hub/sagga_progs.py" $DEST/hub/
 rm -rf $DEST/hub/patterns $DEST/hub/progressions
 cp -r "$ROOT/tools/hub/patterns" "$ROOT/tools/hub/progressions" $DEST/hub/

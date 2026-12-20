@@ -242,6 +242,48 @@ forgets a regista only then).
 
 On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
 
+### 1.1g The garden (0.43)
+
+**The garden** (`tools/sagga_giardino.py` and `tools/giardino/`, installed next to the bridge) is HUMUS inside
+SAGGA: the mind of HUMUS REGISTA 1.0 with HUMUS's own engine, grown on SAGGA's tracks - a great EVOLVE. On the tracks
+you give it, voices are born at the start of a phrase (the MOSSE's: 4, 8 or 16 bars), grow (their layers come in at
+the phrase lines), flower, fruit, mutate (the wind), wither and die, and another is sown in their place - with the rules of the genre SAGGA plays
+(HUMUS's species: TECHNO grows techno, GQOM gqom, DUB dancehall ...), in SAGGA's key, written on the tonic for the
+melodic tracks (a track that FOLLOWs moves them with the chord, as SAGGA's own parts). It writes phrases of two bars
+(its settings: one or four), with chords and notes as long as they ring (0.43's wider FRASE); every lit track gets
+its phrase at the same bar line; nothing it writes goes on UNDO. What sounds is yours: the sounds, the channels, the
+mutes, the MOSSE, the energy, the effects.
+
+**The humus.** What dies goes into the humus - compost, the spores of a voice in fruit, the voices you harvest -, a
+bank of up to 128 seeds; a new voice grows from a seed of its genre and kind there (mutated a little), else from the
+genre's own. 0.43 keeps the humus on the SD card (`humus.json.gz` with the projects: when the music stops, every ten
+minutes while it plays, at the end): the garden of next week grows from what died tonight. The hub's page shows it,
+and a seed can be kept (it never fades), left to time, or thrown away; RACCOGLI makes the voice of a track a kept seed;
+TERRA NUOVA puts every voice back into the humus and the garden starts again from it.
+
+It is off unless the hub's page says so (IL GIARDINO: Acceso writes `giardino.txt` with the projects and starts the
+bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there - the keys of HUMUS
+REGISTA's `humus-regista.json` ("ordine": which track is what - "nuovo", a project of 0.34 or later, track 12 nobody's;
+"il_set"; or twelve words -, "nota_batterie", "battute", "forma", "acqua", "vento", "generi" ...). It runs in a process
+of its own (another core of the Pi 4, nice 5): the bridge's timing never waits for it, and a garden that ends or hangs
+never stops the bridge - it is off, and the page says so. It needs the FM-1 of 0.43 (an older one writes one phrase
+at a time, two steps long at the most). HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden
+and the pilot stay off - its `disinstalla.sh` takes it away; its settings file can become `giardino.json`.
+
+On the grid: the **REGIA** view, **row 2** (0.43: two rows of rules once the Pi lights 32):
+
+| pad | |
+|---|---|
+| 1-12 | the tracks: lit, the garden grows there (red: its voice is dying). A tap: the garden sows there (it is born at the next phrase; until then the track plays what it had) / leaves it (the track keeps the last phrase) |
+| 13 | AUTOSEMINA: a voice that dies is sown again, at one of the phrases after |
+| 14 | VENTO: the voices mutate; off, they stay as they were born |
+| 15 | GELA: the lives stop and nothing more is written - what plays stays |
+| 16 | FINE: the garden withers, a voice at a time, until its tracks are silent (red while it withers); a tap once it is over: a new garden |
+
+A hand on a track of the garden (a step, BEAT, the dice, COOK) and the garden leaves it: its pad goes dark, the track
+keeps the last phrase written. A new genre in SAGGA (BAND, GENRE LIVE, the MOSSE): the voices leave one by one and
+the new genre's are born.
+
 ### 1.2 What to set in RaspiMIDIHub
 
 The bridge needs **no cell in the routing matrix**: it opens the FM-1 and the two Launchpads itself through ALSA,
@@ -546,6 +588,10 @@ and the MOSSE" in SAGGA-SEQ.md for what the moves do; on the FM-1 they are PERF'
 |---|---|
 | 1 | the 16 rules of the regista: off, lit (on), red (passing) as the Pi says (SysEx 54). Tap: SysEx 55 to the Pi; the LED flips at once until the Pi answers |
 | 2-8 | **0.32: the MOSSE view's rows 2-8** (the tracks, the queue, the moves, the energy, the proposals, the progressions, the trail; dark until 0.31): the journey at hand while the regista's rules are on row 1 |
+
+**0.43: two rows of rules.** When the Pi lights 32 LEDs (SysEx 54), rows 1 and 2 are rules (17-32: REGIA TASTO 16-31)
+and the MOSSE's rows 3-8 are under them; 16 LEDs, one row, as until 0.42. SAGGA's own: row 1 the pilot (1.1f), row 2
+the garden (1.1g).
 
 **0.42: with the pilot (1.1f) row 1 is the pilot's:**
 

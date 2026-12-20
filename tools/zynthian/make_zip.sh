@@ -21,7 +21,8 @@ for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_break 
     mkdir -p "$D/tools/raspimidihub/$p"
     cp "tools/raspimidihub/$p/__init__.py" "$D/tools/raspimidihub/$p/"
 done
-cp tools/sagga_grid_bridge.py tools/sagga_pilota.py tools/patches.example.json "$D/tools/"
+cp tools/sagga_grid_bridge.py tools/sagga_pilota.py tools/sagga_giardino.py tools/patches.example.json "$D/tools/"
+(cd tools && tar cf - $(find giardino -name "*.py" -not -path "*/__pycache__/*")) | tar xf - -C "$D/tools"   # 0.43: HUMUS's engine
 cp tools/hub/sagga_patterns.py tools/hub/sagga_progs.py "$D/tools/hub/"
 (cd tools/hub && tar --exclude=__pycache__ -cf - patterns progressions) | (cd "$D/tools/hub" && tar xf -)
 cp docs/SAGGA-ZYNTHIAN.md "$D/LEGGIMI.md"                     # (the guide, at the top of the folder)

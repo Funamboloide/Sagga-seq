@@ -399,7 +399,7 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     ran = []
     state.grid_run = lambda cmd: ran.append(cmd)
     g = json.loads(get('/api/state').read())['grid']
-    check(g == dict(mode=None, alive=False, since=None, sides=None, pilota=None), 'no bridge, no file: the page says the bridge does not run (%s)' % g)
+    check(g == dict(mode=None, alive=False, since=None, sides=None, pilota=None, giardino=None), 'no bridge, no file: the page says the bridge does not run (%s)' % g)
 
     def post_grid(what, guard=True):
         req = urllib.request.Request(base + '/api/grid?fai=' + what, data=b'', method='POST', headers={'X-Sagga-Hub': '1'} if guard else {})
@@ -569,6 +569,57 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     page = get('/').read().decode()
     check('IL PILOTA' in page and "pilota('acceso')" in page and "pilota('spento')" in page and 'id="ilst"' in page and 'REGIA' in page,
           'the page has the pilot: what it does, the two buttons, where it is steered (the REGIA view)')
+    # 0.43: the garden - on or off as the pilot, what it does from the bridge's state, what the page asks it in a file
+    # of the bridge's control folder
+    ran = []
+    state.grid_run = lambda cmd: ran.append(cmd)
+    gf = os.path.join(pr, 'giardino.txt')
+    check(json.loads(get('/api/state').read())['giardino'] is False and not os.path.exists(gf), 'no file: the garden is off')
+
+    def post_g(path, body=None, guard=True):
+        req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body is not None else b'', method='POST',
+                                     headers=dict({'X-Sagga-Hub': '1'} if guard else {}, **({'Content-Type': 'application/json'} if body is not None else {})))
+        try:
+            r = urllib.request.urlopen(req, timeout=5)
+            return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+    code, body = post_g('/api/giardino?come=acceso', guard=False)
+    check(code == 403 and not ran, 'the garden: only the page itself may ask (%s)' % code)
+    code, body = post_g('/api/giardino?come=acceso')
+    check(code == 200 and body == dict(ok=True, giardino='acceso', riparte=True) and open(gf).read() == 'acceso\n'
+          and ran == [['systemctl', 'restart', 'sagga-grid-bridge']] and json.loads(get('/api/state').read())['giardino'] is True,
+          'Acceso: the word with the projects, the bridge started again (%s %s %s)' % (code, body, ran))
+    import sagga_giardino as SG
+    check(GB.garden_wanted(pr) and GB.GARDEN_FILE == FW.GARDEN_FILE and SG.CMD_FILE == FW.GARDEN_CMD,
+          'what the page writes is what the bridge and the garden read')
+    code, body = post_g('/api/giardino?come=acceso')
+    check(code == 200 and body['riparte'] is False and len(ran) == 1, 'Acceso again: nothing to do')
+    ctl = tempfile.mkdtemp()
+    os.environ['SAGGA_CONTROL'] = ctl
+    os.environ['SAGGA_GRID_STATE'] = gstate
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'raccogli', 'traccia': 9})
+    check(code == 409 and not os.listdir(ctl), 'no bridge with a garden: nothing asked (%s)' % code)
+    gd = dict(on=True, playing=True, rules=[6, 9, 13, 14], tracks=['cassa'] * 11 + [None], track_voice=[0] * 12,
+              voices=[['Gravisia industrialis', 'fiore']] + [None] * 7, species='techno',
+              humus=dict(count=40, kept=2, origins={'compost': 30, 'raccolto': 2}, newest=[dict(id='71b96b0e81', name='Triadea', species='techno',
+                                                                                       role='accordi', origin='raccolto', fresh=1.0, kept=True)]))
+    json.dump(dict(mode='grid', since=1.0, pid=os.getpid(), giardino=gd), open(gstate, 'w'))
+    check(json.loads(get('/api/state').read())['grid']['giardino'] == gd, "the bridge's state: what the garden does reaches the page")
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'raccogli', 'traccia': 9})
+    f = os.path.join(ctl, 'giardino-cmd.json')
+    check(code == 200 and json.load(open(f)) == {'cmd': 'raccogli', 'traccia': 9}, 'RACCOGLI T9: asked in the control folder (%s)' % code)
+    for bad in ({'cmd': 'raccogli', 'traccia': 13}, {'cmd': 'boh'}, {'cmd': 'proteggi', 'seme': 5}, [1, 2]):
+        code, body = post_g('/api/giardino/cmd', bad)
+        check(code == 400, 'a request the garden does not know: refused (%r: %s)' % (bad, code))
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'terra_nuova'}, guard=False)
+    check(code == 403, 'the commands too: only the page itself')
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'proteggi', 'seme': '71b96b0e81', 'on': False})
+    check(code == 200 and json.load(open(f)) == {'cmd': 'proteggi', 'seme': '71b96b0e81', 'on': False}, 'PROTEGGI off asked')
+    del os.environ['SAGGA_CONTROL'], os.environ['SAGGA_GRID_STATE']
+    page = get('/').read().decode()
+    check('IL GIARDINO' in page and "giardino('acceso')" in page and "terra_nuova" in page and 'id="gdh"' in page and 'seconda riga' in page,
+          'the page has the garden: what it does, its voices, the humus, the buttons, where it is steered')
     srv.shutdown()
 
 
@@ -1040,6 +1091,9 @@ def t_update_delete():
             check(top == 'sagga-hub-0.0.1' and ver == '0.0.1', 'the zip make_release.sh makes is one the page takes (%s %s)' % (top, ver))
             check(top + '/sagga_pilota.py' in z.namelist() and top + '/sagga_grid_bridge.py' in z.namelist(),
                   '0.42: the zip has the pilot, next to the bridge')
+            check(top + '/sagga_giardino.py' in z.namelist() and top + '/giardino/nucleo.py' in z.namelist()
+                  and top + '/giardino/humus/core/engine.py' in z.namelist() and not [n for n in z.namelist() if '__pycache__' in n],
+                  '0.43: the zip has the garden, its mind and HUMUS\'s engine (no caches)')
         else:
             check(False, 'make_release.sh runs (%s)' % r.stderr[-300:])
     else:
@@ -1047,6 +1101,8 @@ def t_update_delete():
     sh = open(os.path.join(HUB, 'install_hub.sh')).read()
     check('/opt/sagga/hub/VERSION' in sh and 'sagga-hub-*' in sh, 'install_hub.sh writes the version the page shows')
     check('install -m 644 "$HERE/sagga_pilota.py" /opt/sagga/' in sh, '0.42: install_hub.sh installs the pilot next to the bridge (it loads it from its own folder)')
+    check('install -m 644 "$HERE/sagga_giardino.py" /opt/sagga/' in sh and 'cp -r "$HERE/giardino" /opt/sagga/giardino.new' in sh,
+          '0.43: install_hub.sh installs the garden and its folder next to the bridge')
     # 0.20.2: RaspiMIDIHub's restart puts the root back read-only and may drop its WiFi: last, after everything
     lines = sh.splitlines()
     rmh = [i for i, ln in enumerate(lines) if 'systemctl restart raspimidihub' in ln and not ln.lstrip().startswith('#')]
@@ -1273,8 +1329,84 @@ def t_celle():
     check(not [n for n in os.listdir(pr) if n.endswith('.sgq')] and st.projects() == [], 'its memory is no project of the library')
 
 
+def t_garden_page():
+    """0.43: the page's own script draws IL GIARDINO from a state of the bridge (node runs it with a make-believe page):
+    what it says, the voices of the tracks, the humus, and every button's onclick is JavaScript that parses"""
+    import shutil
+    node = shutil.which('node')
+    if not node:
+        print("  (node non c'e': la pagina del giardino non e' provata nel suo script)")
+        return
+    js = FW.PAGE.split('<script>', 1)[1].rsplit('</script>', 1)[0]
+    check(js.endswith('tick();setInterval(tick,2000);pats();progs();abl();'), "the page's script ends by starting itself")
+    js = js[:-len('tick();setInterval(tick,2000);pats();progs();abl();')]
+    gd = dict(on=True, playing=True, rules=[1, 6, 9, 13, 14], tracks=['cassa', 'rullante', 'hat', 'percussioni', 'piatti', 'basso', 'basso2',
+                                                                    'lead', 'accordi', 'pad', 'arpeggio', None],
+              track_voice=[0, None, None, None, None, 1, None, None, None, None, None, None],
+              voices=[['Gravisia industrialis', 'fiore'], ["Bas'sa <b>", 'germoglio']] + [None] * 6, species='techno', fine=False, frozen=True,
+              humus=dict(count=40, kept=1, origins={'compost': 30, 'raccolto': 1}, newest=[
+                  dict(id="71b9'6b\"0e81", name='Triadea', species='techno', role='accordi', origin='raccolto', fresh=1.0, kept=True),
+                  dict(id='aa00', name='Kickia', species='techno', role='cassa', origin='compost', fresh=0.4, kept=False)]))
+    cases = {
+        'grows': dict(grid=dict(mode='grid', alive=True, giardino=gd), giardino=True),
+        'off': dict(grid=dict(mode='grid', alive=True, giardino=None), giardino=False),
+        'no bridge': dict(grid=dict(mode=None, alive=False, giardino=None), giardino=True),
+        'stopped': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, error='il giardino non risponde')), giardino=True),
+        'old fm1': dict(grid=dict(mode='grid', alive=True, giardino=dict(gd, old_fm1=True)), giardino=True),
+        'humus regista': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, refused='regista'),
+                                        pilota=dict(on=False, refused='regista')), giardino=True, pilota=True),
+        'no file': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, refused='file')), giardino=True),
+    }
+    harness = r"""
+const els={};const KEEP=['gdst','gdv','gdh','ilst'];
+function el(id){if(!els[id])els[id]={id,innerHTML:'',textContent:'',style:{},disabled:false,value:'',scrollTop:0,clientHeight:0,scrollHeight:0,dataset:{},
+  addEventListener(){},querySelectorAll(){return []},appendChild(){}};return els[id];}
+global.document={getElementById:el,querySelectorAll(){return []},createElement(){return el('x'+Math.random())},addEventListener(){}};
+global.window=global;global.location={hash:''};global.localStorage={getItem(){return null},setItem(){}};
+global.confirm=()=>true;global.setTimeout=()=>0;global.setInterval=()=>0;
+const BASE={version:'0.43.0',pilota:false,packages:[],projects:[],busy:false,job:null,result:null,log:[],device:null,update:null,banco:{},celle:null,pagine:'larghe'};
+let STATE;global.fetch=async(u)=>({ok:true,json:async()=>STATE,text:async()=>''});
+""" + js + r"""
+(async()=>{const out={};const CASES=JSON.parse(process.argv[2]);
+for(const k of Object.keys(CASES)){STATE=Object.assign({},BASE,CASES[k]);for(const i of ['gdst','gdv','gdh'])el(i).innerHTML='';
+  await tick();const all=els.gdv.innerHTML+els.gdh.innerHTML;const re=/onclick="([^"]*)"/g;let m,bad=[],n=0;
+  while((m=re.exec(all))){const code=m[1].replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+    try{new Function(code);n++;}catch(e){bad.push(code);}}
+  out[k]={st:els.gdst.innerHTML,v:els.gdv.innerHTML,h:els.gdh.innerHTML,n,bad,pilot:el('ilst').innerHTML};}
+console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);process.exit(1);});
+"""
+    d = tempfile.mkdtemp()
+    f = os.path.join(d, 'pagina.js')
+    open(f, 'w').write(harness)
+    r = subprocess.run([node, f, json.dumps(cases)], capture_output=True, text=True, timeout=60)
+    check(r.returncode == 0, "the page's script runs (%s)" % (r.stdout + r.stderr)[-300:])
+    if r.returncode:
+        return
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    g = out['grows']
+    check('cresce' in g['st'] and 'T1 T6 T9' in g['st'] and 'techno' in g['st'] and 'gelato' in g['st'],
+          'growing: what it does, on which tracks, the genre, frozen (%s)' % g['st'])
+    check('<b>T1</b> <small>cassa</small> Gravisia industrialis' in g['v'] and "traccia:1})" in g['v'] and "traccia:6})" in g['v']
+          and 'Bas\'sa &lt;b&gt;' in g['v'] and '<b>T9</b> <small>accordi</small> <small>niente ancora</small>' in g['v'],
+          "the voices of the garden's tracks, RACCOGLI with each one's number, names shown as text (%s)" % g['v'])
+    check('40 semi, 1 conservati' in g['h'] and 'compost 30' in g['h'] and '>lascia<' in g['h'] and '>conserva<' in g['h']
+          and 'data-s="71b9\'6b&quot;0e81"' in g['h'],
+          'the humus: how many, kept, where from; a kept seed can be left, another kept; the seed in a data attribute (%s)' % g['h'])
+    check(g['n'] == 6 and not g['bad'], 'every button of the garden (two RACCOGLI, two a seed) is JavaScript that parses (%d, %s)' % (g['n'], g['bad']))
+    check(out['off']['st'].startswith('<b>spento</b>') and not out['off']['v'] and not out['off']['h'], 'off: says so, nothing else')
+    check('non gira' in out['no bridge']['st'], 'no bridge: says so')
+    check('prima della 0.43: aggiornalo' in out['old fm1']['st'] and 'prima della' not in g['st'], 'an FM-1 before 0.43: the page says to update it')
+    hr = out['humus regista']
+    check('disinstalla.sh' in hr['st'] and 'disinstalla.sh' in hr['pilot'] and not hr['v'],
+          "HUMUS REGISTA in the bridge: the garden's and the pilot's boxes say how to take it away (%s | %s)" % (hr['st'], hr['pilot']))
+    check('aggiorna il Pi' in out['no file']['st'], "a file of the garden missing: update the Pi")
+    check(out['stopped']['st'].startswith('<b>fermo</b>') and 'non risponde' in out['stopped']['st'] and not out['stopped']['v'],
+          'stopped by an error: says what, and no voices')
+
+
 def main():
-    for t in (t_packets, t_c_header, t_pc_link, t_fw_page, t_patterns, t_vocabolario, t_progressions, t_update_delete, t_banco, t_celle):
+    for t in (t_packets, t_c_header, t_pc_link, t_fw_page, t_patterns, t_vocabolario, t_progressions, t_update_delete, t_banco, t_celle,
+              t_garden_page):
         try:
             t()
         except Exception as e:

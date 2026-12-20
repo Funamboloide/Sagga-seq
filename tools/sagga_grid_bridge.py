@@ -42,6 +42,9 @@ save a project as a new file or over one. With the FM-1 stopped, from the Pi (or
 0.42 THE PILOT (sagga_pilota.py, next to this file): with --pilota, or pilota.txt in --dump-dir saying "acceso" (the
 hub's page writes it), the bridge leads the form of a piece on the FM-1 - HUMUS's arc of sections, phrase after phrase,
 for the minutes chosen - through the FM-1's remote (REMOTE 13 + 14); the grid's REGIA view, row 1, starts and steers it.
+0.43 THE GARDEN (sagga_giardino.py and giardino/): with --giardino, or giardino.txt saying "acceso", HUMUS's garden
+grows on the tracks you give it - a great EVOLVE, with a humus kept on the card - in a process of its own; the REGIA
+view's row 2 is its rules.
 
 needs mido and python-rtmidi (apt install python3-mido python3-rtmidi, or pip install mido python-rtmidi).
 Launchpad Mini MK3 is what this was written for. --model mini drives the red / green Launchpad Mini (MK1, MK2)
@@ -1308,6 +1311,42 @@ def pilot_leftover(path):
     return True, isinstance(d, dict) and bool(d.get("on") or d.get("solos") or d.get("section"))
 
 
+GARDEN_FILE = "giardino.txt"                      # 0.43: the garden wanted (the hub's page writes it), with the projects
+
+
+def garden_wanted(folder):
+    """0.43: giardino.txt in the library's folder says "acceso" (the pilot's words)"""
+    try:
+        with open(os.path.join(folder, GARDEN_FILE), encoding="utf-8") as f:
+            return f.read(40).strip().lower() in PILOT_ON
+    except (OSError, ValueError):
+        return False
+
+
+def _giardino_module():
+    """tools/sagga_giardino.py (installed in /opt/sagga next to the bridge, its giardino/ folder too)"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.isfile(os.path.join(here, "sagga_giardino.py")) and here not in sys.path:
+        sys.path.insert(0, here)
+    import sagga_giardino
+    return sagga_giardino
+
+
+class PilotSeat:
+    """0.43: the pilot as one of the regista's players (row 1 of the REGIA view)"""
+
+    def __init__(self):
+        self.guard = None
+
+    def on_stato(self, st):
+        if self.guard is not None:
+            self.guard.call("on_stato", st, time.monotonic())
+
+    def on_key(self, r):
+        if self.guard is not None:
+            self.guard.call("on_key", r, time.monotonic())
+
+
 def _pilota_module():
     """tools/sagga_pilota.py (installed in /opt/sagga next to the bridge)"""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -2010,26 +2049,32 @@ def wait_ports(have, look, seen, read=None, sleep=None, every=None, settle=None,
 
 SX_STATO, SX_FRASE, SX_RISPOSTA, SX_TOCCATA, SX_REGIA_LED, SX_REGIA_KEY = 0x50, 0x51, 0x52, 0x53, 0x54, 0x55
 RISPOSTA_TEXT = {0: "written", 1: "busy: a phrase is waiting", 2: "the track is locked", 3: "the frame is broken"}
+FRASE_NOUNDO = 0x10                               # 0.43: FRASE's BARS | this - the phrase is not put on UNDO (STATO's version 2)
+FRASE_LEN_MAX = {1: 100, 2: 164}                  # 0.43: LEN 101 = 1.5 steps, 102..164 = 2..64 steps (the FM-1's version 2)
 STATO_FIELDS = ("bar", "scene", "snap", "root", "scale", "deg", "col", "harm", "phrase_bar", "phrase_bars", "energy",
                 "set_genre", "queue", "playing")
 
 
-def frase_frame(track, bars, steps):
+def frase_frame(track, bars, steps, flags=0, version=1):
     """SysEx 51: a phrase onto track (0-11: 0.28 has twelve), bars 1-4 of 16 steps; steps = [(step, note, vel, len%),
-    ...] with len 1..100 the gate, 0 = two steps long. None if it cannot be said in a frame."""
-    if not 0 <= track < 12 or not 1 <= bars <= 4 or len(steps) > 64:
+    ...] with len 1..100 the gate, 0 = two steps long. None if it cannot be said in a frame.
+    0.43, an FM-1 of the regista's version 2 (STATO says it): entries of one step are a chord (up to six notes; an
+    older FM-1 keeps the last one), len 101 = 1.5 steps and 102..164 = 2..64 steps, flags FRASE_NOUNDO"""
+    if not 0 <= track < 12 or not 1 <= bars <= 4 or len(steps) > 64 or flags & ~FRASE_NOUNDO or (flags and version < 2):
         return None
-    body = [track, bars, len(steps)]
+    top = FRASE_LEN_MAX.get(version, 164 if version > 2 else 100)
+    body = [track, bars | flags, len(steps)]
     for st, note, vel, ln in steps:
-        if not (0 <= st < 16 * bars and 0 <= note <= 127 and 0 <= vel <= 127 and 0 <= ln <= 100):
+        if not (0 <= st < 16 * bars and 0 <= note <= 127 and 0 <= vel <= 127 and 0 <= ln <= top):
             return None
         body += [st, note, vel, ln]
     return SX_HEAD + [SX_FRASE] + body + [0xF7]
 
 
 def regia_led_frame(leds):
-    """SysEx 54: the 16 LEDs of the REGIA view (0 off, 1 on, 2 passing)"""
-    leds = [min(max(int(v), 0), 2) for v in list(leds)[:16]]
+    """SysEx 54: the LEDs of the REGIA view (0 off, 1 on, 2 passing): 16, row 1; 0.43: 32, rows 1 and 2 (an FM-1
+    before 0.43 takes the first 16)"""
+    leds = [min(max(int(v), 0), 2) for v in list(leds)[:32]]
     return SX_HEAD + [SX_REGIA_LED] + leds + [0xF7]
 
 
@@ -2045,6 +2090,7 @@ def parse_stato(msg):
     d["deg"] -= 64
     if d["snap"] == 127:
         d["snap"] = None
+    d["version"] = body[15] if len(body) >= 16 else 1    # 0.43: the regista's protocol the FM-1 speaks (0.9-0.42: 1, no byte)
     return d
 
 
@@ -2053,7 +2099,10 @@ class Regista:
     at every bar line and at a change of scene, snapshot or chord, RISPOSTA (52) to a FRASE, TOCCATA (53) when a hand
     changes a track, REGIA TASTO (55) when a rule is tapped on the grid; the bridge sends FRASE (51, a phrase onto a
     track at the next bar) and REGIA LED (54, the rules' LEDs). The FM-1 only talks once it has heard a FRASE or a
-    REGIA LED. on_* hooks are for a regista running on the Pi (a script that imports the bridge)."""
+    REGIA LED. on_* hooks are for a regista running on the Pi (a script that imports the bridge).
+    0.43: PLAYERS. More than one regista at once - the pilot on the REGIA view's row 1, the garden on row 2: each
+    joins with its row and gets every STATO, RISPOSTA and TOCCATA and the taps of its own row's pads (0-15); its LEDs
+    are its row's (led_row). With a player on row 2 the FM-1 is sent 32 LEDs (an FM-1 before 0.43 shows row 1 only)."""
 
     def __init__(self, send_fm1, log=print, verbose=False):
         self.send, self.log, self.verbose = send_fm1, log, verbose
@@ -2061,21 +2110,55 @@ class Regista:
         self.on_stato = self.on_risposta = self.on_toccata = self.on_key = None
         self.pending = {}                                 # track -> steps of a FRASE sent, until RISPOSTA
         self.leds = [0] * 16
+        self.players = {}                                 # 0.43: row (0, 1) -> a player
+        self.rows = [[0] * 16, [0] * 16]
+
+    @property
+    def version(self):
+        """the regista's protocol the FM-1 speaks (STATO; 1 until one has come)"""
+        return (self.stato or {}).get("version", 1)
 
     def start(self):
         """say hello: the LEDs off, so that the FM-1 starts sending STATO"""
         self.led(self.leds)
 
-    def frase(self, track, bars, steps):
-        f = frase_frame(track, bars, steps)
+    def frase(self, track, bars, steps, flags=0):
+        """0.43: to an FM-1 that does not know them yet (version 1: before 0.43, or no STATO yet) flags are left
+        out and long notes are two steps, as it understands them"""
+        v = self.version
+        if v < 2 and not any(ln > FRASE_LEN_MAX[2] for _, _, _, ln in steps):
+            flags = 0
+            steps = [(st, n, vl, 0 if ln > 100 else ln) for st, n, vl, ln in steps]
+        f = frase_frame(track, bars, steps, flags=flags, version=v)
         if f is None:
             raise ValueError("a phrase that does not fit a frame (track %r, %r bars, %d steps)" % (track, bars, len(steps)))
         self.pending[track] = steps
         self.send(f)
 
     def led(self, leds):
-        self.leds = [min(max(int(v), 0), 2) for v in list(leds)[:16]] + [0] * (16 - min(len(leds), 16))
+        vals = [min(max(int(v), 0), 2) for v in list(leds)[:32]]
+        vals += [0] * ((32 if len(vals) > 16 else 16) - len(vals))
+        self.leds = vals
         self.send(regia_led_frame(self.leds))
+
+    # 0.43: the players
+    def join(self, player, row):
+        """a player on row 0 (the REGIA view's row 1) or 1 (row 2). Its methods, each if it has it: on_stato(st),
+        on_risposta(t, code), on_toccata(t), on_key(r) with r 0-15 on its row"""
+        if row not in (0, 1) or row in self.players:
+            raise ValueError("row %r is taken or is not a row" % (row,))
+        self.players[row] = player
+        return lambda leds, _row=row: self.led_row(_row, leds)
+
+    def led_row(self, row, leds):
+        self.rows[row] = [min(max(int(v), 0), 2) for v in list(leds)[:16]] + [0] * (16 - min(len(leds), 16))
+        self.led(self.rows[0] + self.rows[1] if 1 in self.players else self.rows[0])
+
+    def _players(self, name, *args):
+        for row in sorted(self.players):
+            fn = getattr(self.players[row], name, None)
+            if fn is not None:
+                fn(*args)
 
     def fm1_sysex(self, msg, now=None):
         """a SysEx from the FM-1: True if it was the regista's"""
@@ -2095,22 +2178,35 @@ class Regista:
                             st["set_genre"], st["queue"], "playing" if st["playing"] else "stopped"))
             if self.on_stato:
                 self.on_stato(st)
+            self._players("on_stato", st)
         elif cmd == SX_RISPOSTA and len(body) >= 2:
             t, code = body[0], body[1]
             self.pending.pop(t, None)
-            self.log("regista: track %d: %s" % (t + 1, RISPOSTA_TEXT.get(code, "code %d" % code)))
+            if code or self.verbose:                     # (0.43: "written" only with --regista: a garden writes at every loop)
+                self.log("regista: track %d: %s" % (t + 1, RISPOSTA_TEXT.get(code, "code %d" % code)))
             if self.on_risposta:
                 self.on_risposta(t, code)
+            self._players("on_risposta", t, code)
         elif cmd == SX_TOCCATA and len(body) >= 1:
             if self.verbose:
                 self.log("regista: track %d touched by hand" % (body[0] + 1))
             if self.on_toccata:
                 self.on_toccata(body[0])
+            self._players("on_toccata", body[0])
         elif cmd == SX_REGIA_KEY and len(body) >= 1:
             self.log("regista: rule %d tapped" % (body[0] + 1))
             if self.on_key:
                 self.on_key(body[0])
+            row, r = divmod(body[0], 16)
+            p = self.players.get(row)
+            if p is not None and getattr(p, "on_key", None) is not None:
+                p.on_key(r)
+            elif self.players and self.on_key is None:
+                self.led(self.leds)                      # (0.43: a row nobody plays - the FM-1 lit the pad on its own: dark again)
         return True
+
+
+OWN_REGISTA = Regista                             # 0.43: the bridge's own (a script may put another in its place: HUMUS REGISTA)
 
 
 class PortWatch:
@@ -2442,6 +2538,8 @@ def main(argv=None, leave=None):
                     "phrase, energy) and the tracks touched by hand; the REGIA LEDs start off")
     ap.add_argument("--pilota", action="store_true", help="0.42: the pilot on (sagga_pilota.py) whatever pilota.txt in "
                     "--dump-dir says")
+    ap.add_argument("--giardino", action="store_true", help="0.43: the garden on (sagga_giardino.py) whatever giardino.txt "
+                    "in --dump-dir says")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     if a.export is not None and not 0 <= a.export <= 8:
@@ -2581,21 +2679,47 @@ def main(argv=None, leave=None):
         here = synth_ports.open_all(synths)          # (now, while the bridge's own ports open: not at a snapshot, in the music)
         print("snapshot patches: %s (ports open: %s)" % (", ".join(sy["name"] for sy in synths), ", ".join(here) or "none"))
     regista = Regista(send_fm1, verbose=a.regista)                 # 0.9: STATO / RISPOSTA / TOCCATA / REGIA TASTO in
+    foreign = type(regista) is not OWN_REGISTA                     # 0.43: another program's regista in the bridge (HUMUS REGISTA)
     pilot, pilot_gone = None, (False, False)
+    refused = {}                                                   # 0.43: why the pilot or the garden, wanted, is off (the hub's page says it)
     pilot_state = os.environ.get("SAGGA_PILOTA_STATE") or PILOT_STATE
     if not a.identify and (a.pilota or pilot_wanted(dump_dir)):    # 0.42: the pilot leads the regista's REGIA view
         try:
             P = _pilota_module()
-            pilot = PilotGuard(P.Pilota(send_fm1, regista.led, log=print, state_path=pilot_state), send_fm1,
-                               log=lambda text: print(text, file=sys.stderr))
         except ImportError:
             print("pilot: sagga_pilota.py not found (the pilot off)", file=sys.stderr)
+            refused["pilota"] = "file"
         else:
-            regista.on_stato = lambda st: pilot.call("on_stato", st, time.monotonic())
-            regista.on_key = lambda r: pilot.call("on_key", r, time.monotonic())
-            print("pilot: ready - the grid's REGIA view, pad 1 of row 1 (%d minutes)" % pilot.pilot.minutes)
+            if foreign:
+                print("pilot: another regista is in the bridge (%s): the pilot stays off" % type(regista).__name__, file=sys.stderr)
+                refused["pilota"] = "regista"
+            else:
+                seat = PilotSeat()                                 # 0.43: a player of the regista, row 1
+                pilot = PilotGuard(P.Pilota(send_fm1, regista.join(seat, 0), log=print, state_path=pilot_state), send_fm1,
+                                   log=lambda text: print(text, file=sys.stderr))
+                seat.guard = pilot
+                print("pilot: ready - the grid's REGIA view, pad 1 of row 1 (%d minutes)" % pilot.pilot.minutes)
     elif not a.identify:
         pilot_gone = pilot_leftover(pilot_state)
+    garden = None
+    if not a.identify and (a.giardino or garden_wanted(dump_dir)):  # 0.43: the garden, row 2
+        try:
+            G = _giardino_module()
+        except ImportError:
+            print("garden: sagga_giardino.py not found (the garden off)", file=sys.stderr)
+            refused["giardino"] = "file"
+        else:
+            if foreign:
+                print("garden: another regista is in the bridge (%s): the garden stays off" % type(regista).__name__, file=sys.stderr)
+                refused["giardino"] = "regista"
+            else:
+                try:
+                    garden = G.GardenSeat(regista, dump_dir, CONTROL_DIR, log=lambda text: print(text, file=sys.stderr if "garden: the" in text else sys.stdout))
+                    print("garden: ready - the grid's REGIA view, row 2: the tracks it grows on (1-12)")
+                except (OSError, ValueError) as e:
+                    print("garden: it does not start (%s: %s): the garden off" % (type(e).__name__, e), file=sys.stderr)
+                    garden = None
+                    refused["giardino"] = "%s: %s" % (type(e).__name__, e)
     try:                                                           # 0.11: the patterns of the genres
         patterns = PatternLib(os.path.join(dump_dir, "patterns"), send_fm1, writer=BootWriter(os.path.join(dump_dir, "patterns")),
                               log=lambda text: print(text, file=sys.stderr if "could not" in text else sys.stdout))
@@ -2616,8 +2740,13 @@ def main(argv=None, leave=None):
              "pid": os.getpid()}
     if pilot is not None:
         state["pilota"] = pilot.status()
+    if garden is not None:
+        state["giardino"] = garden.status()
+    for k, why in refused.items():
+        state[k] = {"on": False, "refused": why}
     write_state(state)
     pilot_shown = [state.get("pilota"), 0.0]                       # (0.42: the pilot's state for the hub's page, when it changes)
+    garden_shown = [state.get("giardino"), 0.0]                    # (0.43: the garden's)
     try:
         t_start = time.monotonic()
         br.start(t_start)
@@ -2628,10 +2757,14 @@ def main(argv=None, leave=None):
         if pilot is not None:
             pilot.call("show", True)                   # 0.42: the regista's hello - the FM-1 sends STATO, its REGIA view comes
         elif pilot_gone[0]:
-            regista.led([0] * 16)                      # (the REGIA view's row 1 dark: the pilot is not there to answer it)
+            regista.led_row(0, [0] * 16)               # (the REGIA view's row 1 dark: the pilot is not there to answer it)
             if pilot_gone[1]:
                 send_fm1([0xBB, 79, 127])              # (channel 12 CC 79: no solo left)
             print("pilot: off%s" % (" - the solos it had set on the FM-1 taken away" if pilot_gone[1] else ""))
+        if garden is not None:
+            garden.hello()                             # 0.43: its LEDs on row 2 (the worker answers) - the FM-1 talks
+            if pilot is None and not pilot_gone[0]:
+                regista.led_row(0, [0] * 16)           # (the regista speaks at once, row 1 dark, while the worker starts)
         print("bridge running (Ctrl-C to stop)")
         def handle(item):
             kind, idx, port, raw = item
@@ -2662,6 +2795,19 @@ def main(argv=None, leave=None):
                     cur = pilot.status()
                     if cur != pilot_shown[0]:
                         pilot_shown[0] = state["pilota"] = cur
+                        write_state(state)
+            if garden is not None:
+                try:
+                    garden.tick(now)                       # 0.43: the garden's phrases and lights to the FM-1
+                except OSError:
+                    raise
+                except Exception as e:                     # (a mistake of the garden's never ends the bridge)
+                    garden._dead("%s: %s" % (type(e).__name__, e))
+                if now - garden_shown[1] >= 0.25:
+                    garden_shown[1] = now
+                    cur = garden.status()
+                    if cur != garden_shown[0]:
+                        garden_shown[0] = state["giardino"] = cur
                         write_state(state)
             br.tick(now)
             if again_at and now >= again_at[0]:
@@ -2708,6 +2854,11 @@ def main(argv=None, leave=None):
             br.stop()
         except Exception:
             pass
+        if garden is not None:
+            try:
+                garden.stop()                    # 0.43: the worker writes the humus and ends
+            except Exception:
+                pass
         if leave is not None:                    # 0.32.2: the program itself: the goodbye is on its way, and it is gone -
             time.sleep(GOODBYE_S)                # no port closed (the way out, above)
             leave(rc)

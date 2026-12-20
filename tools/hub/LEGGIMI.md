@@ -194,6 +194,64 @@ grid (il pilota si è spento da solo e ha tolto i solo; il grid e l'FM-1 vanno a
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
+## IL GIARDINO (0.43)
+
+Il giardino è **HUMUS dentro SAGGA**, senza i suoni di HUMUS: un grande EVOLVE delle tue tracce. Sulle tracce che gli
+dai nascono delle voci all'inizio di una frase, crescono (i loro strati entrano sul confine delle frasi), passano
+per seme, germoglio, fiore, frutto e declino, mutano col vento, muoiono, e al loro posto ne nasce un'altra. Segue le regole del genere che SAGGA
+suona: TECHNO fa crescere techno, GQOM gqom, DUB dancehall. Scrive nella tonalità di SAGGA e scrive frasi sulle tue
+tracce: suonano i tuoi synth, con i tuoi canali, i tuoi mute, le MOSSE, l'energia e gli effetti. Niente di quello che
+scrive finisce in UNDO.
+
+**L'humus.** Quello che muore va nell'humus: il compost delle voci morte, le spore di una voce in frutto, le voci che
+raccogli tu. È una banca di 128 semi al massimo. Una voce nuova nasce da un seme del suo genere e del suo tipo
+(cambiato un poco), se c'è, altrimenti dai semi del genere. L'humus **resta sulla scheda** (`humus.json.gz` nella
+cartella `sagga`, con i progetti): si salva quando fermi la musica, ogni dieci minuti mentre suona e quando il bridge
+si ferma. Il giardino della settimana dopo nasce da quello che è morto stasera.
+
+**Si accende qui**: riquadro **IL GIARDINO**, tasto **Acceso**. Il Pi scrive la scelta (`giardino.txt` nella cartella
+`sagga`) e fa ripartire il bridge del grid: il grid si spegne un paio di secondi e torna. **Spento** (così arriva) il
+giardino non c'è. **Serve l'FM-1 0.43**: con uno più vecchio il riquadro dice di aggiornarlo (scriverebbe una frase
+alla volta, con note lunghe al massimo due step).
+
+**Sul grid** lo comandi dalla vista **REGIA**, la **seconda riga** (la prima è del pilota; dalla terza in giù le MOSSE):
+
+* **1-12** le tracce. Accesa: il giardino cresce lì; rossa: la sua voce sta morendo. Un tocco: il giardino ci semina
+  (la voce nasce alla frase dopo; fino ad allora la traccia suona quello che aveva) oppure la lascia (la traccia tiene
+  l'ultima frase scritta).
+* **13** AUTOSEMINA: quando una voce muore, a una delle frasi dopo ne nasce un'altra.
+* **14** VENTO: le voci mutano; spento, restano come sono nate.
+* **15** GELA: le vite si fermano e il giardino non scrive più niente; resta quello che suona.
+* **16** FINE: il giardino appassisce, una voce alla volta, finché le sue tracce tacciono (rosso mentre appassisce).
+  Un tocco quando ha finito: un giardino nuovo.
+
+Se metti mano a una traccia del giardino (uno step, BEAT, il dado, COOK) il giardino se ne va da lì: il suo tasto si
+spegne e la traccia tiene l'ultima frase. Se cambi genere in SAGGA (BAND, GENRE LIVE, le MOSSE) le voci se ne vanno
+una alla volta e nascono quelle del genere nuovo.
+
+**Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, il genere di HUMUS, se è gelato o alla
+FINE. Per ogni traccia del giardino: la voce e il suo stadio, con **raccogli** (la voce diventa un seme conservato
+dell'humus, da cui ne nasceranno altre). Sotto, l'humus: quanti semi, quanti conservati, da dove vengono, e i più
+nuovi, ognuno con **conserva** (non sbiadisce mai) o **lascia** (torna a sbiadire col tempo) e **togli**. **Terra
+nuova**: tutte le voci tornano nell'humus e il giardino riparte da lì. Se dice **fermo**: Riavvia il grid (il giardino
+si è fermato da solo; il grid e l'FM-1 vanno avanti).
+
+**Le tracce**: per il giardino T1 cassa, T2 rullante, T3 hat, T4 percussioni, T5 piatti, T6 basso, T7 sub, T8 lead, T9
+accordi, T10 pad, T11 arpeggio; **T12 non è di nessuno** (la tua VOX). È l'ordine dei progetti nuovi dalla 0.34. Le
+batterie suonano la nota 60 (la PEN dei progetti nuovi). Le frasi sono di due battute. Si cambiano in `giardino.json`
+nella cartella `sagga`, con le stesse parole di `humus-regista.json` di HUMUS REGISTA: per esempio
+`{"battute": 4, "nota_batterie": 36, "ordine": "il_set", "vento": 0.5}`.
+
+**Il giardino e il pilota** vanno insieme: il pilota guida la forma (quali gruppi suonano, le mosse, l'energia), il
+giardino cambia quello che suonano le tracce. Il giardino gira in un programma suo, su un altro core del Pi 4: il
+tempo del grid non lo aspetta mai, e se il giardino si ferma il grid va avanti.
+
+**HUMUS REGISTA 1.0** installato sul Pi mette il suo regista dentro il bridge: allora il giardino e il pilota restano
+spenti. Toglilo (`sudo sh disinstalla.sh` nella sua cartella) prima di accendere il giardino; il suo
+`humus-regista.json`, se l'avevi cambiato, può diventare `giardino.json`.
+
+**Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
+
 ## LE PAGINE DEL TABLET (0.34.2)
 
 Le sei pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes) si disegnano in due modi:

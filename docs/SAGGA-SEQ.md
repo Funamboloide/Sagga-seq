@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.41
+# SAGGA SEQ 0.43
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -18,9 +18,23 @@ This page is the reference: every control, every message. [MAPPA-GENERATORI.md](
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
+## What is new in 0.43
+
+**0.43.0** ([RELEASE-NOTES-0.43.0.md](../RELEASE-NOTES-0.43.0.md), Italian) is the FM-1 and the Pi. **The wider
+phrase**: the regista's FRASE (SysEx 51) now waits on every track - a garden that writes eight tracks at a phrase's
+start has them all written at the same bar line -, carries chords (up to six notes a step) and notes up to 64 steps
+long, and can ask not to be put on UNDO; STATO says the protocol (2); the grid's REGIA view has **two rows of
+rules** when the Pi lights 32. On the Pi, **THE GARDEN**: HUMUS's garden (the mind of HUMUS REGISTA 1.0, HUMUS's
+engine) grows on the tracks you give it - voices born at a phrase, growing (their layers come in at the phrase lines), flowering, mutating,
+withering, dying, another taking their place, by the genre's rules -, a great EVOLVE through SAGGA's own sounds,
+mutes, MOSSE and effects; what dies goes into the **humus**, the seeds the new voices grow from, kept on the SD
+card from one evening to the next. It runs in a process of its own on the Pi 4; the REGIA view's row 2 is its rules
+(the pilot keeps row 1); the hub's page IL GIARDINO turns it on and shows the voices and the humus
+([SAGGA-GRID.md](SAGGA-GRID.md), 1.1g). Projects of 0.41 and 0.42 open as they are; a 0.43 project opens in 0.41.
+
 ## What is new in 0.41
 
-**0.42.0** ([RELEASE-NOTES-0.42.0.md](../RELEASE-NOTES-0.42.0.md), Italian) is the Pi alone - the FM-1 stays at 0.41.1 -
+**0.42.0** ([storia/RELEASE-NOTES-0.42.0.md](storia/RELEASE-NOTES-0.42.0.md), Italian) is the Pi alone - the FM-1 stays at 0.41.1 -
 and one thing: **the pilot**, a regista in the grid's bridge that leads the form of a piece by itself for the minutes
 chosen (HUMUS's ARCO: two phrases ESSENZIALE, two PIENO, rounds of RESPIRO, TENSIONE and PIENO, then ESSENZIALE and
 FINE, where the transport stops), with this firmware's own remote - the groups' solos, FILL, RISER, DROP, the energy,
@@ -1246,12 +1260,12 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **40** | `n id*5 playing` | (to the Pi) snapshot n came back (or SEND): send the patches you keep for it |
 | **41** | `n id*5 playing` | (to the Pi) keep the synths' patches for snapshot n |
 | **42** | `code count` | (from the Pi) 0 kept, count synths; 1 nothing came; 2 sent to count synths |
-| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting |
-| **51** | `t bars n (step note vel len)*n` | (from the Pi, FRASE) a phrase onto track t's playing pattern at the next bar (stopped: at once); bars 1-4 of 16 steps; len 1-100 the gate %, 0 = a long note; vel 0 = 100. UNDO takes it back; STEP LOCK steps stay |
-| **52** | `t code` | (to the Pi, RISPOSTA) 0 written, 1 busy (one waits), 2 the track is locked (LOOP records on it, or every step locked), 3 the frame is broken |
+| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **0.43 ver: the regista's protocol, 2** (0.9-0.42 had no such byte: 1) |
+| **51** | `t bars n (step note vel len)*n` | (from the Pi, FRASE) a phrase onto track t's playing pattern at the next bar (stopped: at once); bars 1-4 of 16 steps; len 1-100 the gate %, 0 = a long note; vel 0 = 100. UNDO takes it back; STEP LOCK steps stay. **0.43: a phrase waits on every track** (until 0.42 one in all: another track's in the same bar was told busy); entries of one step are **a chord** (up to six notes, the loudest's velocity, the longest's length; until 0.42 the last one stayed alone); **len 101 = 1.5 steps, 102-164 = 2-64 steps** (a step's own lengths; until 0.42 two steps at the most); **bars + 16: not put on UNDO** (a regista that writes all the time would fill it) |
+| **52** | `t code` | (to the Pi, RISPOSTA) 0 written, 1 busy (one waits on that track), 2 the track is locked (LOOP records on it, or every step locked), 3 the frame is broken (0.43: an unknown flag, a len over 164 too). 0.43: a RISPOSTA to send waits per track (until 0.42 one in all: the newest) |
 | **53** | `t` | (to the Pi, TOCCATA) a hand changed track t |
-| **54** | `led*16` | (from the Pi, REGIA LED) the 16 rules of the grid's REGIA view: 0 off, 1 on, 2 passing |
-| **55** | `r` | (to the Pi, REGIA TASTO) rule r tapped on the grid |
+| **54** | `led*16` or `led*32` | (from the Pi, REGIA LED) the 16 rules of the grid's REGIA view: 0 off, 1 on, 2 passing. **0.43: 32 - two rows of rules** (rows 1 and 2; the MOSSE's rows 3-8 under them); 16 again: one row |
+| **55** | `r` | (to the Pi, REGIA TASTO) rule r tapped on the grid (0.43: 16-31 the second row) |
 | **60** | `G P` | (to the Pi, 0.11) how many variations of genre G, part P (SQ_FUNC_*) do you keep? |
 | **61** | `G P n*2` | (from the Pi) that many |
 | **62** | `G P i*2` | (to the Pi) variation i of yours (the first is 0) |

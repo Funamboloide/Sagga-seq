@@ -1637,17 +1637,21 @@ static void gr_vg_service(void)                          /* a track pad held: th
     if (g_vg_hold < SQ_TRACKS && (uint32_t)(fm1_ms - g_vg_hold_ms) >= VG_HOLD_MS) { vg_tira(g_vg_hold, 1u); g_vg_hold = 255u; }
 }
 
-/* ---- 0.9 the REGIA view: the Pi's rules (SysEx 54 REGIA LED): row 1 the 16 rules, tap = on / off (SysEx 55) */
-static uint8_t g_regia_led[16];                          /* 0 off, 1 on, 2 passing (what the Pi said last) */
+/* ---- 0.9 the REGIA view: the Pi's rules (SysEx 54 REGIA LED): row 1 the 16 rules, tap = on / off (SysEx 55).
+ * 0.43: 32 LEDs from the Pi are two rows of rules (rows 1 and 2: 32 rules), the MOSSE's rows 3-8 under them */
+static uint8_t g_regia_led[32];                          /* 0 off, 1 on, 2 passing (what the Pi said last) */
+static uint8_t g_regia_rows = 1u;                        /* 0.43: the rows of rules the Pi lights (1 or 2; dinghy.c declares it) */
 static void regia_key_send(uint8_t rule);                /* sagga_store.c */
 static void gr_pad_viaggio(uint8_t x, uint8_t y, uint8_t down);
 static void gr_pad_regia(uint8_t x, uint8_t y, uint8_t down)
 {
-    if (y) { gr_pad_viaggio(x, y, down); return; }      /* 0.32: rows 2-8, the MOSSE view's (0.9-0.31: nothing) */
+    uint8_t r;
+    if (y >= g_regia_rows) { gr_pad_viaggio(x, y, down); return; }      /* 0.32: rows 2-8, the MOSSE view's (0.43: 3-8 under two rows) */
     if (!down) return;
-    regia_key_send(x);
-    g_regia_led[x] = g_regia_led[x] ? 0u : 1u;             /* shown at once; the Pi confirms */
-    status_num("REGIA RULE ", (uint32_t)x + 1u);
+    r = (uint8_t)(y * 16u + x);
+    regia_key_send(r);
+    g_regia_led[r] = g_regia_led[r] ? 0u : 1u;             /* shown at once; the Pi confirms */
+    status_num("REGIA RULE ", (uint32_t)r + 1u);
     grid_dirty = 1u;
 }
 
@@ -2050,7 +2054,8 @@ static void gr_render_regia(void)
 {
     uint32_t x;
     gr_render_viaggio();                                /* 0.32: rows 2-8 as on MOSSE; row 1 the regista's rules */
-    for (x = 0; x < 16u; x++) gr_put(x, 0, g_regia_led[x] == 2u ? GL_PLAY : g_regia_led[x] ? GL_ON : GL_DIM);
+    for (x = 0; x < 16u * g_regia_rows; x++)            /* (0.43: row 2 too, when the Pi lights 32) */
+        gr_put(x & 15u, x >> 4, g_regia_led[x] == 2u ? GL_PLAY : g_regia_led[x] ? GL_ON : GL_DIM);
 }
 
 static void gr_render_track(void)

@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.41.1"
+#define SQ_VERSION "0.43.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -515,8 +515,9 @@ static void regia_transport_start(void);
 static void regia_service(void);
 static void regia_touched(uint8_t t);
 static void regia_key_send(uint8_t rule);
-static uint8_t g_regia_led[16];
-static void rg_frase_apply(void);
+static uint8_t g_regia_led[32];                           /* (0.43: two rows of rules) */
+static uint8_t g_regia_rows;
+static void rg_frase_apply(uint8_t t);
 static void vg_save_journey(void);
 static int sx_export(int32_t slot);                        /* sagga_store.c (0.32: SAVE + white 11) */
 static void lib_next(int32_t d);

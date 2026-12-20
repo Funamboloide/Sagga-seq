@@ -1172,22 +1172,33 @@ static void vg_host_dump(void)
  *                           GENRE: the set genre; QUEUE: moves waiting
  *   51 FRASE    Pi -> FM-1  T BARS N (STEP NOTE VEL LEN)*N: a phrase onto track T's playing pattern at the next bar
  *                           (UNDO takes it back). BARS 1-4 = the pattern's length in bars of 16 steps; LEN 1..100 the
- *                           gate %, 0 = the whole step and the next (a long note)
- *   52 RISPOSTA FM-1 -> Pi  T CODE: 0 written, 1 busy (one is waiting), 2 the track is locked (LOOP records on it, or
- *                           every step is STEP LOCK), 3 the frame is broken
+ *                           gate %, 0 = the whole step and the next (a long note). 0.43: a phrase waits on EVERY track
+ *                           (until 0.42 one in all: another track's in the same bar was told busy); entries of one step
+ *                           are a chord (up to SQ_POLY notes; until 0.42 the last one stayed alone); LEN 101 = 1.5 steps,
+ *                           102..164 = 2..64 steps (a step's own lengths); BARS | 0x10: not on UNDO (a regista that
+ *                           writes all the time would fill it: the player's UNDO would take back the Pi's phrase)
+ *   52 RISPOSTA FM-1 -> Pi  T CODE: 0 written, 1 busy (one is waiting on that track), 2 the track is locked (LOOP records
+ *                           on it, or every step is STEP LOCK), 3 the frame is broken
  *   53 TOCCATA  FM-1 -> Pi  T: the track was changed by hand (its generation goes back to 0)
- *   54 REGIA LED Pi -> FM-1 L*16: 0 off, 1 on, 2 passing: the REGIA view of the grid
- *   55 REGIA TASTO FM-1 -> Pi  R: rule R tapped on the grid */
+ *   54 REGIA LED Pi -> FM-1 L*16: 0 off, 1 on, 2 passing: the REGIA view of the grid. 0.43: L*32 - two rows of rules
+ *                           (rows 1 and 2; the MOSSE's rows 3-8 under them); 16 again: one row, as until 0.42
+ *   55 REGIA TASTO FM-1 -> Pi  R: rule R tapped on the grid (0.43: 16-31 the second row)
+ * 0.43: STATO ends with one byte more, the regista's protocol: 2 (0.9-0.42 had none: 1) */
 enum { SX_STATO = 0x50, SX_FRASE = 0x51, SX_RISPOSTA = 0x52, SX_TOCCATA = 0x53, SX_REGIA_LED = 0x54, SX_REGIA_KEY = 0x55 };
 static uint8_t rg_active;                   /* the Pi has spoken as the regista (a FRASE or a REGIA LED came): we talk */
 static uint8_t rg_stato_due;                /* a STATO waits to go */
 static uint8_t rg_last_scene = 255u, rg_last_snap = 255u, rg_last_chord = 255u;
 static uint16_t rg_touched;                 /* TOCCATA to send, bit per track */
 static uint16_t rg_bar;                     /* bars since PLAY */
-static uint8_t rg_frase_t = 255u, rg_frase_bars, rg_frase_n;    /* a FRASE waiting for the bar line */
-static uint8_t rg_frase[64][4] __attribute__((section(".pool")));
+#define RG_VERSION   2u                     /* 0.43: the regista's protocol, said in STATO (0.9-0.42: 1, no byte) */
+#define RG_FL_NOUNDO 0x10u                  /* 0.43: FRASE's BARS | this: the phrase is not put on UNDO */
+#define RG_FRASE_MAX 64u
+static uint16_t rg_frase_wait;              /* 0.43: the tracks with a FRASE waiting for the bar line (until 0.42: one) */
+static uint8_t rg_frase_bars[SQ_TRACKS], rg_frase_n[SQ_TRACKS], rg_frase_fl[SQ_TRACKS];
+static uint8_t rg_frase[SQ_TRACKS][RG_FRASE_MAX][4];   /* 0.43: 3 KB of the RAM (the pool has no room; it held one: 256 B) */
 static uint8_t rg_key_pend = 255u;          /* a REGIA TASTO to send */
-static uint8_t rg_risp_t = 255u, rg_risp_code;   /* a RISPOSTA to send (the newest one, if the queue was full) */
+static uint16_t rg_risp_mask;               /* 0.43: a RISPOSTA to send, per track (the newest code; until 0.42 one in all) */
+static uint8_t rg_risp_code[SQ_TRACKS];
 
 static int rg_send1(uint8_t cmd, uint8_t a, uint8_t b, uint8_t nb)
 {
@@ -1199,8 +1210,9 @@ static int rg_send1(uint8_t cmd, uint8_t a, uint8_t b, uint8_t nb)
 }
 static void rg_risposta(uint8_t t, uint8_t code)          /* sent by regia_service: it waits for room, never lost */
 {
-    if (rg_send1(SX_RISPOSTA, t, code, 2u) == 0) return;
-    rg_risp_t = t; rg_risp_code = code;
+    if (t >= SQ_TRACKS) t = 0u;
+    if (!(rg_risp_mask & (1u << t)) && rg_send1(SX_RISPOSTA, t, code, 2u) == 0) return;
+    rg_risp_mask |= (uint16_t)(1u << t); rg_risp_code[t] = code;     /* (0.43: a track's own; its newest code) */
 }
 
 static void rg_stato_send(void)
@@ -1222,51 +1234,70 @@ static void rg_stato_send(void)
     *q++ = vg_set_genre_cur();
     *q++ = vg_q.n;
     *q++ = playing ? 1u : 0u;
+    *q++ = RG_VERSION;                                  /* 0.43: what this FM-1 takes (a bridge before 0.43 reads 15 bytes) */
     *q++ = 0xF7u;
     if (sysex_try_send(sx_out, (uint32_t)(q - sx_out)) == 0) rg_stato_due = 0u;
 }
 
-/* a FRASE from the Pi: kept until the bar line */
+/* a FRASE from the Pi: kept until the bar line (0.43: one waits on every track) */
 static void rg_frase_in(const uint8_t *p, uint32_t n)
 {
     uint32_t i, cnt;
+    uint8_t t, bars, fl;
     if (n < 3u) return;
-    if (p[0] >= SQ_TRACKS || p[1] < 1u || p[1] > 4u || p[2] > 64u || n < 3u + 4u * (uint32_t)p[2]) { rg_risposta(p[0] < SQ_TRACKS ? p[0] : 0u, 3u); return; }
-    if (rg_frase_t < SQ_TRACKS) { rg_risposta(p[0], 1u); return; }
-    if (vg_rec_t == p[0]) { rg_risposta(p[0], 2u); return; }
+    t = p[0]; bars = (uint8_t)(p[1] & 7u); fl = (uint8_t)(p[1] & 0x78u);
+    if (t >= SQ_TRACKS || bars < 1u || bars > 4u || (fl & (uint8_t)~RG_FL_NOUNDO) || p[2] > RG_FRASE_MAX || n < 3u + 4u * (uint32_t)p[2]) {
+        rg_risposta(t < SQ_TRACKS ? t : 0u, 3u); return;
+    }
+    if (rg_frase_wait & (1u << t)) { rg_risposta(t, 1u); return; }
+    if (vg_rec_t == t) { rg_risposta(t, 2u); return; }
     cnt = p[2];
     for (i = 0; i < cnt; i++) {
         const uint8_t *e = p + 3u + 4u * i;
-        if (e[0] >= 16u * p[1] || e[1] > 127u || e[2] > 127u || e[3] > 100u) { rg_risposta(p[0], 3u); return; }
-        rg_frase[i][0] = e[0]; rg_frase[i][1] = e[1]; rg_frase[i][2] = e[2] ? e[2] : 100u; rg_frase[i][3] = e[3];
+        if (e[0] >= 16u * bars || e[1] > 127u || e[2] > 127u || e[3] > 164u) { rg_risposta(t, 3u); return; }   /* (0.43: up to 64 steps long) */
+        rg_frase[t][i][0] = e[0]; rg_frase[t][i][1] = e[1]; rg_frase[t][i][2] = e[2] ? e[2] : 100u; rg_frase[t][i][3] = e[3];
     }
-    rg_frase_t = p[0]; rg_frase_bars = p[1]; rg_frase_n = (uint8_t)cnt;
-    if (!playing) rg_frase_apply();
+    rg_frase_bars[t] = bars; rg_frase_n[t] = (uint8_t)cnt; rg_frase_fl[t] = fl;
+    rg_frase_wait |= (uint16_t)(1u << t);
+    if (!playing) rg_frase_apply(t);
 }
-static void rg_frase_apply(void)
+static void rg_frase_apply(uint8_t t)
 {
-    uint8_t t = rg_frase_t, pat, len, i, locked = 1u;
+    uint8_t pat, len, i, locked = 1u;
     sq_step_t *row;
     sq_track_cfg_t *c;
-    if (t >= SQ_TRACKS) return;
-    rg_frase_t = 255u;
+    if (t >= SQ_TRACKS || !(rg_frase_wait & (1u << t))) return;
+    rg_frase_wait &= (uint16_t)~(1u << t);
     pat = tr[t].pattern;
     row = project.step[t][pat];
     c = &project.track[t];
-    len = (uint8_t)(16u * rg_frase_bars);
+    len = (uint8_t)(16u * rg_frase_bars[t]);
     for (i = 0; i < len; i++) if (!(row[i].flags & SQ_STEP_LOCK)) locked = 0u;
     if (locked || vg_rec_t == t) { rg_risposta(t, 2u); return; }
-    undo_begin();
-    undo_add(t, pat);
+    if (!(rg_frase_fl[t] & RG_FL_NOUNDO)) {             /* (0.43: a regista that writes all the time asks for no UNDO) */
+        undo_begin();
+        undo_add(t, pat);
+    }
     th_forget(t, pat);                                  /* 0.23 */
     for (i = 0; i < len; i++) if (!(row[i].flags & SQ_STEP_LOCK)) sq_step_default(&row[i]);
-    for (i = 0; i < rg_frase_n; i++) {
-        sq_step_t *s = &row[rg_frase[i][0]];
+    for (i = 0; i < rg_frase_n[t]; i++) {
+        const uint8_t *e = rg_frase[t][i];
+        sq_step_t *s = &row[e[0]];
+        uint8_t ln = e[3] ? e[3] : 102u, k;             /* 0: two steps long */
         if (s->flags & SQ_STEP_LOCK) continue;
-        s->note[0] = rg_frase[i][1];
-        s->velocity = rg_frase[i][2];
-        s->length = rg_frase[i][3] ? rg_frase[i][3] : 102u;            /* 0: two steps long */
-        s->flags |= SQ_STEP_ON | SQ_STEP_SET;
+        if (!(s->flags & SQ_STEP_SET)) {                /* the step's first note */
+            s->note[0] = e[1];
+            s->velocity = e[2];
+            s->length = ln;
+            s->flags |= SQ_STEP_ON | SQ_STEP_SET;
+            continue;
+        }
+        /* 0.43: one more note on the step - a chord, up to SQ_POLY notes (the step has one velocity and one length:
+         * the loudest's and the longest's) */
+        for (k = 0; k < SQ_POLY && s->note[k] != SQ_NOTE_NONE && s->note[k] != e[1]; k++) {}
+        if (k < SQ_POLY && s->note[k] == SQ_NOTE_NONE) s->note[k] = e[1];
+        if (e[2] > s->velocity) s->velocity = e[2];
+        if (ln > s->length) s->length = ln;             /* (1..100 a gate, 101 1.5 steps, 102.. 2.. steps: in order) */
     }
     {   /* 0.24: the phrase is steps of its own and brings its bars: the track's other patterns fit them, in time */
         uint8_t old = c->length, st = c->start;
@@ -1284,10 +1315,11 @@ static void rg_frase_apply(void)
 static void rg_regia_led_in(const uint8_t *p, uint32_t n)
 {
     uint32_t i;
-    for (i = 0; i < 16u && i < n; i++) g_regia_led[i] = p[i] > 2u ? 0u : p[i];
+    g_regia_rows = n >= 32u ? 2u : 1u;                  /* 0.43: 32 LEDs, two rows of rules; 16, one (as until 0.42) */
+    for (i = 0; i < 32u; i++) g_regia_led[i] = i < n && p[i] <= 2u ? p[i] : 0u;
     grid_dirty = 1u;
 }
-static void regia_key_send(uint8_t rule) { rg_key_pend = (uint8_t)(rule & 15u); }
+static void regia_key_send(uint8_t rule) { rg_key_pend = (uint8_t)(rule & 31u); }
 /* 0.12: a track the hand touched while the journey is on takes the state its contents and its mute say: EMPTY, IN, OUT
  * (PROPOSED when the playing pattern is empty but others are not); THIN, SWELL, the energy and the proposals see it */
 static void vg_state_sync(uint32_t t)
@@ -1403,8 +1435,9 @@ static void regia_sysex_in(uint8_t cmd, const uint8_t *p, uint32_t n)
 /* every bar line (dinghy.c: seq_clock_tick): the phrase that waited, a STATO */
 static void regia_bar(void)
 {
+    uint8_t t;
     rg_bar++;
-    if (rg_frase_t < SQ_TRACKS) rg_frase_apply();
+    for (t = 0; rg_frase_wait && t < SQ_TRACKS; t++) if (rg_frase_wait & (1u << t)) rg_frase_apply(t);   /* (0.43: every track's) */
     rg_stato_due = 1u;
 }
 static void regia_transport_start(void) { rg_bar = 0u; rg_stato_due = 1u; }
@@ -1421,8 +1454,11 @@ static void regia_service(void)
         rg_last_scene = scene_cursor; rg_last_snap = snap_cur; rg_last_chord = ch;
         rg_stato_due = 1u;
     }
-    if (rg_risp_t < SQ_TRACKS) { if (rg_send1(SX_RISPOSTA, rg_risp_t, rg_risp_code, 2u) == 0) rg_risp_t = 255u; return; }
-    if (rg_key_pend < 16u) { if (rg_send1(SX_REGIA_KEY, rg_key_pend, 0u, 1u) == 0) rg_key_pend = 255u; return; }
+    if (rg_risp_mask) {                                 /* (0.43: a track's each) */
+        uint8_t t;
+        for (t = 0; t < SQ_TRACKS; t++) if (rg_risp_mask & (1u << t)) { if (rg_send1(SX_RISPOSTA, t, rg_risp_code[t], 2u) == 0) rg_risp_mask &= (uint16_t)~(1u << t); return; }
+    }
+    if (rg_key_pend < 32u) { if (rg_send1(SX_REGIA_KEY, rg_key_pend, 0u, 1u) == 0) rg_key_pend = 255u; return; }
     if (rg_touched) {
         uint8_t t;
         for (t = 0; t < SQ_TRACKS; t++) if (rg_touched & (1u << t)) { if (rg_send1(SX_TOCCATA, t, 0u, 1u) == 0) rg_touched &= (uint16_t)~(1u << t); return; }

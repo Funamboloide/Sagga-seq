@@ -8,10 +8,9 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero. **Oggi no**: l'FM-1 è alla **0.41.1** (`sagga-0.41.1.fwsc`) e il Pi alla
-**0.42.0** (`sagga-hub-0.42.0.zip`). La 0.42.0 cambia solo il Pi (il pilota): un firmware 0.42.0 non esiste e l'FM-1
-resta com'è. (Era già successo: la 0.37.2 cambiava solo il Pi, con l'FM-1 alla 0.37.1, la 0.34.2 pure, e dalla 0.32.2
-alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
+I due file hanno lo stesso numero: oggi la **0.43.0** (`sagga-0.43.0.fwsc` e `sagga-hub-0.43.0.zip`). (Non sempre: la
+0.42.0 cambiava solo il Pi, con l'FM-1 alla 0.41.1; la 0.37.2 e la 0.34.2 pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era
+rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
@@ -77,7 +76,18 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.42.0 è solo del Pi**: installa `sagga-hub-0.42.0.zip` (AGGIORNA IL PI); l'FM-1 resta alla 0.41.1. Porta **il
+**La 0.43.0 è dell'FM-1 e del Pi**: prima `sagga-hub-0.43.0.zip` (AGGIORNA IL PI), poi `sagga-0.43.0.fwsc` (FIRMWARE).
+Porta **il giardino**: HUMUS dentro SAGGA, un grande EVOLVE delle tue tracce - voci che nascono, crescono, mutano e
+muoiono sulle tracce che gli dai, con le regole del genere, e quello che muore resta nell'**humus**, sulla scheda, da
+una sera all'altra. È **spento** finché non lo accendi: pagina del Pi, **IL GIARDINO → Acceso** (il grid si spegne un
+paio di secondi e riparte); sul grid lo comandi dalla vista **REGIA**, **seconda riga** ([SAGGA-GRID.md](SAGGA-GRID.md),
+1.1g; `tools/hub/LEGGIMI.md`, IL GIARDINO). L'FM-1 0.43 accetta dal Pi una frase per ogni traccia nella stessa battuta,
+con accordi e note lunghe fino a 64 step, e accende due righe di regole nella vista REGIA: il giardino ha bisogno di
+lui, e il pilota della 0.42 va come prima. **Se hai installato HUMUS REGISTA 1.0**: toglilo prima (dalla sua cartella,
+`sudo sh disinstalla.sh`), altrimenti il giardino e il pilota restano spenti (la pagina lo dice); il suo
+`humus-regista.json`, se l'avevi cambiato, rinominalo `giardino.json`. I progetti si aprono come sono, anche tornando
+alla 0.41. Provata nel simulatore con il firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri**.
+**La 0.42.0 era solo del Pi**: installa `sagga-hub-0.42.0.zip` (AGGIORNA IL PI); l'FM-1 resta alla 0.41.1. Porta **il
 pilota**: il bridge del grid guida da solo la forma del brano, frase dopo frase, per i minuti che scegli (l'idea
 dell'ARCO di HUMUS: ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE). È **spento** finché non lo accendi: pagina del Pi, **IL
 PILOTA → Acceso** (il grid si spegne un paio di secondi e riparte). Poi sull'FM-1 il REMOTE deve essere su **13 + 14**

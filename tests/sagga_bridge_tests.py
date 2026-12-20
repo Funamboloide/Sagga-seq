@@ -1554,7 +1554,7 @@ def t_regista():
     check(sent == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]], "start: REGIA LED all off, so that the FM-1 starts talking")
     stato = B.SX_HEAD + [0x50] + B.put7(300, 2) + [2, 127, 9, 1, 64 + 4, 2, 1, 5, 16, 72, 3, 2, 1, 0xF7]
     check(r.fm1_sysex(stato) and r.stato == dict(bar=300, scene=2, snap=None, root=9, scale=1, deg=4, col=2, harm=1, phrase_bar=5,
-                                                 phrase_bars=16, energy=72, set_genre=3, queue=2, playing=1), "STATO decoded (%s)" % r.stato)
+                                                 phrase_bars=16, energy=72, set_genre=3, queue=2, playing=1, version=1), "STATO decoded (%s)" % r.stato)
     check(got == [("stato", 300)] and logged and logged[0].startswith("STATO: bar 300 scene 3 snap - key 9/1 deg +4"), "... logged and handed on (%s)" % logged)
     check(not r.fm1_sysex(B.SX_HEAD + [0x50, 1, 0xF7]) is False and r.stato["bar"] == 300, "a short STATO is swallowed, the last one stays")
     check(not r.fm1_sysex(B.SX_HEAD + [0x40, 1, 0xF7]) and not r.fm1_sysex([0x90, 60, 100]), "a snapshot frame or a note is not the regista's")
@@ -1562,7 +1562,7 @@ def t_regista():
     r.frase(3, 2, [(0, 60, 100, 50), (8, 63, 90, 0), (31, 67, 80, 100)])
     check(sent == [B.SX_HEAD + [0x51, 3, 2, 3, 0, 60, 100, 50, 8, 63, 90, 0, 31, 67, 80, 100, 0xF7]] and r.pending == {3: [(0, 60, 100, 50), (8, 63, 90, 0), (31, 67, 80, 100)]},
           "FRASE: T BARS N then STEP NOTE VEL LEN per step (%s)" % sent)
-    for bad in [(16, 1, []), (0, 0, []), (0, 5, []), (0, 1, [(16, 60, 100, 50)]), (0, 1, [(0, 128, 100, 50)]), (0, 1, [(0, 60, 100, 101)]),
+    for bad in [(16, 1, []), (0, 0, []), (0, 5, []), (0, 1, [(16, 60, 100, 50)]), (0, 1, [(0, 128, 100, 50)]), (0, 1, [(0, 60, 100, 165)]),
                 (0, 4, [(i, 60, 100, 50) for i in range(65)])]:
         try:
             r.frase(*bad)
@@ -1577,10 +1577,71 @@ def t_regista():
     check(r.fm1_sysex(B.SX_HEAD + [0x53, 7, 0xF7]) and got[-1] == ("tocc", 7) and logged[-1] == "regista: track 8 touched by hand", "TOCCATA")
     check(r.fm1_sysex(B.SX_HEAD + [0x55, 11, 0xF7]) and got[-1] == ("key", 11) and logged[-1] == "regista: rule 12 tapped", "REGIA TASTO")
     del sent[:]
-    r.led([1, 2, 3, -1] + [1] * 20)
+    r.led([1, 2, 3, -1] + [1] * 12)
     check(sent == [B.SX_HEAD + [0x54, 1, 2, 2, 0] + [1] * 12 + [0xF7]] and r.leds[:4] == [1, 2, 2, 0], "REGIA LED: 16 values clipped to 0-2")
     r.led([2])
     check(sent[-1] == B.SX_HEAD + [0x54, 2] + [0] * 15 + [0xF7], "a short list: the rest off")
+    r.led([1] * 20)
+    check(sent[-1] == B.SX_HEAD + [0x54] + [1] * 20 + [0] * 12 + [0xF7], "0.43: more than 16: two rows, 32 LEDs")
+    # 0.43: an FM-1 of the regista's version 1 (no STATO byte): a long note goes as two steps, no flags
+    del sent[:]
+    r.frase(2, 1, [(0, 60, 100, 120), (0, 64, 90, 50)], flags=B.FRASE_NOUNDO)
+    check(sent == [B.SX_HEAD + [0x51, 2, 1, 2, 0, 60, 100, 0, 0, 64, 90, 50, 0xF7]],
+          "0.43, to an FM-1 before 0.43: the long note two steps, no flag, the chord's notes as they are (%s)" % sent)
+    st2 = B.SX_HEAD + [0x50] + B.put7(301, 2) + [2, 127, 9, 1, 64 + 4, 2, 1, 6, 16, 72, 3, 2, 1, 2, 0xF7]
+    check(r.fm1_sysex(st2) and r.stato["version"] == 2 and r.version == 2 and r.stato["bar"] == 301, "0.43: STATO's 16th byte, the version (%s)" % r.stato)
+    del sent[:]
+    r.frase(2, 4, [(0, 60, 100, 164), (0, 64, 90, 101), (63, 67, 80, 50)], flags=B.FRASE_NOUNDO)
+    check(sent == [B.SX_HEAD + [0x51, 2, 4 | 0x10, 3, 0, 60, 100, 164, 0, 64, 90, 101, 63, 67, 80, 50, 0xF7]],
+          "... to one of 0.43: 64 steps long, a step and a half, a chord, not on UNDO (%s)" % sent)
+    for bad, kw in [((2, 1, [(0, 60, 100, 165)]), {}), ((2, 1, []), dict(flags=0x20))]:
+        try:
+            r.frase(*bad, **kw)
+            check(False, "0.43: a length over 64 steps, an unknown flag: refused (%r %r)" % (bad, kw))
+        except ValueError:
+            pass
+    check(B.frase_frame(0, 1, [], flags=B.FRASE_NOUNDO, version=1) is None and B.frase_frame(0, 1, [(0, 60, 1, 101)], version=1) is None,
+          "frase_frame for version 1: no flags, no lengths over 100")
+    check(B.regia_led_frame([1] * 40) == B.SX_HEAD + [0x54] + [1] * 32 + [0xF7], "REGIA LED: 32 at the most")
+    # 0.43: players - the pilot on row 1, the garden on row 2
+    class Player:
+        def __init__(self, name): self.name, self.got = name, []
+        def on_stato(self, st): self.got.append(("stato", st["bar"]))
+        def on_key(self, k): self.got.append(("key", k))
+        def on_risposta(self, t, c): self.got.append(("risp", t, c))
+    sent2 = []
+    q = B.Regista(sent2.append, log=lambda x: None)
+    a, b = Player("a"), Player("b")
+    led_a = q.join(a, 0)
+    led_a([1] * 16)
+    check(sent2[-1] == B.SX_HEAD + [0x54] + [1] * 16 + [0xF7], "a player on row 1 alone: 16 LEDs (an FM-1 before 0.43 sees them all)")
+    led_b = q.join(b, 1)
+    led_b([2, 0, 1])
+    check(sent2[-1] == B.SX_HEAD + [0x54] + [1] * 16 + [2, 0, 1] + [0] * 13 + [0xF7], "and one on row 2: 32 LEDs, each row its player's (%s)" % sent2[-1])
+    led_a([0] * 16)
+    check(sent2[-1] == B.SX_HEAD + [0x54] + [0] * 16 + [2, 0, 1] + [0] * 13 + [0xF7], "row 1 changed, row 2 kept")
+    try:
+        q.join(Player("c"), 1)
+        check(False, "a row has one player")
+    except ValueError:
+        pass
+    q.fm1_sysex(st2)
+    q.fm1_sysex(B.SX_HEAD + [0x55, 3, 0xF7])
+    q.fm1_sysex(B.SX_HEAD + [0x55, 19, 0xF7])
+    q.fm1_sysex(B.SX_HEAD + [0x52, 5, 1, 0xF7])
+    check(a.got == [("stato", 301), ("key", 3), ("risp", 5, 1)] and b.got == [("stato", 301), ("key", 3), ("risp", 5, 1)][:1] + [("key", 3), ("risp", 5, 1)],
+          "STATO and RISPOSTA to both; a tap of row 1 to its player, of row 2 (rule 20) to the other as its pad 4 (%s %s)" % (a.got, b.got))
+    check(type(q) is B.OWN_REGISTA, "the bridge's own Regista (a script that puts another in its place is told apart)")
+    sent3 = []
+    g = B.Regista(sent3.append, log=lambda x: None)
+    gb = Player("garden")
+    g.join(gb, 1)
+    g.led_row(0, [0] * 16)
+    g.led_row(1, [1, 1])
+    n = len(sent3)
+    g.fm1_sysex(B.SX_HEAD + [0x55, 4, 0xF7])
+    check(len(sent3) == n + 1 and sent3[-1] == B.SX_HEAD + [0x54] + [0] * 16 + [1, 1] + [0] * 14 + [0xF7] and gb.got == [],
+          "the garden alone: a tap on row 1 (nobody's) - the LEDs again, the pad the FM-1 lit dark (%s)" % sent3[n:])
     check(B.check_image(b"SGQB" + bytes(100)) is None and B.check_image(b"SGQA" + bytes(100)) is None and B.check_image(b"SGQ9" + bytes(100))
           and "SGQA" in B.check_image(b"SGQ8" + bytes(100)), "the bridge takes SGQB and SGQA images, not SGQ8 / SGQ9 (0.10 started over)")
 
@@ -1612,8 +1673,9 @@ def t_regista_firmware():
         check(log.dumps[1]["on"] == "." * 16 or not log.dumps[1]["on"].startswith("..x"), "track 2 waits for the bar (%s)" % log.dumps[1]["on"])
         check(log.dumps[2]["on"].startswith("..x.") and len(risp) >= 2 and risp[1][1] == [1, 0] and 2300 <= risp[1][0] <= 2500,
               "... and gets it at the bar line, with RISPOSTA 0 (%s, %s)" % (log.dumps[2]["on"], risp))
-        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1])],
-              "STATO when the Pi first speaks and at PLAY: bar 0, scene 1, no snapshot, phrase 0/16, energy 50, TECHNO (0.10: the project's genre) (%s)" % stato[:2])
+        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 2]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 2])],
+              "STATO when the Pi first speaks and at PLAY: bar 0, scene 1, no snapshot, phrase 0/16, energy 50, TECHNO (0.10: the project's genre); "
+              "0.43: the protocol, 2 (%s)" % stato[:2])
         bars = [(t, B.get7(b[0:2]), b[8]) for t, b in stato if t > 600]
         check(bars == [(2375, 1, 0)], "... then at every bar line: bar 1 (the phrase bar stays 0: the journey is off) (%s)" % bars)
         tocc = [(t, b) for t, c, b in sx if c == 0x53]
