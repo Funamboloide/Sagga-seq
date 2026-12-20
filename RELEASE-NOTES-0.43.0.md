@@ -153,7 +153,7 @@ accordi e note lunghe. Toglilo prima: dalla sua cartella, `sudo sh disinstalla.s
 * **Con il firmware vero dell'FM-1**, nel simulatore: il giardino su quattro tracce (la cassa, il basso, gli accordi,
   il pad), le sue frasi rimandate all'FM-1 al loro millisecondo. Tutte scritte, nessuna "occupato"; gli accordi suonano
   sul canale 9, le note lunghe del pad suonano lunghe.
-* Tutta la suite passa.
+* Tutta la suite passa (nel simulatore 2.031 controlli, nel giardino 43, nella pagina del Pi 273, nel bridge 438).
 * **Non provato:** sull'FM-1, sul Pi e sul grid veri, e con le orecchie. Non ho visto il giardino sul Pi 4 (il suo
   carico, i suoi tempi), né l'humus su una scheda vera, né il giardino con i tuoi dodici canali del set.
 
@@ -188,6 +188,20 @@ Pi: le righe che cominciano con `garden:` dicono cosa ha fatto).
 
 `sagga-0.41.1.fwsc` sull'FM-1 e `sagga-hub-0.42.0.zip` sul Pi, come prima. I progetti non cambiano in nessuna delle due
 direzioni. L'humus resta sulla scheda, e torna buono se rimetti la 0.43.
+
+## I numeri
+
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.41.1 | 0.43.0 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 517.552 byte | **518.188 byte** | 581.564 |
+| la RAM fissa | 89.088 byte | **92.208 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.372 byte | 342.116 byte | 344.064 |
+
+* La RAM fissa cresce di 3.120 byte: le frasi che aspettano, una per traccia (fino alla 0.42 una sola, nella memoria
+  dei progetti: per questo il pool scende di 256 byte). Restano 6.096 byte liberi.
+* Il pacchetto è `sagga-0.43.0.fwsc`, 610.272 byte, identità `FM-1_993`.
 
 ## Cosa resta
 
