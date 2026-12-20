@@ -157,6 +157,43 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
+## IL PILOTA (0.42)
+
+Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli: è l'idea dell'ARCO di
+HUMUS, portata nel bridge del grid. Non tocca il firmware dell'FM-1: lo suona con i comandi remoti che l'FM-1 ha già,
+i solo dei gruppi, le mosse del viaggio (FILL, RISER, DROP), l'energia e STOP a fine battuta.
+
+**Si accende qui**: riquadro **IL PILOTA**, tasto **Acceso**. Il Pi scrive la scelta (`pilota.txt` nella cartella
+`sagga` della scheda, con i progetti) e fa ripartire il bridge del grid: il grid si spegne un paio di secondi e torna.
+**Spento** (così arriva) tutto è come nella 0.41.1. La scelta resta anche dopo un aggiornamento del Pi.
+
+**Sull'FM-1** il REMOTE deve essere su **13 + 14** (SAVE + K2; il profilo PALCO lo mette da solo). Con il REMOTE spento
+o solo su 14 il pilota manda i comandi ma l'FM-1 non li prende (con 14 passa solo l'energia).
+
+**Sul grid** lo comandi dalla vista **REGIA**: il tasto 5 (quello di PERF) fa PERF, SONG, MOSSE, REGIA. La prima riga è
+del pilota, le altre sono quelle delle MOSSE:
+
+* **1** acceso / spento. Rosso: acceso e in attesa (del PLAY, o della frase da cui parte). Spento: nessun solo resta.
+* **2-7** quanto dura: 5, 10, 15, 20 (di partenza), 30, 60 minuti. Toccato mentre guida: da adesso.
+* **9-13** ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: acceso quello che suona, rosso quello che arriva. Un tocco: quella
+  sezione alla frase dopo, poi il piano va avanti (TENSIONE porta sempre a PIENO, FINE chiude il brano).
+* **14-16** dove è l'arco: l'inizio, il corpo, la fine.
+
+Le sezioni: **ESSENZIALE** batteria e basso, energia 35 (l'inizio e la fine); **PIENO** tutto, con un DROP; **RESPIRO**
+solo le melodiche, energia 40 (lo stacco); **TENSIONE** batteria e melodiche, energia 60, con un RISER; **FINE** solo le
+melodiche, energia 0, e a fine frase il trasporto si ferma. L'arco: due frasi ESSENZIALE, due PIENO, poi giri di
+RESPIRO, TENSIONE e tre PIENO finché c'è tempo, e alla fine ESSENZIALE e FINE. Le frasi sono quelle delle MOSSE (16
+battute, o 4 / 8: GLO 3 K2). **MOVES AT** (ALG sulle MOSSE) sulla frase, come arriva, o su ogni battuta: su ogni battito le
+mosse arrivano fino a una battuta prima.
+
+Ogni tuo gesto resta fino al prossimo cambio di sezione del pilota: un mute, un solo dal tablet, una mossa, la
+manopola dell'energia. Il riquadro dice cosa fa: **pronto** (spento sul grid), **aspetta PLAY**, **parte alla prossima
+frase**, **guida** con la sezione e la frase (per esempio `frase 4 di 40 · PIENO → RESPIRO`). Se il bridge riparte
+sotto di lui (un cavo, questa pagina) il pilota riprende dove è l'FM-1. Se dice **fermo per un errore**: Riavvia il
+grid (il pilota si è spento da solo e ha tolto i solo; il grid e l'FM-1 vanno avanti).
+
+**Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
+
 ## LE PAGINE DEL TABLET (0.34.2)
 
 Le sei pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes) si disegnano in due modi:

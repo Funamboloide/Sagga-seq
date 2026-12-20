@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""SAGGA SEQ 0.42: THE PILOT (il pilota) - the arc of a whole piece, led by the Pi on the FM-1.
+
+The idea is HUMUS's ARCO (a twin of SAGGA's, December 2026): for the time chosen (5 to 60 minutes) the pilot leads the
+form of the piece, phrase after phrase - two phrases ESSENZIALE, two PIENO, then rounds of RESPIRO, TENSIONE and three
+PIENO, and at the end ESSENZIALE and FINE, where the piece stops. It does it with what the FM-1 already has, on its
+remote (docs/SAGGA-SEQ.md): the groups' solos (channel 12 CC 76-79), the MOSSE (channel 13 CC 17-27), the journey's
+energy (channel 14 CC 3) and STOP at the end of the bar (channel 14 CC 87). The FM-1's firmware is not touched: it
+needs the remote on 13 + 14 (SAVE + K2; the PALCO profile has it), as the tablet's pages do.
+
+It runs inside the grid bridge (tools/sagga_grid_bridge.py) as a regista (SysEx 50-55): the FM-1 says where it is at
+every bar line (STATO: the bar since PLAY, the bar of the phrase, how long the phrase is, playing or not), and the
+grid's REGIA view has the pilot on its row 1. The sections, made of the FM-1's own moves:
+
+  ESSENZIALE  the drums and the bass (their solos), energy 35: the intro, the outro
+  PIENO       everything (no solo): it comes with a DROP (a fill, the tracks taken out back in, energy 85); a PIENO
+              phrase that goes on into the next ends with a FILL, and so does one that goes into another section
+  RESPIRO     the break: only the melodic tracks (no kick, no backbeat, no bass), the energy down to 40
+  TENSIONE    the build: the drums and the melodic tracks (the bass out), energy 60, a RISER (the snare rolls, the
+              energy climbs in the last 4 bars) - and then PIENO, always
+  FINE        only the melodic tracks, the energy down to 0; the transport stops at the end of the phrase
+
+When: the solos change 40 ms before the next phrase's first beat - the FM-1 does not quantise them, so the pilot times
+them from the bars it hears; the moves and the energy go at the start of the phrase's last bar, so that they run at
+the boundary whatever MOVES AT says (the phrase, or every bar), and a DROP or a FILL still fills that bar.
+
+The REGIA view, row 1 (LEDs: 0 off, 1 lit, 2 passing):
+   1        the pilot on / off (passing: on, and waiting - for the phrase it starts at, or for PLAY)
+   2-7      how long: 5, 10, 15, 20, 30, 60 minutes (counted from now when it is already running)
+   9-13     ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: lit the one playing, passing the one coming. A tap: that
+            section at the next phrase (in the phrase's last bar, once the boundary is prepared: at the one after),
+            then the plan goes on; with the pilot off a section stays until another is tapped (a TENSIONE goes into
+            PIENO, a FINE stops)
+   14-16    where the arc is: the intro, the body, the end
+Pad 8 does nothing. Turning the pilot off takes its solos away at once (no solo is left).
+
+The bridge can be restarted under it (a Launchpad's cable, the service): the pilot keeps its state in a file and takes
+it up again where the FM-1 is (the phrases that went by meanwhile counted).
+"""
+
+import json
+import os
+import time
+
+ESS, PIENO, RESP, TENS, FINE = "ESSENZIALE", "PIENO", "RESPIRO", "TENSIONE", "FINE"
+SECTIONS = (ESS, PIENO, RESP, TENS, FINE)
+
+# HUMUS's club arc, in phrases: the middle block repeats as long as the time asked for has room
+INTRO = ((ESS, 2), (PIENO, 2))
+BODY = ((RESP, 1), (TENS, 1), (PIENO, 3))
+OUTRO = ((ESS, 1), (FINE, 1))
+MIN_PHRASES = 6
+
+MINUTES = (5, 10, 15, 20, 30, 60)                     # pads 2-7
+DEFAULT_MINUTES = 20
+
+ENERGY = {ESS: 35, RESP: 40, TENS: 60, FINE: 0}       # (PIENO: the DROP's 85)
+SOLOS = {ESS: ("DRUMS", "BASS"), PIENO: (), RESP: ("MELODIC",), TENS: ("DRUMS", "MELODIC"), FINE: ("MELODIC",)}
+
+CH12, CH13, CH14 = 0xBB, 0xBC, 0xBD                   # Control Change on MIDI channels 12, 13, 14
+SOLO_CC = {"DRUMS": 76, "BASS": 77, "MELODIC": 78}    # channel 12: the solo of a group (a tap)
+NO_SOLO_CC = 79                                       # ... and no solo left
+MOVE_CC = {"FILL": 17, "RISER": 19, "DROP": 20}       # channel 13: the MOSSE's moves (a tap)
+ENERGY_CC = 3                                         # channel 14: the journey's energy, 0-127 for 0-100
+STOP_CC = 87                                          # channel 14: STOP at the end of the bar (a tap)
+
+LEAD_S = 0.040                                        # the solos this long before the phrase's first beat
+DEFAULT_BAR_S = 60.0 * 4 / 128                        # a bar before one was heard: 128 BPM
+SILENT_BARS = 2.5                                     # no bar line for this many bars: the transport stopped
+STATE_FILE = "/run/sagga-pilota.json"
+STATE_FRESH_S = 900.0                                 # a state older than this is not taken up again
+UNSURE = ("?",)                                       # the solos after a restart: what the FM-1 has is not known (said again)
+
+
+def expand(blocks):
+    """((section, phrases), ...) -> one section a phrase"""
+    return [s for s, n in blocks for _ in range(n)]
+
+
+def _body_and_rest(n):
+    """n phrases of the middle: rounds of the body, then what is left (3 or more: a break, a build and PIENO)"""
+    body = expand(BODY)
+    k = max(0, n) // len(body)
+    out = body * k
+    rest = n - k * len(body)
+    if rest >= 3:
+        out += [RESP, TENS] + [PIENO] * (rest - 2)
+    elif rest > 0:
+        out += [PIENO] * rest
+    return out
+
+
+def plan(phrases):
+    """HUMUS's arc for so many phrases (at least 6): the intro, as many rounds of the body as fit, what is left, the
+    end -> a list of sections, one a phrase"""
+    n = max(MIN_PHRASES, int(phrases))
+    intro, outro = expand(INTRO), expand(OUTRO)
+    return intro + _body_and_rest(n - len(intro) - len(outro)) + outro
+
+
+def tail(phrases, after=None):
+    """the rest of an arc of so many phrases, after a phrase of section `after`: rounds of the body, then the end (a
+    TENSIONE always goes into PIENO)"""
+    n = max(1, int(phrases))
+    out = []
+    if after == TENS and n > 1:
+        out.append(PIENO)
+        n -= 1
+    if n == 1:
+        return out + [FINE]
+    return out + _body_and_rest(n - len(expand(OUTRO))) + expand(OUTRO)
+
+
+def phrases_for(minutes, bar_s, bars):
+    """how many phrases of `bars` bars of bar_s seconds make that many minutes (at least one)"""
+    return max(1, int(round(minutes * 60.0 / (max(0.1, bar_s) * max(1, bars)))))
+
+
+def energy_value(e):
+    """0-100 as the FM-1's channel 14 CC 3 takes it (it reads v * 100 / 127, rounded)"""
+    return max(0, min(127, (int(e) * 127 + 50) // 100))
+
+
+def summary(sections):
+    """['PIENO', 'PIENO', 'RESPIRO'] -> 'PIENO 2, RESPIRO 1'"""
+    out, last, n = [], None, 0
+    for s in sections:
+        if s == last:
+            n += 1
+            continue
+        if last is not None:
+            out.append("%s %d" % (last, n))
+        last, n = s, 1
+    if last is not None:
+        out.append("%s %d" % (last, n))
+    return ", ".join(out)
+
+
+class Pilota:
+    """The pilot. send(bytes) goes to the FM-1 (the bridge's send_fm1), led(list16) lights the REGIA view's row 1
+    (the bridge's Regista.led). The bridge calls on_stato with every STATO (Regista.on_stato), on_key with a pad of
+    the row (Regista.on_key) and tick(now) at every turn of its loop; wait(now) says how soon tick wants to run."""
+
+    def __init__(self, send, led, log=print, minutes=DEFAULT_MINUTES, state_path=None, clock=time.monotonic, wall=time.time):
+        self.send_raw, self.led_out, self.log, self.clock, self.wall = send, led, log, clock, wall
+        self.state_path = state_path
+        self.minutes = minutes if minutes in MINUTES else DEFAULT_MINUTES
+        self.on = False                 # the plan leads
+        self.armed = False              # on, its first phrase not begun yet
+        self.plan = []                  # one section a phrase
+        self.pos = -1                   # the plan's phrase that plays (-1: none yet)
+        self.replan = False             # the plan is made again from the bars heard while the intro plays
+        self.section = None             # what sounds now (the plan's, or a pad's)
+        self.request = None             # a pad's section, the pilot off, for the next phrase not prepared yet
+        self.coming = None              # the section the coming boundary brings, once it is prepared (the last bar)
+        self.prepared = False           # the coming boundary is prepared (coming may be None: the end)
+        self.solos = ()                 # the solos the pilot set
+        self.st = None                  # the last STATO
+        self.playing = False
+        self.bar_s = None               # a bar, as heard
+        self.bar_at = None              # (the bar since PLAY, when its STATO came)
+        self.phrase_bar0 = None         # the bar since PLAY where the phrase playing began
+        self.due = []                   # [(when, kind, what)]: "send" a message at its moment, "finish" the piece
+        self.stop_sent = False          # FINE: the stop at the end of the bar is asked
+        self.shown = None               # the LEDs sent last
+        self.part = 0                   # for the LEDs: 0 the intro, 1 the body, 2 the end
+        self._load()
+
+    # ---- the outside ------------------------------------------------------------------------------------------
+    def send(self, msg):
+        self.send_raw(list(msg))
+
+    def leds(self):
+        v = [0] * 16
+        if self.on:
+            v[0] = 2 if (self.armed or not self.playing) else 1
+        if self.minutes in MINUTES:
+            v[1 + MINUTES.index(self.minutes)] = 1
+        if self.section in SECTIONS:
+            v[8 + SECTIONS.index(self.section)] = 1
+        nxt = self.next_section()
+        if nxt in SECTIONS and nxt != self.section:
+            v[8 + SECTIONS.index(nxt)] = 2
+        if self.on and not self.armed:
+            v[13 + self.part] = 1
+        return v
+
+    def show(self, force=False):
+        v = self.leds()
+        if force or v != self.shown:
+            self.shown = v
+            self.led_out(v)
+
+    def status(self):
+        """what the hub's page shows (the bridge writes it into /run/sagga-grid.json)"""
+        return dict(on=self.on, armed=self.armed, minutes=self.minutes, section=self.section, coming=self.next_section(),
+                    phrase=self.pos + 1 if self.on else 0, phrases=len(self.plan) if self.on else 0, playing=self.playing)
+
+    def wait(self, now):
+        """seconds until tick() has something to send (None: nothing waits)"""
+        if not self.due:
+            return None
+        return max(0.0, min(d[0] for d in self.due) - now)
+
+    def tick(self, now=None):
+        now = self.clock() if now is None else now
+        if self.due:
+            go = sorted((d for d in self.due if d[0] <= now), key=lambda d: d[0])
+            if go:
+                self.due = [d for d in self.due if d[0] > now]
+                for _, kind, what in go:
+                    if kind == "send":
+                        self.send(what)
+                    elif kind == "finish":
+                        self._finish()
+        if self.playing and self.bar_at is not None and now - self.bar_at[1] > SILENT_BARS * (self.bar_s or DEFAULT_BAR_S):
+            self._stopped()                               # (the FM-1 sends no STATO when it stops: no bar line came)
+
+    # ---- the sections ---------------------------------------------------------------------------------------------
+    def next_section(self):
+        """the section the next phrase brings (None: the piece ends, or nothing changes)"""
+        if self.prepared:
+            return self.coming
+        if self.on:
+            if self.armed:
+                return self.plan[0] if self.plan else None
+            i = self.pos + 1
+            return self.plan[i] if 0 <= i < len(self.plan) else None
+        if self.request:
+            return self.request
+        if self.section == TENS:
+            return PIENO
+        return None
+
+    def _set_solos(self, sec, when=None):
+        """the solos of section sec, now or at `when` (first no solo, then the groups': the same whatever was before)"""
+        self.solos = SOLOS.get(sec, ())
+        msgs = [[CH12, NO_SOLO_CC, 127]] + [[CH12, SOLO_CC[g], 127] for g in self.solos]
+        for k, m in enumerate(msgs):
+            if when is None:
+                self.send(m)
+            else:
+                self.due.append((when + 0.002 * k, "send", m))
+
+    def _energy(self, sec):
+        if sec in ENERGY:
+            self.send([CH14, ENERGY_CC, energy_value(ENERGY[sec])])
+
+    def _prepare(self, prev, nxt, t_b, now):
+        """the phrase's last bar began: what the boundary at t_b brings, from section prev to nxt"""
+        self.prepared, self.coming = True, nxt
+        if not self.on and nxt is not None and nxt == self.request:
+            self.request = None                           # (taken: a pad tapped from now on is for the phrase after)
+        if nxt is None:
+            if prev == FINE and not self.stop_sent:       # the end: FINE stops at the end of this bar
+                self.stop_sent = True
+                self.send([CH14, STOP_CC, 127])
+                self.due.append((t_b + 0.3, "finish", None))
+                self.log("pilot: FINE - the transport stops at the end of the phrase")
+            return
+        if nxt == PIENO and prev != PIENO:
+            self.send([CH13, MOVE_CC["DROP"], 127])
+        elif prev == PIENO:
+            self.send([CH13, MOVE_CC["FILL"], 127])
+        if nxt != prev or nxt == FINE:
+            self._energy(nxt)
+        if SOLOS[nxt] != tuple(self.solos):
+            when = t_b - LEAD_S
+            self._set_solos(nxt, when if when > now + 0.005 else None)
+
+    def _enter(self, sec, late=False):
+        """the phrase of section sec began (late: its boundary was not prepared - what it needs goes now)"""
+        prev = self.section
+        if late and sec is not None:
+            if sec == PIENO and prev != PIENO:            # (a DROP now would wait for the end of this phrase: its energy)
+                self.send([CH14, ENERGY_CC, energy_value(85)])
+            elif sec != prev:
+                self._energy(sec)
+            if SOLOS[sec] != tuple(self.solos):
+                self._set_solos(sec)
+        self.section = sec
+        self.prepared, self.coming = False, None
+        if sec == TENS:
+            self.send([CH13, MOVE_CC["RISER"], 127])
+        if sec is not None:
+            self.log("pilot: %s%s" % (sec, (" (phrase %d of %d)" % (self.pos + 1, len(self.plan))) if self.on else ""))
+
+    # ---- the FM-1's STATO -----------------------------------------------------------------------------------------
+    def on_stato(self, st, now=None):
+        now = self.clock() if now is None else now
+        self.st = st
+        if not st.get("playing"):
+            if self.playing:
+                self._stopped()
+            self.show()
+            return
+        bar, pbar, bars = int(st["bar"]), int(st["phrase_bar"]), max(1, int(st["phrase_bars"]))
+        started = not self.playing or (self.bar_at is not None and bar < self.bar_at[0])
+        if not started and self.bar_at is not None and bar == self.bar_at[0]:
+            self.show()
+            return                                        # (a STATO for a scene, a snapshot, a chord: not a bar line)
+        if not started and self.bar_at is not None and bar == self.bar_at[0] + 1:
+            d = now - self.bar_at[1]
+            if 0.25 < d < 8.0:
+                self.bar_s = d if self.bar_s is None else 0.5 * self.bar_s + 0.5 * d
+        self.bar_at = (bar, now)
+        self.playing = True
+        bar0 = bar - pbar
+        if started:
+            gone = (bar0 - self.phrase_bar0) // bars if (self.phrase_bar0 is not None and bar > 0) else 0
+            self.phrase_bar0 = bar0
+            if gone > 0 and self.on and not self.armed:
+                self._skipped(gone)                       # (the bridge was away and the music went on)
+            elif self.section is not None and SOLOS[self.section] != tuple(self.solos):
+                self._set_solos(self.section)
+        elif bar0 != self.phrase_bar0:
+            self.phrase_bar0 = bar0
+            self._boundary()
+        if pbar == bars - 1 and not self.prepared and not self.stop_sent:
+            self._prepare(self.section, self.next_section(), now + (self.bar_s or DEFAULT_BAR_S), now)
+        self.show()
+        self._save()
+
+    def _boundary(self):
+        """a new phrase began"""
+        prepared = self.prepared
+        if self.on:
+            if self.armed:
+                self.armed = False
+                self.pos = 0
+            else:
+                self.pos += 1
+            if not (0 <= self.pos < len(self.plan)):
+                self._finish()
+                return
+            self._enter(self.plan[self.pos], late=not prepared)
+            self._replan_intro()
+            self._part()
+            return
+        if prepared:
+            sec = self.coming
+        else:
+            sec = self.request or (PIENO if self.section == TENS else None)
+            self.request = None
+        if sec is not None:
+            self._enter(sec, late=not prepared)
+        elif self.section == FINE and self.stop_sent:
+            self._finish()
+        else:
+            self.prepared, self.coming = False, None
+
+    def _skipped(self, n):
+        """n phrases went by without the pilot (the bridge restarted): the plan moves on that much, and what the phrase
+        playing needs is said now"""
+        self.pos = min(len(self.plan) - 1, self.pos + n)
+        sec = self.plan[self.pos] if 0 <= self.pos < len(self.plan) else None
+        self.log("pilot: %d phrase(s) went by while the bridge was away: now %s" % (n, sec))
+        self.prepared, self.coming = False, None
+        self._enter(sec, late=True)
+        self._part()
+
+    def _stopped(self):
+        """the transport stopped: at the end of FINE the piece is over; otherwise the pilot waits for PLAY (the phrase
+        that was playing begins again)"""
+        self.playing = False
+        self.due = [d for d in self.due if d[1] == "finish"]
+        if self.section == FINE and self.stop_sent:
+            self._finish()
+            return
+        if self.prepared and not self.on and self.coming is not None and self.request is None:
+            self.request = self.coming                    # (a pad's section still to come)
+        self.prepared, self.coming = False, None
+        self.show()
+
+    def _finish(self):
+        if not (self.on or self.section is not None or self.solos):
+            return
+        self.log("pilot: the piece is over")
+        self.on = self.armed = False
+        self.section = self.coming = self.request = None
+        self.prepared = self.stop_sent = False
+        self.pos = -1
+        self.plan = []
+        self.due = []
+        self._set_solos(PIENO)                            # (no solo left)
+        self.show()
+        self._save()
+
+    def _part(self):
+        if self.pos < len(expand(INTRO)):
+            self.part = 0
+        elif self.pos >= len(self.plan) - len(expand(OUTRO)):
+            self.part = 2
+        else:
+            self.part = 1
+
+    def _replan_intro(self):
+        """while the intro plays the plan is made again from the bars heard (the tempo may be set after the start)"""
+        if not (self.on and self.replan and self.bar_s and self.st):
+            return
+        if self.pos >= len(expand(INTRO)) - 1:
+            self.replan = False
+        new = plan(phrases_for(self.minutes, self.bar_s, self.st["phrase_bars"]))
+        if len(new) != len(self.plan) and new[:self.pos + 1] == self.plan[:self.pos + 1]:
+            self.plan = new
+            self.log("pilot: the tempo heard: %d phrases - %s" % (len(self.plan), summary(self.plan)))
+
+    # ---- the pads --------------------------------------------------------------------------------------------------
+    def on_key(self, r, now=None):
+        now = self.clock() if now is None else now
+        if r == 0:
+            if self.on:
+                self.stop_pilot()
+            else:
+                self.start(now)
+        elif 1 <= r <= len(MINUTES):
+            self.set_minutes(MINUTES[r - 1])
+        elif 8 <= r < 8 + len(SECTIONS):
+            self.ask(SECTIONS[r - 8])
+        self.show(force=True)                             # (the FM-1 lit the pad at once: what it really is)
+        self._save()
+
+    def start(self, now=None):
+        now = self.clock() if now is None else now
+        bars = self.st["phrase_bars"] if self.st else 16
+        self.plan = plan(phrases_for(self.minutes, self.bar_s or DEFAULT_BAR_S, bars))
+        self.on, self.replan, self.stop_sent, self.request = True, True, False, None
+        self.prepared, self.coming = False, None
+        self.due = []
+        self.log("pilot: on, %d minutes - %d phrases: %s" % (self.minutes, len(self.plan), summary(self.plan)))
+        if not self.playing:                              # stopped: its first section at once, the plan from PLAY
+            self.armed = False
+            self.pos = 0
+            self._energy(self.plan[0])
+            self._set_solos(self.plan[0])
+            self.section = None
+            self._enter(self.plan[0])
+            self._part()
+        else:                                             # playing: from the next phrase
+            self.armed = True
+            self.pos = -1
+            st = self.st
+            if st and st["phrase_bar"] == st["phrase_bars"] - 1 and self.bar_at is not None:
+                t_b = self.bar_at[1] + (self.bar_s or DEFAULT_BAR_S)
+                if t_b - LEAD_S > now + 0.05:             # (in the last bar already, with time left: this boundary)
+                    self._prepare(self.section, self.plan[0], t_b, now)
+        self.show()
+
+    def stop_pilot(self):
+        self.log("pilot: off")
+        self.on = self.armed = False
+        self.pos = -1
+        self.plan = []
+        self.due = []
+        self.prepared, self.coming, self.request = False, None, None
+        self.stop_sent = False
+        self.section = None
+        self._set_solos(PIENO)                            # no solo left
+        self.show()
+
+    def set_minutes(self, m):
+        self.minutes = m
+        if not self.on:
+            return
+        bars = self.st["phrase_bars"] if self.st else 16
+        n = phrases_for(m, self.bar_s or DEFAULT_BAR_S, bars)
+        self.replan = False
+        if self.armed:
+            self.plan = plan(n)
+        else:
+            ready = 1 if (self.prepared and self.coming is not None) else 0     # (the next phrase, prepared: part of "from now")
+            done = self.plan[:self.pos + 1 + ready]
+            self.plan = done + tail(max(1, n - ready), after=done[-1] if done else None)
+        self.log("pilot: %d minutes from now - %d phrases in all: %s" % (m, len(self.plan), summary(self.plan)))
+        self._part()
+
+    def ask(self, sec):
+        """a section pad: that section at the next phrase (in the phrase's last bar, once the boundary is prepared: at
+        the phrase after)"""
+        if self.on:
+            i = (0 if self.armed else self.pos + 1) + (1 if self.prepared else 0)
+            if sec == FINE:
+                self.plan = self.plan[:i] + [FINE]
+            else:
+                self.plan = self.plan[:i] + [sec] + self.plan[i + 1:]
+                if i + 1 >= len(self.plan):
+                    self.plan += expand(OUTRO)
+                if sec == TENS and self.plan[i + 1] != PIENO:
+                    self.plan[i + 1] = PIENO
+            self.replan = False
+            self.log("pilot: %s asked for - %s" % (sec, summary(self.plan)))
+            self._part()
+            return
+        if not self.playing:                              # stopped: at once
+            self.request = None
+            self._energy(sec)
+            self._set_solos(sec)
+            self.section = sec
+            if sec == TENS:                               # (the RISER waits in the queue for the phrase's last bars)
+                self.send([CH13, MOVE_CC["RISER"], 127])
+            self.log("pilot (off): %s" % sec)
+            return
+        self.request = sec
+        self.log("pilot (off): %s at the next phrase%s" % (sec, " after this one" if self.prepared else ""))
+
+    # ---- kept across a restart of the bridge ------------------------------------------------------------------------
+    def _save(self):
+        if not self.state_path:
+            return
+        d = dict(t=self.wall(), on=self.on, armed=self.armed, minutes=self.minutes, plan=self.plan, pos=self.pos,
+                 section=self.section, solos=[g for g in self.solos if g in SOLO_CC], phrase_bar0=self.phrase_bar0, stop_sent=self.stop_sent,
+                 bar_s=self.bar_s, request=self.request)
+        try:
+            with open(self.state_path + ".part", "w") as f:
+                f.write(json.dumps(d))
+            os.replace(self.state_path + ".part", self.state_path)
+        except OSError:
+            pass
+
+    def _load(self):
+        if not self.state_path:
+            return
+        try:
+            with open(self.state_path) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            return
+        try:
+            if not isinstance(d, dict) or not (0 <= self.wall() - float(d.get("t", 0)) < STATE_FRESH_S):
+                return
+            self.minutes = d.get("minutes") if d.get("minutes") in MINUTES else self.minutes
+            self.plan = [s for s in d.get("plan") or [] if s in SECTIONS]
+            self.on, self.armed = bool(d.get("on")) and bool(self.plan), bool(d.get("armed"))
+            self.pos = int(d.get("pos", -1))
+            self.section = d.get("section") if d.get("section") in SECTIONS else None
+            self.solos = tuple(g for g in d.get("solos") or [] if g in SOLO_CC)
+            self.phrase_bar0 = d.get("phrase_bar0") if isinstance(d.get("phrase_bar0"), int) else None
+            self.stop_sent = bool(d.get("stop_sent"))
+            self.bar_s = float(d["bar_s"]) if isinstance(d.get("bar_s"), (int, float)) else None
+            self.request = d.get("request") if d.get("request") in SECTIONS else None
+        except (TypeError, ValueError):
+            self.on = self.armed = False
+            self.plan, self.section, self.solos = [], None, ()
+            return
+        if self.on or self.section:
+            self.log("pilot: taken up again - %s" % (("%s, phrase %d of %d" % (self.section, self.pos + 1, len(self.plan)))
+                                                     if self.on else "%s (the pilot off)" % self.section))
+            self.solos = UNSURE                           # (solos that were due when the bridge went may never have gone out)
+            if self.stop_sent:                            # (FINE's stop was asked: the piece ends - no STATO comes when it stops)
+                self.due.append((self.clock() + 2 * (self.bar_s or DEFAULT_BAR_S), "finish", None))
+        self._part()

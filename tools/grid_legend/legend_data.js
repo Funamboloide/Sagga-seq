@@ -128,9 +128,10 @@ const SECTIONS = [
         [14, 16, "HARMONY, LOCK, battute per accordo (suonando: l'accordo)"]]},
       {r: [8, 8], segs: [[1, 16, "le frasi passate: il 16 è questa, il 15 una indietro… Tocco: INDIETRO fin lì"]]},
     ]},
-    {key: "REGIA", open: "tasto 5, una quarta volta", what: "solo quando il regista del Pi ha parlato", groups: [
-      {r: [1, 1], segs: [[1, 16, "le 16 regole del regista: spenta, accesa, rossa mentre passa. Tocco: la accendi " +
-        "o la spegni"]]},
+    {key: "REGIA", open: "tasto 5, una quarta volta", what: "solo quando il regista del Pi ha parlato (0.42: il pilota)", groups: [
+      {r: [1, 1], segs: [[1, 1, "il pilota acceso / spento (rosso: aspetta)"], [2, 7, "quanto dura: 5, 10, 15, 20, 30, 60 minuti"],
+        [9, 13, "ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: accesa quella che suona, rossa quella che arriva; " +
+        "tocco: alla frase dopo"], [14, 16, "l'arco: l'inizio, il corpo, la fine"]]},
       {r: [2, 8], segs: [[1, 16, "come le righe 2–8 di MOSSE: tracce, coda, mosse, energia, pattern, " +
         "progressioni, frasi passate"]]},
     ]},

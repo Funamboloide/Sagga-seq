@@ -59,6 +59,8 @@ GRID_STATE, GRID_SIDES, GRID_SERVICE = '/run/sagga-grid.json', 'grid_sides.json'
 # 0.34.2: the SAGGA pages of RaspiMIDIHub wide or tall - the word the pages read when the hub starts (tools/raspimidihub:
 # _pages), in a file with the projects; RaspiMIDIHub's unit, started again when the word changes
 PAGES_FILE, HUB_SERVICE = 'pagine.txt', 'raspimidihub'
+PILOT_FILE = 'pilota.txt'                                   # 0.42: the pilot in the grid's bridge (sagga_grid_bridge.py PILOT_FILE)
+PILOT_ON = ('acceso', 'on', 'si', 's\u00ec', '1', 'yes')     # (the words the bridge takes for on: PILOT_ON there)
 PAGES_WORDS = {'larghe': 'larghe', 'wide': 'larghe', 'strette': 'strette', 'tall': 'strette'}
 GUARD = 'X-Sagga-Hub'          # 0.20.1: the page's own requests carry it (a form of another site cannot: no CSRF)
 BANCO = os.path.join(HERE, 'sagga_banco.py')                                    # 0.20.3: the banco's explorer
@@ -662,7 +664,7 @@ class State:
             except OSError:
                 alive = False
         return dict(mode=(st or {}).get('mode') if alive else None, alive=alive, since=(st or {}).get('since') if alive else None,
-                    sides=sides)
+                    sides=sides, pilota=(st or {}).get('pilota') if alive else None)
 
     grid_run = None                                         # (a test's: what runs systemctl)
 
@@ -727,11 +729,39 @@ class State:
             return ('la scelta è scritta, ma RaspiMIDIHub non riparte da qui (%s: %s): spegni e riaccendi il Pi' % (type(e).__name__, e), 500), False
         return None, True
 
+    # 0.42: THE PILOT. The grid's bridge leads the form of a piece on the FM-1 (sagga_pilota.py: HUMUS's arc of sections)
+    # when pilota.txt with the projects says "acceso". The page writes the word and starts the bridge again (the bridge
+    # loads the pilot when it starts); what the pilot is doing comes with the bridge's state (grid_status: pilota)
+    def pilot_status(self):
+        try:
+            with open(os.path.join(self.proj_dir, PILOT_FILE), encoding='utf-8') as f:
+                return f.read(40).strip().lower() in PILOT_ON
+        except (OSError, ValueError):
+            return False
+
+    def pilot_set(self, word, run=None):
+        """-> (None, True: the bridge starts again - False: the pilot was so already), or ((what went wrong, the HTTP
+        code), False)"""
+        if word not in ('acceso', 'spento'):
+            return ('acceso o spento', 400), False
+        if self.banco_running():
+            return ("l'esploratore del banco sta usando il grid: aspetta che finisca", 409), False
+        if (word == 'acceso') == self.pilot_status():
+            return None, False
+        try:
+            BootWriter(self.proj_dir).write(os.path.join(self.proj_dir, PILOT_FILE), (word + '\n').encode())
+        except Exception as e:
+            return ('non riesco a scrivere la scelta (%s: %s)' % (type(e).__name__, e), 500), False
+        err = self.grid_restart(run)
+        if err:
+            return ('la scelta è scritta, ma ' + err[0] + ': riavvia il grid', err[1]), False
+        return None, True
+
     def snapshot(self):
         return dict(packages=self.packages(), projects=self.projects(), busy=self.busy(), job=self.job,
                     result=self.result, log=self.log[-60:], device=self.device if self.watched else self.probe(), version=hub_version(),
                     update=self.update_status(), banco=self.banco_status(), celle=self.keeper_status(), grid=self.grid_status(),
-                    pagine=self.pages_status())
+                    pagine=self.pages_status(), pilota=self.pilot_status())
 
 
 def watch_fm1(state, period=2.0, sleep=time.sleep):
@@ -761,6 +791,9 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <h2>IL GRID</h2><div class="dev" id="gst">...</div>
 <div class="row"><button class="sec" onclick="grid('scambia')">Scambia sinistro e destro</button><button class="sec" onclick="grid('riavvia')">Riavvia il grid</button><small id="gm"></small></div>
 <small>Il Launchpad di sinistra &egrave; quello attaccato alla <b>presa USB</b> che il Pi ricorda come sinistra: non conta pi&ugrave; l'ordine in cui li attacchi o li trova all'accensione. Se sono al contrario, <b>Scambia</b> (una volta: resta cos&igrave;). Se sposti un cavo in un'altra presa, il Launchpad che non hai mosso tiene il suo lato.</small>
+<h2>IL PILOTA</h2><div class="dev" id="ilst">...</div>
+<div class="row"><button class="sec" onclick="pilota('acceso')">Acceso</button><button class="sec" onclick="pilota('spento')">Spento</button><small id="ilm"></small></div>
+<small>Il pilota guida la forma del brano da solo, frase dopo frase, per i minuti che scegli: ESSENZIALE, PIENO, RESPIRO, TENSIONE e alla fine FINE, dove il brano si ferma. Usa i comandi remoti dell'FM-1 (REMOTE <b>13 + 14</b>: SAVE + K2) e il viaggio. <b>Acceso</b> qui lo carica nel bridge del grid; poi si comanda dal grid: vista <b>REGIA</b> (il tasto 5, quello di PERF: PERF, SONG, MOSSE, REGIA), prima riga &mdash; tasto 1 parte / si ferma, 2-7 i minuti (5, 10, 15, 20, 30, 60), 9-13 una sezione alla frase dopo. Quando cambi, il grid si spegne un paio di secondi e riparte.</small>
 <h2>LE PAGINE DEL TABLET</h2><div class="dev" id="pst">...</div>
 <div class="row"><button class="sec" onclick="pagine('larghe')">Larghe</button><button class="sec" onclick="pagine('strette')">Strette</button><small id="pm"></small></div>
 <small>Le pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes). <b>Larghe</b>: per il tablet di traverso, dodici celle per riga, la pagina quasi tutta in vista. <b>Strette</b>: quattro celle per riga, com'erano fino alla 0.34.1, per un telefono in piedi. Le celle e i loro collegamenti sono gli stessi: cambia solo dove stanno. Quando cambi, <b>RaspiMIDIHub riparte</b>: per una decina di secondi il MIDI che passa dal Pi si ferma e le sue pagine spariscono. Non farlo mentre suoni; se hai cambiato la matrice e non l'hai salvata, salvala prima.</small>
@@ -809,6 +842,7 @@ const h=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot
 async function tick(){let s;try{s=await (await fetch('/api/state')).json();}catch(e){document.getElementById('dev').innerHTML='<small>il Pi non risponde (le sue pagine si stanno riavviando?)</small>';return;}
 document.getElementById('ver').textContent=s.version||'';
 const g=s.grid||{};document.getElementById('gst').innerHTML=!g.alive?'<b>il bridge del grid non gira</b> <small>(Riavvia il grid; se non basta: Controlla la matrice, pi&ugrave; sotto)</small>':g.mode=='grid'?'<b>il grid funziona</b>'+(g.sides?` <small>sinistro: presa USB ${h(g.sides.left)} &middot; destro: presa USB ${h(g.sides.right)}</small>`:' <small>(prese USB non riconosciute: vale l\'ordine in cui il Pi li trova)</small>'):g.mode=='headless'?'<b>senza grid</b> <small>il Pi non vede due Launchpad: controlla i cavi (appena li vede tutti e due il grid si accende da solo)</small>':`<small>${h(g.mode||'?')}</small>`;
+{const gp=g.pilota;document.getElementById('ilst').innerHTML=!s.pilota?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gp?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gp.error?`<b>fermo per un errore</b> <small>${h(gp.error)} &middot; Riavvia il grid</small>`:gp.on?`<b>${gp.armed?'parte alla prossima frase':gp.playing?'guida':'aspetta PLAY'}</b> <small>${gp.minutes} minuti &middot; frase ${gp.phrase} di ${gp.phrases}${gp.section?' &middot; '+h(gp.section):''}${gp.coming&&gp.coming!=gp.section?' &rarr; '+h(gp.coming):''}</small>`:`<b>pronto</b> <small>${gp.minutes} minuti &middot; sul grid: vista REGIA, tasto 1 della prima riga${gp.section?' &middot; ora '+h(gp.section):''}</small>`;}
 PG=s.pagine||'larghe';document.getElementById('pst').innerHTML=PG=='strette'?'<b>strette</b> <small>quattro celle per riga: un telefono in piedi</small>':'<b>larghe</b> <small>dodici celle per riga: il tablet di traverso</small>';
 const u=s.update,upd_on=!!(u&&u.running);document.getElementById('ub').disabled=upd_on||s.busy;
 document.getElementById('ust').innerHTML=!u?'<small>nessun aggiornamento da quando il Pi &egrave; acceso</small>':u.running?`<b>aggiornamento ${h(u.version)} in corso</b> <small>(la pagina sparisce qualche secondo e torna)</small>`:u.rc===0?`<b>aggiornato a ${h(u.version)}</b>`:u.rc===null?`<b>aggiornamento ${h(u.version)} interrotto</b> <small>(il Pi si &egrave; spento? rifallo)</small>`:`<b>aggiornamento ${h(u.version)} non riuscito</b> <small>(exit ${u.rc}: il log qui sotto)</small>`;
@@ -833,6 +867,10 @@ async function upd(){const f=document.getElementById('hz').files[0],m=document.g
 if(!confirm('Aggiornare il Pi con '+f.name+'? Le sue pagine si riavviano: qualche secondo.'))return;
 m.textContent='carico...';const fd=new FormData();fd.append('f',f,f.name);
 try{const r=await fetch('/api/update',{method:'POST',body:fd,headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?'':await r.text();if(r.ok)document.getElementById('hz').value='';}catch(e){m.textContent='non arriva al Pi: '+e;}tick();}
+async function pilota(w){const m=document.getElementById('ilm');
+if(!confirm('Pilota '+w+'? Il grid si spegne un paio di secondi e riparte.'))return;
+m.textContent='...';try{const r=await fetch('/api/pilota?come='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});
+m.textContent=r.ok?((await r.json()).riparte?'fatto: il grid riparte':'era gi\u00e0 '+w):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
 let PG='larghe';
 async function pagine(w){const m=document.getElementById('pm');if(w==PG){m.textContent='sono gi\u00e0 '+w;return;}
 if(!confirm('Pagine SAGGA '+w+'? RaspiMIDIHub riparte: per una decina di secondi il MIDI che passa dal Pi si ferma.'))return;
@@ -1084,7 +1122,7 @@ def make_handler(state):
             origin = self.headers.get('Origin')
             if origin is not None and urllib.parse.urlparse(origin).netloc != self.headers.get('Host', ''):
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
-            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid', '/api/pagine') and self.headers.get(GUARD) != '1':
+            if u.path in ('/api/update', '/api/package/delete', '/api/banco', '/api/ableton/canali', '/api/grid', '/api/pagine', '/api/pilota') and self.headers.get(GUARD) != '1':
                 return self.send(403, 'solo dalla pagina del hub', 'text/plain; charset=utf-8')
             if u.path == '/api/pagine':                           # 0.34.2: the SAGGA pages wide or tall, RaspiMIDIHub started again
                 word = urllib.parse.parse_qs(u.query).get('come', [''])[0]
@@ -1092,6 +1130,12 @@ def make_handler(state):
                 if err:
                     return self.send(err[1], err[0], 'text/plain; charset=utf-8')
                 return self.send(200, json.dumps(dict(ok=True, pagine=word, riparte=again)), 'application/json')
+            if u.path == '/api/pilota':                           # 0.42: the pilot in the grid's bridge on or off, the bridge started again
+                word = urllib.parse.parse_qs(u.query).get('come', [''])[0]
+                err, again = state.pilot_set(word)
+                if err:
+                    return self.send(err[1], err[0], 'text/plain; charset=utf-8')
+                return self.send(200, json.dumps(dict(ok=True, pilota=word, riparte=again)), 'application/json')
             if u.path == '/api/grid':                             # 0.33: the grid's sides exchanged, its bridge started again
                 what = urllib.parse.parse_qs(u.query).get('fai', [''])[0]
                 err = state.grid_swap() if what == 'scambia' else state.grid_restart() if what == 'riavvia' else ('non so cosa fare', 400)

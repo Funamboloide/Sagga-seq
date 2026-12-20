@@ -39,6 +39,10 @@ save a project as a new file or over one. With the FM-1 stopped, from the Pi (or
     python3 sagga_grid_bridge.py --import FILE.sgq           # a file back into the FM-1 (it replaces the project)
     python3 sagga_grid_bridge.py --patterns FILE.json        # 0.36: patterns into the project that plays (the hub's editor)
 
+0.42 THE PILOT (sagga_pilota.py, next to this file): with --pilota, or pilota.txt in --dump-dir saying "acceso" (the
+hub's page writes it), the bridge leads the form of a piece on the FM-1 - HUMUS's arc of sections, phrase after phrase,
+for the minutes chosen - through the FM-1's remote (REMOTE 13 + 14); the grid's REGIA view, row 1, starts and steers it.
+
 needs mido and python-rtmidi (apt install python3-mido python3-rtmidi, or pip install mido python-rtmidi).
 Launchpad Mini MK3 is what this was written for. --model mini drives the red / green Launchpad Mini (MK1, MK2)
 and the first Launchpad. --model mk2 follows midigrid's driver for the Launchpad MK2
@@ -1273,6 +1277,87 @@ def preview_frame(req):
 SX_PAT_ASK, SX_PAT_COUNT, SX_PAT_GET, SX_PAT, SX_PAT_PUT, SX_PAT_SAVED = 0x60, 0x61, 0x62, 0x63, 0x64, 0x65
 
 
+PILOT_FILE = "pilota.txt"                         # 0.42: the pilot wanted (the hub's page writes it), with the projects
+PILOT_ON = ("acceso", "on", "si", "s\u00ec", "1", "yes")
+PILOT_STATE = "/run/sagga-pilota.json"            # (sagga_pilota.STATE_FILE: what the pilot keeps for a restart of the bridge)
+
+
+def pilot_wanted(folder):
+    """0.42: pilota.txt in the library's folder says "acceso" (no file, or another word: the pilot is not loaded)"""
+    try:
+        with open(os.path.join(folder, PILOT_FILE), encoding="utf-8") as f:
+            return f.read(40).strip().lower() in PILOT_ON
+    except (OSError, ValueError):
+        return False
+
+
+def pilot_leftover(path):
+    """0.42: the bridge starts without the pilot (the hub's page turned it off) after the pilot ran -> (it ran, it had set
+    solos on the FM-1). The FM-1 keeps the solos (the music would go on with half of the tracks for no reason one can
+    see) and the LEDs of the REGIA view's row 1 (until it is turned off: it forgets a regista only then): the bridge
+    takes both away. The file is removed: it says so once."""
+    try:
+        with open(path) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return False, False
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    return True, isinstance(d, dict) and bool(d.get("on") or d.get("solos") or d.get("section"))
+
+
+def _pilota_module():
+    """tools/sagga_pilota.py (installed in /opt/sagga next to the bridge)"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.isfile(os.path.join(here, "sagga_pilota.py")) and here not in sys.path:
+        sys.path.insert(0, here)
+    import sagga_pilota
+    return sagga_pilota
+
+
+class PilotGuard:
+    """0.42: the bridge's calls to the pilot. A mistake of the pilot's must never end the bridge (the grid would go dark
+    in the middle of a live, and the service would start it again into the same mistake): the first error is printed,
+    no solo is left, and the pilot is off until the bridge starts again. A port that is gone (OSError) is the bridge's
+    business: it goes on up, and the service starts the bridge again with the ports that are there."""
+
+    def __init__(self, pilot, send_fm1, log=print):
+        self.pilot, self.send, self.log = pilot, send_fm1, log
+        self.error = None
+
+    def call(self, name, *args):
+        if self.error is not None:
+            return None
+        try:
+            return getattr(self.pilot, name)(*args)
+        except OSError:
+            raise
+        except Exception as e:
+            import traceback
+            self.error = "%s: %s" % (type(e).__name__, e)
+            self.log("pilot: %s - the pilot is off until the bridge starts again\n%s" % (self.error, traceback.format_exc()))
+            try:
+                self.send([0xBB, 79, 127])                # (channel 12 CC 79: no solo left)
+            except OSError:
+                raise
+            except Exception:
+                pass
+            return None
+
+    def status(self):
+        st = self.call("status")
+        return st if st is not None else dict(on=False, error=self.error)
+
+    def idle(self, now, idle=None):
+        """how long the loop may wait for a message: less than IDLE_S when the pilot has something due sooner (the
+        solos go 40 ms before a phrase's first beat: a turn of 20 ms would make them late)"""
+        idle = IDLE_S if idle is None else idle
+        w = self.call("wait", now)
+        return idle if w is None else min(idle, max(0.0005, w))
+
+
 def _patterns_module():
     """tools/hub/sagga_patterns.py (installed in /opt/sagga/hub next to the hub)"""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -2355,6 +2440,8 @@ def main(argv=None, leave=None):
                     "plays), and a launch at the QUANTISE - the hub's editor writes the file; then exit")
     ap.add_argument("--regista", action="store_true", help="0.9: print the FM-1's STATO frames (bar, scene, key, chord, "
                     "phrase, energy) and the tracks touched by hand; the REGIA LEDs start off")
+    ap.add_argument("--pilota", action="store_true", help="0.42: the pilot on (sagga_pilota.py) whatever pilota.txt in "
+                    "--dump-dir says")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     if a.export is not None and not 0 <= a.export <= 8:
@@ -2494,6 +2581,21 @@ def main(argv=None, leave=None):
         here = synth_ports.open_all(synths)          # (now, while the bridge's own ports open: not at a snapshot, in the music)
         print("snapshot patches: %s (ports open: %s)" % (", ".join(sy["name"] for sy in synths), ", ".join(here) or "none"))
     regista = Regista(send_fm1, verbose=a.regista)                 # 0.9: STATO / RISPOSTA / TOCCATA / REGIA TASTO in
+    pilot, pilot_gone = None, (False, False)
+    pilot_state = os.environ.get("SAGGA_PILOTA_STATE") or PILOT_STATE
+    if not a.identify and (a.pilota or pilot_wanted(dump_dir)):    # 0.42: the pilot leads the regista's REGIA view
+        try:
+            P = _pilota_module()
+            pilot = PilotGuard(P.Pilota(send_fm1, regista.led, log=print, state_path=pilot_state), send_fm1,
+                               log=lambda text: print(text, file=sys.stderr))
+        except ImportError:
+            print("pilot: sagga_pilota.py not found (the pilot off)", file=sys.stderr)
+        else:
+            regista.on_stato = lambda st: pilot.call("on_stato", st, time.monotonic())
+            regista.on_key = lambda r: pilot.call("on_key", r, time.monotonic())
+            print("pilot: ready - the grid's REGIA view, pad 1 of row 1 (%d minutes)" % pilot.pilot.minutes)
+    elif not a.identify:
+        pilot_gone = pilot_leftover(pilot_state)
     try:                                                           # 0.11: the patterns of the genres
         patterns = PatternLib(os.path.join(dump_dir, "patterns"), send_fm1, writer=BootWriter(os.path.join(dump_dir, "patterns")),
                               log=lambda text: print(text, file=sys.stderr if "could not" in text else sys.stdout))
@@ -2512,7 +2614,10 @@ def main(argv=None, leave=None):
     state = {"mode": "identify" if a.identify else "headless" if headless else "grid", "since": time.time(), "model": a.model,
              "left": pairs[0][1] if pairs else None, "right": pairs[1][1] if pairs else None, "sides": sides_note.strip(" ()"),
              "pid": os.getpid()}
+    if pilot is not None:
+        state["pilota"] = pilot.status()
     write_state(state)
+    pilot_shown = [state.get("pilota"), 0.0]                       # (0.42: the pilot's state for the hub's page, when it changes)
     try:
         t_start = time.monotonic()
         br.start(t_start)
@@ -2520,6 +2625,13 @@ def main(argv=None, leave=None):
         fm1_heard, fm1_asked = t_start, t_start                                # ... and when the FM-1 last said something
         if a.identify:
             br.identify()
+        if pilot is not None:
+            pilot.call("show", True)                   # 0.42: the regista's hello - the FM-1 sends STATO, its REGIA view comes
+        elif pilot_gone[0]:
+            regista.led([0] * 16)                      # (the REGIA view's row 1 dark: the pilot is not there to answer it)
+            if pilot_gone[1]:
+                send_fm1([0xBB, 79, 127])              # (channel 12 CC 79: no solo left)
+            print("pilot: off%s" % (" - the solos it had set on the FM-1 taken away" if pilot_gone[1] else ""))
         print("bridge running (Ctrl-C to stop)")
         def handle(item):
             kind, idx, port, raw = item
@@ -2540,8 +2652,17 @@ def main(argv=None, leave=None):
 
         heard = [fm1_heard]
         while True:
-            pump(q, handle, lambda: bool(br.dirty))      # 0.22: a frame of lights at a time, then the ticks once
+            pump(q, handle, lambda: bool(br.dirty),                # 0.22: a frame of lights at a time, then the ticks once
+                 idle=pilot.idle(time.monotonic()) if pilot is not None else IDLE_S)
             now = time.monotonic()
+            if pilot is not None:
+                pilot.call("tick", now)                   # 0.42: the solos at their moment, the end of the piece
+                if now - pilot_shown[1] >= 0.25:
+                    pilot_shown[1] = now
+                    cur = pilot.status()
+                    if cur != pilot_shown[0]:
+                        pilot_shown[0] = state["pilota"] = cur
+                        write_state(state)
             br.tick(now)
             if again_at and now >= again_at[0]:
                 again_at.pop(0)

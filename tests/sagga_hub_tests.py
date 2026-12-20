@@ -399,7 +399,7 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     ran = []
     state.grid_run = lambda cmd: ran.append(cmd)
     g = json.loads(get('/api/state').read())['grid']
-    check(g == dict(mode=None, alive=False, since=None, sides=None), 'no bridge, no file: the page says the bridge does not run (%s)' % g)
+    check(g == dict(mode=None, alive=False, since=None, sides=None, pilota=None), 'no bridge, no file: the page says the bridge does not run (%s)' % g)
 
     def post_grid(what, guard=True):
         req = urllib.request.Request(base + '/api/grid?fai=' + what, data=b'', method='POST', headers={'X-Sagga-Hub': '1'} if guard else {})
@@ -517,6 +517,58 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     page = get('/').read().decode()
     check('LE PAGINE DEL TABLET' in page and "pagine('larghe')" in page and "pagine('strette')" in page and 'id="pst"' in page and 'RaspiMIDIHub riparte' in page,
           'the page has the tablet\'s pages: which they are, the two buttons, and that RaspiMIDIHub starts again')
+    # 0.42: the pilot on or off - the word written with the projects (the bridge reads it when it starts), the bridge
+    # started again; what the pilot does comes with the bridge's state
+    ran = []
+    state.grid_run = lambda cmd: ran.append(cmd)
+    lf = os.path.join(pr, 'pilota.txt')
+    check(json.loads(get('/api/state').read())['pilota'] is False and not os.path.exists(lf), 'no file: the pilot is off')
+
+    def post_pilot(word, guard=True):
+        req = urllib.request.Request(base + '/api/pilota?come=' + word, data=b'', method='POST', headers={'X-Sagga-Hub': '1'} if guard else {})
+        try:
+            r = urllib.request.urlopen(req, timeout=5)
+            return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+    code, body = post_pilot('acceso', guard=False)
+    check(code == 403 and not ran and not os.path.exists(lf), 'only the page itself may ask (%s)' % code)
+    code, body = post_pilot('spento')
+    check(code == 200 and body == dict(ok=True, pilota='spento', riparte=False) and not ran and not os.path.exists(lf),
+          'Spento when it is off: nothing written, the bridge left alone (%s %s)' % (code, body))
+    code, body = post_pilot('acceso')
+    check(code == 200 and body == dict(ok=True, pilota='acceso', riparte=True) and open(lf).read() == 'acceso\n'
+          and ran == [['systemctl', 'restart', 'sagga-grid-bridge']] and json.loads(get('/api/state').read())['pilota'] is True,
+          'Acceso: the word written with the projects, the grid\'s bridge started again, the page says on (%s %s %s)' % (code, body, ran))
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import sagga_grid_bridge as GB
+    check(GB.pilot_wanted(pr) and GB.PILOT_FILE == FW.PILOT_FILE and set(GB.PILOT_ON) == set(FW.PILOT_ON),
+          'what the page writes is what the bridge reads: pilota.txt, acceso')
+    code, body = post_pilot('acceso')
+    check(code == 200 and body['riparte'] is False and len(ran) == 1, 'Acceso again: nothing to do')
+    code, body = post_pilot('boh')
+    check(code == 400 and len(ran) == 1, 'any other word: refused (%s)' % code)
+    orig = state.banco_running
+    state.banco_running = lambda: True
+    code, body = post_pilot('spento')
+    state.banco_running = orig
+    check(code == 409 and open(lf).read() == 'acceso\n' and len(ran) == 1, 'with the banco running: the pilot stays as it is (%s)' % code)
+    state.grid_run = boom
+    code, body = post_pilot('spento')
+    check(code == 500 and 'riavvia il grid' in body.decode() and open(lf).read() == 'spento\n',
+          'a bridge that does not start again: said, the word is written (%s %r)' % (code, body[:80]))
+    check(not GB.pilot_wanted(pr), '... and the bridge will read it as off')
+    os.environ['SAGGA_GRID_STATE'] = gstate
+    pil = dict(on=True, armed=False, minutes=20, section='PIENO', coming='RESPIRO', phrase=4, phrases=40, playing=True)
+    json.dump(dict(mode='grid', since=1.0, pid=os.getpid(), pilota=pil), open(gstate, 'w'))
+    g = json.loads(get('/api/state').read())['grid']
+    check(g['pilota'] == pil, "the bridge's state: what the pilot does reaches the page (%s)" % g.get('pilota'))
+    json.dump(dict(mode='grid', since=1.0, pid=2 ** 22 + 12345, pilota=pil), open(gstate, 'w'))
+    check(json.loads(get('/api/state').read())['grid']['pilota'] is None, '... not from a bridge that is gone')
+    del os.environ['SAGGA_GRID_STATE']
+    page = get('/').read().decode()
+    check('IL PILOTA' in page and "pilota('acceso')" in page and "pilota('spento')" in page and 'id="ilst"' in page and 'REGIA' in page,
+          'the page has the pilot: what it does, the two buttons, where it is steered (the REGIA view)')
     srv.shutdown()
 
 
@@ -986,12 +1038,15 @@ def t_update_delete():
         if r.returncode == 0 and os.path.isfile(zp):
             z, top, ver = FW.check_hub_zip(open(zp, 'rb').read())
             check(top == 'sagga-hub-0.0.1' and ver == '0.0.1', 'the zip make_release.sh makes is one the page takes (%s %s)' % (top, ver))
+            check(top + '/sagga_pilota.py' in z.namelist() and top + '/sagga_grid_bridge.py' in z.namelist(),
+                  '0.42: the zip has the pilot, next to the bridge')
         else:
             check(False, 'make_release.sh runs (%s)' % r.stderr[-300:])
     else:
         print('  (no make_release.sh / zip / cc here: the real zip is not checked)')
     sh = open(os.path.join(HUB, 'install_hub.sh')).read()
     check('/opt/sagga/hub/VERSION' in sh and 'sagga-hub-*' in sh, 'install_hub.sh writes the version the page shows')
+    check('install -m 644 "$HERE/sagga_pilota.py" /opt/sagga/' in sh, '0.42: install_hub.sh installs the pilot next to the bridge (it loads it from its own folder)')
     # 0.20.2: RaspiMIDIHub's restart puts the root back read-only and may drop its WiFi: last, after everything
     lines = sh.splitlines()
     rmh = [i for i, ln in enumerate(lines) if 'systemctl restart raspimidihub' in ln and not ln.lstrip().startswith('#')]

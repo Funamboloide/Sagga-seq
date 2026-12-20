@@ -52,7 +52,7 @@ mkdir -p "$H/hub/patterns/vocabolario" && cp tools/hub/patterns/vocabolario/*.tx
 mkdir -p "$H/hub/progressions/retired" && cp tools/hub/progressions/*.txt "$H/hub/progressions/" && cp tools/hub/progressions/retired/*.txt "$H/hub/progressions/retired/"   # 0.11: the stock progressions of the genres
 cp -r tools/hub/rp2040/. "$H/rp2040/"
 cp -r tools/hub/case "$H/case"
-cp tools/sagga_grid_bridge.py tools/fm1_install.py "$H/"
+cp tools/sagga_grid_bridge.py tools/sagga_pilota.py tools/fm1_install.py "$H/"   # (0.42: sagga_pilota.py, the pilot - next to the bridge)
 cp tools/sagga-grid-bridge.service tools/sagga-grid-bridge-zynthian.service tools/patches.example.json "$H/"
 cp tools/m8link/pi/sagga_m8_host.py tools/m8link/pi/sagga-m8-link.service "$H/"
 cp -r tools/raspimidihub/. "$H/raspimidihub/"

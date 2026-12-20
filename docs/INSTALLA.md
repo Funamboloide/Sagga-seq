@@ -8,9 +8,10 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Di solito i due file hanno lo stesso numero, e oggi è così: **0.41.1** (`sagga-0.41.1.fwsc` e
-`sagga-hub-0.41.1.zip`). Non è sempre vero: la 0.37.2 cambiava solo il Pi (l'FM-1 era rimasto alla 0.37.1), la 0.34.2
-pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1. Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
+Di solito i due file hanno lo stesso numero. **Oggi no**: l'FM-1 è alla **0.41.1** (`sagga-0.41.1.fwsc`) e il Pi alla
+**0.42.0** (`sagga-hub-0.42.0.zip`). La 0.42.0 cambia solo il Pi (il pilota): un firmware 0.42.0 non esiste e l'FM-1
+resta com'è. (Era già successo: la 0.37.2 cambiava solo il Pi, con l'FM-1 alla 0.37.1, la 0.34.2 pure, e dalla 0.32.2
+alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
@@ -76,6 +77,13 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.42.0 è solo del Pi**: installa `sagga-hub-0.42.0.zip` (AGGIORNA IL PI); l'FM-1 resta alla 0.41.1. Porta **il
+pilota**: il bridge del grid guida da solo la forma del brano, frase dopo frase, per i minuti che scegli (l'idea
+dell'ARCO di HUMUS: ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE). È **spento** finché non lo accendi: pagina del Pi, **IL
+PILOTA → Acceso** (il grid si spegne un paio di secondi e riparte). Poi sull'FM-1 il REMOTE deve essere su **13 + 14**
+(SAVE + K2: il profilo PALCO lo ha già), e sul grid lo comandi dalla vista **REGIA**, prima riga
+([SAGGA-GRID.md](SAGGA-GRID.md), 1.1f). Spento, tutto è come nella 0.41.1. Il pilota è provato nel simulatore con il
+firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri**.
 **La 0.41.1 è dell'FM-1 e del Pi** (`sagga-hub-0.41.1.zip`, poi `sagga-0.41.1.fwsc`), e non è obbligatoria: è la 0.41.0
 con una correzione, **non provata sull'FM-1 vero**. Un messaggio che il Pi manda all'FM-1 (un pattern del Pi, la libreria, l'editor, la prova) poteva
 perdersi dentro l'FM-1, qualche volta ogni diecimila; e il programma della prova sul Pi adesso si accorge se l'FM-1 non

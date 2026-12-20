@@ -45,6 +45,7 @@ install -d /opt/sagga/hub
 # 0.20.1: the hub's version (the zip's folder, sagga-hub-X): the page shows it at the top
 case "$(basename "$HERE")" in sagga-hub-*) basename "$HERE" | sed 's/^sagga-hub-//' > /opt/sagga/hub/VERSION ;; esac
 install -m 755 "$HERE/sagga_grid_bridge.py" "$HERE/fm1_install.py" /opt/sagga/
+install -m 644 "$HERE/sagga_pilota.py" /opt/sagga/          # 0.42: the pilot (the bridge loads it when pilota.txt says acceso)
 [ -f "$HERE/patches.json" ] && install -m 644 "$HERE/patches.json" /opt/sagga/ || true
 install -m 755 "$HERE/sagga_m8_host.py" /opt/sagga/
 install -m 755 "$HERE/hub/sagga_pc_host.py" "$HERE/hub/sagga_fw.py" "$HERE/hub/usbmidi_pkt.py" /opt/sagga/hub/

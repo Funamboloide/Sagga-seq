@@ -204,6 +204,44 @@ FM-1 writes at the next bar, `led(list16)` lights the REGIA view's rules; `on_st
 costs nothing). `--regista` prints the STATO frames and starts the conversation with the 16 rules off: a regista
 script that imports the bridge does the rest.
 
+### 1.1f The pilot (0.42)
+
+The first regista that comes with SAGGA: **the pilot** (`tools/sagga_pilota.py`, installed next to the bridge) leads
+the form of a piece by itself, phrase after phrase, for the minutes chosen - the idea of HUMUS's ARCO. It is off
+unless the hub's page says so (IL PILOTA: Acceso writes `pilota.txt` with the projects and starts the bridge again;
+`--pilota` does the same from the command line). The FM-1 is not touched: the pilot plays it through its remote, so
+**REMOTE must be 13 + 14** (SAVE + K2; the PALCO profile has it) - channel 12 the groups' solos (CC 76-79), channel 13
+the MOSSE's moves (FILL, RISER, DROP), channel 14 the energy (CC 3) and STOP at the end of the bar (CC 87).
+
+The sections, made of the FM-1's own groups (DRUMS: the DRUM tracks; BASS: the BASS, SUB, RUMBLE, LOG DRUM roles;
+MELODIC: the rest) and moves:
+
+| section | what sounds | how it comes |
+|---|---|---|
+| ESSENZIALE | the drums and the bass (their solos), energy 35 | the intro, the outro |
+| PIENO | everything (no solo) | a DROP (the fill, the tracks taken out back in, energy 85); out of PIENO, a FILL |
+| RESPIRO | only the melodic tracks (no kick, no backbeat, no bass), energy 40 | the break |
+| TENSIONE | the drums and the melodic tracks (the bass out), energy 60 | a RISER (the snare rolls, the energy climbs in the last bars), then PIENO, always |
+| FINE | only the melodic tracks, energy 0 | the transport stops at the end of the phrase |
+
+The arc: two phrases ESSENZIALE, two PIENO, then rounds of RESPIRO, TENSIONE and three PIENO as long as the minutes
+have room (what is left: a shorter round), and at the end ESSENZIALE and FINE. The phrases are the MOSSE's (16 bars,
+or 4 / 8: GLO 3 K2); the minutes become phrases at the tempo the bridge hears (while the intro plays it counts them
+again, in case the tempo was set after the start). The moves and the energy go at the start of a phrase's last bar, so
+that they run at the boundary - with MOVES AT on the phrase (the default) or every bar; on every beat they would come
+up to a bar early. The solos go 40 ms before the next phrase's first beat: the FM-1 does not quantise them, so the
+pilot times them from the bars it hears.
+
+Every gesture of yours stays until the pilot's next change of section: a mute, a solo from the tablet, a move, the
+energy's knob. The bridge can be started again under it (a Launchpad's cable, the hub's page): the pilot keeps its
+state in `/run/sagga-pilota.json` and takes it up where the FM-1 is, the phrases that went by counted and its solos
+said again. A mistake of the pilot's does not end the bridge: it is printed, no solo is left, and the pilot is off
+until the bridge starts again (the hub's page says so). Turned off on the hub's page, the bridge takes away the solos it
+had left on the FM-1 and darkens the REGIA view's row 1 (the view stays in the cycle until the FM-1 is turned off: it
+forgets a regista only then).
+
+On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
+
 ### 1.2 What to set in RaspiMIDIHub
 
 The bridge needs **no cell in the routing matrix**: it opens the FM-1 and the two Launchpads itself through ALSA,
@@ -508,6 +546,19 @@ and the MOSSE" in SAGGA-SEQ.md for what the moves do; on the FM-1 they are PERF'
 |---|---|
 | 1 | the 16 rules of the regista: off, lit (on), red (passing) as the Pi says (SysEx 54). Tap: SysEx 55 to the Pi; the LED flips at once until the Pi answers |
 | 2-8 | **0.32: the MOSSE view's rows 2-8** (the tracks, the queue, the moves, the energy, the proposals, the progressions, the trail; dark until 0.31): the journey at hand while the regista's rules are on row 1 |
+
+**0.42: with the pilot (1.1f) row 1 is the pilot's:**
+
+| pad | |
+|---|---|
+| 1 | the pilot on / off. Red (passing): on and waiting - for PLAY, or for the phrase it starts at. Off: no solo is left |
+| 2-7 | how long: 5, 10, 15, 20 (the default), 30, 60 minutes - lit, the one chosen. Tapped while the pilot runs: from now |
+| 8 | nothing |
+| 9-13 | ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: lit, the section playing; red, the one coming. A tap: that section at the next phrase (in the phrase's last bar it is prepared already: at the one after), then the plan goes on (a TENSIONE goes into PIENO, a FINE ends the piece). With the pilot off a section stays until another is tapped |
+| 14-16 | where the arc is: the intro, the body, the end |
+
+Started with the FM-1 stopped, the first section is set at once and the piece starts at PLAY; started while it plays,
+from the next phrase. STOP in the middle: the pilot waits, and at PLAY that phrase begins again.
 
 ### FX (SHIFT + UNDO): live
 

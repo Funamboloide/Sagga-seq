@@ -20,7 +20,14 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.41
 
-0.41.1 ([RELEASE-NOTES-0.41.1.md](../RELEASE-NOTES-0.41.1.md), Italian) changes nothing that is played: a SysEx frame from the Pi
+**0.42.0** ([RELEASE-NOTES-0.42.0.md](../RELEASE-NOTES-0.42.0.md), Italian) is the Pi alone - the FM-1 stays at 0.41.1 -
+and one thing: **the pilot**, a regista in the grid's bridge that leads the form of a piece by itself for the minutes
+chosen (HUMUS's ARCO: two phrases ESSENZIALE, two PIENO, rounds of RESPIRO, TENSIONE and PIENO, then ESSENZIALE and
+FINE, where the transport stops), with this firmware's own remote - the groups' solos, FILL, RISER, DROP, the energy,
+STOP at the end of the bar (REMOTE 13 + 14). Off until the hub's page turns it on; the grid's REGIA view, row 1,
+steers it ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1f; the regista's SysEx below).
+
+0.41.1 ([storia/RELEASE-NOTES-0.41.1.md](storia/RELEASE-NOTES-0.41.1.md), Italian) changes nothing that is played: a SysEx frame from the Pi
 (one of its patterns, the library, the editor, the PC test) could be lost inside the FM-1 when it came between two looks
 of the main loop at the USB, and now cannot (on the real FM-1 3 to 8 in 10000 of the test's own frames had to be sent
 again; that this was their path is likely, not proven: 0.41.1 is not tried on the real FM-1).
@@ -1273,6 +1280,12 @@ The FM-1 sends 31 only while asked (30), with the same rule: a position that doe
 The FM-1 sends 50, 52, 53, 55 only after the Pi has sent a 51 or a 54 (the bridge's `Regista` class; `--regista`
 prints the STATO frames), and never waits for them to go: a frame that does not fit the USB queue is dropped and the
 next bar sends a new STATO.
+
+**0.42 the pilot** (the Pi alone: this firmware as it is) is a regista that comes with the bridge, off unless the hub's
+page turns it on: it leads the form of a piece from STATO - the bar since PLAY, the bar of the phrase, how long the
+phrase is - with the remote's commands (REMOTE 13 + 14): the groups' solos (channel 12 CC 76-79), FILL, RISER and DROP
+(channel 13 CC 17, 19, 20), the energy (channel 14 CC 3), STOP at the end of the bar (channel 14 CC 87). Its sections
+and the REGIA view's row 1: docs/SAGGA-GRID.md, 1.1f.
 
 `id` is the project's 32-bit id (made when a project is new), 7 bits a byte, LSB first: the Pi keeps the patches per
 project and snapshot. The image starts with `SGQB` (0.11; 0.10's `SGQA` is read too), at most 32,512 bytes: a header

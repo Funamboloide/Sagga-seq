@@ -87,6 +87,7 @@ cc -O2 -w -Ifirmware/src -Ifirmware/hal tests/sagga_frame_poll.c -o build/sagga_
 step "frame poll" tail 1 build/sagga_frame_poll
 if python3 tools/gen_progs.py --check; then echo "gen_progs: the stock progressions are up to date"; else echo "FAIL: gen_progs"; FAILED="$FAILED [gen_progs]"; fi
 step "bridge" tail 1 python3 tests/sagga_bridge_tests.py
+step "pilota" tail 1 python3 tests/sagga_pilota_tests.py                 # 0.42 the pilot (HUMUS's arc): its plan, its timing, the real firmware
 # 0.32.2: the bridge's way out. Stopped by the banco on the Pi it never ended (python-rtmidi closes an input holding the
 # interpreter and waits for the port's thread, which waits for the interpreter): the lock-up itself in forty lines of C,
 # the closings that do not lock up, the real program told to stop with ports that never finish closing

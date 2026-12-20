@@ -2212,12 +2212,143 @@ def t036_patterns_firmware():
         if os.path.exists(S.BIN):
             os.remove(S.BIN)
 
+def t042_pilota():
+    """0.42 the pilot in the bridge: loaded only when pilota.txt with the projects says "acceso" (or --pilota); its hello
+    (a REGIA LED: the FM-1 starts sending STATO); a STATO and a REGIA TASTO from the FM-1 reach it and its commands go
+    back; the hub's page sees what it does in the bridge's state; a mistake of the pilot's does not end the bridge"""
+    import contextlib
+    import io
+    import types
+    import time as real_time
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import sagga_pilota as P
+
+    lp = ["Launchpad Mini:Launchpad Mini MIDI 1 20:0", "Launchpad Mini:Launchpad Mini MIDI 1 24:0"]
+    fm = "Felucca 2:Felucca 2 MIDI 1 36:0"
+    names = lp + [fm]
+
+    class Msg:
+        def __init__(self, b): self.b = list(b)
+        def bytes(self): return self.b
+        @classmethod
+        def from_bytes(cls, b): return cls(b)
+
+    stopped = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 0xF7]
+    tap1 = B.SX_HEAD + [0x55, 0, 0xF7]                               # pad 1 of the REGIA view's row 1
+
+    def run(dump, args=(), first=(), stop_at=6.0):
+        log, states = [], []
+
+        class Port:
+            def __init__(self, name): self.name = name
+            def send(self, m): log.append((self.name, m.bytes()))
+            def close(self): pass
+
+        def open_input(name, callback=None, virtual=False):
+            if name == fm:
+                for b in first:
+                    callback(Msg(b))
+            return Port(name)
+        fake = types.SimpleNamespace(get_input_names=lambda: list(names), get_output_names=lambda: list(names),
+                                     open_input=open_input, open_output=lambda name, virtual=False: Port(name), Message=Msg)
+        clock, gone = [0.0], []
+
+        def monotonic():
+            clock[0] += 0.05
+            if clock[0] >= stop_at and not gone:
+                gone.append(1)
+                raise KeyboardInterrupt()
+            return clock[0]
+        sys.modules["mido"] = fake
+        real, real_clients, real_state = real_time.monotonic, B.alsa_clients, B.write_state
+        real_time.monotonic = monotonic
+        B.alsa_clients = lambda *a, **k: None
+        B.write_state = lambda st, path=None: states.append(json.loads(json.dumps(st)))
+        os.environ["SAGGA_PILOTA_STATE"] = os.path.join(dump, "pilota-state.json")
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = B.main(["--model", "mini", "--dump-dir", dump] + list(args))
+        finally:
+            real_time.monotonic = real
+            B.alsa_clients, B.write_state = real_clients, real_state
+            del sys.modules["mido"]
+            del os.environ["SAGGA_PILOTA_STATE"]
+        return rc, [m for p, m in log if p == fm], states, out.getvalue(), err.getvalue()
+
+    def regia_led(m):
+        return m[:5] == B.SX_HEAD + [0x54]
+
+    d = tempfile.mkdtemp()
+    rc, fm1, states, out, err = run(d, first=[stopped, tap1])
+    check(rc == 0 and not any(regia_led(m) for m in fm1) and "pilot" not in out + err and "pilota" not in states[-1],
+          "no pilota.txt: no pilot - no REGIA LED, nothing said (%s %r)" % (rc, err))
+    check(not B.pilot_wanted(d), "pilot_wanted: no file, no pilot")
+    for word, want in (("acceso\n", True), ("ACCESO", True), ("spento\n", False), ("", False)):
+        with open(os.path.join(d, B.PILOT_FILE), "w") as f:
+            f.write(word)
+        check(B.pilot_wanted(d) is want, "pilota.txt %r: %s" % (word, want))
+    with open(os.path.join(d, B.PILOT_FILE), "w") as f:
+        f.write("acceso\n")
+    rc, fm1, states, out, err = run(d, first=[stopped, tap1])
+    hello = [k for k, m in enumerate(fm1) if regia_led(m)]
+    check(rc == 0 and hello and fm1[hello[0]] == B.SX_HEAD + [0x54] + [0, 0, 0, 0, 1] + [0] * 11 + [0xF7] and "pilot: ready" in out,
+          "pilota.txt acceso: the pilot's hello, its LEDs (20 minutes) (%s %r)" % (rc, err))
+    cmds = [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)]
+    check(cmds == [[0xBD, 3, 44], [0xBB, 79, 127], [0xBB, 76, 127], [0xBB, 77, 127]],
+          "the FM-1 stopped, pad 1 tapped: ESSENZIALE at once - energy 35, no solo, the drums and the bass (%s)" % cmds)
+    pl = states[-1].get("pilota") or {}
+    check(pl.get("on") and pl.get("section") == "ESSENZIALE" and pl.get("minutes") == 20 and not pl.get("playing"),
+          "the hub's state: on, ESSENZIALE, 20 minutes, waiting for PLAY (%s)" % pl)
+    check(os.path.exists(os.path.join(d, "pilota-state.json")), "the pilot keeps its state (for a restart of the bridge)")
+    os.remove(os.path.join(d, "pilota-state.json"))
+    # --pilota: the same with no file
+    os.remove(os.path.join(d, B.PILOT_FILE))
+    rc, fm1, states, out, err = run(d, args=["--pilota"], first=[stopped])
+    check(rc == 0 and any(regia_led(m) for m in fm1) and (states[-1].get("pilota") or {}).get("on") is False,
+          "--pilota: the pilot with no file, ready and off (%s)" % states[-1].get("pilota"))
+    # a mistake of the pilot's: the bridge goes on, no solo is left, the page is told
+    real_on = P.Pilota.on_stato
+
+    def broken(self, st, now=None):
+        raise ValueError("a test")
+    P.Pilota.on_stato = broken
+    try:
+        rc, fm1, states, out, err = run(d, args=["--pilota"], first=[stopped, tap1, stopped])
+    finally:
+        P.Pilota.on_stato = real_on
+    check(rc == 0 and "pilot: ValueError: a test" in err and "bridge stopped" not in err, "a pilot's error: printed, the bridge goes on (%s %r)" % (rc, err[-200:]))
+    check([0xBB, 79, 127] in fm1 and (states[-1].get("pilota") or {}).get("error") == "ValueError: a test",
+          "... no solo left, the page told (%s)" % states[-1].get("pilota"))
+    check(not [m for m in fm1 if m[0] == 0xBD], "... and the pilot is off: pad 1 does nothing (%s)" % [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)])
+    # the hub's page turns the pilot off while it had solos on: the bridge starts without it and takes them away, once
+    check(B.PILOT_STATE == P.STATE_FILE, "the bridge looks for the pilot's state where the pilot keeps it (%s)" % B.PILOT_STATE)
+    with open(os.path.join(d, "pilota-state.json"), "w") as f:
+        json.dump(dict(t=1.0, on=True, solos=["DRUMS", "BASS"], section="ESSENZIALE"), f)
+    rc, fm1, states, out, err = run(d, first=[stopped])
+    check(rc == 0 and [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)] == [[0xBB, 79, 127]]
+          and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]]
+          and "solos it had set" in out and not os.path.exists(os.path.join(d, "pilota-state.json")),
+          "no pilot, its state left with solos: NO SOLO once, the REGIA view's row 1 dark, the file gone (%s)" % [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)])
+    rc, fm1, states, out, err = run(d, first=[stopped])
+    check(rc == 0 and not [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)] and not any(regia_led(m) for m in fm1),
+          "... and the next start nothing (the user's own solos are left alone, no regista)")
+    with open(os.path.join(d, "pilota-state.json"), "w") as f:
+        json.dump(dict(t=1.0, on=False, solos=[], section=None), f)
+    rc, fm1, states, out, err = run(d, first=[stopped])
+    check(rc == 0 and not [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)] and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]],
+          "a pilot that was only ready: no NO SOLO, the row dark (its LEDs stay on the FM-1 otherwise) (%s)" % [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)])
+    for x in (os.path.join(d, "pilota-state.json"),):
+        if os.path.exists(x):
+            os.remove(x)
+
+
 
 TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_out, t_batching, t_pump, t_blink,
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
-         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware]
+         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)
