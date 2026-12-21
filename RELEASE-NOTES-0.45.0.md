@@ -243,7 +243,23 @@ direzione. Senza tornare indietro: **Riposo** e **Respiro** a zero ti ridanno il
 
 ## I numeri
 
-NUMERI_DA_CI
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.44.0 | 0.45.0 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 523.568 byte | **523.820 byte** | 581.564 |
+| la RAM fissa | 92.368 byte | **92.496 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.116 byte | **342.884 byte** | 344.064 |
+
+* Il firmware cresce di soli 252 byte. È poco, quindi ho controllato. Compilato qui con un altro compilatore il
+  codice nuovo pesa fra 1.600 e 4.300 byte, secondo quanto il compilatore ricopia le funzioni piccole dentro le
+  grandi: la differenza fra due versioni dipende molto da quello, e il compilatore dell'FM-1 gira solo su GitHub. Poi
+  ho aperto il pacchetto di GitHub: dentro c'è la 0.45 (la scritta `0.45.0`, i due messaggi nuovi dello schermo), e
+  RAM e pool crescono esattamente di quanto deve il codice nuovo.
+* La RAM fissa cresce di 128 byte (il vigore di ogni traccia). Restano 5.808 byte liberi.
+* Il pool cresce di 768 byte: la scia ricorda il vigore di ogni traccia in ogni frase. Ne restano liberi **1.180**:
+  è quasi pieno, e la prossima cosa che vorrà memoria lì dovrà prima farle posto.
+* Il pacchetto è `sagga-0.45.0.fwsc`, 610.272 byte, identità `FM-1_995`.
 
 ## Cosa resta
 
