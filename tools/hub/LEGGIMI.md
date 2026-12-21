@@ -203,7 +203,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
-## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero)
 
 **Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
 suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo
@@ -253,6 +253,20 @@ lascia la traccia e te la ridà che suona. Il **PIENO** e le sezioni del pilota 
 finché una sezione tiene fuori un gruppo, le voci del giardino di quel gruppo aspettano. Finché c'è un tuo **solo**
 (o un BREAK) il giardino non fa entrare niente da sé, perché sull'FM-1 una traccia che entra toglie il solo: chi
 riposa continua a riposare e il riquadro dice che aspetta il solo.
+
+**Una voce che appassisce esce davvero (0.45.1, solo il Pi).** La fine di una voce viene **prenotata** una frase
+prima, e solo se a quel confine c'è posto dopo quello che è già promesso (una voce che finisce di riposare, un figlio
+della cassa o del basso). In quella frase la voce appassisce. Al confine escono **per prime** le voci che hanno una
+fine prenotata; solo dopo, se resta posto fra le due mosse del confine, entra chi nessuno ha sentito arrivare (chi si
+sveglia, i figli di cassa e basso, quello che germoglia): aspettano una frase e nessuno se ne accorge. Una voce che
+non trova posto vive una frase in più; dopo tre rinvii esce comunque. Nella 0.45.0 si contavano prima le entrate:
+con tante tracce al giardino una voce appassiva, non usciva, tornava su e appassiva di nuovo (37 volte su 100 con
+undici tracce). L'ha trovato e misurato chi ha scritto HUMUS, e la correzione è sua. Qui c'è qualcosa in più.
+Finché **una sezione del pilota** tiene fuori un gruppo, una voce di quel gruppo che ha finito di riposare viene
+richiesta a ogni confine **senza occupare un posto** (il riquadro dice che aspetta la sezione), e le fini delle altre
+si prenotano lo stesso. Con **Respiro a zero** chi esce a riposare viene prenotato allo stesso modo, anche se non si
+sente scendere. E una voce la cui fine è passata **mentre non si sentiva** (l'avevi tolta tu, o una sezione teneva
+fuori il suo gruppo) e che torna a suonare rifiorisce: non esce al primo confine dopo il ritorno.
 
 **Niente resta appeso.** Quello che il giardino fa a una traccia vale solo finché il Pi lo ripete all'FM-1, frase per
 frase. Una voce piccola torna a voce piena entro una frase; una traccia che riposa rientra da sola al confine dopo,

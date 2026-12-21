@@ -20,7 +20,11 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.45
 
-**0.45.0** ([RELEASE-NOTES-0.45.0.md](../RELEASE-NOTES-0.45.0.md), Italian) is the FM-1 and the Pi: **the garden's
+**0.45.1** ([RELEASE-NOTES-0.45.1.md](../RELEASE-NOTES-0.45.1.md), Italian) is the Pi alone - the firmware is 0.45.0's, unchanged: the
+garden's mind books a voice's end a phrase ahead and lets the booked ends go first at a boundary, so a voice that
+withers does go (in 0.45.0, with many tracks in the garden, it often withered and stayed: [SAGGA-GRID.md](SAGGA-GRID.md), 1.1g).
+
+**0.45.0** ([storia/RELEASE-NOTES-0.45.0.md](storia/RELEASE-NOTES-0.45.0.md), Italian) is the FM-1 and the Pi: **the garden's
 manners and the life of a voice**. It began as an answer from HUMUS's author to 0.44, with measures of what 0.44's
 garden did over simulated evenings; its first step came as a patch, the other two were written here.
 

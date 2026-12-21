@@ -35,7 +35,7 @@ from collections import Counter
 
 import semi as S
 
-VERSION = "0.45.0"
+VERSION = "0.45.1"
 # the journey's moves (firmware/src/sagga_seq_core.h SQ_MV_*) and the regista's own (sagga_viaggio.c)
 MV_IN, MV_OUT, MV_SWAP, MV_TIENI = 1, 2, 3, 0x42
 MV_RIPOSO, MV_PROPONI = 0x45, 0x46                          # 0.45 (the FM-1's protocol 4)
@@ -66,10 +66,18 @@ TRIES = 6                 # 0.45: A BIRTH IS HEARD (semi.udibile) - a child the 
 #   erba   hats, percussion - grass: may rest a phrase
 #   fiori  leads, arpeggios, voices, stabs - flowers: the ones that are born and die
 #   aria   pads (a chord part of long notes) - air: slow to come, may rest two phrases
+# 0.45.1, THE END THAT IS HEARD COMING HAPPENS (the see-saw: found and measured on 0.45.0 by HUMUS's author, whose
+# correction "0.45c" this is, with what the pilot's sections and "respiro" 0 asked for on top). An end is BOOKED a phrase
+# ahead ("fine"), and only if its boundary has room after what is promised to it already (who can wake then, the
+# ground's children that are due); the voice withers along that phrase; at the boundary the booked ends go FIRST, and
+# only then, if "insieme" leaves room, what nobody heard coming (who wakes, the ground's children, what sprouts: they
+# wait a phrase and nobody knows). In 0.45.0 the ones that came in were counted first: with eleven tracks 37 voices in
+# 100 went down along a phrase and stayed, and went down again.
 HABITS = {"terra": ((0, 0), 0), "ossa": ((0, 0), 0), "erba": ((0, 1), 1), "fiori": ((1, 4), 1), "aria": ((0, 2), 2)}
 HABIT_OF = {S.KICK: "terra", S.FBASS: "terra", S.SNARE: "ossa", S.HAT: "erba", S.PERC: "erba", S.ARP: "fiori", S.CHORD: "fiori"}
 LONG_NOTES = 2.0          # ... a chord part whose notes last this many steps on the average is a pad (semi.durata)
 DEPTH = 40                # how far under the journey's energy a voice is born and withers at "respiro" 1 (the FM-1's least: -40)
+RINVII_MAX = 3            # 0.45.1: a voice whose end was put off this many times (the boundary had no room) is booked all the same
 VIG_REST = 126            # VIGORE's byte for a track that rests on. The FM-1 keeps a rest only as long as it is told to, a
                           # phrase at a time: a garden switched off, a bridge started again leave nobody out
 STEP_EDGE, STEP_WAIT = 20, 15   # THE CANOPY: a voice whose role comes in more than 20 higher on the genre's ladder than the energy
@@ -158,8 +166,9 @@ class Giardino:
     def _plot(asked=True):
         """a track of the garden's: voice (what plays, the garden's), child (what comes next), wait (why nothing does),
         asked (the player asked with a tap); 0.45: riposo (it rests: dict(frasi gone by, per: how many it rests)), esce
-        (a RIPOSO was asked for the boundary), attesa (phrases a sprout has waited for the canopy)"""
-        return {"voice": None, "child": None, "wait": None, "asked": asked, "riposo": None, "esce": False, "attesa": 0}
+        (a RIPOSO was asked for the boundary), attesa (phrases a sprout has waited for the canopy); 0.45.1: no (the
+        phrase in which the FM-1 last refused to bring the track in: a section of the pilot's keeps its group out)"""
+        return {"voice": None, "child": None, "wait": None, "asked": asked, "riposo": None, "esce": False, "attesa": 0, "no": None}
 
     # ---------------------------------------------------------------------------------------------- in and out
     def handle(self, kind, x=None):
@@ -222,7 +231,7 @@ class Giardino:
                 d["next"] = {"semino": "nasce", "pronto": "pronta", "coda": "in coda", "propongo": "chiesta a SAGGA"}.get(c["fase"], c["fase"])
                 if c.get("ritorno"):
                     d["back"] = c["slot"]
-            if g["wait"] and (c is None or g["wait"] in ("energia", "solo")):
+            if g["wait"] and (c is None or g["wait"] in ("energia", "solo", "sezione")):
                 d["wait"] = g["wait"]
             tracks.append(d)
         semi = self.humus.to_list()
@@ -307,6 +316,7 @@ class Giardino:
             self.say("another project: its patterns that sounded are seeds; the garden starts again on its tracks")
         self.gen = gen
         first = self.tracce is None
+        before = self.tracce["tracks"] if self.tracce is not None else None
         self.tracce = tr
         for t in range(12):
             new, tv = tr["tracks"][t], self.tv[t]
@@ -347,14 +357,18 @@ class Giardino:
                 if c is None:
                     self._prepare(t)                       # (its next one: ready even for a rest of one phrase)
                     c = g["child"]
+            # (0.45c: a proposal asked of SAGGA may sit in the very pattern TRACCE gives for the empty track: it is born
+            # when it PLAYS, as the voice that wakes as it was - not at the first TRACCE after its ESITO)
             if c is not None and c["fase"] in ("pronto", "coda") and new["pattern"] == c["slot"] \
-                    and (plays or not (g["riposo"] is not None or c.get("stessa"))):
+                    and (plays or not (g["riposo"] is not None or c.get("stessa") or c.get("proposta"))):
                 self._born(t, was)
             elif g["riposo"] is not None and plays:
                 # ... a track that rested plays again and not by the garden's doing (a hand, the hands' DROP - or the
                 # FM-1 itself, if a VIGORE that kept the rest never got there): its rest is
                 # over, what plays is the garden's voice for a life - at full voice (the FM-1 sees to that)
-                g["riposo"] = None
+                g["riposo"], g["no"] = None, None
+                if g["wait"] in ("solo", "sezione"):
+                    g["wait"] = None
                 g["voice"] = self._adopt(t, new["pattern"])
                 self.say("T%d: woken by hand" % (t + 1))
             elif changed or (g["voice"] is not None and new["pattern"] != g["voice"]["slot"]):
@@ -366,6 +380,16 @@ class Giardino:
                     self.say("T%d: another pattern was brought in by hand: the garden's next one is let go" % (t + 1))
             if g["voice"] is None and g["child"] is None and not g["asked"] and new["notes"] and g["riposo"] is None:
                 g["voice"] = self._adopt(t, new["pattern"])              # ... what plays there now is the garden's voice, for a life
+            v = g["voice"]
+            if v is not None and v.get("fine") is not None and plays and before is not None \
+                    and not (before[t]["state"] == TS_IN and not before[t]["silent"]) \
+                    and (self.phrase_no > v["fine"] or (self.phrase_no == v["fine"] and before[t]["state"] != TS_IN)):
+                # 0.45.1: its end was booked and went by while it was not heard (the hands took the track out, a solo
+                # silenced it, a section of the pilot's kept its group out) and now it is back: whoever brought it back
+                # wants it there - it blooms again, its end is looked at anew (it is not sent to rest at the next boundary).
+                # In its last phrase still: only if a hand brought it back in (the FM-1 plays it at full voice then); a
+                # solo, a BREAK that kept it silent for a while do not take its end back - it went on withering, it goes
+                self._live_on(v)
             if new["nopat"]:
                 self._leave(t, "a TAPE or BREAK track now")
         if first:
@@ -508,7 +532,7 @@ class Giardino:
         """0.45: a voice whose end did not come (its child was not there, its rest was refused or taken back): it blooms
         again - the FM-1 brings a track nobody orders back to its full voice - and its end is looked at anew"""
         v["fine"] = None
-        v["vita"] = v["age"] + 3
+        v["vita"] = v["age"] + 4                           # (0.45c: +4 - a phrase to come up again, one whole, then its end; it was +3)
 
     # ---------------------------------------------------------------------------------------------- 0.45: the life of a voice
     def _habit(self, t, loop=None):
@@ -540,6 +564,13 @@ class Giardino:
         """does this voice wither before it goes? (the ground and the bones never do)"""
         return bool(self._depth()) and HABITS[self._habit(t)][1] > 0
 
+    def _books(self, t, v):
+        """0.45.1: is this voice's end booked a phrase ahead? One that withers before it goes (its end is heard coming),
+        and one that goes out to rest even if it does not wither ("respiro" 0): what leaves the band is seen to first at
+        its boundary, and only if the boundary has room - else a voice that rests could wait for ever behind the ones
+        that come in (with "respiro" at 0 and eleven tracks one played 42 phrases on)"""
+        return self._curve(t, v) or bool(v["riposa"])
+
     def _step(self, t):
         """THE CANOPY: the energy at which track t's role comes in, on the ladder of the set's genre (None: not known)"""
         lad = self.st.get("ladder") if self.st else None
@@ -558,6 +589,13 @@ class Giardino:
         tg = int(round(min(20, max(-40, target)) / 5.0))
         st = 0 if start is None else int(round(min(10, max(-40, start)) / 10.0)) + 5
         return (st << 4) | (tg & 15)
+
+    def _held(self, t):
+        """0.45.1: the FM-1 refused to bring track t in at the last boundary (a section of the pilot's keeps its group out,
+        most likely): it is asked again every phrase - the section ends without telling -, but as one that takes nobody's
+        place at the boundary and that nobody waits for: a move that is refused is no move"""
+        no = self.orto[t]["no"]
+        return no is not None and no >= self.phrase_no - 1
 
     def _hushed(self):
         """0.45: some track that is in is kept silent - another's solo, a BREAK, a KILL: the player's doing. Nothing comes
@@ -624,7 +662,11 @@ class Giardino:
                 if c is None or (not auto and not c.get("stessa")):
                     c = self._wake_same(t)
                 if c is not None and c["fase"] == "pronto":
-                    ready.append(((2, -waited), t, MV_IN))
+                    ready.append(((5, 0) if self._held(t) else (2, -waited), t, MV_IN))
+                    if self._held(t):
+                        g["wait"] = "sezione"              # (0.45.1: what the page says of it meanwhile)
+                    elif g["wait"] == "sezione":
+                        g["wait"] = None
                 continue
             if c is None or c["fase"] != "pronto":
                 continue
@@ -639,9 +681,9 @@ class Giardino:
                 if hushed:
                     g["wait"] = "solo"
                     continue
-                g["wait"] = None
+                g["wait"] = "sezione" if self._held(t) else None
                 step = self._step(t)
-                ready.append(((4, 0 if step is None else step), t, MV_IN))
+                ready.append(((5, 1) if self._held(t) else (4, 0 if step is None else step), t, MV_IN))
                 continue
             if g["asked"]:
                 ready.append(((0, 0), t, MV_SWAP if x["state"] in (TS_IN, TS_OUT) else MV_IN))   # asked for with a tap: always
@@ -660,65 +702,144 @@ class Giardino:
         # 0.45p: the ones asked for with a tap, then the voices most overdue - "insieme" at a boundary, and of the kick and
         # the basses one: the ground does not move twice at once. The others wait for the next boundary. (0.45: first of
         # all the voices that withered for this boundary, then the ones that wake, then the rest, then what sprouts)
-        came, ground, entering = 0, False, set()
-        for turn, t, move in sorted(ready):
+        # 0.45c (a correction from HUMUS's author, measured on 0.45.0): THE END THAT WAS HEARD COMING HAPPENS. A voice that
+        # withered along this phrase goes at this boundary before anything that nobody heard coming - a voice that wakes,
+        # a kick's or a bass's child, a sprout: those wait a phrase and nobody knows. (In 0.45.0 the ones that came in
+        # were counted first, and with many tracks the boundary was full when the withered voice's turn came: it went
+        # down along a phrase, up again along the next, down again ...)
+        came, went, ground, entering = 0, 0, False, set()
+        heard = Counter(tr[q]["group"] for q in range(12) if self._heard(q))
+
+        def enter(t, move, sure=True):
+            nonlocal ground
             x = tr[t]
-            if turn[0]:
-                if came >= self.cfg["insieme"] or (x["family"] in FOUNDATION and ground):
-                    continue
-                came += 1
             ground = ground or x["family"] in FOUNDATION
             c = self.orto[t]["child"]
             self.out.append(("mossa", move, t, c["slot"]))
             c["fase"] = "coda"
             entering.add(t)
+            if sure and not self._heard(t):
+                heard[x["group"]] += 1                     # (one that wakes, a sprout: its group has one voice more)
             if depth:                                      # 0.45: it comes in small, and grows (one that wakes as it was, too)
                 grow = HABITS[self._habit(t, self._child_loop(t, c))][1]
                 if grow:
                     c["piccola"] = True
                     vig[t] = self._vig(-depth * (grow - 1) / float(grow), start=-depth)
-        # ---- 0.45: who goes out to rest - a voice at the end of its life whose habit is to rest (it withered in this
-        # phrase, if it withers). "insieme" at a boundary with the ones that come in (not everything moves at once: what
-        # finds no room blooms a little longer), and never the last track that is heard - nor the last of its group (the
-        # drums, the basses, the melodic parts): a section of the pilot's, the player's ear always find somebody there
-        heard = Counter(tr[q]["group"] for q in range(12) if self._heard(q) or q in entering)
-        went = 0
-        for t in sorted(self.orto):
-            g = self.orto[t]
-            v = g["voice"]
-            if v is None or not v["riposa"] or g["riposo"] is not None or g["asked"] or not auto or not self._heard(t) or t in entering:
+
+        def rest_out():
+            """who goes out to rest: the voices whose end was booked for this boundary (they withered along this phrase,
+            if they wither)"""
+            nonlocal went
+            for t in sorted(self.orto):
+                g = self.orto[t]
+                v = g["voice"]
+                if v is None or not v["riposa"] or g["riposo"] is not None or g["asked"] or not auto or not self._heard(t) or t in entering \
+                        or t in leaving:
+                    continue
+                if not (v.get("fine") is not None and self.phrase_no >= v["fine"]):
+                    continue
+                # (0.45.1: "insieme" does not turn a booked end away - it was booked with room, and if an end of the
+                # boundary before is still here, refused by the FM-1, three move rather than one die and not go. Only
+                # the last voice of its group stays: the others left by hand meanwhile)
+                if heard[tr[t]["group"]] <= 1:
+                    self._live_on(v)                       # (not now: it blooms a little longer)
+                    continue
+                went += 1
+                heard[tr[t]["group"]] -= 1
+                leaving.append(t)
+                g["esce"] = True
+                self.out.append(("mossa", MV_RIPOSO, t, 0))
+
+        order = sorted(ready)
+        for turn, t, move in order:                        # asked for with a tap: always; then the children of the voices
+            if turn[0] > 1:                                # that withered for this boundary (their end was heard coming)
                 continue
-            ends = (v.get("fine") is not None and self.phrase_no >= v["fine"]) if self._curve(t, v) else v["age"] >= v["vita"] - 1
-            if not ends:
+            if turn[0]:
+                came += 1                                  # (0.45.1: a booked end counts at the boundary, and is not turned away)
+            enter(t, move)
+        rest_out()                                         # ... the voices that withered and go out to rest
+        for turn, t, move in order:                        # ... and then, if the boundary has room: who wakes, the children of
+            if turn[0] <= 1:                               # the ground and the bones, what sprouts
                 continue
-            if came + went >= self.cfg["insieme"] or heard[tr[t]["group"]] <= 1:
-                self._live_on(v)                           # (not now: it blooms a little longer)
+            if turn[0] == 5:
+                # 0.45.1: one the FM-1 refused at the last boundary (_held): asked again, last of all, and it takes no
+                # place - if the section is still there nothing moves, if it is over the track comes in with its group
+                if not (tr[t]["family"] in FOUNDATION and ground):
+                    enter(t, move, sure=False)
                 continue
-            went += 1
-            heard[tr[t]["group"]] -= 1
-            leaving.append(t)
-            g["esce"] = True
-            self.out.append(("mossa", MV_RIPOSO, t, 0))
+            if came + went >= self.cfg["insieme"] or (tr[t]["family"] in FOUNDATION and ground):
+                continue
+            came += 1
+            enter(t, move)
         # ---- 0.45: the vigour of the phrase to come. A voice that grows: a step nearer its full voice. A voice that
-        # withers before it goes: only when its end is sure - it will rest, or its child is ready - and "insieme" ends a
-        # boundary. What nobody orders the FM-1 brings back to its full voice by itself
+        # withers before it goes: only when its end is BOOKED for the boundary the phrase to come ends at ("fine") - it
+        # will rest, or its child is ready - and a booked end goes first of all at its boundary (above), so what is heard
+        # going down does go. (0.45.0 said "only when its end is sure" here and did not make it so: the see-saw.) What
+        # nobody orders the FM-1 brings back to its full voice by itself
         booked = Counter(v["fine"] for v in (g["voice"] for g in self.orto.values()) if v is not None and v.get("fine") is not None)
+        # 0.45c: ... and only if the boundary it ends at has room for it after what is promised to that boundary already:
+        # the voices whose rest is over by then (and the ones that could not wake now), the children of the ground and
+        # the bones that are due, what waits to sprout. Else the voice lives a phrase more - nobody hears a life that is
+        # a phrase longer; everybody hears a voice that dies and does not go
+        # 0.45.1: ... counted only if it CAN come then, as far as can be told now - not one a section of the pilot's keeps
+        # out (_held), not while a solo is on, not a sprout the canopy holds back, of the ground one (it moves once a
+        # boundary). (0.45c counted every voice whose rest was over and every child that waited: under a section that
+        # kept two resting voices out nobody's end was booked any more - the hats stood still until the section ended)
+        promised, ground_due = 0, False
+        for t in sorted(self.orto):
+            g = self.orto[t]
+            v, rp, c = g["voice"], g["riposo"], g["child"]
+            x = tr[t]
+            if t in entering:
+                continue
+            if t in leaving:
+                due = max(1, v["riposa"]) <= 1             # (out now for one phrase: back at the next boundary)
+            elif rp is not None:
+                waited = rp["frasi"] + 2 - rp["per"]
+                due = waited >= 0 and not hushed and not self._held(t) and self._canopy(t, waited)
+            elif v is None:
+                if not x["notes"] and x["state"] in (TS_EMPTY, TS_PROPOSED):   # (a sprout that waits its turn)
+                    due = c is not None and not hushed and not self._held(t) and self._canopy(t, g["attesa"] + 1)
+                else:                                      # (a child for a track that plays and has no voice of the garden's)
+                    due = c is not None and c["fase"] == "pronto" and auto and self._heard(t)
+            else:                                          # (a kick's, a bass's, a snare's child is due - not one that was due
+                # already and has no child at all: nothing could be born of what plays, nothing is coming from there)
+                due = auto and not g["asked"] and self._heard(t) and not v["riposa"] and not self._curve(t, v) \
+                    and v["age"] + 1 >= v["vita"] - 1 and not (c is None and v["age"] >= v["vita"] - 1)
+            if due and x["family"] in FOUNDATION:
+                if ground_due:
+                    continue
+                ground_due = True
+            promised += 1 if due else 0
+        room = max(0, self.cfg["insieme"] - promised)
+        asking = []                                        # the voices whose end could be booked now
         for t in sorted(self.orto):
             g = self.orto[t]
             v = g["voice"]
-            if v is None or t in entering or t in leaving or not self._heard(t) or not depth:
+            if v is None or t in entering or t in leaving or not self._heard(t):
                 continue
             age = v["age"] + 1                             # (its age in the phrase to come)
-            if v.get("piccola") and v["cresce"] and age < v["cresce"]:
+            if depth and v.get("piccola") and v["cresce"] and age < v["cresce"]:
                 vig[t] = self._vig(-depth * (v["cresce"] - 1 - age) / float(v["cresce"]))
-            if not auto or g["asked"] or not self._curve(t, v) or v.get("fine") is not None or v["age"] < v["vita"] - 2:
+            if not auto or g["asked"] or not self._books(t, v) or v.get("fine") is not None or v["age"] < v["vita"] - 2:
                 continue
-            c = g["child"]
-            if (v["riposa"] or (c is not None and c["fase"] == "pronto")) and booked[nxt] < self.cfg["insieme"]:
+            asking.append(t)
+        # (0.45c: the one that has waited longest for its end first - not always the same tracks)
+        for t in sorted(asking, key=lambda q: (-self.orto[q]["voice"].get("rinvii", 0), q)):
+            g = self.orto[t]
+            v, c = g["voice"], g["child"]
+            last = bool(v["riposa"]) and heard[tr[t]["group"]] - sum(1 for q in self.orto if q != t and tr[q]["group"] == tr[t]["group"]
+                                                                       and self.orto[q]["voice"] is not None and self.orto[q]["voice"].get("fine") == nxt
+                                                                       and self.orto[q]["voice"]["riposa"]) <= 1   # (0.45c: the last of its group would not be let out)
+            # (0.45.1: ... and one that has been put off RINVII_MAX times is booked whatever is promised - at the boundary
+            # its end goes first and what was promised waits a phrase: nothing can keep a voice from ending for ever)
+            place = booked[nxt] < room or (v.get("rinvii", 0) >= RINVII_MAX and booked[nxt] < self.cfg["insieme"])
+            if (v["riposa"] or (c is not None and c["fase"] == "pronto")) and place and not last:
                 v["fine"] = nxt                            # its last phrase: it withers in it
                 booked[nxt] += 1
             else:
                 v["vita"] += 1                             # (not yet: nothing to take its place, or too many go together)
+                v["rinvii"] = v.get("rinvii", 0) + 1
         for t in sorted(self.orto):
             v = self.orto[t]["voice"]
             if v is not None and v.get("fine") == nxt and t not in entering and t not in leaving and depth and self._heard(t):
@@ -1004,7 +1125,7 @@ class Giardino:
         g["voice"] = {"slot": c["slot"], "firma": c["firma"], "age": 0, "vita": vita, "parents": c["parents"], "gen": c["gen"],
                       "how": c["how"], "prima": prima if prima != c["slot"] else None,
                       "cresce": grow, "riposa": rest, "fine": None, "piccola": grow > 0}
-        g["child"], g["wait"], g["asked"], g["riposo"], g["esce"], g["attesa"] = None, None, False, None, False, 0
+        g["child"], g["wait"], g["asked"], g["riposo"], g["esce"], g["attesa"], g["no"] = None, None, False, None, False, 0, None
         if c.get("proposta"):
             self.say("T%d: SAGGA's proposal for its role is in, P%d (it lives %d phrases)" % (t + 1, c["slot"] + 1, vita))
         elif c.get("ritorno"):
@@ -1042,6 +1163,7 @@ class Giardino:
                 g["child"] = None
             else:
                 g["child"]["fase"] = "pronto"
+                g["no"] = self.phrase_no                   # 0.45.1: (refused: _held)
 
     # ---------------------------------------------------------------------------------------------- the hub's page
     def on_cmd(self, x):

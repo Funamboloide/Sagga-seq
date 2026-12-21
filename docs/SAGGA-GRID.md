@@ -251,7 +251,7 @@ the FM-1 is turned off: it forgets a regista only then).
 
 On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
 
-### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice)
+### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice; 0.45.1: the end that is heard coming happens)
 
 **What ends in your set feeds what is born in it.** The garden (`tools/sagga_giardino.py` and `tools/giardino/`,
 installed next to the bridge) keeps a **humus**: every pattern that sounded for a few bars (four: `minimo_battute`)
@@ -285,7 +285,7 @@ percussion.
 **The life of a voice (0.45, with the FM-1 of 0.45).** A voice of the garden's has a life with a shape. It comes in
 **small** - the FM-1 gives the track less of the journey's energy: its backbone, soft, dark (the track's *vigour*,
 [SAGGA-SEQ.md](SAGGA-SEQ.md), the journey) - and **grows** to its full voice; it **blooms**; in its last phrase it
-**withers** (only when its end is sure: it will rest, or its child is ready); it goes out and **rests** for some
+**withers** (only when its end is booked for the boundary that phrase ends at - below); it goes out and **rests** for some
 phrases - a RIPOSO: an OUT that the pilot's DROP and sections do not undo -, and its next one, made while it sleeps,
 comes in small in its turn. How, by what the track is in the band - its *habit*:
 
@@ -311,6 +311,25 @@ yours is on (or a BREAK: some track that is in is kept silent) the garden brings
 track that comes in ends a solo -: who rests rests on, and the page says it waits for the solo. The FM-1 holds to it
 too: a move of the garden's that was already in the queue when you set the solo does not end it (a track that is out
 stays out and the screen says `T3 WAITS: A SOLO IS ON`; one that is in changes its pattern under the solo).
+
+**The end that is heard coming happens (0.45.1, the Pi alone).** A voice's end is *booked* a phrase ahead, and only
+if the boundary it ends at has room for it after what is promised to that boundary already (a voice whose rest is
+over by then, a kick's or a bass's child that is due). Along that phrase it withers. At the boundary the booked ends
+go **first of all** - the voice goes out to rest, or its child takes its place -, and only then, if the two moves of
+a boundary are not taken, come the ones nobody heard coming: a voice that wakes, the ground's children, what
+sprouts. Those wait a phrase and nobody knows. A voice whose end finds no room lives a phrase more (after three such
+phrases its end is booked whatever is promised, and what was promised waits). In 0.45.0 the ones that came in were
+counted first: with many tracks in the garden a voice withered along a phrase, did not go, came up again and withered
+again - 37 in 100 with eleven tracks, and with phrases of four bars it was a tremolo. HUMUS's author found it and
+measured it; the correction is theirs. What was added to it here: while **a section of the pilot's** keeps a
+group out, a voice of that group whose rest is over is asked for again at every boundary *without taking anybody's
+place* (the page says it waits for the section), and the others' ends are booked as if it were not there - else
+nobody's end was booked while two such voices waited. With **`respiro` at 0** a voice that goes out to rest is booked
+the same way, though nothing is heard going down - else it could wait for ever behind the ones that come in. And a
+voice whose booked end went by **while it was not heard** (your hands took the track out, a section kept its group
+out) and that plays again blooms again: it is not sent to rest at the first boundary after it is back. A booked end
+is never turned away at its boundary (if the FM-1 refused a move at the boundary before, three tracks move for once);
+and a kick or a bass from which nothing new can be born is promised to no boundary.
 
 **Nothing is left hanging.** What the garden does to a track holds only as long as the garden goes on saying so, a
 phrase at a time. A small voice: the FM-1 brings it back to its full voice within a phrase. A rest: in the last bar

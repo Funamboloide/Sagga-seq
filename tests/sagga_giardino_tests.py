@@ -156,6 +156,7 @@ class FakeFM1:
         self.version, self.energy = version, energy
         self.rest, self.rest_pend, self.prop, self.vig, self.refuse = set(), set(), {}, [], set()
         self.keep, self.kept, self.woke, self.solo = set(), [], [], False
+        self.prop_here = False                               # PROPONI into the track's own (empty) pattern: not what the FM-1 does
         self.core, self.P, self.bar, self.gen = core, P, -1, 1
         self.pat = [0] * 12                                  # the pattern each track plays
         self.state = [M.TS_EMPTY] * 12
@@ -243,7 +244,7 @@ class FakeFM1:
                 else:
                     self.feed("esito", dict(kind=f[1], a=t, code=1))
             else:                                            # PROPONI: the genre's part for the role, into an empty pattern
-                p = next((q for q in [(self.pat[t] + i) % 8 for i in range(1, 8)] if q not in self.slots[t]), None)
+                p = next((q for q in [(self.pat[t] + i) % 8 for i in range(0 if self.prop_here else 1, 8)] if q not in self.slots[t]), None)
                 if p is None:
                     self.feed("esito", dict(kind=f[1], a=t, code=1))
                 else:
@@ -840,6 +841,314 @@ def t_vita():
           "FINE in three phrases: the lead and the hat, the kick, the pad last - the pad withers in the phrase before it goes (%s)" % outs)
 
 
+def t_fine_sentita():
+    """0.45.1 - a correction from HUMUS's author, measured on 0.45.0 with all eleven tracks in the garden, and what it
+    needed to live with the pilot: THE END THAT WAS HEARD COMING HAPPENS. In 0.45.0 the ones that came in were counted
+    first at a boundary: a voice that had withered along its last phrase found the boundary full, did not go, came up
+    to its full voice along the next phrase and withered again (37 % of the withered voices with eleven tracks). Now a
+    voice that withers goes at the boundary after, always; an end is booked only if that boundary has room after what
+    is promised to it; what the FM-1 refuses to bring in (a section of the pilot's) is promised to nobody and takes
+    nobody's place; and nothing can put a voice's end off for ever"""
+    P = 4
+    CURVED = (2, 3, 4, 7, 8, 9, 10)                                      # the hats, the perc, the lead, the chords, the pad, the arp
+    RESTING = (7, 8, 10)                                                 # the flowers: the lead, the chords, the arp - they always rest
+
+    def band(seed, only=None, **cfg):
+        core = new_core(seed=seed, **cfg)
+        fm = FakeFM1(core, P=P, version=4, energy=50)
+        core.handle("hello")
+        parts = {0: raw_pattern({0, 4, 8, 12}, note=36), 1: raw_pattern({4, 12}, note=38), 2: raw_pattern({2, 6, 10, 14, 3, 11}, note=42, vel=90),
+                 3: raw_pattern({1, 5, 7, 11, 13}, note=45, vel=80), 4: raw_pattern({2, 10, 15}, note=46, vel=95),
+                 5: raw_pattern({0, 3, 8, 11}, chords={0: [33], 3: [33], 8: [36], 11: [40]}), 6: raw_pattern({0, 6, 10}, chords={0: [28], 6: [28], 10: [31]}),
+                 7: raw_pattern({0, 2, 5, 8, 10, 13}, chords={0: [69], 2: [72], 5: [76], 8: [69], 10: [74], 13: [72]}),
+                 8: raw_pattern({0, 6, 12}, chords={0: [57, 60, 64], 6: [55, 59, 62], 12: [53, 57, 60]}),
+                 9: raw_pattern({0, 8}, chords={0: [57, 60, 64], 8: [55, 59, 62]}, long={0: 108, 8: 108}),
+                 10: raw_pattern({0, 3, 6, 9, 12, 15}, chords={0: [81], 3: [84], 6: [88], 9: [81], 12: [86], 15: [84]})}
+        for t, data in parts.items():
+            fm.write(t, 0, data, play=True)
+        fm.run(6)
+        for t in (only or parts):
+            fm.feed("key", t)
+        return core, fm
+
+    def watch(core, fm, phrases, each=None):
+        """run, and look: the bars of each track's wither orders, the ones that withered in vain (the boundary after,
+        the track still plays the same pattern), the garden's moves at each boundary, each track's ends"""
+        low = core._vig(-core._depth())
+        snap, start = {}, fm.bar
+        for _ in range(phrases * P):
+            fm.bar_line()
+            if each:
+                each(fm)
+            snap[fm.bar] = (list(fm.pat), list(fm.state))
+        withers, vain = [], []
+        for b, orders in fm.vig:
+            if b <= start or b % P != P - 1 or b + P + 1 not in snap:
+                continue
+            for t in range(12):
+                if orders[t] == low and snap[b][1][t] == M.TS_IN:
+                    withers.append((b, t))
+                    if snap[b + P + 1][1][t] == M.TS_IN and snap[b + P + 1][0][t] == snap[b][0][t]:
+                        vain.append((b, t))
+        moves = Counter(b for b, kind, a, _ in fm.moves if b > start and kind in (M.MV_IN, M.MV_SWAP, M.MV_RIPOSO))
+        ends = Counter()
+        for b in sorted(snap):
+            if b - 1 in snap and b % P == 0:
+                for t in range(12):
+                    if snap[b - 1][1][t] == M.TS_IN and (snap[b][1][t] != M.TS_IN or snap[b][0][t] != snap[b - 1][0][t]):
+                        ends[t] += 1
+        return withers, vain, moves, ends
+
+    # ---- eleven tracks, a hundred phrases, three evenings: every voice that withers goes
+    tot_w, tot_v, most, least, longest = 0, [], 0, 99, 0
+    for seed in (1, 2, 3):
+        core, fm = band(seed)
+        fm.run(P * 3)                                                    # (the taps' own boundary: everybody's first child, asked for)
+        last_end = {t: fm.bar for t in CURVED}
+        gap = [0]
+
+        def each(fm, last_end=last_end, gap=gap, before={}):
+            if fm.bar % P == 0:
+                for t in CURVED:
+                    was = before.get(t)
+                    if was is not None and was[1] == M.TS_IN and (fm.state[t] != M.TS_IN or fm.pat[t] != was[0]):
+                        last_end[t] = fm.bar
+                    if fm.state[t] == M.TS_IN:
+                        gap[0] = max(gap[0], (fm.bar - last_end[t]) // P)
+                    else:
+                        last_end[t] = fm.bar                             # (it rests: its next life starts when it wakes)
+            for t in CURVED:
+                before[t] = (fm.pat[t], fm.state[t])
+        withers, vain, moves, ends = watch(core, fm, 100, each)
+        tot_w += len(withers)
+        tot_v += vain
+        most = max(most, max(moves.values()))
+        least = min(least, min(ends[t] for t in CURVED))
+        longest = max(longest, gap[0])
+        check(not fm.woke and not any("did not come in three times" in ln for ln in fm.log), "(seed %d: no rest ended by the FM-1 itself, no child let go)" % seed)
+    check(tot_w >= 150 and not tot_v,
+          "eleven tracks in the garden, three evenings of a hundred phrases: %d times a voice withered along its last phrase, and every "
+          "time it went at the boundary after - a rest, or its child in its place (in vain: %s)" % (tot_w, tot_v[:4]))
+    check(most <= 2, "... and never more than two of the garden's moves at a boundary (%d)" % most)
+    check(least >= 4 and longest <= 16, "nobody is forgotten: every voice that withers ended at least %d times in a hundred phrases, and none played more than "
+          "%d phrases without its end" % (least, longest))
+
+    # ---- "respiro" 0: nothing is heard going down, and the voices that go out to rest are booked all the same - else they
+    # wait behind the ones that come in (0.45.0, an hour of eleven tracks: a lead played 42 phrases on; 0.45c as it came: 64)
+    worst, fewest = 0, 99
+    for seed in (1, 2):
+        core, fm = band(seed, respiro=0.0)
+        fm.run(P * 3)
+        since = {t: fm.bar for t in RESTING}
+        gap, was, n_end = [0], {}, Counter()
+
+        def each0(fm, since=since, gap=gap, was=was, n_end=n_end):
+            if fm.bar % P == 0:
+                for t in RESTING:
+                    w = was.get(t)
+                    if w is not None and w[1] == M.TS_IN and (fm.state[t] != M.TS_IN or fm.pat[t] != w[0]):
+                        since[t] = fm.bar
+                        n_end[t] += 1
+                    if fm.state[t] == M.TS_IN:
+                        gap[0] = max(gap[0], (fm.bar - since[t]) // P)
+                    else:
+                        since[t] = fm.bar
+            for t in RESTING:
+                was[t] = (fm.pat[t], fm.state[t])
+        withers, vain, moves, ends = watch(core, fm, 100, each0)
+        worst = max(worst, gap[0])
+        fewest = min(fewest, min(n_end[t] for t in RESTING))
+        check(not withers and max(moves.values()) <= 2 and not fm.woke,
+              "(seed %d, \"respiro\" 0: no voice is ordered down, never more than two moves at a boundary, no rest ended by the FM-1)" % seed)
+    check(worst <= 16 and fewest >= 4,
+          "\"respiro\" 0, eleven tracks: the voices that rest still get their end - none played more than %d phrases without it, each "
+          "ended at least %d times in a hundred phrases" % (worst, fewest))
+
+    # ---- a section of the pilot's keeps the melodic parts out while two of them rest: the FM-1 refuses their IN. They are
+    # asked again every phrase, take nobody's place, are promised to nobody: the drums' voices go on ending, the kick's
+    # and the bass's children go on coming
+    MEL = (7, 8, 9, 10)
+
+    def section(seed, **cfg):
+        core, fm = band(seed, **cfg)
+        fm.run(P * 3)
+        while len([t for t in MEL if t in fm.rest and core.orto[t]["riposo"] is not None]) < 2 or fm.bar % P != 1:
+            fm.bar_line()
+            if fm.bar > P * 80:
+                break
+        for t in MEL:                                                    # the section: the melodic parts out, the garden's INs refused
+            if fm.state[t] == M.TS_IN:
+                fm.state[t] = M.TS_OUT
+            fm.refuse |= {(M.MV_IN, t), (M.MV_SWAP, t)}
+        return core, fm
+    core, fm = section(2, acqua=0.0)
+    resting = sorted(t for t in MEL if t in fm.rest)
+    n = len(fm.moves)
+    withers, vain, moves, ends = watch(core, fm, 16)
+    asked = Counter(a for b, kind, a, _ in fm.moves[n:] if kind == M.MV_IN and a in resting)
+    drums, ground = sum(ends[t] for t in (2, 3, 4)), sum(ends[t] for t in (0, 1, 5, 6))
+    counted = Counter(b for b, kind, a, _ in fm.moves[n:] if kind in (M.MV_IN, M.MV_SWAP, M.MV_RIPOSO) and a not in MEL)
+    waits = {d["t"]: d.get("wait") for d in core.status()["tracks"]}
+    check(all(waits.get(t) == "sezione" for t in resting), "... and the page says why they do not wake: the FM-1 does not let them in (%s)" % [waits.get(t) for t in resting])
+    check(len(resting) >= 2 and all(asked[t] >= 12 for t in resting) and set(resting) <= fm.rest and not fm.woke,
+          "a section keeps the melodic parts out, %d of them at rest: the garden asks for each every phrase, the FM-1 says no, their rest is kept "
+          "(asked %s times)" % (len(resting), sorted(asked.values())))
+    check(drums >= 8 and not vain and ground >= 3,
+          "... and meanwhile the drums' voices go on ending (%d ends in sixteen phrases, none in vain) and the kick's, the snare's, the basses' "
+          "children go on coming (%d): what is refused takes nobody's place and nobody waits for it" % (drums, ground))
+    check(max(counted.values()) <= 2, "... two moves a boundary, as ever (%d)" % max(counted.values()))
+    for t in MEL:
+        fm.refuse -= {(M.MV_IN, t), (M.MV_SWAP, t)}
+        if t not in fm.rest:
+            fm.state[t] = M.TS_IN                                        # the section over: the pilot brings the group back
+    fm.run(P * 2)
+    check(all(fm.state[t] == M.TS_IN or core.orto[t]["riposo"]["frasi"] < core.orto[t]["riposo"]["per"] for t in resting) and not fm.woke,
+          "the section over: the ones whose rest had ended come in at the next boundary, by the garden's own IN")
+
+    # ---- nothing puts a voice's end off for ever: a mind that did not know what the FM-1 refuses would go on promising
+    # the boundary to the two that cannot come (as the correction did when it came) - a voice put off RINVII_MAX times is
+    # booked all the same
+    def blind(limit):
+        keep = M.RINVII_MAX
+        M.RINVII_MAX = limit
+        try:
+            core, fm = section(2, acqua=0.0)
+            core._held = lambda t: False
+            withers, vain, moves, ends = watch(core, fm, 16)
+        finally:
+            M.RINVII_MAX = keep
+        return sum(ends[t] for t in (2, 3, 4)), vain
+    stuck, _ = blind(99)
+    freed, vain = blind(M.RINVII_MAX)
+    check(stuck <= 1 and freed >= 4 and not vain,
+          "a mind blind to the refusals, and no limit: the drums' voices stand still under the section (%d ends in sixteen phrases); with the "
+          "limit they end all the same (%d), and none in vain" % (stuck, freed))
+
+    # ---- a rest the FM-1 refuses: the voice comes up again along a phrase, plays one whole, and only then withers again
+    core, fm = band(4, only=(7,), acqua=0.0, riposo=1.0, respiro=1.0)     # (the lead alone: its boundary always has room)
+    fm.refuse.add((M.MV_RIPOSO, 7))
+    while not any(m[1:3] == (M.MV_RIPOSO, 7) for m in fm.moves):
+        fm.bar_line()
+    b0 = [m[0] for m in fm.moves if m[1:3] == (M.MV_RIPOSO, 7)][0]
+    fm.refuse.discard((M.MV_RIPOSO, 7))
+    low = core._vig(-core._depth())
+    fm.run(P * 6)
+    again = [b for b, o in fm.vig if b > b0 and o[7] == low]
+    check(bool(again) and again[0] - b0 == 2 * P,
+          "the lead's rest refused by the FM-1: a phrase to come up again, a whole one, and only then it withers again (the order %s bars "
+          "later; in 0.45.0: %d)" % ((again[0] - b0) if again else None, P))
+
+    # ---- a booked end is not turned away. The FM-1 refuses a voice's child once (its queue was full, a launch waited on
+    # the track): at the next boundary that child and the two ends booked for that boundary all go - three moves, for
+    # once, rather than a voice that withers and stays
+    core, fm = band(1, acqua=0.0)
+    fm.run(P * 3)
+    late_one = None
+    while late_one is None and fm.bar < P * 60:
+        fm.bar_line()
+        if fm.bar % P == P - 1:                                          # (the last bar is dealt with: whose child is booked for the boundary?)
+            late_one = next((t for t in sorted(core.orto) if core.orto[t]["voice"] is not None and core.orto[t]["child"] is not None
+                             and core.orto[t]["voice"].get("fine") == core.phrase_no + 1 and not core.orto[t]["voice"]["riposa"]
+                             and fm.state[t] == M.TS_IN), None)
+    b0, n = fm.bar, len(fm.moves)
+    fm.refuse.add((M.MV_SWAP, late_one))
+
+    def once(fm, b0=b0, t=late_one):
+        if fm.bar == b0 + P + 1:
+            fm.refuse.discard((M.MV_SWAP, t))                            # (refused at one boundary only)
+    withers, vain, moves, ends = watch(core, fm, 4, once)
+    at = Counter(b for b, kind, a, _ in fm.moves[n:] if kind in (M.MV_IN, M.MV_SWAP, M.MV_RIPOSO))
+    swaps = [b for b, kind, a, _ in fm.moves[n:] if kind == M.MV_SWAP and a == late_one]
+    check(late_one is not None and swaps[:2] == [b0 + P, b0 + 2 * P] and at[b0 + 2 * P] == 3 and not vain,
+          "the FM-1 refuses a booked child once: asked again at the next boundary, with the two ends booked for that one - three moves "
+          "(%d), and nobody withers in vain (%s)" % (at[b0 + 2 * P], vain))
+
+    # ---- an end that went by while the hands kept the track out: back in, the voice blooms again - it is not sent to rest
+    core, fm = band(5, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.run(P * 3)
+    low = core._vig(-core._depth())
+    while not (fm.vig and fm.vig[-1][0] == fm.bar and fm.vig[-1][1][7] == low and fm.state[7] == M.TS_IN):
+        fm.bar_line()
+    fm.bar_line(); fm.bar_line()                                         # its last phrase: the hands take the lead out ...
+    fm.state[7] = M.TS_OUT
+    fm.run(P * 3)
+    n = len(fm.moves)
+    fm.state[7] = M.TS_IN                                                # ... and bring it back three phrases later
+    b1 = fm.bar
+    fm.run(P * 2)
+    sent = [m for m in fm.moves[n:] if m[1:3] == (M.MV_RIPOSO, 7)]
+    check(not sent and fm.state[7] == M.TS_IN and core.orto[7]["voice"] is not None,
+          "the lead withers, the hands take it out in that phrase and bring it back three phrases later: it is not sent to rest at the next "
+          "boundary - its end went by, it blooms again (%s)" % sent)
+    fm.run(P * 4)
+    later = [m[0] for m in fm.moves[n:] if m[1:3] == (M.MV_RIPOSO, 7)]
+    check(later and later[0] - b1 >= 3 * P - 1, "... and ends in its own time, a few phrases later (%s bars after)" % ((later[0] - b1) if later else None))
+
+    # ---- ... but an end that is still to come is not taken back: another track's solo silences the lead for a bar of its
+    # last phrase (it goes on withering, unheard) - at the boundary it goes, as it was heard to
+    core, fm = band(5, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.run(P * 3)
+    low = core._vig(-core._depth())
+    while not (fm.vig and fm.vig[-1][0] == fm.bar and fm.vig[-1][1][7] == low and fm.state[7] == M.TS_IN):
+        fm.bar_line()
+    b1, n = fm.bar, len(fm.moves)
+    fm.bar_line()
+    fm.silent[7] = True
+    fm.bar_line()
+    fm.silent[7] = False
+    fm.run(P)
+    sent = [m[0] for m in fm.moves[n:] if m[1:3] == (M.MV_RIPOSO, 7)]
+    check(sent == [b1 + P] and fm.state[7] == M.TS_OUT,
+          "the lead withers and a solo silences it for a bar of that phrase: its end still comes at the boundary (RIPOSO asked in bar "
+          "%s, the wither order was in bar %d)" % (sent, b1))
+
+    # ---- a ground voice from which nothing can be born (the kick, an empty humus) is promised to no boundary: the others'
+    # ends are booked two a boundary as ever (the limit off: only the room counts here)
+    def stuck_kick(seed):
+        keep = M.RINVII_MAX
+        M.RINVII_MAX = 99
+        try:
+            core, fm = band(seed, acqua=0.0)
+            fm.run(P * 3)                                                # (everybody's first child is born: the kick has a voice, and a life)
+            make = core._prepare
+
+            def no_child(t):
+                if t == 0:
+                    core.orto[0]["wait"] = "humus"                       # (what _prepare leaves when nothing can be born)
+                    return
+                make(t)
+            core._prepare = no_child
+            core.orto[0]["child"] = None
+            over = [0]
+
+            def each(fm, core=core, over=over):
+                v = core.orto[0]["voice"]
+                if fm.bar % P == P - 1 and v is not None and v["age"] >= v["vita"] - 1:
+                    over[0] += 1                                         # (a phrase at whose end the kick was overdue, with no child)
+            withers, vain, moves, ends = watch(core, fm, 40, each)
+        finally:
+            M.RINVII_MAX = keep
+        two = sum(1 for b in {b for b, _ in withers} if sum(1 for bb, _ in withers if bb == b) == 2)
+        return two, len(withers), vain, core.orto[0]["child"], over[0]
+    two, n_w, vain, kid, over = stuck_kick(1)
+    check(kid is None and over >= 30 and two >= 4 and n_w >= 24 and not vain,
+          "the kick has no child to come and is overdue for %d phrases: it is promised to no boundary - two voices wither together for %d "
+          "of them, %d withers in all (counted as promised: never two, 19 in all), none in vain" % (over, two, n_w))
+
+    # ---- from nothing, on an FM-1 that put the proposal in the empty track's own pattern (the real one never does): the
+    # voice is born when it plays - not at the first TRACCE after the answer, which left the track waiting for ever
+    core = new_core(seed=2, acqua=0.5)
+    fm = FakeFM1(core, P=P, version=4, energy=100)
+    fm.prop_here = True
+    core.handle("hello")
+    fm.run(2)
+    for t in (0, 2, 5, 8):
+        fm.feed("key", t)
+    fm.run(P * 6)
+    check(all(fm.state[t] == M.TS_IN and core.orto[t]["voice"] is not None for t in (0, 2, 5, 8)) and not fm.prop,
+          "four empty tracks, the journey's proposals written in their own patterns: all four come in and play (%s)" % [fm.state[t] for t in (0, 2, 5, 8)])
+
+
 def t_set():
     """the humus is the set's: kept on the card it is taken up again the same evening; a day after, only what the
     player kept is left"""
@@ -1414,6 +1723,56 @@ def t_vita_sim():
     check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time all along (%s)" % sorted(set(late))[:6])
 
 
+def t_fine_sentita_sim():
+    """0.45.1, THE END THAT IS HEARD COMING HAPPENS, with the real firmware. Seven tracks are the garden's - the kick, the
+    hat, the percussion, the bass, the lead, the chords, the arpeggio - with the shortest lives and the deepest breath,
+    for twenty phrases of four bars: every boundary is full. Read on the FM-1's own trail: every phrase that took a
+    voice down is its last - in the next one the track is out (it rests) or plays another pattern (its child) -, and
+    no more than two tracks change at a boundary once the band is in. (With 0.45.0's mind, this same evening: 23
+    phrases took a voice down and 10 of them in vain - the percussion went down every other phrase and stayed)"""
+    X = _sim()
+    BAR = X.BAR_MS
+    BARS = 82
+    GARDEN = (0, 2, 3, 5, 7, 8, 10)
+
+    def setup(s):
+        t = 100
+        s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick
+        s.at(t, "sx", X.t044_frase(2, range(0, 32, 2), note=60)); t += 60        # T3 the hat: eighths
+        s.at(t, "sx", X.t044_frase(3, (3, 6, 11, 14, 19, 22, 27, 30), note=60)); t += 60   # T4 percussion
+        s.at(t, "sx", X.t044_frase(5, (0, 6, 16, 22), note=36)); t += 40         # T6 the bass
+        s.at(t, "sx", X.t044_frase(7, (0, 5, 10, 16, 21, 26), note=74)); t += 60   # T8 a lead
+        s.at(t, "sx", X.t044_frase(8, (0, 3, 8, 11, 16, 19, 24, 27), note=72)); t += 60   # T9 the chords: stabs
+        s.at(t, "sx", X.t044_frase(9, (4, 20), note=76)); t += 40                # T10 a pad, the player's
+        s.at(t, "sx", X.t044_frase(10, range(1, 32, 4), note=79)); t += 60       # T11 an arpeggio
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 400
+        s.tap_btn(t_play, X.PLAY)
+        s.at(int(t_play + (BARS - 2) * BAR + 300), "dump", 0)
+        return t_play
+    taps = [(5 * BAR + 200 + 60 * k, 16 + t) for k, t in enumerate(GARDEN)]
+    log, pi, frames, runs, t0 = cosim(X, setup, BARS, taps, cfg={"acqua": 0.0, "respiro": 1.0}, seed=5, max_runs=1500)
+    trail = sorted(log.vtrail, key=lambda x: x["i"])
+    tv = {x["i"]: x["vig"] for x in log.vtvig}
+    n = len(trail)
+    check(n == (BARS - 2) // 4 and len(tv) == n, "the trail has the %d phrases that were played, each with its vigours" % n)
+    out = lambda i, t: bool(trail[i]["mute"] & (1 << t))
+    down = [(t, i) for t in GARDEN for i in range(n - 1) if tv[i][t] <= -35 and not out(i, t)]
+    vain = [(t + 1, i) for t, i in down if not out(i + 1, t) and trail[i + 1]["patterns"][t] == trail[i]["patterns"][t]]
+    check(len(down) >= 12 and not vain,
+          "on the FM-1's trail every phrase that took a voice down to -40 is its last: in the next one the track rests or plays its "
+          "child (%d such phrases on %d tracks; in vain: %s)" % (len(down), len({t for t, _ in down}), vain))
+    moved = [sum(1 for t in GARDEN if out(i, t) != out(i + 1, t) or trail[i]["patterns"][t] != trail[i + 1]["patterns"][t]) for i in range(n - 1)]
+    check(max(moved[3:]) <= 2 and sum(1 for m in moved[3:] if m == 2) >= 12,
+          "... and the boundaries are full: two of the garden's tracks change at nearly every one, never more (%s)" % moved)
+    rests = {t: sum(1 for i in range(n) if out(i, t)) for t in GARDEN}
+    check(not rests[0] and not rests[5] and all(rests[t] for t in (2, 3, 7, 8, 10)),
+          "the kick and the bass never rest; the hat, the percussion, the lead, the chords and the arpeggio all do (%s)" % rests)
+    es = [(int((tm - t0) // BAR), tuple(m[5:8])) for tm, m in log.sysex if m[4] == 0x5A]
+    check(not [e for _, e in es if e[0] == M.MV_RIPOSO and e[2]] and not any("woken by hand" in ln or "let go" in ln for ln in pi.logs),
+          "no rest was refused by the FM-1, none ended by itself, no child was let go")
+
+
 def t_da_zero_sim():
     """0.45, FROM NOTHING, with the real firmware: an empty project, the transport running in silence; the garden is
     given the kick, the hat, the bass and the chords. With no humus it asks the journey for its own proposal for each
@@ -1503,7 +1862,11 @@ def t_vita_pilota_sim():
           % ([sorted(h) for h in heard], wrong))
     es = [(round((tm - t0) / BAR, 1), tuple(m[5:8])) for tm, m in log.sysex if m[4] == 0x5A]
     rip = [(b, e[1]) for b, e in es if e[0] == M.MV_RIPOSO and e[2] == 0]
-    check(len(rip) >= 2, "the garden's voices went to rest under the pilot (%s)" % rip)
+    check(len(rip) >= 1, "the garden's voices went to rest under the pilot (%s)" % rip)
+    # 0.45.1: the hat's end was booked for the boundary the RESPIRO took the drums out at, and went by while the RESPIRO
+    # and the TENSIONE kept it out. The PIENO brings it back: it is not sent to rest a phrase later - it blooms again
+    check(5 in heard[5] and 5 in heard[6] and not [1 for b, t in rip if t == 2 and b < 28],
+          "the hat comes back with the PIENO and plays both its phrases: an end that went by under a section is looked at anew (%s)" % [sorted(h) for h in heard[5:7]])
     trail = log.vtrail
     asleep = [(x["i"], PLAN[x["i"]]) for x in trail if x["i"] < len(PLAN) and PLAN[x["i"]] == "PIENO" and (x["mute"] & 0x104) and not (x["mute"] & 0x021)]
     check(asleep, "a PIENO of the pilot's with a voice of the garden's still asleep: its DROP does not wake what rests (%s)" % asleep[:3])
@@ -1515,10 +1878,10 @@ def t_vita_pilota_sim():
 
 
 def main():
-    tests = [t_semi, t_mind, t_vita, t_set, t_seat, t_bridge]
+    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_set, t_seat, t_bridge]
     only = os.environ.get("GIARDINO_ONLY")                    # GIARDINO_ONLY=t_vita_sim: that test alone
     if os.environ.get("SIM", "1") != "0":
-        tests += [t_simulator, t_song, t_together, t_vita_sim, t_da_zero_sim, t_vita_pilota_sim]
+        tests += [t_simulator, t_song, t_together, t_vita_sim, t_fine_sentita_sim, t_da_zero_sim, t_vita_pilota_sim]
     for t in tests:
         if only and t.__name__ != only:
             continue

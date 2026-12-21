@@ -1398,6 +1398,7 @@ def t_garden_page():
                     dict(t=8, role='accordi', habit='fiori', slot=0, age=3, life=4, gen=0, how='quello che suonava', parents=[], phase='appassisce'),
                     dict(t=10, role='lead', habit='fiori', wait='energia'),
                     dict(t=6, role='arp', habit='fiori', rests=0, next='pronta', wait='solo'),
+                    dict(t=11, role='arp', habit='fiori', rests=0, next='pronta', wait='sezione'),
                     dict(t=0, role='cassa', habit='terra', slot=0, age=1, life=12, gen=0, how='quello che suonava', parents=[], phase='fiorisce')])),
             giardino=True),
         'life old fm1': dict(grid=dict(mode='grid', alive=True, giardino=dict(
@@ -1464,6 +1465,8 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
           '... one that rests and what comes after it, one that withers, one that waits for the energy; a voice in bloom says nothing more')
     check('<b>T7</b> <small>arp &middot; fiori</small>  <small><b>riposa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: c\'&egrave; un solo (o un BREAK)' in lf['v'],
           '... one whose rest is over and that waits for a solo of the player\'s to end: its next one is ready, and the page says why it does not come in')
+    check('<b>T12</b> <small>arp &middot; fiori</small>  <small><b>riposa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: l\'FM-1 non la fa entrare adesso (una sezione del pilota' in lf['v'],
+          '... and one the FM-1 does not let in while a section of the pilot\'s keeps its group out (0.45.1)')
     lo = out['life old fm1']
     check('0.44' in lo['note'] and 'Aggiornalo alla <b>0.45</b>' in lo['note'] and out['off']['cd'] == 'none' and out['just started']['cd'] == 'none',
           '... an FM-1 of 0.44: the page says what the garden cannot do with it; no garden, no status yet: no sliders (%s)' % lo['note'])
