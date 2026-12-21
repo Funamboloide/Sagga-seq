@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """SAGGA SEQ 0.44: THE GARDEN'S MIND - the humus of the set. (0.45: its manners, and the life of a voice - a voice comes
-in small and grows, withers, goes out and rests, and the next one wakes: below, "THE LIFE OF A VOICE".)
+in small and grows, withers, goes out and rests, and the next one wakes: below, "THE LIFE OF A VOICE". 0.46: the
+journey's memory - the garden goes on inventing on a full track: below, "THE JOURNEY'S MEMORY".)
 
 What the garden grows is the set's own. Every pattern that sounded for a few bars and then ENDED - another took its
 place (a SWAP, a launch, a scene, the song), its track went silent for a whole phrase (an OUT, a mute), a hand wrote
@@ -12,12 +13,15 @@ wrote), brought in by a SWAP or an IN in the journey's queue at the phrase's bou
 trail remembers it, INDIETRO takes it back and SALVA VIAGGIO makes scenes and a song of the evening. The pattern it
 replaces is not lost: it stays in its place on the FM-1, and it is a seed.
 
-THE SONG STAYS WHOLE. A project holds eight patterns a track: that is all a song can be made of, by hand or by the
-garden. So the garden writes only where nothing of the evening is - an empty pattern, or one of its own that never
-played. When a track has no such place left, nothing new is written there: a pattern the track already has COMES BACK
-(a SWAP to it, nothing written) - what ended returns as it was. And a child that would be the same as a pattern the
-track holds is that pattern coming back. The player who would rather have the garden invent for ever sets "ricicla":
-then it writes over the oldest of its own, and the trail's older phrases find the newer pattern there.
+THE SONG STAYS TRUE. A project holds eight patterns a track: that is all a song can be made of, by hand or by the
+garden. The garden writes first where nothing of the evening is - an empty pattern, or one of its own that never
+played. Until 0.45 that was all: a track with no such place left got nothing new, and a pattern it had CAME BACK (a
+SWAP to it, nothing written) - the garden stopped inventing at its seventh birth. 0.46, THE JOURNEY'S MEMORY (below):
+a full track goes on being written - the new pattern takes the place of the garden's own that was heard longest ago
+(never the player's, never one a scene plays, never one of the last "memoria" phrases'), and the FM-1's trail forgets
+the phrases that had it, so what INDIETRO brings back and what SALVA VIAGGIO saves is always what was heard. With
+"memoria" at 1 nothing that played is ever written over, and what the track has comes back, as it did. And a child
+that would be the same as a pattern the track holds is that pattern coming back.
 
 A voice of the garden lives some phrases (acqua), then its child takes its place. With an empty humus the first
 children are born from what the track plays; as the set goes on - the player's own swaps, the tracks taken out, the
@@ -35,7 +39,7 @@ from collections import Counter
 
 import semi as S
 
-VERSION = "0.45.1"
+VERSION = "0.46.0"
 # the journey's moves (firmware/src/sagga_seq_core.h SQ_MV_*) and the regista's own (sagga_viaggio.c)
 MV_IN, MV_OUT, MV_SWAP, MV_TIENI = 1, 2, 3, 0x42
 MV_RIPOSO, MV_PROPONI = 0x45, 0x46                          # 0.45 (the FM-1's protocol 4)
@@ -43,6 +47,7 @@ TS_EMPTY, TS_PROPOSED, TS_IN, TS_OUT = 0, 1, 2, 3
 R_AUTOSEMINA, R_VENTO, R_GELA, R_FINE = 12, 13, 14, 15      # the pads of the row (0-11: the tracks)
 MIN_PROTOCOL = 3                                            # the FM-1 of 0.44 (STATO's version)
 V_VITA = 4                                                  # ... of 0.45: RIPOSO, PROPONI, VIGORE - the life of a voice
+V_MEMORIA = 5                                               # ... of 0.46: the journey's memory - a full track goes on being written
 NEW_SET_AFTER_S = 6 * 3600.0                                # a humus not touched for this long: another set begins
 
 # 0.45, THE GARDEN'S MANNERS (the lines marked 0.45p came as a proposal from HUMUS's author, over 0.44's files): the wind
@@ -84,7 +89,20 @@ STEP_EDGE, STEP_WAIT = 20, 15   # THE CANOPY: a voice whose role comes in more t
                           # is waits a phrase for every 15 it lacks beyond that - at low energy the high voices sleep longer,
                           # never for ever; at the journey's usual 50 only the very top of the ladder waits at all
 
-CLIMATE = ("acqua", "vento", "incrocio", "innesto", "riposo", "respiro")   # what the page's sliders play (cmd "clima"), each 0..1
+CLIMATE = ("acqua", "vento", "incrocio", "innesto", "riposo", "respiro", "memoria")   # what the page's sliders play (cmd "clima"), each 0..1
+
+# 0.46, THE JOURNEY'S MEMORY (with an FM-1 of 0.46: protocol 5). A project holds eight patterns a track. Until 0.45 the
+# garden wrote only where nothing of the evening was, and a full track got nothing new: after its seven births (twenty
+# minutes of an evening, five with phrases of four bars) the garden only brought back what the track had. Now a full
+# track goes on being written: the FM-1 gives the new pattern the place of one OF THE GARDEN'S OWN - never one the
+# player wrote, changed or kept (TIENI), never one that plays or waits in the queue, never one a scene of the project
+# holds - that none of the last "keep" phrases of the trail heard, and of those the one heard longest ago; and THE
+# TRAIL FORGETS the phrases up to the last one that heard it, so INDIETRO and SALVA VIAGGIO go on meaning what was
+# heard. What is replaced is a seed in the humus (it ended), so it is not lost to the garden. "memoria" is how much of
+# the journey stays whole: 0..1 -> the last 0..64 phrases (0.5, as it comes: thirty-two); 1: all of it - nothing that
+# played is ever written over, a full track gets back what it has (as until 0.45). The page's slider; the FM-1's STATO
+# says how many phrases its trail holds.
+MEMORIA_FRASI = 64        # "memoria" just under 1: this many phrases stay whole
 
 DEFAULTS = {
     "acqua": 0.5,             # how long a voice lives, 0..1: two phrases .. eight (0.45p: times its role's ROLE_LIFE)
@@ -99,25 +117,34 @@ DEFAULTS = {
     "incrocio": 0.35,         # how often a child has two parents, 0..1
     "minimo_battute": 4,      # a pattern that sounded less than this is not of the set: no seed
     "semi": 256,              # the seeds the humus holds
-    "ricicla": 0,             # 1: a track with no free pattern - the garden writes over the oldest of its own (0: what the track has comes back)
+    "memoria": 0.5,           # 0.46: how much of the journey stays whole when a full track is written again, 0..1: the last
+                              # 0..64 phrases (0.5: thirty-two - as many as a song of SALVA VIAGGIO has scenes); 1: all of it -
+                              # nothing that played is written over (THE JOURNEY'S MEMORY, above)
+    "ricicla": 0,             # until 0.45, and still with an FM-1 before 0.46: 1 - a track with no free pattern: the garden writes
+                              # over the oldest of its own, and the trail's older phrases find the newer pattern there (0: never)
 }
 
 
 def load_config(texts):
     """the settings: the defaults, then what the files say (each a dict; a key not known, a value not a number: left)"""
     cfg = dict(DEFAULTS)
+    said = set()
     for d in texts or []:
         if not isinstance(d, dict):
             continue
         for k, v in d.items():
             if k in DEFAULTS and isinstance(v, (int, float)) and not isinstance(v, bool):
                 cfg[k] = v
+                said.add(k)
+    if "ricicla" in said and "memoria" not in said and not cfg["ricicla"]:
+        cfg["memoria"] = 1.0                               # (0.46: settings of 0.44-0.45 that said "never over what played": still so)
     cfg["acqua"] = min(1.0, max(0.0, float(cfg["acqua"])))
     cfg["vento"] = min(1.0, max(0.0, float(cfg["vento"])))
     cfg["incrocio"] = min(1.0, max(0.0, float(cfg["incrocio"])))
     cfg["innesto"] = min(1.0, max(0.0, float(cfg["innesto"])))
     cfg["riposo"] = min(1.0, max(0.0, float(cfg["riposo"])))
     cfg["respiro"] = min(1.0, max(0.0, float(cfg["respiro"])))
+    cfg["memoria"] = min(1.0, max(0.0, float(cfg["memoria"])))
     cfg["insieme"] = int(min(12, max(1, cfg["insieme"])))
     cfg["fine_frasi"] = int(min(16, max(1, cfg["fine_frasi"])))
     cfg["minimo_battute"] = int(min(64, max(1, cfg["minimo_battute"])))
@@ -137,6 +164,8 @@ class Giardino:
         self.set = {"inizio": now, "ultimo": now}
         self.orto = {}                    # the garden's tracks: t -> a plot (_plot): its voice, its child, why it waits ...
         self.v4 = False                   # 0.45: the FM-1 speaks protocol 4 (RIPOSO, PROPONI, VIGORE)
+        self.v5 = False                   # 0.46: ... protocol 5 (the journey's memory: a sowing says how many phrases stay whole)
+        self.riciclati = 0                # 0.46: the patterns of its own the garden's new ones took the place of, this set
         self.rules = {R_AUTOSEMINA: True, R_VENTO: True, R_GELA: False, R_FINE: False}
         self.finita = False               # FINE has withered everything
         self.fine_left = 0                # 0.45p: the phrases FINE has left
@@ -241,6 +270,10 @@ class Giardino:
         return {"bar": self.st["bar"] if self.st else None, "playing": self.playing, "phrase_bars": self.st["phrase_bars"] if self.st else None,
                 "rules": sorted(r for r, on in self.rules.items() if on), "finita": self.finita, "old_fm1": self.old_fm1,
                 "ricicla": bool(self.cfg["ricicla"]),
+                # 0.46: the journey's memory - can the FM-1 do it, how many phrases stay whole (None: all, nothing that played
+                # is written over), how many its trail holds now (STATO), how many of its own the garden replaced this set
+                "memoria": {"fm1": bool(self.v5), "frasi": self._keep(), "scia": self.st.get("trail") if self.st else None,
+                            "riciclati": self.riciclati},
                 "clima": {k: round(float(self.cfg[k]), 2) for k in CLIMATE},        # 0.45: what the page's sliders show
                 "vita": bool(self.v4),                                               # ... the FM-1 does the life of a voice (0.45)
                 "tracks": tracks, "set": {"since": self.set["inizio"]},
@@ -282,6 +315,7 @@ class Giardino:
         self.st = st
         self.old_fm1 = int(st.get("version", 1)) < MIN_PROTOCOL
         self.v4 = int(st.get("version", 1)) >= V_VITA
+        self.v5 = int(st.get("version", 1)) >= V_MEMORIA
         if not st.get("playing"):
             self.playing = False
             self.bar_prev = None
@@ -1070,7 +1104,21 @@ class Giardino:
         g["child"] = {"fase": "semino", "data": data, "start": x["start"], "length": x["length"], "div": x["div"], "firma": fm,
                       "parents": parents, "gen": gen_n, "how": how, "tries": 0, "slot": None, "h0": target.get("h0")}
         g["wait"] = None
-        self.out.append(("semina", t, S.b64(data), x["start"], x["length"], S.STEP_SIZE, self.cfg["ricicla"]))
+        rec, keep = self._where()
+        self.out.append(("semina", t, S.b64(data), x["start"], x["length"], S.STEP_SIZE, rec, keep))
+
+    def _keep(self):
+        """0.46: the phrases of the journey that stay whole ("memoria"): 0..64, even; None: all of them"""
+        return None if self.cfg["memoria"] >= 1.0 else 2 * int(round(self.cfg["memoria"] * MEMORIA_FRASI / 2.0))
+
+    def _where(self):
+        """where a new pattern may go on a track with no free place: (rec, keep) of the sowing. An FM-1 of 0.46: keep -
+        the phrases that stay whole (THE JOURNEY'S MEMORY) -, or nothing over what played ("memoria" 1). An older one:
+        "ricicla" as it was - 1: the oldest of the garden's own, and the trail is not told"""
+        if self.v5:
+            keep = self._keep()
+            return (0, None) if keep is None else (1, keep)
+        return (1 if self.cfg["ricicla"] else 0), None
 
     def _come_back(self, t, p):
         """pattern p of the track, which it already has, is the garden's next voice: a SWAP to it at the boundary"""
@@ -1105,10 +1153,19 @@ class Giardino:
             return
         c = g["child"]
         if code == 0 and isinstance(p, int) and 0 <= p < 8:
+            key = (self.gen, t, p)
+            was = self.heard_at.pop(key, None) if key in self.mirror else None   # (0.46: what was there had sounded)
             c["fase"], c["slot"] = "pronto", p
-            self.mirror[(self.gen, t, p)] = self._entry(t, c["data"], c["start"], c["length"], c["div"], S.STEP_SIZE, c["parents"], c["gen"],
-                                                        h0=c.get("h0"))
-            self.say("T%d: a new pattern is ready in P%d (%s)" % (t + 1, p + 1, c["how"]))
+            self.mirror[key] = self._entry(t, c["data"], c["start"], c["length"], c["div"], S.STEP_SIZE, c["parents"], c["gen"],
+                                           h0=c.get("h0"))
+            if was is None:
+                self.say("T%d: a new pattern is ready in P%d (%s)" % (t + 1, p + 1, c["how"]))
+            else:
+                # 0.46: the track was full - the FM-1 gave it the place of one of the garden's own, the one heard longest
+                # ago (it ended: it is a seed in the humus), and its trail forgot the phrases up to that one
+                self.riciclati += 1
+                self.say("T%d: a new pattern is ready in P%d (%s) - in the place of one of the garden's own, last heard %d phrase%s ago"
+                         % (t + 1, p + 1, c["how"], self.phrase_no - was, "" if self.phrase_no - was == 1 else "s"))
             return
         g["child"] = None
         g["wait"] = "fm1"
@@ -1196,13 +1253,18 @@ class Giardino:
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     self.cfg[k] = min(1.0, max(0.0, float(v)))
             self.say("climate: " + " ".join("%s %.2f" % (k, self.cfg[k]) for k in CLIMATE))
-        elif cmd == "ricicla":                             # the page's choice (it keeps it in giardino.json too)
-            self.cfg["ricicla"] = 1 if x.get("on") else 0
-            self.say("ricicla: on - a full track: the garden writes over the oldest of its own" if self.cfg["ricicla"]
+        elif cmd == "ricicla":                             # the choice of 0.44's page (kept in giardino.json too). 0.46: "memoria"
+            self.cfg["ricicla"] = 1 if x.get("on") else 0  # is the page's slider; this still says it for an FM-1 before 0.46
+            if not self.cfg["ricicla"]:
+                self.cfg["memoria"] = 1.0
+            elif self.cfg["memoria"] >= 1.0:
+                self.cfg["memoria"] = DEFAULTS["memoria"]
+            self.say("ricicla: on - a full track: the garden writes over one of its own" if self.cfg["ricicla"]
                      else "ricicla: off - a full track: what it has comes back, nothing is written over what played")
         elif cmd == "set_nuovo":                           # another set: only what was kept stays
             self.humus.new_set()
             now = self.clock()
             self.set = {"inizio": now, "ultimo": now}
             self.rifiutati, self.non_tornano = set(), set()
+            self.riciclati = 0
             self.say("a new set: the humus keeps %d seeds" % len(self.humus))

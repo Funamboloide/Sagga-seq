@@ -4805,6 +4805,22 @@ void sq_trail_drop(sq_trail_t *t, uint32_t n)
     t->n = (uint8_t)(t->n - n);
 }
 
+uint8_t sq_trail_last(const sq_trail_t *t, const sq_phrase_t *ring, uint32_t track, uint8_t pat)
+{
+    uint32_t i;
+    if (track >= SQ_TRACKS) return SQ_TRAIL_NEVER;
+    for (i = 0; i < t->n; i++) {
+        const sq_phrase_t *ph = sq_trail_get(t, ring, i);
+        if (ph->pattern[track] == pat && !(ph->mute & (1u << track))) return (uint8_t)i;   /* (n is 128 at most: under 255) */
+    }
+    return SQ_TRAIL_NEVER;
+}
+
+void sq_trail_keep(sq_trail_t *t, uint32_t n)
+{
+    if (n < t->n) t->n = (uint8_t)n;                 /* (the head stays: the newest are the ones before it) */
+}
+
 static int phrase_same(const sq_phrase_t *a, const sq_phrase_t *b)
 {
     uint32_t i;

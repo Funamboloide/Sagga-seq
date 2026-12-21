@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.45.0"
+#define SQ_VERSION "0.46.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -530,8 +530,9 @@ static uint16_t rg_sez_out;                                /* 0.44: the tracks a
                                                             * SEZIONE brings back (a track the hands took out stays out through the pilot's sections) */
 static uint16_t rg_sez_pend;                               /* ... its OUTs that still wait in the queue */
 static void rg_dropped(void);
-static uint8_t rg_slot_for(uint32_t t, uint8_t recycle);
-static void rg_garden_begin(uint8_t t, uint8_t pat);
+static uint8_t rg_slot_for(uint32_t t, uint8_t recycle, uint8_t keep, uint8_t *cut);   /* 0.46: keep, cut - the journey's memory */
+static uint8_t rg_garden_begin(uint8_t t, uint8_t pat, uint8_t cut);
+static uint8_t rg_trail_len(void);
 static void rg_hand_launch(uint8_t t, uint8_t p);
 static void rg_garden_in(uint8_t t, uint8_t pat);
 static void rg_project_new(void);

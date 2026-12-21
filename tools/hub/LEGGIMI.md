@@ -203,7 +203,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
-## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero; 0.46: la memoria del viaggio)
 
 **Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
 suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo
@@ -280,13 +280,28 @@ vita. Quindi: progetto vuoto, PLAY nel silenzio, dai le tracce al giardino e il 
 per frase, dal basso della scala del genere (cassa e un hat, poi basso e rullante, e così via). Tutto resta di SAGGA
 e del progetto: nessun materiale da fuori.
 
-**La canzone resta intera.** Un progetto ha otto pattern per traccia: una canzone è fatta di quelli. Quindi il
-giardino scrive solo dove non c'è niente della serata: un pattern vuoto, o uno suo che non ha mai suonato. Quando la
-traccia non ha più posti così **non scrive più**: fa **tornare** un pattern che la traccia ha già (di solito quello
-che non suona da più tempo), con uno SWAP e basta. Così a fine serata ogni frase della scia punta a un pattern che
-contiene ancora quello che hai sentito. **Ricicla** (il tasto nel riquadro) cambia questo: su una traccia piena il
-giardino riscrive il più vecchio dei suoi e continua a inventare; le frasi vecchie della scia trovano allora il
-pattern nuovo. Con il VENTO spento non inventa niente: quello che è finito torna com'era.
+**La canzone resta vera: la memoria del viaggio (0.46, con l'FM-1 0.46).** Un progetto ha otto pattern per traccia:
+una canzone è fatta di quelli. Il giardino scrive prima dove non c'è niente della serata: un pattern vuoto, o uno suo
+che non ha mai suonato. Fino alla 0.45 finiva lì: alla settima nascita la traccia era piena, e da quel momento
+**tornavano** i pattern che aveva. Dopo una ventina di minuti (cinque con frasi di 4 battute) il giardino non
+inventava più niente. Adesso una traccia piena **continua a ricevere pattern nuovi**. Il pattern nuovo prende il
+posto di **uno del giardino**:
+
+* mai uno tuo (scritto, cambiato o raccolto da te), mai quello che suona, mai uno che aspetta in coda;
+* mai uno che **una scena del progetto usa** (una scena salvata da te, le scene di SALVA VIAGGIO): quello che hai
+  salvato resta com'era;
+* mai uno che si è sentito nelle ultime frasi. Quante, lo dice il cursore **Memoria**: da 0 a 64 frasi, di partenza
+  32;
+* e fra quelli che restano, **quello che non si sente da più tempo**.
+
+Poi **la scia dimentica** le frasi che avevano quel pattern (lo schermo dell'FM-1 dice `GARDEN: T3 P4 SOWN, THE TRAIL
+KEEPS 37`). Così INDIETRO e SALVA VIAGGIO ti ridanno sempre quello che hai sentito: mai una frase vecchia con dentro un
+pattern più nuovo. Quello che lascia il posto non è perso: era finito, quindi è un seme dell'humus. Con undici tracce
+al giardino la scia tiene più o meno le ultime 35-45 frasi; il riquadro dice quante ne ricorda. Se nessun pattern può
+lasciare il posto (la Memoria li protegge tutti, o le scene) il giardino non scrive niente e fa tornare un pattern
+che la traccia ha, come prima. **Memoria al massimo**: il giardino non scrive mai sopra un pattern che ha suonato, e
+tutta la serata resta nel progetto, come nella 0.45. Con il VENTO spento non inventa niente: quello che è finito
+torna com'era.
 
 **Le tue mani.** Se lanci tu un pattern su una traccia del giardino, quello è la sua voce per una vita (un figlio
 che aspettava in coda si fa da parte: l'ultima parola è tua). Se cambi a mano una traccia del giardino (uno step,
@@ -304,6 +319,8 @@ da parte.
 giardino non c'è. **Serve l'FM-1 0.44**: con uno più vecchio il giardino non prende nessuna traccia e il riquadro dice
 di aggiornarlo. Per **la vita delle voci** e le proposte da zero serve l'**FM-1 0.45**: con la 0.44 il giardino ha le
 buone maniere e basta (nessuno riposa, le voci entrano intere, una traccia vuota aspetta l'humus), e il riquadro lo dice.
+Per **la memoria del viaggio** serve l'**FM-1 0.46**: con uno più vecchio una traccia piena non riceve niente di nuovo
+(tornano i pattern che ha), e il riquadro lo dice.
 
 **Sul grid** lo comandi dalla vista **REGIA**, la **seconda riga** (la prima è del pilota; dalla terza in giù le MOSSE):
 
@@ -319,12 +336,15 @@ buone maniere e basta (nessuno riposa, le voci entrano intere, una traccia vuota
   bassi, cassa, e gli accordi per ultimi (rosso mentre escono, acceso quando sono tutte fuori). Dalla 0.45 quelle che
   stanno per uscire prima appassiscono. Un altro tocco: un giardino nuovo.
 
-**Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, e le regole (senza vento, gelato, FINE,
-ricicla). Sotto ci sono i sei cursori del **clima** (0.45): **Acqua** (quanto vive una voce), **Vento** (quanto un
+**Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, e le regole (senza vento, gelato,
+FINE). Sotto ci sono i sette cursori del **clima**: **Acqua** (quanto vive una voce), **Vento** (quanto un
 figlio cambia dai genitori), **Incrocio** (quanto spesso ha due genitori), **Innesto** (i semi di un'altra traccia che
-fa lo stesso mestiere), **Riposo** (quanto riposano le voci: a zero nessuno riposa, come nella 0.44) e **Respiro**
-(quanto piccola nasce una voce e quanto appassisce: a zero entrano ed escono intere). Valgono **subito** e restano
-salvati sulla scheda. Per ogni traccia del giardino: cos'è nella banda (terra, ossa, erba, fiori, aria), il pattern
+fa lo stesso mestiere), **Riposo** (quanto riposano le voci: a zero nessuno riposa, come nella 0.44), **Respiro**
+(quanto piccola nasce una voce e quanto appassisce: a zero entrano ed escono intere) e, dalla 0.46, **Memoria**
+(quante frasi del viaggio restano intere quando una traccia piena riceve un pattern nuovo: accanto al cursore le
+vedi in frasi e in battute; al massimo dice `tutto`). Valgono **subito** e restano salvati sulla scheda. Sotto i
+cursori il riquadro dice quante frasi ricorda la scia dell'FM-1 e quanti pattern del giardino hanno lasciato il posto
+a uno nuovo in questo set. Il tasto **Ricicla** della 0.44 non c'è più: lo sostituisce Memoria. Per ogni traccia del giardino: cos'è nella banda (terra, ossa, erba, fiori, aria), il pattern
 che suona, come è nato, la generazione, a che frase della sua vita è e se **cresce** o **appassisce**, se dopo
 riposerà, da quali semi viene, se **riposa** e per quante frasi ancora, e cosa arriva dopo (un pattern nuovo, o quale
 torna, o la proposta chiesta a SAGGA). **Raccogli** tiene il pattern che
@@ -335,9 +355,11 @@ giardino, raccolto) e i più nuovi, ognuno con **conserva** (resta anche nei set
 
 **Le impostazioni** stanno in `giardino.json` nella cartella `sagga`. Il clima lo scrivono i cursori: `acqua` (da 0 a 1:
 quanto vive una voce, da due a otto frasi per il suo ruolo; di partenza 0.5), `vento` (quanto è mosso un figlio; 0.3),
-`incrocio` (quanto spesso ha due genitori; 0.35), `innesto` (0.25), `riposo` (0.5), `respiro` (0.75). A mano puoi
+`incrocio` (quanto spesso ha due genitori; 0.35), `innesto` (0.25), `riposo` (0.5), `respiro` (0.75), `memoria` (0.5:
+32 frasi; 1: tutto). A mano puoi
 cambiare anche `insieme` (quante tracce del giardino si muovono a un confine: 2), `fine_frasi` (in quante frasi finisce
-FINE: 4), `minimo_battute` (4), `semi` (quanti ne tiene l'humus: 256), `ricicla` (0 o 1: lo scrive il tasto Ricicla).
+FINE: 4), `minimo_battute` (4), `semi` (quanti ne tiene l'humus: 256), `ricicla` (0 o 1: vale solo con un FM-1 prima
+della 0.46, che la memoria non ce l'ha; se il file dice 0 e non dice `memoria`, vuol dire ancora «tutto»).
 Per esempio `{"acqua": 0.8, "vento": 0.2}`. Il giardino non ha un suo
 ordine delle tracce né una sua tonalità: prende ruoli, note e giri **dalle tue tracce**, come sono.
 

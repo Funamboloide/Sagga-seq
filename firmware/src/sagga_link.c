@@ -38,11 +38,16 @@
  * own child that waits, an empty one, the oldest the garden made; never one the player wrote or changed), does not put
  * it on UNDO (the player's UNDO stays the player's), and it becomes the track's proposal. The answers say the pattern
  * chosen | 64; CODE 6: no room on that track.
+ * 0.46 THE JOURNEY'S MEMORY: 33 with P = 64..125 - as 127, and the last (P - 64) * 2 phrases of the trail stay whole:
+ * on a full track the new pattern takes the place of the garden's own heard longest ago, never one of those phrases',
+ * and the trail forgets the phrases up to the last one that heard it (rg_slot_for). 127: 32 phrases.
  */
 enum { SX_POS_SUB = 0x30, SX_POS = 0x31, SX_PREVIEW = 0x32, SX_LP_PUT = 0x33, SX_LP_ANS = 0x34, SX_LP_GO = 0x35 };
 enum { LPA_OK = 0, LPA_PLAYS, LPA_TAPE, LPA_BAD, LPA_BUSY, LPA_SIZE, LPA_ROOM };
 #define LP_P_GARDEN 127u                          /* 0.44: 33's P for a pattern of the garden: the FM-1 chooses where */
 #define LP_P_GARDEN_NEW 126u                      /* ... only where nothing of the trail is (never over one of its own that played) */
+#define LP_P_KEEP0  64u                           /* 0.46: 64..125 - as 127, keeping the last (P - 64) * 2 phrases of the trail whole */
+#define LP_KEEP_DEF 32u                           /* ... and 127: this many (a Pi that does not say) */
 #define LP_P_MINE   64u                           /* ... and its answers' P: the pattern chosen | this */
 #define LP_PIECE 256u
 #define LP_STEPS_BYTES ((uint32_t)SQ_STEPS * (uint32_t)sizeof(sq_step_t))
@@ -128,7 +133,7 @@ static void link_preview(const uint8_t *p, uint32_t n)
 }
 
 /* ---- 0.36: the Pi's patterns while it plays */
-static struct { uint8_t on, t, p, next, garden; } lp;    /* the pattern coming in (0.44: the garden's) */
+static struct { uint8_t on, t, p, next, garden, forgot; } lp;   /* the pattern coming in (0.44: the garden's; 0.46: the trail forgot for it) */
 static uint16_t lp_txn;                                  /* the UNDO edit of the sending */
 static uint32_t lp_last_ms;
 static uint32_t lp_edit_ms;                              /* 0.44: ... the editor's own last piece (its UNDO: the garden's sendings are not of it) */
@@ -163,7 +168,11 @@ static void lp_done(uint8_t t, uint8_t p, uint8_t s0, uint8_t l0)
     lp_last_ms = fm1_ms;
     if (lp.garden) {                                      /* 0.44: the garden's: the track's proposal, its own */
         rg_garden_in(t, p);
-        q = put_s(q, "GARDEN: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u); q = put_s(q, " SOWN"); finish(q);
+        q = put_s(q, "GARDEN: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u); q = put_s(q, " SOWN");
+        if (lp.forgot) {                                  /* 0.46: in the place of an old one of its own - what the trail still has */
+            q = put_s(q, ", THE TRAIL KEEPS "); q = put_u(q, rg_trail_len());
+        }
+        finish(q);
     } else {
         q = put_s(q, "PI: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u);
         q = put_s(q, " IN, P"); q = put_u(q, (uint32_t)tr[t].pattern + 1u); q = put_s(q, " PLAYS"); finish(q);
@@ -175,23 +184,24 @@ static void lp_done(uint8_t t, uint8_t p, uint8_t s0, uint8_t l0)
 static void lp_piece(const uint8_t *p, uint32_t n)
 {
     static uint8_t buf[LP_PIECE];
-    uint8_t t, pt, idx, cnt, garden, ap;
+    uint8_t t, pt, idx, cnt, garden, ap, cut = SQ_TRAIL_NEVER;
     uint32_t i, sum = 0u, k, want, off;
     if (n < 9u) return;
     t = p[0]; pt = p[1]; idx = p[2]; cnt = p[3];
-    garden = (uint8_t)(pt == LP_P_GARDEN || pt == LP_P_GARDEN_NEW);
+    garden = (uint8_t)(pt >= LP_P_KEEP0 && pt <= LP_P_GARDEN);
     if (garden && t < SQ_TRACKS) {
         /* 0.44 the garden's: the pattern is the FM-1's choice - the one of the sending that goes on, or (its last piece
          * again) of the one that just came in; a first piece: a place for it, if nothing of the checks below says no.
          * Another pattern on its way in (the editor's: one sending at a time) is not broken into: later */
-        uint8_t recycle = (uint8_t)(pt == LP_P_GARDEN);
+        uint8_t recycle = (uint8_t)(pt != LP_P_GARDEN_NEW);
+        uint8_t keep = (uint8_t)(pt == LP_P_GARDEN ? LP_KEEP_DEF : (pt - LP_P_KEEP0) * 2u);   /* 0.46: the journey's memory */
         if (lp.on && lp.garden && lp.t == t) pt = lp.p;
         else if (!lp.on && lp_fin_garden && lp_fin_t == t && idx + 1u == cnt) pt = lp_fin_p;
         else if (idx != 0u) { lp_answer(LPA_BAD, t, LP_P_GARDEN, idx); return; }
         else if (track_tape(t)) { lp_answer(LPA_TAPE, t, LP_P_GARDEN, idx); return; }
         else if (lp.on && (uint32_t)(fm1_ms - lp_last_ms) < LP_OTHER_MS) { lp_answer(LPA_BUSY, t, LP_P_GARDEN, idx); return; }
         else {
-            pt = rg_slot_for(t, recycle);
+            pt = rg_slot_for(t, recycle, keep, &cut);
             if (pt >= SQ_PATTERNS) { lp_answer(LPA_ROOM, t, LP_P_GARDEN, idx); return; }
         }
     }
@@ -216,8 +226,14 @@ static void lp_piece(const uint8_t *p, uint32_t n)
         if (!garden) {                                    /* (0.44: the garden's is not the player's edit: not on UNDO) */
             if (!lp_txn || lp_txn != u_cur || (uint32_t)(fm1_ms - lp_edit_ms) > LP_ONE_EDIT_MS) { undo_begin(); lp_txn = u_cur; }
             undo_add(t, pt);                              /* (UNDO: the pattern as it was) */
+            lp.forgot = 0u;
+        } else {
+            /* its own from now, and no proposal until it is whole. 0.46: the place of an old one of its own that the
+             * trail had heard - what played there is going: the trail forgets the phrases up to the last one that
+             * heard it (INDIETRO, SALVA VIAGGIO: only what was heard) */
+            if (!(lp.on && lp.garden && lp.t == t && lp.p == pt)) lp.forgot = 0u;   /* (the same sending sent anew: as it was) */
+            if (rg_garden_begin(t, pt, cut)) lp.forgot = 1u;
         }
-        else rg_garden_begin(t, pt);                      /* (its own from now, and no proposal until it is whole) */
         lp.on = 1u; lp.t = t; lp.p = pt; lp.next = 0u; lp.garden = garden;
     }
     if (!lp.on || lp.t != t || lp.p != pt || lp.garden != garden || idx != lp.next) { lp.on = 0u; lp_answer(LPA_BAD, t, ap, idx); return; }

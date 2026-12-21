@@ -1897,6 +1897,30 @@ static void test_v09(void)
     CHECK(tr.n == 125u && sq_trail_get(&tr, ring, 0u)->energy == 126u);
     sq_trail_drop(&tr, 200u);
     CHECK(tr.n == 0u && sq_trail_get(&tr, ring, 0u) == 0);
+    {   /* 0.46 THE JOURNEY'S MEMORY: how long ago a pattern of a track was last HEARD, and a trail that forgets */
+        sq_phrase_t q;
+        memset(&q, 0, sizeof q);
+        CHECK(sq_trail_last(&tr, ring, 3u, 1u) == SQ_TRAIL_NEVER);              /* (an empty trail) */
+        for (k = 0; k < 10u; k++) {                                             /* T4 plays P1 P2 P3 P4 P5 P1 P2 P3 P4 P5; muted in the */
+            q.pattern[3] = (uint8_t)(k % 5u);                                   /* phrases 7 and 8 (P3, P4 the second time)            */
+            q.mute = (uint16_t)((k == 7u || k == 8u) ? (1u << 3) : 0u);
+            q.energy = (uint8_t)k;
+            sq_trail_push(&tr, ring, &q);
+        }
+        CHECK(sq_trail_last(&tr, ring, 3u, 4u) == 0u && sq_trail_last(&tr, ring, 3u, 1u) == 3u && sq_trail_last(&tr, ring, 3u, 0u) == 4u);
+        CHECK(sq_trail_last(&tr, ring, 3u, 3u) == 6u && sq_trail_last(&tr, ring, 3u, 2u) == 7u);   /* (not the phrases it was muted in) */
+        CHECK(sq_trail_last(&tr, ring, 3u, 6u) == SQ_TRAIL_NEVER && sq_trail_last(&tr, ring, 12u, 0u) == SQ_TRAIL_NEVER);
+        CHECK(sq_trail_last(&tr, ring, 0u, 0u) == 0u);                          /* (another track: its P1 all along) */
+        sq_trail_keep(&tr, 20u);
+        CHECK(tr.n == 10u);                                                     /* (it has fewer: nothing to forget) */
+        sq_trail_keep(&tr, 6u);                                                 /* the phrases up to P3's last hearing are forgotten */
+        CHECK(tr.n == 6u && sq_trail_get(&tr, ring, 0u)->energy == 9u && sq_trail_get(&tr, ring, 5u)->energy == 4u && sq_trail_get(&tr, ring, 6u) == 0);
+        CHECK(sq_trail_last(&tr, ring, 3u, 3u) == SQ_TRAIL_NEVER && sq_trail_last(&tr, ring, 3u, 4u) == 0u);
+        q.energy = 77u; sq_trail_push(&tr, ring, &q);                           /* ... and the trail goes on from there */
+        CHECK(tr.n == 7u && sq_trail_get(&tr, ring, 0u)->energy == 77u && sq_trail_get(&tr, ring, 6u)->energy == 4u);
+        sq_trail_keep(&tr, 0u);
+        CHECK(tr.n == 0u && sq_trail_get(&tr, ring, 0u) == 0);
+    }
     {   /* 0.45: THE VIGOUR of a track - a signed nibble in fives, -40..+20; two tracks a byte of the trail's phrase */
         uint8_t nib[SQ_TRACKS / 2u];
         int32_t v;

@@ -373,14 +373,33 @@ static uint8_t vg_slot_busy(uint32_t t, uint8_t c)              /* a slot a prop
 }
 /* 0.44 THE GARDEN (the regista, below): where its next pattern for track t goes - one of its own that never played
  * (`rg_fresh`: the child that still waits, a sending that stopped halfway) and that nothing holds; else an empty
- * pattern. With `recycle`, else, a pattern the garden made that nothing holds, the first after the one playing (the
- * round they were filled in: the oldest) - what played there is gone from the track, and the trail's phrases that had
- * it (INDIETRO, SALVA VIAGGIO) find the new one: the Pi asks for it only if the player wants the garden to go on
- * inventing on a full track. Never a pattern the player wrote or changed: whatever goes on UNDO ends `rg_made`
- * (undo_add_row). 255: no room */
-static uint8_t rg_slot_for(uint32_t t, uint8_t recycle)
+ * pattern. Never a pattern the player wrote, changed or kept: whatever goes on UNDO ends `rg_made` (undo_add_row), and
+ * so does TIENI. 255: no room.
+ * 0.46 THE JOURNEY'S MEMORY. A project holds eight patterns a track, and a garden that only writes where nothing
+ * played stops inventing at its seventh birth. With `recycle`, a full track gives the new pattern the place of one
+ * the garden made that nothing holds (it does not play, it is not the proposal, nothing in the queue brings it in),
+ * that no scene of the project plays (a scene saved by hand, the scenes of SALVA VIAGGIO: what was saved stays what it
+ * was), and that none of the last `keep` phrases of the trail heard - and of those the one HEARD LONGEST AGO (one the
+ * trail never heard first; the same: the first after the one playing, the round they were filled in). *cut is then
+ * how many phrases of the trail stay true - the ones after the last that heard it; the caller makes THE TRAIL FORGET
+ * the older ones (sq_trail_keep) when the pattern starts coming in: what INDIETRO brings back and what SALVA VIAGGIO
+ * saves is what was heard, never an old phrase with a newer pattern in it (until 0.45 `recycle` took the first of the
+ * round and left the trail as it was). SQ_TRAIL_NEVER: nothing to forget (rg_garden_begin does it) */
+static uint8_t rg_scene_held(uint32_t t)                         /* the patterns of track t that a scene of the project plays */
 {
-    uint8_t k, p = tr[t].pattern, c;
+    uint8_t m = 0u;
+    uint32_t k;
+    for (k = 0; k < SQ_SCENES; k++) {
+        const sq_scene_t *sc = &project.scene[k];
+        if (sc->pattern[t] < SQ_PATTERNS && !(sc->mute_mask & (1u << t)) && !sq_scene_empty(sc)) m |= (uint8_t)(1u << sc->pattern[t]);
+    }
+    return m;
+}
+static uint8_t rg_slot_for(uint32_t t, uint8_t recycle, uint8_t keep, uint8_t *cut)
+{
+    uint8_t k, p = tr[t].pattern, c, best = 255u, held;
+    uint16_t rank, top = 0u;
+    *cut = SQ_TRAIL_NEVER;
     for (k = 1; k < SQ_PATTERNS; k++) {
         c = (uint8_t)((p + k) % SQ_PATTERNS);
         if ((rg_made[t] & rg_fresh[t] & (1u << c)) && !vg_slot_held(t, c)) return c;
@@ -390,11 +409,17 @@ static uint8_t rg_slot_for(uint32_t t, uint8_t recycle)
         if (!vg_slot_busy(t, c) && tr[t].pending_pattern != c && pattern_empty(t, c)) return c;
     }
     if (!recycle) return 255u;
+    held = rg_scene_held(t);
     for (k = 1; k < SQ_PATTERNS; k++) {
+        uint8_t last;
         c = (uint8_t)((p + k) % SQ_PATTERNS);
-        if ((rg_made[t] & (1u << c)) && !vg_slot_busy(t, c) && tr[t].pending_pattern != c) return c;
+        if (!(rg_made[t] & (1u << c)) || vg_slot_busy(t, c) || tr[t].pending_pattern == c || ((held >> c) & 1u)) continue;
+        last = sq_trail_last(&vg_trail, vg_ring, t, c);
+        if (last != SQ_TRAIL_NEVER && last < keep) continue;        /* (of the journey's memory) */
+        rank = (uint16_t)(last == SQ_TRAIL_NEVER ? 256u : last);
+        if (best == 255u || rank > top) { best = c; top = rank; *cut = last; }
     }
-    return 255u;
+    return best;
 }
 static uint8_t vg_free_pattern(uint32_t t)
 {
@@ -1449,7 +1474,15 @@ static void vg_host_dump(void)
  *                           a phrase at a time: at a boundary a track with no order goes back to its full voice (0)
  *                           by the end of that phrase, and a track that rests and was not told to rest on comes back
  *                           in (59, RIPOSO) - a Pi that goes away, a garden switched off leave nobody small and
- *                           nobody out. No answer. (The vigour: above, "THE VIGOUR OF A TRACK") */
+ *                           nobody out. No answer. (The vigour: above, "THE VIGOUR OF A TRACK")
+ *
+ * 0.46, protocol 5 - THE JOURNEY'S MEMORY: a full track goes on being written, and the trail stays true (rg_slot_for):
+ *   33 with P = 64..125     (sagga_link.c) the GARDEN's pattern, as P 127: where there is no empty place, the place of
+ *                           one the garden made - that nothing holds, that no scene plays, that none of the last
+ *                           (P - 64) * 2 phrases of the trail heard: the one heard longest ago - and the trail forgets
+ *                           the phrases up to the last that heard it. P 127: the same with 32 phrases (a Pi of 0.44 or
+ *                           0.45 that asks to recycle). P 126: as ever, never over what played. Code 6: no room
+ *   50 STATO                one byte more after the ladder: the phrases the trail holds (0-127) */
 enum { SX_STATO = 0x50, SX_FRASE = 0x51, SX_RISPOSTA = 0x52, SX_TOCCATA = 0x53, SX_REGIA_LED = 0x54, SX_REGIA_KEY = 0x55,
        SX_TRACCE = 0x56, SX_LEGGI = 0x57, SX_PATTERN = 0x58, SX_MOSSA = 0x59, SX_ESITO = 0x5A, SX_VIGORE = 0x5B };
 static uint8_t rg_active;                   /* the Pi has spoken as the regista (a FRASE or a REGIA LED came): we talk */
@@ -1457,7 +1490,7 @@ static uint8_t rg_stato_due;                /* a STATO waits to go */
 static uint8_t rg_last_scene = 255u, rg_last_snap = 255u, rg_last_chord = 255u;
 static uint16_t rg_touched;                 /* TOCCATA to send, bit per track */
 static uint16_t rg_bar;                     /* bars since PLAY */
-#define RG_VERSION   4u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4) */
+#define RG_VERSION   5u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5) */
 #define RG_MV_SEZIONE 0x40u                 /* 0.44: MOSSA's own kinds */
 #define RG_MV_STOP    0x41u
 #define RG_MV_TIENI   0x42u
@@ -1533,6 +1566,7 @@ static void rg_stato_send(void)
         uint8_t r;
         for (r = 0; r < SQ_ROLES; r++) *q++ = (uint8_t)(sq_role_energy(vg_set_genre_cur(), r) & 127u);
     }
+    *q++ = (uint8_t)(vg_trail.n > 127u ? 127u : vg_trail.n);   /* 0.46: the phrases the trail holds (a bridge of 0.45 reads 23 bytes) */
     *q++ = 0xF7u;
     if (sysex_try_send(sx_out, (uint32_t)(q - sx_out)) == 0) rg_stato_due = 0u;
 }
@@ -1737,15 +1771,21 @@ static void rg_project_new(void)                         /* vg_reset: another pr
 }
 /* a pattern of the garden's starts coming in (sagga_link.c: lp_piece, its first piece): the place is the garden's own
  * from now - a sending that stops halfway leaves a pattern it takes again, not one that looks the player's - and no
- * proposal until it is whole */
-static void rg_garden_begin(uint8_t t, uint8_t pat)
+ * proposal until it is whole. 0.46: `cut` (rg_slot_for) - what played there is going, so the trail forgets the phrases
+ * up to the last one that heard it, and keeps the `cut` after it; 1: it did */
+static uint8_t rg_garden_begin(uint8_t t, uint8_t pat, uint8_t cut)
 {
-    if (t >= SQ_TRACKS || pat >= SQ_PATTERNS) return;
+    if (t >= SQ_TRACKS || pat >= SQ_PATTERNS) return 0u;
     rg_made[t] |= (uint8_t)(1u << pat);
     rg_fresh[t] |= (uint8_t)(1u << pat);
     vg_pcfg_has[t] &= (uint8_t)~(1u << pat);
     if (vg_prop[t] == pat) { vg_prop[t] = 255u; vg_state_sync(t); }
+    if (cut == SQ_TRAIL_NEVER) return 0u;
+    sq_trail_keep(&vg_trail, cut);
+    ui_dirty = grid_dirty = 1u;
+    return 1u;
 }
+static uint8_t rg_trail_len(void) { return vg_trail.n; }
 /* ... and it is in (lp_done): it is the track's proposal - nothing of an older proposal's settings comes with it - and
  * the garden's own until a hand changes it */
 static void rg_garden_in(uint8_t t, uint8_t pat)

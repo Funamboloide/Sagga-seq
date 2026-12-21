@@ -990,6 +990,11 @@ void sq_trail_push(sq_trail_t *t, sq_phrase_t *ring, const sq_phrase_t *ph);
 /* the phrase `back` phrases ago (0 = the last one pushed), or 0 if there is none */
 const sq_phrase_t *sq_trail_get(const sq_trail_t *t, const sq_phrase_t *ring, uint32_t back);
 void sq_trail_drop(sq_trail_t *t, uint32_t n);     /* INDIETRO: the last n phrases leave the trail */
+/* 0.46 THE JOURNEY'S MEMORY: how many phrases ago pattern `pat` of track `track` was last HEARD (the track not muted
+ * in that phrase) - 0: in the last one pushed; SQ_TRAIL_NEVER: in none the trail has */
+#define SQ_TRAIL_NEVER 255u
+uint8_t sq_trail_last(const sq_trail_t *t, const sq_phrase_t *ring, uint32_t track, uint8_t pat);
+void sq_trail_keep(sq_trail_t *t, uint32_t n);     /* ... and only the last n phrases stay: the older ones are forgotten */
 /* SALVA VIAGGIO: the `cap` phrase states that lasted longest (runs of equal phrases count as one, their bars added):
  * out[i] = index in the trail (0 = oldest kept), bars[i] = how many bars; returns how many */
 uint32_t sq_trail_scenes(const sq_trail_t *t, const sq_phrase_t *ring, uint8_t phrase_bars, uint32_t cap,

@@ -2098,6 +2098,12 @@ def regia_led_frame(leds):
 # ---- 0.45, protocol 4: THE LIFE OF A VOICE
 #   50 STATO                 ends with the LADDER of the set's genre: the energy 0-100 at which KICK SNARE HAT PERC BASS
 #                            CHORD ARP come in (parse_stato: "ladder", None from an older FM-1)
+# ---- 0.46, protocol 5: THE JOURNEY'S MEMORY
+#   33 with P 64..125        the garden's pattern, as P 127 - and the last (P - 64) * 2 phrases of the trail stay whole: on
+#                            a full track it takes the place of the garden's own heard longest ago (never one of those
+#                            phrases', never one a scene plays), and the trail forgets the phrases up to the last that
+#                            heard it. An FM-1 before 0.46 answers 3 (broken) to these: only for protocol 5
+#   50 STATO                 one byte more: the phrases the FM-1's trail holds (parse_stato: "trail", None before 0.46)
 #   56 TRACCE                B1 | 64: the track RESTS (parse_tracce: "rest")
 #   59 MOSSA                 69 RIPOSO (A the track): an OUT - and once out the regista's DROP, SWELL and a SEZIONE leave
 #                            it asleep; an IN or a SWAP, the hands' DROP, a mute taken off wake it - and so does the
@@ -2141,6 +2147,7 @@ def vigore_frame(vig):
     v = [VIG_KEEP if x is None else int(x) & 0x7F for x in list(vig)[:12]]
     return SX_HEAD + [SX_VIGORE] + v + [VIG_KEEP] * (12 - len(v)) + [0xF7]
 LP_P_GARDEN, LP_P_GARDEN_NEW, LP_P_MINE, LPA_ROOM = 127, 126, 64, 6
+LP_P_KEEP0 = 64                                             # 0.46: 64..125 - as 127, keeping the last (P - 64) * 2 phrases of the trail
 REGISTA_V_HUMUS = 3                               # the protocol TRACCE, LEGGI and MOSSA came with (the FM-1 of 0.44)
 
 
@@ -2237,19 +2244,31 @@ class PatternReader:
             self._again(now)
 
 
+def garden_p(recycle=False, keep=None):
+    """SysEx 33's P for a pattern of the garden's: 126 - never over what played; 127 - on a full track the place of one of
+    the garden's own (an FM-1 before 0.46: the oldest, and its trail is not told); keep (0.46, protocol 5): 64..125 - as
+    127, and the last `keep` phrases of the trail stay whole (in twos, 122 at most)"""
+    if not recycle:
+        return LP_P_GARDEN_NEW
+    if keep is None:
+        return LP_P_GARDEN
+    return LP_P_KEEP0 + min(61, max(0, int(keep)) // 2)
+
+
 class GardenSender:
     """0.44: a pattern of the garden's into the FM-1 (SysEx 33 with P 126 or 127), one at a time, piece by piece, each
     answered (34). sow(t, data, start, length, sz, done): done(code, p) - 0 and the pattern the FM-1 chose, or what
     stopped it (6 no room, 2 a TAPE track, 4 busy, 5 not the same version, 3 damaged three times; None: no answer).
-    recycle: with no empty pattern on the track the FM-1 may take the oldest the garden made (P 127); without (P 126)
-    it never writes over a pattern that played - the trail's phrases keep what they had."""
+    recycle: with no empty pattern on the track the FM-1 may take one the garden made (P 127); without (P 126) it
+    never writes over a pattern that played - the trail's phrases keep what they had. keep (0.46): with recycle, how
+    many phrases of the trail stay whole (garden_p: P 64..125) - only for an FM-1 that speaks protocol 5."""
 
     def __init__(self, send, timeout=1.5, tries=3):
         self.send, self.timeout, self.tries = send, timeout, tries
         self.queue, self.cur = [], None
 
-    def sow(self, t, data, start, length, sz, done, now, recycle=False):
-        self.queue.append((t, lp_frames(t, LP_P_GARDEN if recycle else LP_P_GARDEN_NEW, data, start, length, sz), done))
+    def sow(self, t, data, start, length, sz, done, now, recycle=False, keep=None):
+        self.queue.append((t, lp_frames(t, garden_p(recycle, keep), data, start, length, sz), done))
         if self.cur is None:
             self._next(now)
 
@@ -2315,6 +2334,7 @@ def parse_stato(msg):
         d["snap"] = None
     d["version"] = body[15] if len(body) >= 16 else 1    # 0.43: the regista's protocol the FM-1 speaks (0.9-0.42: 1, no byte)
     d["ladder"] = list(body[16:23]) if len(body) >= 23 else None   # 0.45: the energy at which each role comes in (FAMILIES)
+    d["trail"] = body[23] if len(body) >= 24 else None    # 0.46: the phrases the FM-1's trail holds (INDIETRO, SALVA VIAGGIO)
     return d
 
 
@@ -2393,9 +2413,9 @@ class Regista:
         """read pattern p of track t (127: the one playing): done(dict(t, p, data, start, length, div, sz) or None)"""
         self.reader.ask(t, p, done, self.now)
 
-    def semina(self, t, data, start, length, sz, done, recycle=False):
-        """a pattern of the garden's onto track t - the FM-1 chooses where: done(code, p). recycle: see GardenSender"""
-        self.sower.sow(t, data, start, length, sz, done, self.now, recycle=recycle)
+    def semina(self, t, data, start, length, sz, done, recycle=False, keep=None):
+        """a pattern of the garden's onto track t - the FM-1 chooses where: done(code, p). recycle, keep: see GardenSender"""
+        self.sower.sow(t, data, start, length, sz, done, self.now, recycle=recycle, keep=keep)
 
     def mossa(self, kind, a=0, b=0):
         """a move into the journey's queue (MV_*): ESITO comes to the players' on_esito(kind, a, code)"""

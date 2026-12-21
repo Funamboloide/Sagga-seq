@@ -40,11 +40,13 @@ def check(ok, what):
         print("  FAIL: " + what)
 
 
-def stato(bar, playing=1, P=4, version=3, energy=50, ladder=None):
+def stato(bar, playing=1, P=4, version=3, energy=50, ladder=None, trail=0):
     d = dict(bar=bar, scene=0, snap=None, root=9, scale=2, deg=0, col=0, harm=0, phrase_bar=bar % P,
              phrase_bars=P, energy=energy, set_genre=0, queue=0, playing=playing, version=version)
     if version >= 4:
         d["ladder"] = list(ladder or LADDER)                    # (0.45: STATO says the genre's ladder)
+    if version >= 5:
+        d["trail"] = min(127, trail)                            # (0.46: ... and how many phrases its trail holds)
     return d
 
 
@@ -152,11 +154,19 @@ class FakeFM1:
         role into an empty pattern), VIGORE (its orders kept as they came: self.vig - a 126 there is a 127: no order).
         A REST LASTS AS LONG AS IT IS KEPT (rg_rest_boundary): at a boundary a track that rests and was not told to rest
         on (VIGORE's 126; a RIPOSO keeps the boundary it runs at) comes back in - self.woke; not while a solo is on
-        (self.solo); if its IN is refused (self.refuse: a section keeps its group out) it stays out, the section's"""
+        (self.solo); if its IN is refused (self.refuse: a section keeps its group out) it stays out, the section's.
+        version 5: the FM-1 of 0.46 - THE JOURNEY'S MEMORY (rg_slot_for). self.trail: the phrases as they were heard (the
+        pattern of every track, who was heard, and which writing of that pattern it was). A sowing on a full track
+        takes the place of one of the garden's own that nothing holds, that no scene plays (self.scenes: {(t, p)}) and
+        that none of the last `keep` phrases heard - the one heard longest ago - and the trail forgets the phrases up
+        to the last that heard it (self.cuts: (bar, t, p, phrases ago it was last heard or None, the trail's length
+        after)); STATO says the trail's length"""
         self.version, self.energy = version, energy
         self.rest, self.rest_pend, self.prop, self.vig, self.refuse = set(), set(), {}, [], set()
         self.keep, self.kept, self.woke, self.solo = set(), [], [], False
         self.prop_here = False                               # PROPONI into the track's own (empty) pattern: not what the FM-1 does
+        self.trail, self.scenes, self.cuts, self.no_room = [], set(), [], []   # 0.46 (version 5)
+        self.wrote = [dict() for _ in range(12)]             # track -> {pattern: how many times it was written}
         self.core, self.P, self.bar, self.gen = core, P, -1, 1
         self.pat = [0] * 12                                  # the pattern each track plays
         self.state = [M.TS_EMPTY] * 12
@@ -204,19 +214,40 @@ class FakeFM1:
                 self.feed("pattern", dict(t=t, asked=p, ok=False))
             else:
                 self.feed("pattern", dict(t=t, asked=p, ok=True, p=p, data=S.b64(data), start=0, length=16, div=9, sz=22))
-        elif k == "semina":                                  # (as rg_slot_for: its own that never played; an empty one; recycle: its oldest)
+        elif k == "semina":                                  # (as rg_slot_for: its own that never played; an empty one; recycle: below)
             t, recycle = f[1], bool(f[6]) if len(f) > 6 else False
+            keep = f[7] if len(f) > 7 and f[7] is not None else 32   # (P 127: the FM-1's own thirty-two phrases)
+            self.asked_keep = f[7] if len(f) > 7 else None
             ring = [(self.pat[t] + i) % 8 for i in range(1, 8)]
             free = [q for q in ring if not any(m[1] == t and m[2] == q for m in self.queue)]
             p = next((q for q in free if q in self.made[t] and q in self.fresh[t]), None)
             if p is None:
                 p = next((q for q in free if q not in self.slots[t]), None)
-            if p is None and recycle:
+            cut, old = None, False
+            if p is None and recycle and self.version < 5:   # until 0.45: the first of the round, and the trail is not told
                 p = next((q for q in free if q in self.made[t]), None)
+            elif p is None and recycle:                      # 0.46: the one heard longest ago, never one of the last `keep` phrases'
+                best = None
+                for q in free:
+                    if q not in self.made[t] or (t, q) in self.scenes:
+                        continue
+                    back = self.last_heard(t, q)
+                    if back is not None and back < keep:
+                        continue
+                    if best is None or (1000 if back is None else back) > best[0]:
+                        best = (1000 if back is None else back, q, back)
+                if best is not None:
+                    p, cut, old = best[1], best[2], True
             if not self.room or p is None:
+                self.no_room.append((self.bar, t))
                 self.feed("seminato", dict(t=t, code=6, p=None))
                 return
+            if cut is not None:                              # the trail forgets the phrases up to the last one that heard it
+                self.trail = self.trail[len(self.trail) - cut:] if cut else []
+            if old:
+                self.cuts.append((self.bar, t, p, cut, len(self.trail)))
             self.slots[t][p] = S.unb64(f[2])
+            self.wrote[t][p] = self.wrote[t].get(p, 0) + 1
             self.made[t].add(p); self.fresh[t].add(p)
             self.sown.append((t, p, self.bar))
             self.recycled = recycle
@@ -271,10 +302,23 @@ class FakeFM1:
         elif k == "log":
             self.log.append(f[1])
 
+    def last_heard(self, t, p):
+        """0.46: phrases ago pattern p of track t was last heard (0: the last phrase of the trail), None: in none of them"""
+        for back, (pats, heard, _) in enumerate(reversed(self.trail)):
+            if pats[t] == p and (heard >> t) & 1:
+                return back
+        return None
+
+    def true_trail(self):
+        """0.46: is every phrase of the trail still what was heard? (the patterns it has are the writings they were)"""
+        return all(self.wrote[t].get(pats[t], 0) == ver[t] for pats, heard, ver in self.trail for t in range(12) if (heard >> t) & 1)
+
     def bar_line(self):
         self.bar += 1
-        if self.bar % self.P == 0 and self.bar:               # the boundary: the queue
-            for kind, t, p in self.queue:
+        if self.bar % self.P == 0 and self.bar:               # the boundary: the phrase that ended goes into the trail, as it
+            heard = sum(1 << t for t in range(12) if self.state[t] == M.TS_IN and self.pat[t] in self.slots[t])   # was heard ...
+            self.trail = (self.trail + [(tuple(self.pat), heard, tuple(self.wrote[t].get(self.pat[t], 0) for t in range(12)))])[-128:]
+            for kind, t, p in self.queue:                     # ... then the queue
                 if kind == M.MV_OUT:
                     self.state[t] = M.TS_OUT
                     if t in self.rest_pend:
@@ -295,7 +339,7 @@ class FakeFM1:
         if self.sent_tracce is None:                          # (the first one: at the hello)
             self.sent_tracce = self.tracce()
             self.feed("tracce", self.sent_tracce)
-        self.feed("stato", stato(self.bar, P=self.P, version=self.version, energy=self.energy))
+        self.feed("stato", stato(self.bar, P=self.P, version=self.version, energy=self.energy, trail=len(self.trail)))
         tr = self.tracce()
         if tr != self.sent_tracce:                            # (TRACCE when it changed: some ms after the STATO of its bar)
             self.sent_tracce = tr
@@ -1149,6 +1193,158 @@ def t_fine_sentita():
           "four empty tracks, the journey's proposals written in their own patterns: all four come in and play (%s)" % [fm.state[t] for t in (0, 2, 5, 8)])
 
 
+def band11(seed, P=4, version=5, only=None, mine=None, **cfg):
+    """eleven tracks that play, all given to the garden (only: those), on a pretend FM-1. mine: {track: [patterns]} that
+    the player wrote besides the one playing (never the garden's)"""
+    core = new_core(seed=seed, **cfg)
+    fm = FakeFM1(core, P=P, version=version, energy=50)
+    core.handle("hello")
+    parts = {0: raw_pattern({0, 4, 8, 12}, note=36), 1: raw_pattern({4, 12}, note=38), 2: raw_pattern({2, 6, 10, 14, 3, 11}, note=42, vel=90),
+             3: raw_pattern({1, 5, 7, 11, 13}, note=45, vel=80), 4: raw_pattern({2, 10, 15}, note=46, vel=95),
+             5: raw_pattern({0, 3, 8, 11}, chords={0: [33], 3: [33], 8: [36], 11: [40]}), 6: raw_pattern({0, 6, 10}, chords={0: [28], 6: [28], 10: [31]}),
+             7: raw_pattern({0, 2, 5, 8, 10, 13}, chords={0: [69], 2: [72], 5: [76], 8: [69], 10: [74], 13: [72]}),
+             8: raw_pattern({0, 6, 12}, chords={0: [57, 60, 64], 6: [55, 59, 62], 12: [53, 57, 60]}),
+             9: raw_pattern({0, 8}, chords={0: [57, 60, 64], 8: [55, 59, 62]}, long={0: 108, 8: 108}),
+             10: raw_pattern({0, 3, 6, 9, 12, 15}, chords={0: [81], 3: [84], 6: [88], 9: [81], 12: [86], 15: [84]})}
+    for t, data in parts.items():
+        fm.write(t, 0, data, play=True)
+    for t, pats in (mine or {}).items():
+        for k, p in enumerate(pats):
+            fm.write(t, p, raw_pattern({(3 * k + p) % 16, (5 * k + 7) % 16}, note=40 + t))
+    fm.run(6)
+    for t in (only or parts):
+        fm.feed("key", t)
+    return core, fm
+
+
+def t_memoria():
+    """0.46, THE JOURNEY'S MEMORY (an FM-1 of 0.46: protocol 5). A project holds eight patterns a track: until 0.45 a
+    track that was full got nothing new - the garden stopped inventing at its seventh birth. Now a sowing says how many
+    phrases of the journey stay whole ("memoria"), the FM-1 gives the new pattern the place of the garden's own heard
+    longest ago - never one of those phrases', never the player's, never one a scene plays - and its trail forgets the
+    phrases up to the last that heard it: the garden goes on, and every phrase the trail has is still what was heard"""
+    P = 4
+    # ---- the settings
+    c = M.load_config([])
+    check(c["memoria"] == 0.5 and c["ricicla"] == 0 and "memoria" in M.CLIMATE, "the journey's memory: a setting of the climate, 0.5 as it comes (%s)" % c["memoria"])
+    check(M.load_config([{"ricicla": 0}])["memoria"] == 1.0 and M.load_config([{"ricicla": 1}])["memoria"] == 0.5
+          and M.load_config([{"ricicla": 0, "memoria": 0.3}])["memoria"] == 0.3 and M.load_config([{"memoria": 7}])["memoria"] == 1.0,
+          "settings of 0.44-0.45 that said \"never over what played\" (ricicla 0) still say so: memoria 1; those that say memoria: that")
+    core = new_core(seed=1)
+    keeps = []
+    for m in (0.0, 0.01, 0.25, 0.5, 0.75, 0.99, 1.0):
+        core.cfg["memoria"] = m
+        keeps.append(core._keep())
+    check(keeps == [0, 0, 16, 32, 48, 64, None], "memoria 0 .. 1: the last 0 .. 64 phrases stay whole, in twos; 1: all of them (%s)" % keeps)
+    core.v5 = False
+    core.cfg["memoria"], core.cfg["ricicla"] = 0.5, 0
+    old0 = core._where()
+    core.cfg["ricicla"] = 1
+    old1 = core._where()
+    core.v5 = True
+    new5 = core._where()
+    core.cfg["memoria"] = 1.0
+    check((old0, old1, new5, core._where()) == ((0, None), (1, None), (1, 32), (0, None)),
+          "what a sowing asks: an FM-1 before 0.46 - \"ricicla\" as it was, nothing said of the trail; of 0.46 - the phrases that stay "
+          "whole, or (memoria 1) nothing over what played (%s)" % ((old0, old1, new5, core._where()),))
+
+    # ---- eleven tracks, a hundred and fifty phrases: the garden goes on inventing to the end, and the trail stays true
+    core, fm = band11(3)
+    seen = []
+    for ph in range(150):
+        fm.run(P)
+        seen.append(fm.true_trail())
+    per = Counter(t for t, p, b in fm.sown)
+    last = {t: max(b for tt, p, b in fm.sown if tt == t) // P for t in per}
+    fast = [t for t in (2, 3, 4, 7, 10)]
+    check(all(per[t] >= 12 for t in fast) and all(last[t] >= 130 for t in fast),
+          "an FM-1 of 0.46, memoria 0.5: the hats, the percussion, the lead and the arpeggio get more new patterns than a track holds "
+          "(%s), the last ones at the end of the evening (phrase %s of 150)" % ([per[t] for t in fast], [last[t] for t in fast]))
+    check(fm.asked_keep == 32 and len(fm.cuts) >= 30 and all(back is None or back >= 32 for b, t, p, back, left in fm.cuts),
+          "every sowing asks for 32 phrases; %d times a pattern of the garden's own gave its place - never one heard in the last 32 "
+          "phrases (the nearest: %s)" % (len(fm.cuts), min([back for b, t, p, back, left in fm.cuts if back is not None] or [None])))
+    check(all(seen) and len(fm.trail) >= 32,
+          "... and at every boundary every phrase of the trail was still what had been heard: no phrase with a newer pattern in it "
+          "(the trail at the end: %d phrases)" % len(fm.trail))
+    st = core.status()
+    check(st["memoria"] == {"fm1": True, "frasi": 32, "scia": min(127, len(fm.trail)), "riciclati": len(fm.cuts)} and st["clima"]["memoria"] == 0.5,
+          "the page is told: the FM-1 does it, 32 phrases stay whole, how many its trail holds, how many of its own the garden "
+          "replaced (%s)" % st["memoria"])
+    said = [ln for ln in fm.log if "in the place of one of the garden's own" in ln]
+    check(len(said) == len(fm.cuts) and "last heard" in said[0], "... and the log says each one (%s)" % said[:1])
+    mine = [t for t, p, b in fm.sown if p == 0]
+    check(not mine and not any("woken by hand" in ln for ln in fm.log), "the players' own patterns (P1 of every track) were never written over")
+    core.handle("cmd", {"cmd": "set_nuovo"})
+    check(core.status()["memoria"]["riciclati"] == 0, "a new set: the count starts again")
+
+    # ---- memoria 1: nothing that played is written over - a full track gets back what it has, as until 0.45
+    core, fm = band11(3, memoria=1.0)
+    fm.run(P * 150)
+    per = Counter(t for t, p, b in fm.sown)
+    check(max(per.values()) <= 7 and not fm.cuts and fm.asked_keep is None and len(fm.trail) == 128 and fm.true_trail()
+          and any("comes back" in ln for ln in fm.log),
+          "memoria 1: seven new patterns a track at most (%d), none over one that played; then what the track has comes back, and "
+          "the trail is whole (%d phrases)" % (max(per.values()), len(fm.trail)))
+    check(core.status()["memoria"]["frasi"] is None, "... the page: all of the journey stays whole")
+
+    # ---- memoria 0: nothing need stay - the one heard longest ago all the same, and the trail forgets up to it
+    core, fm = band11(3, only=(2,), memoria=0.0, acqua=0.0, riposo=0.0)
+    ok = []
+    for ph in range(80):
+        fm.run(P)
+        ok.append(fm.true_trail())
+    backs = [back for b, t, p, back, left in fm.cuts if back is not None]
+    check(len(fm.cuts) >= 10 and all(ok) and min(backs) >= 5,
+          "memoria 0, the hat alone with the shortest life: %d patterns replaced, each the one heard longest ago (never nearer than "
+          "%d phrases: the others were nearer), and the trail true all along" % (len(fm.cuts), min(backs)))
+
+    # ---- the memory holds: a track with three places of the garden's and 64 phrases to keep - no room, what it has comes back
+    core, fm = band11(3, only=(2,), mine={2: [1, 2, 3, 4]}, memoria=0.99, acqua=0.0, riposo=0.0)
+    fm.run(P * 80)
+    slots = sorted({p for t, p, b in fm.sown})
+    check(slots == [5, 6, 7] and fm.asked_keep == 64 and fm.no_room and any("comes back" in ln for ln in fm.log)
+          and all(back is None or back >= 64 for b, t, p, back, left in fm.cuts) and fm.true_trail(),
+          "the player wrote five of the hat's eight: the garden has three places (%s). 64 phrases to keep: a sowing finds no room "
+          "(%d times) and what the track has comes back - never the player's five, never one of the last 64 phrases'"
+          % ([q + 1 for q in slots], len(fm.no_room)))
+
+    # ---- a scene holds a pattern: it is never the one that gives its place
+    core, fm = band11(5, only=(2,), memoria=0.0, acqua=0.0, riposo=0.0)
+    fm.run(P * 30)
+    held = sorted(fm.made[2] - {fm.pat[2]})[:2]
+    for p in held:
+        fm.scenes.add((2, p))
+    n0 = len(fm.cuts)
+    fm.run(P * 60)
+    gone = {p for b, t, p, back, left in fm.cuts[n0:]}
+    check(len(fm.cuts) - n0 >= 6 and not (gone & set(held)),
+          "two of the hat's patterns are in a scene of the project: in sixty phrases %d others gave their place, never those two (%s)"
+          % (len(fm.cuts) - n0, [p + 1 for p in held]))
+
+    # ---- an FM-1 of 0.45 (protocol 4): no memory to keep - nothing over what played, unless "ricicla" says so (as it was)
+    core, fm = band11(3, version=4)
+    fm.run(P * 100)
+    per = Counter(t for t, p, b in fm.sown)
+    check(max(per.values()) <= 7 and fm.asked_keep is None and core.status()["memoria"]["fm1"] is False,
+          "an FM-1 of 0.45: memoria is not for it - seven patterns a track at most (%d), and the page says the FM-1 cannot (%s)"
+          % (max(per.values()), core.status()["memoria"]))
+    core, fm = band11(3, version=4, ricicla=1)
+    fm.run(P * 100)
+    check(max(Counter(t for t, p, b in fm.sown).values()) > 7 and fm.asked_keep is None,
+          "... with \"ricicla\" 1 in giardino.json it writes over the oldest of its own, as 0.44 did (its trail is not told)")
+
+    # ---- the page's slider, and the choice of 0.44's page
+    core, fm = band11(3)
+    core.handle("cmd", {"cmd": "clima", "memoria": 0.25})
+    a = (core.cfg["memoria"], core._keep())
+    core.handle("cmd", {"cmd": "ricicla", "on": False})
+    b = (core.cfg["memoria"], core._keep(), core.cfg["ricicla"])
+    core.handle("cmd", {"cmd": "ricicla", "on": True})
+    c2 = (core.cfg["memoria"], core._keep(), core.cfg["ricicla"])
+    check(a == (0.25, 16) and b == (1.0, None, 0) and c2 == (0.5, 32, 1),
+          "the slider: memoria 0.25 - 16 phrases; 0.44's \"non riciclare\": all of it; \"ricicla\": the usual 32 (%s %s %s)" % (a, b, c2))
+
+
 def t_set():
     """the humus is the set's: kept on the card it is taken up again the same evening; a day after, only what the
     player kept is left"""
@@ -1192,9 +1388,9 @@ class FakeRegista:
         data = self.patterns.get((t, p))
         done(None if data is None else dict(t=t, p=p, data=data, start=0, length=16, div=9, sz=22))
 
-    def semina(self, t, data, start, length, sz, done, recycle=False):
+    def semina(self, t, data, start, length, sz, done, recycle=False, keep=None):
         self.sown.append((t, bytes(data), start, length, sz))
-        self.recycle = recycle
+        self.recycle, self.keep = recycle, keep
         done(0, 1)
 
     def mossa(self, kind, a=0, b=0):
@@ -1248,6 +1444,16 @@ def t_seat():
     check(pump(lambda: r.sown), "a tap: a child of the kick sown on T1 (%s)" % [x[0] for x in r.sown])
     ch = S.loop_of(r.sown[-1][1], 0, 16)
     check(r.sown[-1][0] == 0 and all(ch[i].on for i in (0, 4, 8, 12)) and (r.sown[-1][2], r.sown[-1][3], r.sown[-1][4]) == (0, 16, 22), "... with its four beats, for the track's loop")
+    check(r.recycle is False and r.keep is None, "an FM-1 of 0.44: never over what played, and nothing said of the trail (%s, %s)" % (r.recycle, r.keep))
+    # 0.46: what the worker's line says of a sowing reaches the regista - recycle, and the phrases that stay whole
+    check(G.to_line(("semina", 3, "AA==", 0, 16, 22, 1, 32)) == {"k": "semina", "t": 3, "data": "AA==", "s": 0, "l": 16, "sz": 22, "rec": 1, "keep": 32}
+          and "keep" not in G.to_line(("semina", 3, "AA==", 0, 16, 22, 1, None)) and "keep" not in G.to_line(("semina", 3, "AA==", 0, 16, 22, 0))
+          and G.to_line(("semina", 3, "AA==", 0, 16, 22, 0))["rec"] == 0,
+          "the worker's line for a sowing: rec, and keep when the mind says it (protocol 5)")
+    n0 = len(r.sown)
+    seat._do({"k": "semina", "t": 4, "data": "AAAA", "s": 0, "l": 16, "sz": 22, "rec": 1, "keep": 24})
+    check(len(r.sown) == n0 + 1 and r.recycle is True and r.keep == 24, "... and the seat hands them to the regista (%s, %s)" % (r.recycle, r.keep))
+    r.sown.pop()
     seat.on_stato(stato(6)); seat.on_stato(stato(7))
     check(pump(lambda: r.moves), "the phrase's last bar: a MOSSA (%s)" % r.moves)
     check(r.moves[-1] == (M.MV_SWAP, 0, 1), "... SWAP T1 P2 (%s)" % (r.moves[-1],))
@@ -1507,8 +1713,9 @@ def t_simulator():
     check(hat0 and S.hits(pi.core.humus.loop(hat0[0]["id"])) == list(range(2, 32, 4)),
           "the hat the hands replaced at bar 6 is a seed, as it was written (%s)" % [(x["track"], x["origin"]) for x in seeds])
     sown = [f for f in frames if f[1].startswith("7D 53 47 33")]
-    check(len(sown) >= 12 and all(f[1].split()[5] == "7E" for f in sown),
-          "the garden sows its patterns with P 126: the FM-1 chooses where, never over a pattern that played (%d pieces)" % len(sown))
+    check(len(sown) >= 12 and all(f[1].split()[5] == "50" for f in sown),
+          "the garden sows its patterns with P 80 (0.46: the FM-1 chooses where, and on a full track the last 32 phrases of the journey "
+          "stay whole; until 0.45: P 126, never over a pattern that played) (%d pieces)" % len(sown))
     ans = [m for tm, m in log.sysex if m[4] == 0x34 and m[7] >= 64]
     check(ans and all(m[5] == 0 for m in ans), "... every piece taken (%d answers, codes %s)" % (len(ans), sorted({m[5] for m in ans})))
     moves = [(tm, [int(x, 16) for x in hx.split()[4:7]]) for tm, hx in frames if hx.startswith("7D 53 47 59")]
@@ -1598,6 +1805,89 @@ def t_song():
           "SALVA VIAGGIO: the evening is scenes and a song - the hat's patterns and their bars as they were played (%s)"
           % [(x["patterns"][2], x["bars"]) for x in song])
     late = [round(tm - (t0 + round((tm - t0) / STEP) * STEP), 1) for tm, n, v in log.notes(ch=0, after=t0 - 5)]
+    check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time all along (%s)" % sorted(set(late))[:6])
+
+
+def t_memoria_sim():
+    """0.46, THE JOURNEY'S MEMORY with the real firmware, a hundred bars. The hat's track has three places for the garden
+    (four patterns are the player's, never played) and its voices live two phrases: the track is full at the third
+    birth, and the garden goes on - each new pattern takes the place of the one heard longest ago, and the FM-1's trail
+    forgets the phrases that had it. At the end: every phrase the trail still has names, for the hat, a pattern that
+    holds exactly the steps that were heard in that phrase; SALVA VIAGGIO makes its scenes of those; the player's
+    patterns are as they were written; STATO and the page say how many phrases the trail holds"""
+    X = _sim()
+    BAR, STEP = X.BAR_MS, X.STEP_MS
+    BARS = 106
+    mine = {pp: {pp, pp + 8, pp + 20} for pp in range(4, 8)}                      # the player's P5-P8
+
+    def setup(s):
+        t = 100
+        s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick
+        s.at(t, "sx", X.t044_frase(2, range(2, 32, 4), note=60)); t += 40        # T3 the hat
+        for pp in sorted(mine):
+            for k, f in enumerate(X.t036_frames(2, pp, X.t036_pattern(mine[pp]), l0=32)):
+                s.at(t + 12 * k, "sx", f)
+            t += 100
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 1200
+        s.tap_btn(t_play, X.PLAY)
+        te = int(t_play + (BARS - 3) * BAR + 200)
+        s.at(te - 100, "dump", 0)                                                # [0] the trail as the evening left it
+        s.press(te, X.SAVE); s.tap_key(te + 30, X.wk(15)); s.release(te + 100, X.SAVE)   # SALVA VIAGGIO
+        s.at(te + 200, "dump", 0)                                                # [1]
+        for pp in range(8):                                                      # every pattern of the hat's track, read
+            s.at(te + 300 + 400 * pp, "sx", "7D 53 47 57 02 %02X" % pp)
+        return t_play
+    # ("memoria" 2 phrases: with three places and lives of two phrases the one heard longest ago is three phrases old;
+    # "riposo" and "respiro" 0: what is heard in a phrase is the whole pattern)
+    log, pi, frames, runs, t0 = cosim(X, setup, BARS, [(5 * BAR + 300, 18)], cfg={"acqua": 0.0, "riposo": 0, "respiro": 0, "memoria": 2 / 64.0},
+                                     seed=5, max_runs=1500)
+    te = int(t0 + (BARS - 3) * BAR + 200)
+    first = [f for f in frames if f[1].startswith("7D 53 47 33") and f[1].split()[6] == "00"]
+    done = [(tm, m[7] & 7) for tm, m in log.sysex if m[4] == 0x34 and m[7] >= 64 and m[5] == 0 and m[8] == 5]
+    full = [m for tm, m in log.sysex if m[4] == 0x34 and m[7] >= 64 and m[5] == 6]
+    check(first and all(f[1].split()[5] == "41" for f in first), "every sowing says: two phrases of the journey stay whole (P 65) (%d sowings)" % len(first))
+    check(len(done) >= 7 and sorted({p for _, p in done}) == [1, 2, 3] and [p for _, p in done[:3]] == [1, 2, 3],
+          "the garden has three places on the hat's track - P2 P3 P4 - and goes on after they are full: %d patterns written, in %s "
+          "(no room: %d times)" % (len(done), "".join(str(p + 1) for _, p in done), len(full)))
+    order = [p for _, p in done]
+    check(all(order[i] not in order[i - 2:i] for i in range(3, len(order))),
+          "... each new one in the place of the one heard longest ago: never one of the two written last (%s)" % "".join(str(p + 1) for p in order))
+    read = {x["p"]: sorted(X.t044_on_steps(x["data"])) for x in X.t044_read(log, after=te) if x["t"] == 2 and x.get("ok")}
+    check(len(read) == 8 and all(read[pp] == sorted(mine[pp]) for pp in mine) and read[0] == list(range(2, 32, 4)),
+          "at the end the player's patterns are as they were written: P1 and P5-P8 (%s)" % {k + 1: v for k, v in sorted(read.items()) if k in (0, 4)})
+    v = log.viaggio
+    trail = [x for x in log.vtrail if x["t"] == v[-1]["t"]]
+    N = (BARS - 3) // 4                                                         # the phrases that ended before the dump
+    n = len(trail)
+    heard, wrong = [], []
+    for i, ph in enumerate(trail):
+        k = N - n + i                                                           # the phrase of the evening it is
+        a, b = t0 + 4 * k * BAR, t0 + 4 * (k + 1) * BAR
+        steps = sorted({int((tm - t0) / STEP + 0.25) % 32 for tm, nn, vv in log.notes(ch=4, after=int(a - 5), before=int(b - 5))})
+        heard.append((ph["patterns"][2], steps))
+        if steps != [st for st in read.get(ph["patterns"][2] - 1, []) if st < 32]:
+            wrong.append((k, ph["patterns"][2], steps))
+    check(2 <= n < N - 6 and v[0]["trail"] == n and not wrong and len({pt for pt, _ in heard}) >= 2,
+          "THE TRAIL IS TRUE: of the evening's %d phrases it has the last %d, and in each the hat's pattern (%s) still holds exactly the "
+          "steps that were heard - the phrases whose pattern gave its place are forgotten (not so: %s)"
+          % (N, n, "".join(str(pt) for pt, _ in heard), wrong[:3]))
+    song = [x for x in log.vsong if x["t"] == v[-1]["t"]]
+    runs_of = []
+    for pt, _ in heard:
+        if not runs_of or runs_of[-1][0] != pt:
+            runs_of.append([pt, 0])
+        runs_of[-1][1] += 4
+    check(song and [x["patterns"][2] for x in song] == [r[0] for r in runs_of] and [x["bars"] for x in song] == [r[1] for r in runs_of],
+          "SALVA VIAGGIO: scenes and a song of what the trail has - the hat's patterns and their bars as they were heard (%s)"
+          % [(x["patterns"][2], x["bars"]) for x in song])
+    st = [m for tm, m in log.sysex if m[4] == 0x50 and tm < te - 100]
+    mem = pi.core.status()["memoria"]
+    said = [ln for ln in pi.logs if "in the place of one of the garden's own" in ln]
+    check(st[-1][-2] == n and mem["fm1"] and mem["frasi"] == 2 and mem["riciclati"] == len(done) - 3 == len(said) and mem["scia"] is not None,
+          "STATO says the trail's %d phrases; the page: the FM-1 keeps the memory, two phrases stay whole, %d patterns of the garden's "
+          "gave their place (%s)" % (n, mem["riciclati"], mem))
+    late = [round(tm - (t0 + round((tm - t0) / STEP) * STEP), 1) for tm, nn, vv in log.notes(ch=0, after=t0 - 5)]
     check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time all along (%s)" % sorted(set(late))[:6])
 
 
@@ -1878,10 +2168,10 @@ def t_vita_pilota_sim():
 
 
 def main():
-    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_set, t_seat, t_bridge]
+    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_memoria, t_set, t_seat, t_bridge]
     only = os.environ.get("GIARDINO_ONLY")                    # GIARDINO_ONLY=t_vita_sim: that test alone
     if os.environ.get("SIM", "1") != "0":
-        tests += [t_simulator, t_song, t_together, t_vita_sim, t_fine_sentita_sim, t_da_zero_sim, t_vita_pilota_sim]
+        tests += [t_simulator, t_song, t_memoria_sim, t_together, t_vita_sim, t_fine_sentita_sim, t_da_zero_sim, t_vita_pilota_sim]
     for t in tests:
         if only and t.__name__ != only:
             continue

@@ -16490,8 +16490,9 @@ def t043_frames():
     risp = [(tr, c) for _, tr, c in t043_risp(log)]
     check(risp == [(1, 3), (2, 3), (3, 3), (4, 0)], "broken, broken, broken, written (%s)" % risp)
     st = [m for _, m in log.sysex if m[4] == 0x50]
-    check(st and len(st[0]) == 5 + 16 + 7 + 1 and st[0][20] == 4,
-          "STATO has 16 bytes, the last the protocol (0.43: 2; 0.44: 3; 0.45: 4), and since 0.45 the seven of the genre's ladder (%s)" % (st[0] if st else None))
+    check(st and len(st[0]) == 5 + 16 + 7 + 1 + 1 and st[0][20] == 5,
+          "STATO has 16 bytes, the last the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5), since 0.45 the seven of the genre's ladder and "
+          "since 0.46 the trail's length (%s)" % (st[0] if st else None))
 
 
 def t043_regia_rows():
@@ -16605,7 +16606,7 @@ def t044_tracks_read():
     s.at(t_play + BAR_MS + 100, "sx", "7D 53 47 35 01 20 00")              # P2 on T6 at the QUANTISE (an empty pattern)
     log = run(s, t_play + 4 * BAR_MS, std=True)
     st = [m for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 29 and m[20] == 4 for m in st), "STATO says the protocol: 4 (0.45; a bridge of 0.44 reads it as 3 or more) (%s)" % (st[0][20] if st else None))
+    check(st and all(len(m) == 30 and m[20] == 5 for m in st), "STATO says the protocol: 5 (0.46; a bridge of 0.44 reads it as 3 or more) (%s)" % (st[0][20] if st else None))
     tr = t044_tracce(log)
     check(tr and tr[0][0] < 400, "the regista spoke: a TRACCE came (%s)" % ([x[0] for x in tr][:3],))
     last_stopped = [x for x in tr if x[0] < t_play][-1][2]                    # (stopped: the tracks are looked at twice a second)
@@ -17049,7 +17050,7 @@ def t045_ladder_vigour():
     s.at(t_stop + 300, "dump", 0)                                           # [8]
     log = run(s, t_stop + 600, std=True)
     st = [m for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 29 and m[20] == 4 for m in st), "STATO says protocol 4 (%s)" % (st[0][20] if st else None))
+    check(st and all(len(m) == 30 and m[20] >= 4 for m in st), "STATO says protocol 4 or more (0.46: 5, and a byte more) (%s)" % (st[0][20] if st else None))
     lad = st[0][21:28] if st else None
     check(lad is not None and all(0 <= x <= 100 for x in lad) and lad[0] <= 15 and max(lad) >= 50 and len(set(lad)) >= 5,
           "... and the ladder of the set's genre: the energy at which KICK SNARE HAT PERC BASS CHORD ARP come in (%s)" % lad)
@@ -17388,6 +17389,88 @@ def t045_proponi():
           "a proposal asked and never brought in: the garden's next pattern for that track takes its place (P%s; %s)" % (None if p_perc is None else p_perc + 1, ans[:1]))
 
 
+def t046_memoria():
+    group("0.46 THE JOURNEY'S MEMORY: a full track goes on being written - the garden's new pattern (SysEx 33, P 64..125) "
+          "takes the place of one of its own that nothing holds, that no scene plays and that none of the last (P - 64) * 2 "
+          "phrases heard: the one heard longest ago, not the first of the round; the trail forgets the phrases up to the "
+          "last that heard it; P 126 never, P 127 with 32 phrases; STATO says protocol 5 and the trail's length")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40                  # T1 P1: the player's
+    s.at(t, "sx", t044_frase(5, (0, 6, 16, 22), note=36)); t += 40           # T6: a bass
+    t = vg_bars4(s, t + 100)
+    t = vg_on(s, t + 100)
+    t_play = t + 200
+    s.tap_btn(t_play, PLAY)
+    PH = 4 * BAR_MS
+    at = lambda ph, bar, ms=300: int(t_play + ph * PH + bar * BAR_MS + ms)
+
+    def sow(tm, steps, p):
+        for k, f in enumerate(t044_garden(0, t036_pattern(steps), p=p)):
+            s.at(tm + 12 * k, "sx", f)
+    # phrases 0-6: seven patterns of the garden's, each sown where nothing is (P 126) and played for a phrase - P2 .. P8
+    for ph in range(7):
+        sow(at(ph, 0), {ph + 1, ph + 9, ph + 17}, 126)
+        s.at(at(ph, 2), "sx", t044_mossa(3, 0, ph + 1))                      # SWAP: it plays the next phrase
+    # phrase 7: P8 plays; the trail has P1 .. P7, each heard for a phrase
+    s.at(at(7, 0), "dump", 0)                                                # [0]
+    s.at(at(7, 0, 400), "sx", t044_garden(0, t036_pattern({40}), p=126)[0])  # never over what played: no room
+    s.at(at(7, 0, 440), "sx", t044_garden(0, t036_pattern({40}), p=127)[0])  # 32 phrases stay whole: every one was heard in them
+    s.at(at(7, 0, 480), "sx", t044_garden(0, t036_pattern({40}), p=64 + 4)[0])   # 8 phrases: the same
+    s.at(at(7, 0, 520), "probe")
+    sow(at(7, 1, 100), {20, 21}, 64 + 1)                                     # 2 phrases: P2, heard longest ago (6 phrases)
+    s.at(at(7, 1, 300), "probe")
+    s.at(at(7, 1, 340), "dump", 0)                                           # [1]
+    s.at(at(7, 2), "sx", t044_mossa(3, 0, 1))                                # SWAP: the new P2 plays phrase 8 ...
+    s.at(at(8, 2), "sx", t044_mossa(3, 0, 3))                                # ... and P4 again phrase 9
+    # phrase 9: P4 plays. Heard longest ago: P3 (phrase 2); the first of the round after P4 is P5 (0.45 took that one)
+    s.at(at(9, 0), "dump", 0)                                                # [2]
+    sow(at(9, 1, 100), {22, 23}, 64)                                         # no phrase need stay: P3
+    s.at(at(9, 1, 300), "dump", 0)                                           # [3]
+    s.press(at(9, 2, 100), SAVE); s.tap_key(at(9, 2, 130), wk(15)); s.release(at(9, 2, 200), SAVE)   # SALVA VIAGGIO: six scenes
+    s.at(at(9, 2, 300), "dump", 0)                                           # [4]
+    s.at(at(9, 2, 400), "sx", t044_mossa(3, 0, 2))                           # SWAP: the new P3 plays phrase 10
+    # phrase 10: every other pattern of the garden's is in a scene of the song
+    s.at(at(10, 1, 100), "sx", t044_garden(0, t036_pattern({41}), p=64)[0])  # no room: what a scene plays stays what it was
+    s.at(at(10, 2), "dump", 0)                                               # [5]
+    log = run(s, at(10, 3), std=True)
+    ans = t036_answers(log)
+    v, pr = log.viaggio, probes(log)
+    st = [(tm, m) for tm, m in log.sysex if m[4] == 0x50]
+    check(st and all(len(m) == 30 and m[20] == 5 for _, m in st), "STATO says protocol 5 and ends with the trail's length (%s)" % (st[0][1][20:] if st else None))
+    T1 = lambda tm: [x["patterns"][0] for x in log.vtrail if x["t"] == tm]
+    first = [a for tm, a in ans if tm < at(7, 0)]
+    check(len(first) == 42 and [a[2] for a in first[5::6]] == [65, 66, 67, 68, 69, 70, 71] and v[0]["trail"] == 7 and T1(v[0]["t"]) == [1, 2, 3, 4, 5, 6, 7],
+          "seven patterns of the garden's, each where nothing was (P2 .. P8), each played a phrase: the trail has P1 .. P7 (%s, %s)"
+          % ([a[2] & 7 for a in first[5::6]], T1(v[0]["t"])))
+    full = [a for tm, a in ans if at(7, 0, 390) <= tm < at(7, 0, 520)]
+    check(full == [[6, 0, 127, 0]] * 3 and pr[0]["T1"]["pon"] == "8/3/3/3/3/3/3/3",
+          "the track is full. P 126: no room; P 127 (32 phrases stay whole) and P 68 (8): no room either - every pattern of the "
+          "garden's was heard in those phrases; nothing written (%s %s)" % (full, pr[0]["T1"]["pon"]))
+    rec = [a for tm, a in ans if at(7, 1, 100) <= tm < at(7, 1, 290)]
+    check(len(rec) == 6 and all(a[:3] == [0, 0, 65] for a in rec) and pr[1]["T1"]["pon"] == "8/2/3/3/3/3/3/3"
+          and pr[1]["G"]["msg"] == "GARDEN: T1 P2 SOWN, THE TRAIL KEEPS 5",
+          "P 65 (2 phrases stay whole): the new pattern takes P2's place, the one heard longest ago, and the screen says what the "
+          "trail keeps (%s %s %r)" % (rec[:1], pr[1]["T1"]["pon"], pr[1]["G"]["msg"]))
+    check(v[1]["trail"] == 5 and T1(v[1]["t"]) == [3, 4, 5, 6, 7],
+          "... and the trail forgot the phrases up to the one that heard it: P3 .. P7 are left - no phrase of the trail has a pattern "
+          "that is no more (%s)" % T1(v[1]["t"]))
+    after = [m[-2] for tm, m in st if at(7, 1, 300) <= tm < at(8, 0, -400)]
+    check(after and set(after) == {5}, "STATO says the trail's five phrases (%s)" % sorted(set(after)))
+    check(v[2]["trail"] == 7 and T1(v[2]["t"]) == [3, 4, 5, 6, 7, 8, 2], "phrase 9, P4 plays again: the trail is P3 P4 P5 P6 P7 P8 and the new P2 (%s)" % T1(v[2]["t"]))
+    lru = [a for tm, a in ans if at(9, 1, 100) <= tm < at(9, 1, 290)]
+    check(len(lru) == 6 and all(a[:3] == [0, 0, 66] for a in lru) and v[3]["trail"] == 6 and T1(v[3]["t"]) == [4, 5, 6, 7, 8, 2],
+          "P 64 (no phrase need stay): the place of P3, heard longest ago - not P5, the first of the round after the one playing - and "
+          "the trail starts after it (%s, %s)" % ([a[2] & 7 for a in lru[:1]], T1(v[3]["t"])))
+    song = [x for x in log.vsong if x["t"] == v[4]["t"]]
+    check(v[4]["song"] == 6 and [x["patterns"][0] for x in song] == [4, 5, 6, 7, 8, 2] and log.states[-1]["msg"] is not None,
+          "SALVA VIAGGIO: six scenes, the six phrases the trail has - every one a pattern that still is what was heard (%s)" % [x["patterns"][0] for x in song])
+    held = [a for tm, a in ans if at(10, 1, 100) <= tm < at(10, 1, 190)]
+    check(held == [[6, 0, 127, 0]] and v[5]["patterns"][0] == "3",
+          "phrase 10, the new P3 plays: every other pattern of the garden's is in a scene of the song - no room, what was saved "
+          "stays what it was (%s; T1 plays P%s)" % (held, v[5]["patterns"][0]))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -17422,7 +17505,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t044_tracks_read, t044_garden_pattern, t044_garden_room, t044_garden_trail, t044_hand_beats_child, t044_pi_pattern_anew,
     t044_mossa_moves, t044_sezione_hands,
     t044_pi_pattern_ends_wait,
-    t045_ladder_vigour, t045_vigour_trail, t045_riposo, t045_riposo_section, t045_riposo_kept, t045_solo_stays, t045_proponi]
+    t045_ladder_vigour, t045_vigour_trail, t045_riposo, t045_riposo_section, t045_riposo_kept, t045_solo_stays, t045_proponi,
+    t046_memoria]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

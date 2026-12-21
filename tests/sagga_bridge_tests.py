@@ -1554,7 +1554,7 @@ def t_regista():
     check(sent == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]], "start: REGIA LED all off, so that the FM-1 starts talking")
     stato = B.SX_HEAD + [0x50] + B.put7(300, 2) + [2, 127, 9, 1, 64 + 4, 2, 1, 5, 16, 72, 3, 2, 1, 0xF7]
     check(r.fm1_sysex(stato) and r.stato == dict(bar=300, scene=2, snap=None, root=9, scale=1, deg=4, col=2, harm=1, phrase_bar=5,
-                                                 phrase_bars=16, energy=72, set_genre=3, queue=2, playing=1, version=1, ladder=None), "STATO decoded (%s)" % r.stato)
+                                                 phrase_bars=16, energy=72, set_genre=3, queue=2, playing=1, version=1, ladder=None, trail=None), "STATO decoded (%s)" % r.stato)
     check(got == [("stato", 300)] and logged and logged[0].startswith("STATO: bar 300 scene 3 snap - key 9/1 deg +4"), "... logged and handed on (%s)" % logged)
     check(not r.fm1_sysex(B.SX_HEAD + [0x50, 1, 0xF7]) is False and r.stato["bar"] == 300, "a short STATO is swallowed, the last one stays")
     check(not r.fm1_sysex(B.SX_HEAD + [0x40, 1, 0xF7]) and not r.fm1_sysex([0x90, 60, 100]), "a snapshot frame or a note is not the regista's")
@@ -1674,9 +1674,9 @@ def t_regista_firmware():
         check(log.dumps[2]["on"].startswith("..x.") and len(risp) >= 2 and risp[1][1] == [1, 0] and 2300 <= risp[1][0] <= 2500,
               "... and gets it at the bar line, with RISPOSTA 0 (%s, %s)" % (log.dumps[2]["on"], risp))
         lad = [0, 50, 20, 45, 35, 60, 75]                                   # (0.45: TECHNO's ladder, after the protocol)
-        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 4] + lad), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 4] + lad)],
+        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 5] + lad + [0]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 5] + lad + [0])],
               "STATO when the Pi first speaks and at PLAY: bar 0, scene 1, no snapshot, phrase 0/16, energy 50, TECHNO (0.10: the project's genre); "
-              "the protocol (0.43: 2; 0.44: 3; 0.45: 4) and the genre's ladder (%s)" % stato[:2])
+              "the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5), the genre's ladder and (0.46) the trail's length (%s)" % stato[:2])
         bars = [(t, B.get7(b[0:2]), b[8]) for t, b in stato if t > 600]
         check(bars == [(2375, 1, 0)], "... then at every bar line: bar 1 (the phrase bar stays 0: the journey is off) (%s)" % bars)
         tocc = [(t, b) for t, c, b in sx if c == 0x53]
@@ -2499,7 +2499,15 @@ def t044_regista_humus():
     check(sent == fr and res == [(0, 3)], "each piece answered, the next one sent; at the end: done, in P4 - the FM-1's choice (%s)" % res)
     del sent[:], res[:]
     r.semina(2, data, 0, 32, 22, done, recycle=True)
-    check(sent[0][6] == 127, "recycle: P 127 (the FM-1 may take the oldest of the garden's own)")
+    check(sent[0][6] == 127, "recycle: P 127 (the FM-1 may take one of the garden's own)")
+    # 0.46: ... and how many phrases of the trail stay whole - P 64..125, in twos
+    check([B.garden_p(False), B.garden_p(False, 16), B.garden_p(True), B.garden_p(True, 0), B.garden_p(True, 1), B.garden_p(True, 32),
+           B.garden_p(True, 64), B.garden_p(True, 122), B.garden_p(True, 500), B.garden_p(True, -3)] == [126, 126, 127, 64, 64, 80, 96, 125, 125, 64],
+          "the sowing's P: 126 never over what played; 127 the FM-1's own memory; 64 + phrases / 2 for the journey's memory, 122 at most")
+    keepsent = []
+    g = B.GardenSender(keepsent.append)
+    g.sow(3, data, 0, 32, 22, done, 20.0, recycle=True, keep=32)
+    check(keepsent and keepsent[0][5] == 3 and keepsent[0][6] == 80, "a sowing that keeps 32 phrases whole: P 80 (%s)" % (keepsent[0][6] if keepsent else None))
     r.fm1_sysex(B.SX_HEAD + [0x34, 0, 2, 64 | 1, 0, 0xF7], 15.4)
     r.fm1_sysex(B.SX_HEAD + [0x34, 3, 2, 64 | 1, 1, 0xF7], 15.4)        # the second piece damaged: from the start
     check(len(sent) == 3 and sent[2][7] == 0, "a piece damaged (3): the sowing again from its first piece")
@@ -2533,6 +2541,10 @@ def t045_regista_vita():
           "STATO of an FM-1 of 0.45: protocol 4 and the ladder of the set's genre, a step a role (%s)" % r.stato.get("ladder"))
     old = B.SX_HEAD + [0x50] + B.put7(8, 2) + [0, 127, 9, 1, 64, 0, 0, 0, 16, 50, 3, 0, 1, 3, 0xF7]
     check(B.parse_stato(old)["ladder"] is None and B.parse_stato(old)["version"] == 3, "... of 0.44: no ladder")
+    check(B.parse_stato(stato)["trail"] is None and B.parse_stato(old)["trail"] is None, "... neither says how long its trail is")
+    new = B.SX_HEAD + [0x50] + B.put7(8, 2) + [0, 127, 9, 1, 64, 0, 0, 0, 16, 50, 3, 0, 1, 5] + [0, 30, 15, 50, 25, 40, 70] + [37, 0xF7]
+    check(B.parse_stato(new)["version"] == 5 and B.parse_stato(new)["trail"] == 37 and B.parse_stato(new)["ladder"] == [0, 30, 15, 50, 25, 40, 70],
+          "STATO of an FM-1 of 0.46: protocol 5, and the phrases its trail holds (%s)" % B.parse_stato(new).get("trail"))
     rows = []
     for t in range(12):
         rows += [(3 << 3) if t == 7 else (2 << 3), (2 if t >= 7 else 0) | (6 << 2 if t == 7 else 0) | 32 | (64 if t == 7 else 0), 31, 0, 9, 60]

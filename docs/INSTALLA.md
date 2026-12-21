@@ -8,9 +8,9 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file di solito hanno lo stesso numero. Oggi no: l'FM-1 è alla **0.45.0** (`sagga-0.45.0.fwsc`) e il Pi alla
-**0.45.1** (`sagga-hub-0.45.1.zip`), perché la 0.45.1 cambia solo il Pi. (È già successo: la 0.42.0 cambiava solo il Pi,
-con l'FM-1 alla 0.41.1; la 0.37.2 e la 0.34.2 pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
+I due file hanno lo stesso numero: oggi la **0.46.0** (`sagga-0.46.0.fwsc` e `sagga-hub-0.46.0.zip`). (Non sempre: la
+0.45.1 cambiava solo il Pi, con l'FM-1 alla 0.45.0; la 0.42.0 pure, con l'FM-1 alla 0.41.1; così la 0.37.2 e la
+0.34.2, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
 completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
@@ -76,15 +76,24 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.45.1 è solo del Pi**: `sagga-hub-0.45.1.zip` (AGGIORNA IL PI). L'FM-1 resta alla 0.45.0: lo schermo continua a
-dire `SAGGA SEQ 0.45.0`, ed è giusto così. Corregge **l'altalena** del giardino della 0.45.0: con tante tracce date al
-giardino una voce appassiva lungo una frase e poi non usciva, tornava su e appassiva di nuovo (37 volte su 100 con
-undici tracce; con frasi di 4 battute era un tremolo). L'ha trovato e misurato chi ha scritto HUMUS, e la correzione è
-sua. Adesso una voce appassisce solo se la sua fine è prenotata, e al confine chi ha la fine prenotata esce per primo.
-Se non hai ancora messo la 0.45.0, metti direttamente lo zip 0.45.1 e poi il firmware 0.45.0. Non provata sull'FM-1,
-sul Pi e sul grid veri (le note della versione).
-**La 0.45.0 è dell'FM-1 e del Pi**: prima lo zip del Pi (oggi `sagga-hub-0.45.1.zip`; AGGIORNA IL PI), poi
-`sagga-0.45.0.fwsc` (FIRMWARE).
+**La 0.46.0 è dell'FM-1 e del Pi**: prima `sagga-hub-0.46.0.zip` (AGGIORNA IL PI), poi `sagga-0.46.0.fwsc` (FIRMWARE).
+È **la memoria del viaggio**: un progetto ha otto pattern per traccia, e fino alla 0.45 il giardino alla settima
+nascita su una traccia smetteva di inventare (dopo una ventina di minuti; cinque con frasi di 4 battute). Adesso una
+traccia piena continua a ricevere pattern nuovi: il nuovo prende il posto di uno **del giardino** - mai uno tuo, mai
+uno che suona, mai uno che una scena usa, mai uno delle ultime frasi - quello che non si sente da più tempo, e la
+scia dell'FM-1 dimentica le frasi che lo avevano. Così INDIETRO e SALVA VIAGGIO ti ridanno sempre quello che hai
+sentito. Quante frasi restano intere lo dice il cursore **Memoria** sulla pagina del Pi (di partenza 32; al massimo:
+tutto, com'era nella 0.45). Il tasto Ricicla non c'è più. Con il Pi alla 0.46 e l'FM-1 alla 0.45 tutto funziona come
+nella 0.45.1 (la memoria no, e la pagina lo dice); con l'FM-1 alla 0.46 e il Pi più vecchio è tutto come prima. I
+progetti si aprono come sono, anche tornando indietro. Dentro c'è anche la correzione della 0.45.1. Provata nel
+simulatore con il firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri** ([SAGGA-GRID.md](SAGGA-GRID.md),
+1.1g; `tools/hub/LEGGIMI.md`; le note della versione).
+**La 0.45.1 era solo del Pi**: `sagga-hub-0.45.1.zip`, con l'FM-1 alla 0.45.0. Correggeva **l'altalena** del giardino
+della 0.45.0: con tante tracce date al giardino una voce appassiva lungo una frase e poi non usciva, tornava su e
+appassiva di nuovo (37 volte su 100 con undici tracce; con frasi di 4 battute era un tremolo). L'ha trovato e misurato
+chi ha scritto HUMUS, e la correzione è sua. Da allora una voce appassisce solo se la sua fine è prenotata, e al
+confine chi ha la fine prenotata esce per primo.
+**La 0.45.0 era dell'FM-1 e del Pi**: `sagga-hub-0.45.0.zip` e `sagga-0.45.0.fwsc`.
 Sono **le buone maniere del giardino e la vita delle voci**. Le buone maniere sono del solo Pi (vanno anche con l'FM-1
 alla 0.44): il vento non tocca più i colpi portanti di un pattern, ogni traccia tiene la sua linea, una nascita deve
 sentirsi (altrimenti torna un pattern che la traccia ha già), un figlio che rimandi con INDIETRO non torna più, al

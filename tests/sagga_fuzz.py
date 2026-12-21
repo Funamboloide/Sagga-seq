@@ -92,14 +92,14 @@ def make_script(seed, length_ms=60000):
                 body = [0x7D, 0x53, 0x47, 0x5B] + [rnd.choice([127, 127, 126, rnd.randrange(128), ((rnd.randrange(7)) << 4) | rnd.randrange(16)])   # (126: it rests on)
                                                    for _ in range(rnd.choice([12, 12, 12, 5, 16]))]
             elif q < 0.45:                                        # a whole pattern of the garden's: six pieces, 12 ms apart
-                tk, pp = rnd.randrange(12), rnd.choice([126, 126, 127])
+                tk, pp = rnd.randrange(12), rnd.choice([126, 127, 64, 65, 80, 96, 125, rnd.randrange(64, 128)])   # (0.46: 64-125 - the journey's memory)
                 for i in range(6):
                     data = [rnd.randrange(128) for _ in range(293 if i < 5 else 156)]
                     s.raw(t + 12 * i, "sx " + " ".join("%02X" % b for b in garden_piece(tk, pp, i, data)))
                 t += 80
                 body = [0x7D, 0x53, 0x47, 0x59, rnd.choice([1, 3]), tk, 127]   # ... and its SWAP (or IN) into the queue
             elif q < 0.55:                                        # ... one piece alone (a sending that stops)
-                body = garden_piece(rnd.randrange(12), rnd.choice([126, 127]), rnd.choice([0, 0, 1, 5]), [rnd.randrange(128) for _ in range(293)])
+                body = garden_piece(rnd.randrange(12), rnd.choice([126, 127, 64, 80, rnd.randrange(64, 128)]), rnd.choice([0, 0, 1, 5]), [rnd.randrange(128) for _ in range(293)])
             else:
                 kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x40, 0x41, 0x42, 0x43, 0x43, 0x44, 0x45, 0x45, 0x46, 0x46,
                                    rnd.randrange(128)])               # (0.45: RIPOSO, PROPONI)

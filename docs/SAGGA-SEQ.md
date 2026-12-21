@@ -18,9 +18,26 @@ This page is the reference: every control, every message. [MAPPA-GENERATORI.md](
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
-## What is new in 0.45
+## What is new in 0.46
 
-**0.45.1** ([RELEASE-NOTES-0.45.1.md](../RELEASE-NOTES-0.45.1.md), Italian) is the Pi alone - the firmware is 0.45.0's, unchanged: the
+**0.46.0** ([RELEASE-NOTES-0.46.0.md](../RELEASE-NOTES-0.46.0.md), Italian) is the FM-1 and the Pi: **the journey's
+memory**. A project holds eight patterns a track, and until 0.45 the garden wrote only where nothing of the evening
+was: at its seventh birth on a track it stopped inventing and brought back what the track had - twenty minutes into
+an evening, five with phrases of four bars. Now a full track goes on being written. The new pattern takes the place
+of **one the garden made** - never one you wrote, changed or kept, never one that plays or waits in the queue, never
+one a scene of the project plays, never one that any of the last *N* phrases heard - and of those **the one heard
+longest ago**; and **the trail forgets** the phrases up to the last one that heard it. So what INDIETRO brings back
+and what SAVE THE SET saves is always what was heard, never an old phrase with a newer pattern in it (0.44's RICICLA,
+which this replaces, took the first of the round and left the trail as it was). *N* is the **Memoria** slider on the
+hub's page - the last 0 to 64 phrases, 32 as it comes; at its top nothing that played is ever written over, as until
+0.45. The screen says `GARDEN: T3 P4 SOWN, THE TRAIL KEEPS 37`; what gave its place is a seed in the garden's humus.
+For this the FM-1 speaks the regista's **protocol 5**: SysEx 33 with P 64-125 says how many phrases stay whole, and
+STATO says how many the trail holds. Nothing else of the firmware changed; the projects are as they were
+([SAGGA-GRID.md](SAGGA-GRID.md), 1.1g).
+
+## What was new in 0.45
+
+**0.45.1** ([storia/RELEASE-NOTES-0.45.1.md](storia/RELEASE-NOTES-0.45.1.md), Italian) is the Pi alone - the firmware is 0.45.0's, unchanged: the
 garden's mind books a voice's end a phrase ahead and lets the booked ends go first at a boundary, so a voice that
 withers does go (in 0.45.0, with many tracks in the garden, it often withered and stayed: [SAGGA-GRID.md](SAGGA-GRID.md), 1.1g).
 
@@ -1231,7 +1248,11 @@ the energy back).
 **The trail and SAVE THE SET** (SALVA VIAGGIO until 0.29). Every phrase is kept (the last 128), always (0.17). **SAVE +
 white 16** makes the set a song: the runs of equal phrases become scenes 1.. (at most 32 - 0.30, 16 until 0.29 -, the
 shortest runs left out), the song plays them for as many bars as they lasted (`SET SAVED: 5 SCENES AND THE SONG`).
-Then save the project as usual.
+Then save the project as usual. **0.46, the journey's memory**: when a pattern of the garden's takes the place of an
+older one of its own on a full track, the phrases up to the last one that heard the older pattern leave the trail
+(`GARDEN: T3 P4 SOWN, THE TRAIL KEEPS 37`): every phrase the trail has is one that can still be played as it was,
+and INDIETRO goes back no further. The patterns a scene of the project plays are never the ones that give their
+place: a set you saved stays what it was while the garden goes on.
 
 **The remote on channel 13** (SAVE + K2 on 13 + 14; with two USB ports on port 2): CC 1-12 a tap on track 1-12 (0.28; 13-16 nothing), CC
 17-27 the moves (FILL BREAK RISER DROP HALF DOUBLE THIN SWELL SWAP LOOP NOW), 28 INDIETRO, 29 cancel the last, 30 the
@@ -1333,7 +1354,7 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **40** | `n id*5 playing` | (to the Pi) snapshot n came back (or SEND): send the patches you keep for it |
 | **41** | `n id*5 playing` | (to the Pi) keep the synths' patches for snapshot n |
 | **42** | `code count` | (from the Pi) 0 kept, count synths; 1 nothing came; 2 sent to count synths |
-| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **ver: the regista's protocol** - 0.43: 2, 0.44: 3, **0.45: 4** (0.9-0.42 had no such byte: 1). **0.45: seven bytes more, the ladder** of the set's genre - the energy 0-100 at which KICK SNARE HAT PERC BASS CHORD ARP come in (the families of 56's b1) |
+| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **ver: the regista's protocol** - 0.43: 2, 0.44: 3, 0.45: 4, **0.46: 5** (0.9-0.42 had no such byte: 1). **0.46: one byte more at the very end - the phrases the trail holds, 0-127.** **0.45: seven bytes more, the ladder** of the set's genre - the energy 0-100 at which KICK SNARE HAT PERC BASS CHORD ARP come in (the families of 56's b1) |
 | **51** | `t bars n (step note vel len)*n` | (from the Pi, FRASE) a phrase onto track t's playing pattern at the next bar (stopped: at once); bars 1-4 of 16 steps; len 1-100 the gate %, 0 = a long note; vel 0 = 100. UNDO takes it back; STEP LOCK steps stay. **0.43: a phrase waits on every track** (until 0.42 one in all: another track's in the same bar was told busy); entries of one step are **a chord** (up to six notes, the loudest's velocity, the longest's length; until 0.42 the last one stayed alone); **len 101 = 1.5 steps, 102-164 = 2-64 steps** (a step's own lengths; until 0.42 two steps at the most); **bars + 16: not put on UNDO** (a regista that writes all the time would fill it) |
 | **52** | `t code` | (to the Pi, RISPOSTA) 0 written, 1 busy (one waits on that track), 2 the track is locked (LOOP records on it, or every step locked), 3 the frame is broken (0.43: an unknown flag, a len over 164 too). 0.43: a RISPOSTA to send waits per track (until 0.42 one in all: the newest) |
 | **53** | `t` | (to the Pi, TOCCATA) a hand changed track t |
@@ -1378,12 +1399,21 @@ does not fit the USB queue is dropped and the next bar sends a new STATO.
 that never played, else an empty pattern; never a pattern the player wrote or changed (whatever goes on UNDO is the
 player's) -, does not put it on UNDO, and makes it the track's **proposal**. With 126 that is all: a track with no
 such place answers 6, and nothing that played is ever written over - the trail's phrases (INDIETRO, SALVA VIAGGIO)
-keep what they had. With 127 the FM-1 may then take the oldest pattern the garden made on that track.
+keep what they had. With 127 the FM-1 may then take a pattern the garden made on that track (until 0.45: the first of
+the round, and the trail was not told).
+
+**0.46: 33 with p = 64-125 - the journey's memory.** As 127, and the last (p - 64) x 2 phrases of the trail stay
+whole: on a track with no free place the new pattern takes the place of one the garden made that nothing holds (it
+does not play, it is not the proposal, no move in the queue brings it in), that no scene of the project plays, and
+that none of those phrases heard - of these **the one heard longest ago** (one the trail never heard first) - and
+**the trail forgets** the phrases up to the last that heard it. No such pattern: 6, nothing written. 127 is the
+same with 32 phrases (what a Pi of 0.44 or 0.45 that asks to recycle gets). An FM-1 before 0.46 answers 3 to these
+p: the bridge sends them only to one that says protocol 5.
 
 **The pilot** (0.42) and **the garden** (0.43; 0.44: the humus of the set; 0.45: the life of a voice) are registas that
 come with the bridge, off unless the hub's page turns them on. Since 0.44 both act through MOSSA - in the queue, at the
-boundary, in the trail - and need protocol 3; the garden's rests, vigour and proposals need protocol 4 (this
-firmware), and with an FM-1 of 0.44 it does without them. Their rules and the REGIA view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
+boundary, in the trail - and need protocol 3; the garden's rests, vigour and proposals need protocol 4, its memory
+protocol 5 (this firmware), and with an older FM-1 it does without them. Their rules and the REGIA view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
 
 `id` is the project's 32-bit id (made when a project is new), 7 bits a byte, LSB first: the Pi keeps the patches per
 project and snapshot. The image starts with `SGQB` (0.11; 0.10's `SGQA` is read too), at most 32,512 bytes: a header

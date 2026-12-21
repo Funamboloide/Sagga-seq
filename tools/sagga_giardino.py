@@ -18,16 +18,19 @@ The mind is giardino/giardino.py, the seeds and how one is born giardino/semi.py
   * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the REGIA view (the pilot
     has row 1), hands the worker every STATO, TRACCE, TOCCATA, tap and answer, and does what the worker asks with the
     regista's protocol 3 (the FM-1 of 0.44): LEGGI a pattern, sow one (SysEx 33 with P 126 / 127), a MOSSA into the
-    journey's queue, its LEDs; 0.45, protocol 4: RIPOSO and PROPONI (two MOSSE more), VIGORE (SysEx 5B). A worker that ends or hangs never stops the bridge: the garden is off, the page says so.
+    journey's queue, its LEDs; 0.45, protocol 4: RIPOSO and PROPONI (two MOSSE more), VIGORE (SysEx 5B); 0.46, protocol
+    5: a sowing says how many phrases of the trail stay whole (P 64..125). A worker that ends or hangs never stops the
+    bridge: the garden is off, the page says so.
     The hub's page asks for things through CONTROL_DIR/giardino-cmd.json.
 
 The garden is off unless giardino.txt with the projects says "acceso" (the hub's page: IL GIARDINO). Its settings, if
 any, are giardino.json there: the climate - "acqua" (how long a voice lives), "vento" (how much a child is moved),
 "incrocio" (how often it has two parents), 0.45: "innesto" (seeds of another track that does the same job), "riposo"
-(how long the voices rest), "respiro" (how small they are born): the hub's page plays these while the garden runs -,
-"insieme", "fine_frasi", "minimo_battute", "semi", "ricicla" (1: on a track with no free pattern left the garden
-writes over the oldest of its own and goes on inventing; 0, the usual: it brings back the patterns the track has, and
-the evening stays whole in the project - eight patterns a track is all a song can hold).
+(how long the voices rest), "respiro" (how small they are born), 0.46: "memoria" (how much of the journey stays whole
+when a full track is written again: the last 0-64 phrases; 1: all of it - nothing that played is ever written over):
+the hub's page plays these while the garden runs -, "insieme", "fine_frasi", "minimo_battute", "semi", and "ricicla"
+(for an FM-1 before 0.46, which has no memory to keep: 1 - on a track with no free pattern left the garden writes over
+the oldest of its own, and the trail's older phrases find the newer pattern there; 0, the usual: never).
 """
 from __future__ import annotations
 
@@ -100,7 +103,10 @@ def to_line(f):
     if k == "leggi":
         return {"k": "leggi", "t": f[1], "p": f[2]}
     if k == "semina":
-        return {"k": "semina", "t": f[1], "data": f[2], "s": f[3], "l": f[4], "sz": f[5], "rec": 1 if (len(f) > 6 and f[6]) else 0}
+        d = {"k": "semina", "t": f[1], "data": f[2], "s": f[3], "l": f[4], "sz": f[5], "rec": 1 if (len(f) > 6 and f[6]) else 0}
+        if len(f) > 7 and f[7] is not None:
+            d["keep"] = int(f[7])                             # 0.46: the phrases of the journey that stay whole (protocol 5)
+        return d
     if k == "mossa":
         return {"k": "mossa", "kind": f[1], "a": f[2], "b": f[3]}
     if k == "vigore":                            # 0.45: every track's vigour for the phrase to come
@@ -288,9 +294,9 @@ class GardenSeat:
                             "start": res["start"], "length": res["length"], "div": res["div"], "sz": res["sz"]})
         self.regista.leggi(t, p, done)
 
-    def _semina(self, t, data, start, length, sz, recycle=False):
+    def _semina(self, t, data, start, length, sz, recycle=False, keep=None):
         self.regista.semina(t, data, start, length, sz, lambda code, p: self._send({"k": "seminato", "t": t, "code": code, "p": p}),
-                            recycle=recycle)
+                            recycle=recycle, keep=keep)
 
     def hello(self):
         self._send({"k": "hello"})
@@ -325,7 +331,7 @@ class GardenSeat:
                 self._leggi(int(msg["t"]), int(msg["p"]))
             elif k == "semina":
                 self._semina(int(msg["t"]), base64.b64decode(msg["data"]), int(msg["s"]), int(msg["l"]), int(msg["sz"]),
-                             recycle=bool(msg.get("rec")))
+                             recycle=bool(msg.get("rec")), keep=int(msg["keep"]) if isinstance(msg.get("keep"), int) else None)
             elif k == "mossa":
                 self.regista.mossa(int(msg["kind"]), int(msg["a"]), int(msg["b"]))
             elif k == "vigore":

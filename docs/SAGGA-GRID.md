@@ -251,7 +251,7 @@ the FM-1 is turned off: it forgets a regista only then).
 
 On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
 
-### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice; 0.45.1: the end that is heard coming happens)
+### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice; 0.45.1: the end that is heard coming happens; 0.46: the journey's memory)
 
 **What ends in your set feeds what is born in it.** The garden (`tools/sagga_giardino.py` and `tools/giardino/`,
 installed next to the bridge) keeps a **humus**: every pattern that sounded for a few bars (four: `minimo_battute`)
@@ -353,13 +353,31 @@ it. So INDIETRO takes a birth back, and SALVA VIAGGIO makes scenes and a song of
 pattern it replaced stays in its place: launch it again whenever you like - and it is a seed. A voice lives some
 phrases (`acqua`: two to eight), then its child takes its place.
 
-**The song stays whole.** A project holds eight patterns a track: that is all a song is made of. So the garden writes
-only where nothing of the evening is - an empty pattern, or one of its own that never played. When the track has no
-such place left it writes nothing more: a pattern the track already has **comes back** (the one that sounded longest
-ago, or one of the two), a SWAP and nothing else. And a child that would be the same as a pattern the track holds is
-that pattern coming back. `ricicla` (the hub's page: Ricicla; `giardino.json`) changes this: on a full track the
-garden writes over the oldest of its own and goes on inventing - the trail's older phrases then find the newer
-pattern there. With VENTO off nothing is invented at all: what ended comes back as it was.
+**The song stays true: the journey's memory (0.46, with the FM-1 of 0.46).** A project holds eight patterns a track:
+that is all a song is made of. The garden writes first where nothing of the evening is - an empty pattern, or one of
+its own that never played. Until 0.45 that was all: at its seventh birth a track was full, and from then on a
+pattern it had **came back** (a SWAP and nothing else) - twenty minutes into an evening, five with phrases of four
+bars, the garden stopped inventing. Now a full track **goes on being written**. The new pattern takes the place of
+**one the garden made**:
+
+* never one you wrote, changed or kept (RACCOGLI), never the one that plays, the track's proposal, one a move in the
+  queue brings in;
+* never one **a scene of the project plays** - a scene you saved, the scenes of SALVA VIAGGIO: what you saved stays
+  what it was;
+* never one that any of the last *N* phrases heard - *N* is **`memoria`**, the page's slider: the last 0 to 64
+  phrases, 32 as it comes;
+* and of those, **the one heard longest ago**.
+
+Then **the trail forgets** the phrases up to the last one that heard it (the FM-1's screen: `GARDEN: T3 P4 SOWN, THE
+TRAIL KEEPS 37`). So what INDIETRO brings back and what SALVA VIAGGIO saves is always what was heard - never an old
+phrase with a newer pattern in it. (0.44's `ricicla`, which this replaces, took the first pattern of the round and
+left the trail as it was: its older phrases found the newer pattern.) What gives its place is not lost to the
+garden: it ended, so it is a seed in the humus. With eleven tracks in the garden the trail keeps about the last 35
+to 45 phrases; the hub's page says how many it holds. When no pattern may give its place - the memory holds them
+all, the scenes do - nothing is written and a pattern the track has comes back, as before. **`memoria` at its top**
+(1): nothing that played is ever written over, and the whole evening stays in the project - the garden of 0.45. And
+a child that would be the same as a pattern the track holds is that pattern coming back. With VENTO off nothing is
+invented at all: what ended comes back as it was.
 
 **Your hands.** A pattern you launch on a track of the garden's is the garden's voice for a life (a child that waited
 in the queue gives way: the last word is yours). A hand that changes a track of the garden's (a step, BEAT, the dice,
@@ -377,15 +395,19 @@ It is off unless the hub's page says so (IL GIARDINO: Acceso writes `giardino.tx
 bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there: **the climate** -
 `acqua` (0-1: how long a voice lives), `vento` (0-1: how much a child is moved), `incrocio` (0-1: how often it has two
 parents), `innesto` (0-1: how much a seed of another track that does the same job weighs; 0 never), `riposo` and
-`respiro` (0.45, above) - which the page's six sliders play while the garden runs (taken at once, and written
-there) -, and `insieme` (2), `fine_frasi` (4: FINE is over in that many phrases), `minimo_battute`, `semi` (how many
-the humus holds: 256), `ricicla` (0 / 1). It runs in a process of its own (another
+`respiro` (0.45, above), `memoria` (0.46, above: 0-1 - the last 0 to 64 phrases of the journey stay whole; 1: all of
+it) - which the page's seven sliders play while the garden runs (taken at once, and written there) -, and `insieme`
+(2), `fine_frasi` (4: FINE is over in that many phrases), `minimo_battute`, `semi` (how many the humus holds: 256),
+`ricicla` (0 / 1: only for an FM-1 before 0.46, which has no memory to keep - 1 lets the garden write over the oldest
+of its own, as 0.44 did; a `giardino.json` of 0.44 that says 0 and no `memoria` still means all of it). It runs in a process of its own (another
 core of the Pi 4, nice 5): the bridge's timing never waits for it, and a garden that ends or hangs never stops the
 bridge - it is off, and the page says so. It needs **the FM-1 of 0.44** (protocol 3: what the tracks play, a pattern
 read while it plays, a pattern taken as a proposal, a move queued); with an older FM-1 it takes no track and the page
 says to update it. The life of a voice and the proposals from nothing need **the FM-1 of 0.45** (protocol 4: RIPOSO,
 PROPONI, VIGORE): with one of 0.44 the garden has its manners and nothing else - nobody rests, every voice comes in
-whole, an empty track waits for the humus - and the page says so. HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden and the pilot stay
+whole, an empty track waits for the humus - and the page says so. The journey's memory needs **the FM-1 of 0.46**
+(protocol 5: a sowing says how many phrases stay whole, STATO says how many the trail holds): with an older one a
+full track gets nothing new, and the page says so. HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden and the pilot stay
 off - its `disinstalla.sh` takes it away.
 
 On the grid: the **REGIA** view, **row 2**:
