@@ -205,7 +205,17 @@ nessuna direzione.
 
 ## I numeri
 
-Arrivano dalla build di GitHub: li scrivo qui appena finisce.
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.43.0 | 0.44.0 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 518.188 byte | **523.568 byte** | 581.564 |
+| la RAM fissa | 92.208 byte | **92.368 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.116 byte | 342.116 byte | 344.064 |
+
+* Il firmware cresce di 5.380 byte: i cinque messaggi nuovi del regista e le regole del giardino sull'FM-1.
+* La RAM fissa cresce di 160 byte. Restano 5.936 byte liberi.
+* Il pacchetto è `sagga-0.44.0.fwsc`, 610.272 byte, identità `FM-1_994`.
 
 ## Cosa resta
 
