@@ -1673,9 +1673,9 @@ def t_regista_firmware():
         check(log.dumps[1]["on"] == "." * 16 or not log.dumps[1]["on"].startswith("..x"), "track 2 waits for the bar (%s)" % log.dumps[1]["on"])
         check(log.dumps[2]["on"].startswith("..x.") and len(risp) >= 2 and risp[1][1] == [1, 0] and 2300 <= risp[1][0] <= 2500,
               "... and gets it at the bar line, with RISPOSTA 0 (%s, %s)" % (log.dumps[2]["on"], risp))
-        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 2]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 2])],
+        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 3]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 3])],
               "STATO when the Pi first speaks and at PLAY: bar 0, scene 1, no snapshot, phrase 0/16, energy 50, TECHNO (0.10: the project's genre); "
-              "0.43: the protocol, 2 (%s)" % stato[:2])
+              "the protocol (0.43: 2; 0.44: 3) (%s)" % stato[:2])
         bars = [(t, B.get7(b[0:2]), b[8]) for t, b in stato if t > 600]
         check(bars == [(2375, 1, 0)], "... then at every bar line: bar 1 (the phrase bar stays 0: the journey is off) (%s)" % bars)
         tocc = [(t, b) for t, c, b in sx if c == 0x53]
@@ -2295,8 +2295,11 @@ def t042_pilota():
         @classmethod
         def from_bytes(cls, b): return cls(b)
 
-    stopped = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 0xF7]
+    stopped = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 3, 0xF7]   # (0.44: the protocol, 3)
+    stopped_old = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 2, 0xF7]   # an FM-1 of 0.43
     tap1 = B.SX_HEAD + [0x55, 0, 0xF7]                               # pad 1 of the REGIA view's row 1
+    mossa = lambda fm1: [m[5:8] for m in fm1 if m[:5] == B.SX_HEAD + [B.SX_MOSSA]]   # the pilot's moves (SysEx 59)
+    midi = lambda fm1: [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)]              # (the remote's CCs of 0.42-0.43: none any more)
 
     def run(dump, args=(), first=(), stop_at=6.0):
         log, states = [], []
@@ -2356,9 +2359,10 @@ def t042_pilota():
     hello = [k for k, m in enumerate(fm1) if regia_led(m)]
     check(rc == 0 and hello and fm1[hello[0]] == B.SX_HEAD + [0x54] + [0, 0, 0, 0, 1] + [0] * 11 + [0xF7] and "pilot: ready" in out,
           "pilota.txt acceso: the pilot's hello, its LEDs (20 minutes) (%s %r)" % (rc, err))
-    cmds = [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)]
-    check(cmds == [[0xBD, 3, 44], [0xBB, 79, 127], [0xBB, 76, 127], [0xBB, 77, 127]],
-          "the FM-1 stopped, pad 1 tapped: ESSENZIALE at once - energy 35, no solo, the drums and the bass (%s)" % cmds)
+    cmds = mossa(fm1)
+    check(cmds == [[B.MV_ENERGIA, 35, 0], [B.MV_SEZIONE, 3, 0], [B.MV_ADESSO, 0, 0]] and not midi(fm1),
+          "the FM-1 stopped, pad 1 tapped: ESSENZIALE at once - 0.44, the journey's moves: energy 35, the drums and the bass play, "
+          "the queue now; nothing on the remote's channels (%s %s)" % (cmds, midi(fm1)))
     pl = states[-1].get("pilota") or {}
     check(pl.get("on") and pl.get("section") == "ESSENZIALE" and pl.get("minutes") == 20 and not pl.get("playing"),
           "the hub's state: on, ESSENZIALE, 20 minutes, waiting for PLAY (%s)" % pl)
@@ -2369,7 +2373,11 @@ def t042_pilota():
     rc, fm1, states, out, err = run(d, args=["--pilota"], first=[stopped])
     check(rc == 0 and any(regia_led(m) for m in fm1) and (states[-1].get("pilota") or {}).get("on") is False,
           "--pilota: the pilot with no file, ready and off (%s)" % states[-1].get("pilota"))
-    # a mistake of the pilot's: the bridge goes on, no solo is left, the page is told
+    # an FM-1 before 0.44 takes no MOSSA: the pilot sends nothing and the page is told
+    rc, fm1, states, out, err = run(d, args=["--pilota"], first=[stopped_old, tap1, stopped_old])
+    check(rc == 0 and not mossa(fm1) and not midi(fm1) and (states[-1].get("pilota") or {}).get("old_fm1") is True,
+          "an FM-1 of 0.43: no move sent, the page told to update it (%s)" % states[-1].get("pilota"))
+    # a mistake of the pilot's: the bridge goes on, the tracks its section took out come back, the page is told
     real_on = P.Pilota.on_stato
 
     def broken(self, st, now=None):
@@ -2380,37 +2388,146 @@ def t042_pilota():
     finally:
         P.Pilota.on_stato = real_on
     check(rc == 0 and "pilot: ValueError: a test" in err and "bridge stopped" not in err, "a pilot's error: printed, the bridge goes on (%s %r)" % (rc, err[-200:]))
-    check([0xBB, 79, 127] in fm1 and (states[-1].get("pilota") or {}).get("error") == "ValueError: a test",
-          "... no solo left, the page told (%s)" % states[-1].get("pilota"))
-    check(not [m for m in fm1 if m[0] == 0xBD], "... and the pilot is off: pad 1 does nothing (%s)" % [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)])
-    # the hub's page turns the pilot off while it had solos on: the bridge starts without it and takes them away, once
+    check(mossa(fm1) == [[B.MV_SEZIONE, 7, 0], [B.MV_ADESSO, 0, 0]] and (states[-1].get("pilota") or {}).get("error") == "ValueError: a test",
+          "... every group plays again at the next bar, the page told (%s %s)" % (mossa(fm1), states[-1].get("pilota")))
+    # the hub's page turns the pilot off while its section had tracks out: the bridge starts without it and brings them back, once
     check(B.PILOT_STATE == P.STATE_FILE, "the bridge looks for the pilot's state where the pilot keeps it (%s)" % B.PILOT_STATE)
     with open(os.path.join(d, "pilota-state.json"), "w") as f:
-        json.dump(dict(t=1.0, on=True, solos=["DRUMS", "BASS"], section="ESSENZIALE"), f)
+        json.dump(dict(t=1.0, on=True, groups=3, section="ESSENZIALE"), f)
     rc, fm1, states, out, err = run(d, first=[stopped])
-    check(rc == 0 and [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)] == [[0xBB, 79, 127]]
+    check(rc == 0 and mossa(fm1) == [[B.MV_SEZIONE, 7, 0], [B.MV_ADESSO, 0, 0]] and not midi(fm1)
           and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]]
-          and "solos it had set" in out and not os.path.exists(os.path.join(d, "pilota-state.json")),
-          "no pilot, its state left with solos: NO SOLO once, the REGIA view's row 1 dark, the file gone (%s)" % [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)])
+          and "come back" in out and not os.path.exists(os.path.join(d, "pilota-state.json")),
+          "no pilot, its state left in ESSENZIALE: every group plays again, once, the REGIA view's row 1 dark, the file gone (%s)" % mossa(fm1))
     rc, fm1, states, out, err = run(d, first=[stopped])
-    check(rc == 0 and not [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)] and not any(regia_led(m) for m in fm1),
-          "... and the next start nothing (the user's own solos are left alone, no regista)")
+    check(rc == 0 and not mossa(fm1) and not midi(fm1) and not any(regia_led(m) for m in fm1),
+          "... and the next start nothing (the player's own tracks out are left alone, no regista)")
     with open(os.path.join(d, "pilota-state.json"), "w") as f:
-        json.dump(dict(t=1.0, on=False, solos=[], section=None), f)
+        json.dump(dict(t=1.0, on=False, groups=7, section=None), f)
     rc, fm1, states, out, err = run(d, first=[stopped])
-    check(rc == 0 and not [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)] and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]],
-          "a pilot that was only ready: no NO SOLO, the row dark (its LEDs stay on the FM-1 otherwise) (%s)" % [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)])
+    check(rc == 0 and not mossa(fm1) and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]],
+          "a pilot that was only ready: no move, the row dark (its LEDs stay on the FM-1 otherwise) (%s)" % mossa(fm1))
     for x in (os.path.join(d, "pilota-state.json"),):
         if os.path.exists(x):
             os.remove(x)
 
 
 
+def t044_regista_humus():
+    """0.44 the regista's protocol 3 in the bridge: TRACCE decoded and handed to the players; a pattern READ piece by
+    piece (a piece lost: asked again; one that cannot be read; no answer); a pattern of the garden's SOWN piece by
+    piece (P 126, or 127 to recycle; the FM-1's choice handed back; a damaged piece: from the start; no room, busy);
+    MOSSA built and ESITO handed on; an answer to the editor's own sending is not the regista's"""
+    sent, logged, got = [], [], []
+    r = B.Regista(sent.append, log=logged.append)
+
+    class Player:
+        def on_tracce(self, tr): got.append(("tracce", tr["gen"], tr["tracks"][2]))
+        def on_esito(self, kind, a, code): got.append(("esito", kind, a, code))
+    r.join(Player(), 1)
+    # TRACCE
+    rows = []
+    for t in range(12):
+        rows += [(t % 8) | (2 << 3) | (32 if t == 3 else 0) | (64 if t == 11 else 0), (0 if t < 5 else 1 if t == 5 else 2) | ((t % 7) << 2) | (32 if t != 4 else 0),
+                 31, 0, 9, 36 + t]
+    tr = B.SX_HEAD + [B.SX_TRACCE, 5] + rows + [0xF7]
+    check(r.fm1_sysex(tr) and r.tracce["gen"] == 5 and len(r.tracce["tracks"]) == 12, "TRACCE: taken, twelve tracks")
+    t3 = r.tracce["tracks"][2]
+    check(t3 == dict(pattern=2, state=2, silent=False, nopat=False, group=0, family=2, notes=True, length=32, start=0, div=9, pen=38) and got == [("tracce", 5, t3)],
+          "... decoded - the pattern, the journey's state, the group, the role, the loop, the track's note - and handed to the players (%s)" % t3)
+    check(r.tracce["tracks"][3]["silent"] and r.tracce["tracks"][11]["nopat"] and not r.tracce["tracks"][4]["notes"] and r.tracce["tracks"][5]["group"] == 1,
+          "... not heard, no patterns (a TAPE), no notes, the bass's group")
+    check(B.parse_tracce(B.SX_HEAD + [B.SX_TRACCE, 5] + rows[:30] + [0xF7]) is None and r.fm1_sysex(B.SX_HEAD + [B.SX_TRACCE, 1, 0xF7]) and r.tracce["gen"] == 5,
+          "a short TRACCE is swallowed, the last one stays")
+    # LEGGI / PATTERN
+    data = bytes((7 * i + 3) & 0xFF for i in range(64 * 22 + 8))
+
+    def pieces(t, p, bad=None, cnt=None):
+        out, parts = [], [data[i:i + 66] for i in range(0, len(data), 66)]
+        for i, pc in enumerate(parts):
+            body = B.pack7(pc)
+            out.append(B.SX_HEAD + [B.SX_PATTERN, t, p, i, len(parts) if cnt is None else cnt, 22, 0, 32, 9] + body + [(sum(body) + (1 if bad == i else 0)) & 0x7F, 0xF7])
+        return out
+    res = []
+    del sent[:]
+    r.tick(10.0)
+    r.leggi(2, 127, res.append)
+    check(sent == [B.SX_HEAD + [B.SX_LEGGI, 2, 127, 0xF7]] and B.leggi_frame(2) == sent[0], "LEGGI T3, the pattern playing: asked (%s)" % sent)
+    for f in pieces(2, 4):
+        r.fm1_sysex(f, 10.1)
+    check(len(res) == 1 and res[0] is not None and res[0]["data"] == data and (res[0]["t"], res[0]["p"], res[0]["start"], res[0]["length"], res[0]["div"], res[0]["sz"]) == (2, 4, 0, 32, 9, 22),
+          "22 pieces in order: the pattern whole, which one it is (P5), the track's loop")
+    del sent[:], res[:]
+    r.leggi(2, 1, res.append)
+    r.leggi(5, 0, res.append)                                           # (a second one waits its turn)
+    check(sent == [B.leggi_frame(2, 1)], "two asked: one at a time (%d sent)" % len(sent))
+    ps = pieces(2, 1)
+    for f in ps[:5] + ps[6:]:                                           # the sixth piece lost
+        r.fm1_sysex(f, 10.2)
+    check(not res, "a piece lost: nothing handed over yet")
+    r.tick(10.2 + 1.1)
+    check(sent[-1] == B.leggi_frame(2, 1) and len(sent) == 2, "... the time runs out: asked again")
+    for f in ps:
+        r.fm1_sysex(f, 11.4)
+    check(len(res) == 1 and res[0]["data"] == data and sent[-1] == B.leggi_frame(5, 0), "... whole this time; then the next one is asked")
+    for f in pieces(5, 0, bad=3):                                       # a sum wrong
+        r.fm1_sysex(f, 11.5)
+    r.tick(12.6)
+    for f in pieces(5, 0, bad=3):
+        r.fm1_sysex(f, 12.7)
+    r.tick(13.8)
+    for f in pieces(5, 0, bad=3):
+        r.fm1_sysex(f, 13.9)
+    r.tick(15.0)
+    check(len(res) == 2 and res[1] is None and sent.count(B.leggi_frame(5, 0)) == 3, "a piece damaged every time: asked three times in all, then given up (None)")
+    del res[:]
+    r.leggi(11, 0, res.append)
+    r.fm1_sysex(B.SX_HEAD + [B.SX_PATTERN, 11, 0, 0, 0, 22, 0, 0, 0, 0, 0xF7], 15.1)
+    check(res == [None], "CNT 0: it cannot be read (a TAPE track): None at once")
+    check(not r.reader.busy(), "nothing left waiting")
+    # the garden's pattern
+    del sent[:], res[:]
+    done = lambda code, p: res.append((code, p))
+    r.semina(2, data, 0, 32, 22, done)
+    fr = B.lp_frames(2, 126, data, 0, 32, 22)
+    check(len(fr) == 6 and sent == [fr[0]], "a sowing: SysEx 33 with P 126 (never over a pattern that played), its first piece (%d pieces)" % len(fr))
+    check(not r.fm1_sysex(B.SX_HEAD + [0x34, 0, 2, 3, 0, 0xF7], 15.2) and len(sent) == 1,
+          "an answer whose P is a pattern (the editor's own sending): not the regista's, the sowing does not move")
+    for i in range(6):
+        check(r.fm1_sysex(B.SX_HEAD + [0x34, 0, 2, 64 | 3, i, 0xF7], 15.3), "the answer to piece %d (P 3 | 64): the regista's" % (i + 1)) if i == 0 else r.fm1_sysex(B.SX_HEAD + [0x34, 0, 2, 64 | 3, i, 0xF7], 15.3)
+    check(sent == fr and res == [(0, 3)], "each piece answered, the next one sent; at the end: done, in P4 - the FM-1's choice (%s)" % res)
+    del sent[:], res[:]
+    r.semina(2, data, 0, 32, 22, done, recycle=True)
+    check(sent[0][6] == 127, "recycle: P 127 (the FM-1 may take the oldest of the garden's own)")
+    r.fm1_sysex(B.SX_HEAD + [0x34, 0, 2, 64 | 1, 0, 0xF7], 15.4)
+    r.fm1_sysex(B.SX_HEAD + [0x34, 3, 2, 64 | 1, 1, 0xF7], 15.4)        # the second piece damaged: from the start
+    check(len(sent) == 3 and sent[2][7] == 0, "a piece damaged (3): the sowing again from its first piece")
+    r.fm1_sysex(B.SX_HEAD + [0x34, 6, 2, 127, 0, 0xF7], 15.5)
+    check(res == [(6, None)], "no room (6): the sowing ends, said (%s)" % res)
+    del sent[:], res[:]
+    r.semina(4, data, 0, 32, 22, done)
+    r.semina(5, data, 0, 32, 22, done)
+    r.fm1_sysex(B.SX_HEAD + [0x34, 4, 4, 127, 0, 0xF7], 15.6)           # busy: the editor's sending is on its way
+    check(res == [(4, None)] and sent[-1][5] == 5, "busy (4): ended, said; the next sowing starts (%s)" % res)
+    for k in range(4):
+        r.tick(15.6 + 1.6 * (k + 1))
+    check(res == [(4, None), (None, None)] and len([f for f in sent if f[5] == 5]) == 4 and not r.sower.busy(),
+          "no answer at all: the piece three times more, then given up (None) (%s)" % res)
+    # MOSSA / ESITO
+    del sent[:], got[:], logged[:]
+    r.mossa(B.MV_SEZIONE, 3)
+    r.mossa(3, 0, 2)
+    check(sent == [B.SX_HEAD + [B.SX_MOSSA, 0x40, 3, 0, 0xF7], B.SX_HEAD + [B.SX_MOSSA, 3, 0, 2, 0xF7]], "MOSSA: KIND A B (%s)" % sent)
+    check(r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 0x40, 3, 0, 0xF7]) and got == [("esito", 0x40, 3, 0)] and not logged, "ESITO 0: handed to the players, nothing said")
+    r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 3, 0, 2, 0xF7])
+    check(got[-1] == ("esito", 3, 0, 2) and logged and "empty" in logged[-1], "ESITO 2: handed on and said - that pattern is empty (%s)" % logged[-1:])
+
+
 TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_out, t_batching, t_pump, t_blink,
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
-         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota]
+         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota, t044_regista_humus]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)

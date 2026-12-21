@@ -157,23 +157,27 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
-## IL PILOTA (0.42)
+## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio)
 
-Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli: è l'idea dell'ARCO di
-HUMUS, portata nel bridge del grid. Non tocca il firmware dell'FM-1: lo suona con i comandi remoti che l'FM-1 ha già,
-i solo dei gruppi, le mosse del viaggio (FILL, RISER, DROP), l'energia e STOP a fine battuta.
+Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli.
+
+**Dalla 0.44 usa le mosse del viaggio dell'FM-1**, le stesse che fai tu a mano: chi suona (le tracce di un gruppo
+escono o rientrano), FILL, RISER, DROP, l'energia, STOP a fine battuta. Quindi quello che fa il pilota **lo vedi in
+coda** sull'FM-1, entra **esatto al confine di frase** (lo mette a tempo l'FM-1, non il Pi), e resta nella **scia**:
+INDIETRO toglie una sezione, SALVA VIAGGIO fa scene e canzone anche di una serata guidata dal pilota. **Non c'è più
+REMOTE da impostare.** Serve l'**FM-1 0.44**: con uno più vecchio il pilota non fa niente e il riquadro dice di
+aggiornarlo. (Nella 0.42 e 0.43 usava i solo dei gruppi sui canali remoti, messi a tempo dal Pi: la scia non ne
+sapeva niente.)
 
 **Si accende qui**: riquadro **IL PILOTA**, tasto **Acceso**. Il Pi scrive la scelta (`pilota.txt` nella cartella
 `sagga` della scheda, con i progetti) e fa ripartire il bridge del grid: il grid si spegne un paio di secondi e torna.
-**Spento** (così arriva) tutto è come nella 0.41.1. La scelta resta anche dopo un aggiornamento del Pi.
-
-**Sull'FM-1** il REMOTE deve essere su **13 + 14** (SAVE + K2; il profilo PALCO lo mette da solo). Con il REMOTE spento
-o solo su 14 il pilota manda i comandi ma l'FM-1 non li prende (con 14 passa solo l'energia).
+**Spento** (così arriva) il pilota non c'è. La scelta resta anche dopo un aggiornamento del Pi.
 
 **Sul grid** lo comandi dalla vista **REGIA**: il tasto 5 (quello di PERF) fa PERF, SONG, MOSSE, REGIA. La prima riga è
-del pilota, le altre sono quelle delle MOSSE:
+del pilota, la seconda del giardino, le altre sono quelle delle MOSSE:
 
-* **1** acceso / spento. Rosso: acceso e in attesa (del PLAY, o della frase da cui parte). Spento: nessun solo resta.
+* **1** acceso / spento. Rosso: acceso e in attesa (del PLAY, o della frase da cui parte). Spento: le tracce che la
+  sua sezione aveva tolto rientrano alla battuta dopo.
 * **2-7** quanto dura: 5, 10, 15, 20 (di partenza), 30, 60 minuti. Toccato mentre guida: da adesso.
 * **9-13** ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: acceso quello che suona, rosso quello che arriva. Un tocco: quella
   sezione alla frase dopo, poi il piano va avanti (TENSIONE porta sempre a PIENO, FINE chiude il brano).
@@ -186,71 +190,96 @@ RESPIRO, TENSIONE e tre PIENO finché c'è tempo, e alla fine ESSENZIALE e FINE.
 battute, o 4 / 8: GLO 3 K2). **MOVES AT** (ALG sulle MOSSE) sulla frase, come arriva, o su ogni battuta: su ogni battito le
 mosse arrivano fino a una battuta prima.
 
-Ogni tuo gesto resta fino al prossimo cambio di sezione del pilota: un mute, un solo dal tablet, una mossa, la
-manopola dell'energia. Il riquadro dice cosa fa: **pronto** (spento sul grid), **aspetta PLAY**, **parte alla prossima
-frase**, **guida** con la sezione e la frase (per esempio `frase 4 di 40 · PIENO → RESPIRO`). Se il bridge riparte
-sotto di lui (un cavo, questa pagina) il pilota riprende dove è l'FM-1. Se dice **fermo per un errore**: Riavvia il
-grid (il pilota si è spento da solo e ha tolto i solo; il grid e l'FM-1 vanno avanti).
+**Le tue mani e il pilota.** Una sezione toglie le tracce dei gruppi che riposano e fa rientrare quelle che **lei**
+aveva tolto. Una traccia che hai tolto **tu** resta fuori anche quando cambia la sezione (solo il DROP del PIENO fa
+rientrare tutte le tracce, come fa sempre il DROP delle MOSSE). Una traccia che fai rientrare tu suona finché una
+sezione non manda a riposo il suo gruppo. Una mossa tua, la manopola dell'energia, un pattern che lanci: restano fino
+al prossimo cambio di sezione.
+
+Il riquadro dice cosa fa: **pronto** (spento sul grid), **aspetta PLAY**, **parte alla prossima frase**, **guida** con
+la sezione e la frase (per esempio `frase 4 di 40 · PIENO → RESPIRO`). Se il bridge riparte sotto di lui (un cavo,
+questa pagina) il pilota riprende dove è l'FM-1. Se dice **fermo per un errore**: Riavvia il grid (il pilota si è
+spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti).
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
-## IL GIARDINO (0.43)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set)
 
-Il giardino è **HUMUS dentro SAGGA**, senza i suoni di HUMUS: un grande EVOLVE delle tue tracce. Sulle tracce che gli
-dai nascono delle voci all'inizio di una frase, crescono (i loro strati entrano sul confine delle frasi), passano
-per seme, germoglio, fiore, frutto e declino, mutano col vento, muoiono, e al loro posto ne nasce un'altra. Segue le regole del genere che SAGGA
-suona: TECHNO fa crescere techno, GQOM gqom, DUB dancehall. Scrive nella tonalità di SAGGA e scrive frasi sulle tue
-tracce: suonano i tuoi synth, con i tuoi canali, i tuoi mute, le MOSSE, l'energia e gli effetti. Niente di quello che
-scrive finisce in UNDO.
+**Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
+suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo
+un altro al suo posto (un lancio, uno SWAP, una scena), la sua traccia è stata zitta una frase intera, ci hai scritto
+sopra, hai cambiato progetto. Sulle tracce che gli dai, da quei semi e da quello che la traccia suona **nasce un
+pattern nuovo**: i colpi di un genitore adattati al giro della traccia, a volte incrociati con un secondo genitore,
+mossi un poco dal vento. Le casse nascono da casse, i rullanti da rullanti; il resto prima dalla sua traccia, poi
+dalla sua famiglia, poi dal suo gruppo. **Niente arriva da fuori**: tutto quello che il giardino fa crescere è tuo.
 
-**L'humus.** Quello che muore va nell'humus: il compost delle voci morte, le spore di una voce in frutto, le voci che
-raccogli tu. È una banca di 128 semi al massimo. Una voce nuova nasce da un seme del suo genere e del suo tipo
-(cambiato un poco), se c'è, altrimenti dai semi del genere. L'humus **resta sulla scheda** (`humus.json.gz` nella
-cartella `sagga`, con i progetti): si salva quando fermi la musica, ogni dieci minuti mentre suona e quando il bridge
-si ferma. Il giardino della settimana dopo nasce da quello che è morto stasera.
+**Nasce come nascono le cose in SAGGA.** Il pattern nuovo arriva sull'FM-1 come **proposta** in un pattern libero
+della traccia (lo sceglie l'FM-1; mai uno che hai scritto o cambiato tu) ed entra con uno **SWAP messo in coda**
+nell'ultima battuta della frase. Lo vedi in coda, suona dal confine di frase, e la **scia** lo ricorda: INDIETRO
+toglie una nascita, SALVA VIAGGIO fa scene e canzone di una serata col giardino. Il pattern che c'era prima **resta al
+suo posto**: lo rilanci quando vuoi, ed è un seme. Una voce vive qualche frase, poi il suo figlio prende il suo posto.
+
+**La canzone resta intera.** Un progetto ha otto pattern per traccia: una canzone è fatta di quelli. Quindi il
+giardino scrive solo dove non c'è niente della serata: un pattern vuoto, o uno suo che non ha mai suonato. Quando la
+traccia non ha più posti così **non scrive più**: fa **tornare** un pattern che la traccia ha già (di solito quello
+che non suona da più tempo), con uno SWAP e basta. Così a fine serata ogni frase della scia punta a un pattern che
+contiene ancora quello che hai sentito. **Ricicla** (il tasto nel riquadro) cambia questo: su una traccia piena il
+giardino riscrive il più vecchio dei suoi e continua a inventare; le frasi vecchie della scia trovano allora il
+pattern nuovo. Con il VENTO spento non inventa niente: quello che è finito torna com'era.
+
+**Le tue mani.** Se lanci tu un pattern su una traccia del giardino, quello è la sua voce per una vita (un figlio
+che aspettava in coda si fa da parte: l'ultima parola è tua). Se cambi a mano una traccia del giardino (uno step,
+BEAT, il dado, COOK, una registrazione) il giardino se ne va da lì: è tua. Da solo il giardino fa nascere solo dove
+la traccia si sente; un tocco sul tasto della traccia semina anche su una traccia zitta o vuota.
+
+**L'humus è del set.** Resta sulla scheda (`humus.json.gz` nella cartella `sagga`, con i progetti): si salva quando
+fermi la musica, ogni dieci minuti mentre suona e quando il bridge si ferma. Se riavvii il grid, o spegni il Pi tra
+la prova e il set, non perdi niente. Se non lo tocchi per **sei ore**, la volta dopo è **un set nuovo**: restano solo i
+semi che hai conservato. **Set nuovo** nel riquadro lo fa subito. L'humus della 0.43 (i semi di HUMUS) viene lasciato
+da parte.
 
 **Si accende qui**: riquadro **IL GIARDINO**, tasto **Acceso**. Il Pi scrive la scelta (`giardino.txt` nella cartella
 `sagga`) e fa ripartire il bridge del grid: il grid si spegne un paio di secondi e torna. **Spento** (così arriva) il
-giardino non c'è. **Serve l'FM-1 0.43**: con uno più vecchio il riquadro dice di aggiornarlo (scriverebbe una frase
-alla volta, con note lunghe al massimo due step).
+giardino non c'è. **Serve l'FM-1 0.44**: con uno più vecchio il giardino non prende nessuna traccia e il riquadro dice
+di aggiornarlo.
 
 **Sul grid** lo comandi dalla vista **REGIA**, la **seconda riga** (la prima è del pilota; dalla terza in giù le MOSSE):
 
-* **1-12** le tracce. Accesa: il giardino cresce lì; rossa: la sua voce sta morendo. Un tocco: il giardino ci semina
-  (la voce nasce alla frase dopo; fino ad allora la traccia suona quello che aveva) oppure la lascia (la traccia tiene
-  l'ultima frase scritta).
-* **13** AUTOSEMINA: quando una voce muore, a una delle frasi dopo ne nasce un'altra.
-* **14** VENTO: le voci mutano; spento, restano come sono nate.
-* **15** GELA: le vite si fermano e il giardino non scrive più niente; resta quello che suona.
-* **16** FINE: il giardino appassisce, una voce alla volta, finché le sue tracce tacciono (rosso mentre appassisce).
-  Un tocco quando ha finito: un giardino nuovo.
+* **1-12** le tracce. Accesa: è del giardino e la sua voce suona. Rossa: sta arrivando un pattern (nasce, aspetta, è
+  in coda), oppure la traccia aspetta che qualcosa finisca (humus vuoto). Un tocco: la traccia è del giardino (il
+  primo pattern arriva al prossimo confine di frase) oppure il giardino la lascia (la traccia continua a suonare
+  quello che suona).
+* **13** AUTOSEMINA: una voce che ha vissuto le sue frasi lascia il posto al figlio. Spento: una voce resta finché non
+  lo chiedi tu (lascia la traccia e ridagliela: una nascita).
+* **14** VENTO: il figlio è mosso rispetto ai genitori. Spento: quello che è finito torna com'era.
+* **15** GELA: non nasce niente e non entra niente; resta quello che suona.
+* **16** FINE: le tracce del giardino escono, una per frase (rosso mentre escono, acceso quando sono tutte fuori). Un
+  altro tocco: un giardino nuovo.
 
-Se metti mano a una traccia del giardino (uno step, BEAT, il dado, COOK) il giardino se ne va da lì: il suo tasto si
-spegne e la traccia tiene l'ultima frase. Se cambi genere in SAGGA (BAND, GENRE LIVE, le MOSSE) le voci se ne vanno
-una alla volta e nascono quelle del genere nuovo.
+**Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, e le regole (senza vento, gelato, FINE,
+ricicla). Per ogni traccia del giardino: il pattern che suona, come è nato, la generazione, a che frase della sua
+vita è, da quali semi viene, e cosa arriva dopo (un pattern nuovo, o quale torna). **Raccogli** tiene il pattern che
+la traccia suona: diventa un seme conservato, e se era del giardino diventa tuo (il giardino non ci scrive più).
+Sotto, l'**humus del set**: quanti semi, quanti conservati, come sono finiti (sostituito, uscito, riscritto, voce del
+giardino, raccolto) e i più nuovi, ognuno con **conserva** (resta anche nei set dopo), **lascia** e **togli**. Se dice
+**fermo**: Riavvia il grid (il giardino si è fermato da solo; il grid e l'FM-1 vanno avanti).
 
-**Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, il genere di HUMUS, se è gelato o alla
-FINE. Per ogni traccia del giardino: la voce e il suo stadio, con **raccogli** (la voce diventa un seme conservato
-dell'humus, da cui ne nasceranno altre). Sotto, l'humus: quanti semi, quanti conservati, da dove vengono, e i più
-nuovi, ognuno con **conserva** (non sbiadisce mai) o **lascia** (torna a sbiadire col tempo) e **togli**. **Terra
-nuova**: tutte le voci tornano nell'humus e il giardino riparte da lì. Se dice **fermo**: Riavvia il grid (il giardino
-si è fermato da solo; il grid e l'FM-1 vanno avanti).
-
-**Le tracce**: per il giardino T1 cassa, T2 rullante, T3 hat, T4 percussioni, T5 piatti, T6 basso, T7 sub, T8 lead, T9
-accordi, T10 pad, T11 arpeggio; **T12 non è di nessuno** (la tua VOX). È l'ordine dei progetti nuovi dalla 0.34. Le
-batterie suonano la nota 60 (la PEN dei progetti nuovi). Le frasi sono di due battute. Si cambiano in `giardino.json`
-nella cartella `sagga`, con le stesse parole di `humus-regista.json` di HUMUS REGISTA: per esempio
-`{"battute": 4, "nota_batterie": 36, "ordine": "il_set", "vento": 0.5}`.
+**Le impostazioni**, se le vuoi cambiare, sono in `giardino.json` nella cartella `sagga`: `acqua` (da 0 a 1: quanto
+vive una voce, da due a otto frasi; di partenza 0.5), `vento` (da 0 a 1: quanto è mosso un figlio; 0.3), `incrocio`
+(da 0 a 1: quanto spesso ha due genitori; 0.35), `minimo_battute` (4), `semi` (quanti ne tiene l'humus: 256),
+`ricicla` (0 o 1: lo scrive il tasto Ricicla). Per esempio `{"acqua": 0.8, "vento": 0.2}`. Il giardino non ha un suo
+ordine delle tracce né una sua tonalità: prende ruoli, note e giri **dalle tue tracce**, come sono.
 
 **Il giardino e il pilota** vanno insieme: il pilota guida la forma (quali gruppi suonano, le mosse, l'energia), il
-giardino cambia quello che suonano le tracce. Il giardino gira in un programma suo, su un altro core del Pi 4: il
-tempo del grid non lo aspetta mai, e se il giardino si ferma il grid va avanti.
+giardino cambia quello che suonano le tracce; tutti e due passano dalla coda del viaggio. Il giardino gira in un
+programma suo, su un altro core del Pi 4: il tempo del grid non lo aspetta mai, e se il giardino si ferma il grid va
+avanti.
+
+**Provato nel simulatore con il firmware vero (anche una serata intera di 72 battute, fino a SALVA VIAGGIO), non
+ancora sull'FM-1, sul Pi e sul grid veri.**
 
 **HUMUS REGISTA 1.0** installato sul Pi mette il suo regista dentro il bridge: allora il giardino e il pilota restano
-spenti. Toglilo (`sudo sh disinstalla.sh` nella sua cartella) prima di accendere il giardino; il suo
-`humus-regista.json`, se l'avevi cambiato, può diventare `giardino.json`.
-
-**Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
+spenti. Toglilo (`sudo sh disinstalla.sh` nella sua cartella) prima di accendere il giardino.
 
 ## LE PAGINE DEL TABLET (0.34.2)
 

@@ -419,6 +419,7 @@ static void pat_enter(uint32_t t)
     uint8_t pat, fl, g, len = 0u;
     sq_patsrc_t *r;
     if (t >= SQ_TRACKS || (pat = tr[t].pattern) >= SQ_PATTERNS) return;
+    rg_fresh[t] &= (uint8_t)~(1u << pat);                         /* 0.44: (what plays is not a pattern of the garden's that never played) */
     r = &project.pat_src[t][pat];
     if (!(r->flags & SQ_PS_WAITS)) return;
     fl = r->flags;
@@ -717,6 +718,10 @@ static void undo_add_row(uint8_t t, uint8_t pat, const sq_step_t *row, uint8_t l
 {
     uint32_t i, slot = U_ROWS;
     uint16_t oldest = 0u;
+    if (t < SQ_TRACKS && pat < SQ_PATTERNS) {            /* 0.44: what a hand or a tool changes is the player's: the garden never writes there again */
+        rg_made[t] &= (uint8_t)~(1u << pat);
+        rg_fresh[t] &= (uint8_t)~(1u << pat);
+    }
     if (!u_cur) undo_begin();
     for (i = 0; i < U_ROWS; i++) if (undo_txn[i] == u_cur && undo_track[i] == t && undo_pat[i] == pat) return;
     for (i = 0; i < U_ROWS; i++) if (!undo_txn[i]) { slot = i; break; }

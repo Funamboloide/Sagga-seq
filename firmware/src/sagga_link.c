@@ -30,14 +30,26 @@
  *                            this firmware are not of one version). To a launch: T 127, IDX the tracks it queued
  *   35 P M M                 (from the Pi) pattern P on the tracks of M (14 bits, track 1 the lowest) at the QUANTISE,
  *                            as HOME + a black key queues it (QUANTISE NOW, or stopped: at once)
+ *
+ * 0.44: a pattern that comes in ends what was loaded in its place: nothing of that load waits for it any more, and it
+ * is not that part of the library (0.41's record, pat_src: until 0.43 a pattern of the Pi's written where a BEAT
+ * waited took, when it came to play, the swing, the GROOVE, the rules and the role of that BEAT).
+ * 0.44 THE GARDEN'S PATTERN: 33 with P = 127 - the FM-1 chooses the pattern (sagga_viaggio.c rg_slot_for: the garden's
+ * own child that waits, an empty one, the oldest the garden made; never one the player wrote or changed), does not put
+ * it on UNDO (the player's UNDO stays the player's), and it becomes the track's proposal. The answers say the pattern
+ * chosen | 64; CODE 6: no room on that track.
  */
 enum { SX_POS_SUB = 0x30, SX_POS = 0x31, SX_PREVIEW = 0x32, SX_LP_PUT = 0x33, SX_LP_ANS = 0x34, SX_LP_GO = 0x35 };
-enum { LPA_OK = 0, LPA_PLAYS, LPA_TAPE, LPA_BAD, LPA_BUSY, LPA_SIZE };
+enum { LPA_OK = 0, LPA_PLAYS, LPA_TAPE, LPA_BAD, LPA_BUSY, LPA_SIZE, LPA_ROOM };
+#define LP_P_GARDEN 127u                          /* 0.44: 33's P for a pattern of the garden: the FM-1 chooses where */
+#define LP_P_GARDEN_NEW 126u                      /* ... only where nothing of the trail is (never over one of its own that played) */
+#define LP_P_MINE   64u                           /* ... and its answers' P: the pattern chosen | this */
 #define LP_PIECE 256u
 #define LP_STEPS_BYTES ((uint32_t)SQ_STEPS * (uint32_t)sizeof(sq_step_t))
 #define LP_BYTES (LP_STEPS_BYTES + (uint32_t)sizeof(sq_thpat_t))
 #define LP_CNT ((LP_BYTES + LP_PIECE - 1u) / LP_PIECE)
 #define LP_ONE_EDIT_MS 3000u                      /* the patterns of one sending: within this of each other, one UNDO */
+#define LP_OTHER_MS 1000u                         /* 0.44: a sending whose last piece came within this is on its way: the garden waits */
 #define LINK_SUB_MS 6000u
 
 static uint8_t link_on, link_play_last = 255u;
@@ -116,12 +128,14 @@ static void link_preview(const uint8_t *p, uint32_t n)
 }
 
 /* ---- 0.36: the Pi's patterns while it plays */
-static struct { uint8_t on, t, p, next; } lp;            /* the pattern coming in */
+static struct { uint8_t on, t, p, next, garden; } lp;    /* the pattern coming in (0.44: the garden's) */
 static uint16_t lp_txn;                                  /* the UNDO edit of the sending */
 static uint32_t lp_last_ms;
+static uint32_t lp_edit_ms;                              /* 0.44: ... the editor's own last piece (its UNDO: the garden's sendings are not of it) */
 static uint32_t lp_done_n, lp_go_n;                      /* (the probe: patterns written, launches) */
 static uint8_t lp_code = 255u;                           /* (... the last answer) */
 static uint8_t lp_fin_t = 255u, lp_fin_p;               /* the pattern that came in last (its last piece again: kept already) */
+static uint8_t lp_fin_garden;                            /* 0.44: ... it was the garden's */
 
 static void lp_answer(uint8_t code, uint8_t t, uint8_t p, uint8_t idx)
 {
@@ -141,10 +155,19 @@ static void lp_done(uint8_t t, uint8_t p, uint8_t s0, uint8_t l0)
     else sq_row_keep(row);                                /* (another loop start: the copies are steps) */
     th_kept[t] &= (uint8_t)~(1u << p);                    /* (the engines look at it afresh) */
     if (gh_wr_t == t) gh_wr.pat = 255u;
+    /* 0.44: what was loaded there is no more - nothing of it waits to be heard (0.41), nor is this that part of the
+     * library (COOK and GENRE LIVE would walk it back there) */
+    project.pat_src[t][p].func = 255u; project.pat_src[t][p].var = 0u; project.pat_src[t][p].flags = 0u;
+    project.pat_genre[t][p] = 0u;
     lp_done_n++;
     lp_last_ms = fm1_ms;
-    q = put_s(q, "PI: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u);
-    q = put_s(q, " IN, P"); q = put_u(q, (uint32_t)tr[t].pattern + 1u); q = put_s(q, " PLAYS"); finish(q);
+    if (lp.garden) {                                      /* 0.44: the garden's: the track's proposal, its own */
+        rg_garden_in(t, p);
+        q = put_s(q, "GARDEN: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u); q = put_s(q, " SOWN"); finish(q);
+    } else {
+        q = put_s(q, "PI: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u);
+        q = put_s(q, " IN, P"); q = put_u(q, (uint32_t)tr[t].pattern + 1u); q = put_s(q, " PLAYS"); finish(q);
+    }
     status_msg(msg_buf);
     ui_dirty = grid_dirty = 1u;
 }
@@ -152,33 +175,56 @@ static void lp_done(uint8_t t, uint8_t p, uint8_t s0, uint8_t l0)
 static void lp_piece(const uint8_t *p, uint32_t n)
 {
     static uint8_t buf[LP_PIECE];
-    uint8_t t, pt, idx, cnt;
+    uint8_t t, pt, idx, cnt, garden, ap;
     uint32_t i, sum = 0u, k, want, off;
     if (n < 9u) return;
     t = p[0]; pt = p[1]; idx = p[2]; cnt = p[3];
+    garden = (uint8_t)(pt == LP_P_GARDEN || pt == LP_P_GARDEN_NEW);
+    if (garden && t < SQ_TRACKS) {
+        /* 0.44 the garden's: the pattern is the FM-1's choice - the one of the sending that goes on, or (its last piece
+         * again) of the one that just came in; a first piece: a place for it, if nothing of the checks below says no.
+         * Another pattern on its way in (the editor's: one sending at a time) is not broken into: later */
+        uint8_t recycle = (uint8_t)(pt == LP_P_GARDEN);
+        if (lp.on && lp.garden && lp.t == t) pt = lp.p;
+        else if (!lp.on && lp_fin_garden && lp_fin_t == t && idx + 1u == cnt) pt = lp_fin_p;
+        else if (idx != 0u) { lp_answer(LPA_BAD, t, LP_P_GARDEN, idx); return; }
+        else if (track_tape(t)) { lp_answer(LPA_TAPE, t, LP_P_GARDEN, idx); return; }
+        else if (lp.on && (uint32_t)(fm1_ms - lp_last_ms) < LP_OTHER_MS) { lp_answer(LPA_BUSY, t, LP_P_GARDEN, idx); return; }
+        else {
+            pt = rg_slot_for(t, recycle);
+            if (pt >= SQ_PATTERNS) { lp_answer(LPA_ROOM, t, LP_P_GARDEN, idx); return; }
+        }
+    }
+    ap = (uint8_t)(garden ? (pt | LP_P_MINE) : pt);       /* (the P the answers say) */
     if (t >= SQ_TRACKS || pt >= SQ_PATTERNS) { lp_answer(LPA_BAD, t, pt, idx); return; }
-    if (p[4] != sizeof(sq_step_t) || cnt != LP_CNT) { lp.on = 0u; lp_answer(LPA_SIZE, t, pt, idx); return; }
-    if (imp_on || rl_state) { lp.on = 0u; lp_answer(LPA_BUSY, t, pt, idx); return; }
-    if (track_tape(t)) { lp.on = 0u; lp_answer(LPA_TAPE, t, pt, idx); return; }
-    if (pt == tr[t].pattern) { lp.on = 0u; lp_answer(LPA_PLAYS, t, pt, idx); return; }   /* (what plays is never written from outside) */
+    if (p[4] != sizeof(sq_step_t) || cnt != LP_CNT) { lp.on = 0u; lp_answer(LPA_SIZE, t, ap, idx); return; }
+    if (imp_on || rl_state) { lp.on = 0u; lp_answer(LPA_BUSY, t, ap, idx); return; }
+    if (track_tape(t)) { lp.on = 0u; lp_answer(LPA_TAPE, t, ap, idx); return; }
+    if (pt == tr[t].pattern) { lp.on = 0u; lp_answer(LPA_PLAYS, t, ap, idx); return; }   /* (what plays is never written from outside) */
     for (i = 7u; i + 1u < n; i++) sum += p[i];
-    if ((sum & 127u) != p[n - 1u]) { lp_answer(LPA_BAD, t, pt, idx); return; }        /* (the Pi sends it again) */
-    if (lp.on && lp.t == t && lp.p == pt && idx + 1u == lp.next) { lp_answer(LPA_OK, t, pt, idx); return; }   /* our answer was lost: again */
-    if (!lp.on && idx + 1u == cnt && lp_fin_t == t && lp_fin_p == pt && (uint32_t)(fm1_ms - lp_last_ms) < LP_ONE_EDIT_MS) {
-        lp_answer(LPA_OK, t, pt, idx);                    /* (... the last one's: the pattern is in) */
+    if ((sum & 127u) != p[n - 1u]) { lp_answer(LPA_BAD, t, ap, idx); return; }        /* (the Pi sends it again) */
+    /* our answer was lost: the piece again. 0.44: not a first piece - that is the pattern sent anew (a sending that
+     * stopped after its first piece, then another pattern for the same place: its first piece was taken for the old
+     * one's, and the pattern came out half of each): taken from its start, below */
+    if (idx && lp.on && lp.t == t && lp.p == pt && lp.garden == garden && idx + 1u == lp.next) { lp_answer(LPA_OK, t, ap, idx); return; }
+    if (!lp.on && idx + 1u == cnt && lp_fin_t == t && lp_fin_p == pt && lp_fin_garden == garden && (uint32_t)(fm1_ms - lp_last_ms) < LP_ONE_EDIT_MS) {
+        lp_answer(LPA_OK, t, ap, idx);                    /* (... the last one's: the pattern is in) */
         return;
     }
     if (idx == 0u) {
         lp_fin_t = 255u;
-        if (!lp_txn || lp_txn != u_cur || (uint32_t)(fm1_ms - lp_last_ms) > LP_ONE_EDIT_MS) { undo_begin(); lp_txn = u_cur; }
-        undo_add(t, pt);                                  /* (UNDO: the pattern as it was) */
-        lp.on = 1u; lp.t = t; lp.p = pt; lp.next = 0u;
+        if (!garden) {                                    /* (0.44: the garden's is not the player's edit: not on UNDO) */
+            if (!lp_txn || lp_txn != u_cur || (uint32_t)(fm1_ms - lp_edit_ms) > LP_ONE_EDIT_MS) { undo_begin(); lp_txn = u_cur; }
+            undo_add(t, pt);                              /* (UNDO: the pattern as it was) */
+        }
+        else rg_garden_begin(t, pt);                      /* (its own from now, and no proposal until it is whole) */
+        lp.on = 1u; lp.t = t; lp.p = pt; lp.next = 0u; lp.garden = garden;
     }
-    if (!lp.on || lp.t != t || lp.p != pt || idx != lp.next) { lp.on = 0u; lp_answer(LPA_BAD, t, pt, idx); return; }
+    if (!lp.on || lp.t != t || lp.p != pt || lp.garden != garden || idx != lp.next) { lp.on = 0u; lp_answer(LPA_BAD, t, ap, idx); return; }
     want = LP_BYTES - (uint32_t)idx * LP_PIECE;
     if (want > LP_PIECE) want = LP_PIECE;
     k = sx_unpack7(p + 7, n - 8u, buf, LP_PIECE);
-    if (k != want) { lp.on = 0u; lp_answer(LPA_BAD, t, pt, idx); return; }
+    if (k != want) { lp.on = 0u; lp_answer(LPA_BAD, t, ap, idx); return; }
     off = (uint32_t)idx * LP_PIECE;
     for (i = 0; i < k; i++) {
         uint32_t o = off + i;
@@ -190,8 +236,9 @@ static void lp_piece(const uint8_t *p, uint32_t n)
     if (off + k > LP_STEPS_BYTES) sq_thpat_sanitize(&project.th.pat[t][pt]);
     lp.next++;
     lp_last_ms = fm1_ms;
-    if (lp.next == cnt) { lp.on = 0u; lp_fin_t = t; lp_fin_p = pt; lp_done(t, pt, p[5], p[6]); }
-    lp_answer(LPA_OK, t, pt, idx);
+    if (!garden) lp_edit_ms = fm1_ms;
+    if (lp.next == cnt) { lp.on = 0u; lp_fin_t = t; lp_fin_p = pt; lp_fin_garden = garden; lp_done(t, pt, p[5], p[6]); }
+    lp_answer(LPA_OK, t, ap, idx);
 }
 
 /* pattern P on the tracks of the mask, at the QUANTISE */

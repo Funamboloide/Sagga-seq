@@ -1,30 +1,35 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""SAGGA SEQ 0.43: THE GARDEN (il giardino) - HUMUS's garden grows on SAGGA's own tracks.
+"""SAGGA SEQ 0.44: THE GARDEN (il giardino) - the humus of the set.
 
-A great EVOLVE: on the tracks you give it, voices are born at the start of a phrase, grow a layer a phrase, flower,
-mutate, wither and die, and another takes their place - with the rules of the genre SAGGA plays (HUMUS's species),
-in SAGGA's key, through SAGGA's sounds, mutes, MOSSE and effects. What dies goes into the HUMUS, a bank of seeds the
-new voices grow from; 0.43 keeps it on the SD card, so the garden of next week grows from what died tonight.
+What ends in the set feeds what is born in it. Every pattern that sounded and then ended - another took its place, its
+track went silent, a hand wrote over it - is a SEED of the humus, exactly as it was. On the tracks you give it the
+garden lets a new pattern be born from those seeds and from what the track plays, the SAGGA way: a PROPOSAL in a free
+pattern of the track (never over what you wrote), brought in by the journey's own queue at the phrase's boundary - in
+the trail, under INDIETRO, in SALVA VIAGGIO. Nothing comes from outside: everything the garden grows is yours.
+(0.43's garden grew HUMUS's own species and wrote them over the pattern that played: see the notes of 0.44.)
 
-The mind is HUMUS REGISTA 1.0's (giardino/nucleo.py, from its regista_core.py) with HUMUS's own engine
-(giardino/humus): see there. This file is the rest:
+The mind is giardino/giardino.py, the seeds and how one is born giardino/semi.py: see there. This file is the rest:
 
   * the WORKER: the garden runs in a process of its own (python3 sagga_giardino.py --worker --folder F), on another
     core of the Pi 4 and nice 5, so that the bridge's timing never waits for it. It reads what the FM-1 says as JSON
-    lines on stdin and writes the phrases and the lights as JSON lines on stdout; it keeps the humus in
-    F/humus.json.gz (when the music stops, every ten minutes while it plays, at the end).
-  * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the REGIA view (0.43: the
-    pilot has row 1), hands the worker every STATO, RISPOSTA, TOCCATA and tap, sends the FM-1 the phrases it answers
-    (FRASE, not put on UNDO) and its LEDs. A worker that ends or hangs never stops the bridge: the garden is off, the
-    page says so. The hub's page asks for things through CONTROL_DIR/giardino-cmd.json.
+    lines on stdin and writes what it wants done as JSON lines on stdout; it keeps the humus in F/humus.json.gz (when
+    the music stops, every ten minutes while it plays, at the end).
+  * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the REGIA view (the pilot
+    has row 1), hands the worker every STATO, TRACCE, TOCCATA, tap and answer, and does what the worker asks with the
+    regista's protocol 3 (the FM-1 of 0.44): LEGGI a pattern, sow one (SysEx 33 with P 126 / 127), a MOSSA into the
+    journey's queue, its LEDs. A worker that ends or hangs never stops the bridge: the garden is off, the page says so.
+    The hub's page asks for things through CONTROL_DIR/giardino-cmd.json.
 
 The garden is off unless giardino.txt with the projects says "acceso" (the hub's page: IL GIARDINO). Its settings, if
-any, are giardino.json there (the keys of HUMUS REGISTA's humus-regista.json: "ordine", "nota_batterie", "battute",
-"forma", "acqua", "vento", "generi" ...).
+any, are giardino.json there: "acqua" (how long a voice lives), "vento" (how much a child is moved), "incrocio" (how
+often it has two parents), "minimo_battute", "semi", "ricicla" (1: on a track with no free pattern left the garden
+writes over the oldest of its own and goes on inventing; 0, the usual: it brings back the patterns the track has, and
+the evening stays whole in the project - eight patterns a track is all a song can hold).
 """
 from __future__ import annotations
 
+import base64
 import gzip
 import json
 import os
@@ -37,27 +42,39 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 GARDEN_FILE = "giardino.txt"                     # on / off, with the projects (the hub's page writes it)
 SETTINGS_FILE = "giardino.json"                  # the garden's settings (optional)
-HUMUS_FILE = "humus.json.gz"                     # the humus kept between evenings
+HUMUS_FILE = "humus.json.gz"                     # the humus of the set (and, of the sets before, what was kept)
 CMD_FILE = "giardino-cmd.json"                   # the hub's page asks (in CONTROL_DIR)
 SAVE_EVERY_S = 600.0                             # the humus written while the music plays, at most this often
 ROW = 1                                          # the REGIA view's row 2
-NOUNDO = 0x10                                    # FRASE: not put on UNDO (sagga_grid_bridge.FRASE_NOUNDO)
 OUTBOX_MAX = 400                                 # lines for the worker that may wait (a worker that does not read)
+MIN_PROTOCOL = 3                                 # the regista's protocol the garden needs (the FM-1 of 0.44: STATO's version)
 
 
 # --------------------------------------------------------------------------------------------- the worker
 def read_humus(path):
-    """the seeds kept on the card ([] if none, or a file that cannot be read)"""
+    """the humus the card keeps (None if there is none, or a file that cannot be read)"""
     try:
         with gzip.open(path, "rt", encoding="utf-8") as f:
             d = json.load(f)
-        return d.get("semi", []) if isinstance(d, dict) else []
+        return d if isinstance(d, dict) else None
     except (OSError, ValueError, EOFError):
-        return []
+        return None
 
 
-def humus_bytes(items):
-    return gzip.compress(json.dumps({"versione": 1, "semi": items}, separators=(",", ":")).encode("utf-8"), 6)
+def humus_bytes(d):
+    return gzip.compress(json.dumps(d, separators=(",", ":")).encode("utf-8"), 6)
+
+
+def read_settings(path):
+    """giardino.json: (a dict or None, what is wrong with it or None)"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        return None, None
+    except (OSError, ValueError) as e:
+        return None, "%s: %s" % (type(e).__name__, e)
+    return (d, None) if isinstance(d, dict) else (None, "it is not a list of settings")
 
 
 def _boot_writer(folder):
@@ -67,7 +84,46 @@ def _boot_writer(folder):
     return B.BootWriter(folder)
 
 
-def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True):
+def _mind():
+    d = os.path.join(HERE, "giardino")
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    import giardino
+    return giardino
+
+
+def to_line(f):
+    """what the mind asks, as a line for the seat"""
+    k = f[0]
+    if k == "leggi":
+        return {"k": "leggi", "t": f[1], "p": f[2]}
+    if k == "semina":
+        return {"k": "semina", "t": f[1], "data": f[2], "s": f[3], "l": f[4], "sz": f[5], "rec": 1 if (len(f) > 6 and f[6]) else 0}
+    if k == "mossa":
+        return {"k": "mossa", "kind": f[1], "a": f[2], "b": f[3]}
+    if k == "led":
+        return {"k": "led", "leds": list(f[1])}
+    if k == "status":
+        return {"k": "status", "st": f[1]}
+    if k == "log":
+        return {"k": "log", "text": f[1]}
+    return None
+
+
+LINE_ARG = {"stato": "st", "tracce": "tr", "key": "r", "toccata": "t", "cmd": "cmd"}   # a line's argument (else: the line itself)
+LINE_KINDS = ("hello", "stato", "tracce", "key", "toccata", "cmd", "pattern", "seminato", "esito")
+
+
+def answer(core, msg):
+    """a line of the seat's given to the mind: the lines it answers with"""
+    k = msg.get("k") if isinstance(msg, dict) else None
+    if k not in LINE_KINDS:
+        return []
+    out = [to_line(f) for f in core.handle(k, msg.get(LINE_ARG[k]) if k in LINE_ARG else msg)]
+    return [ln for ln in out if ln is not None]
+
+
+def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True, wall=time.time, seed=None):
     """the garden's process: JSON lines in (stdin), JSON lines out (stdout), until "quit" or the end of stdin"""
     rd = rd or sys.stdin
     wr = wr or sys.stdout
@@ -76,8 +132,7 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
             os.nice(5)
         except (OSError, AttributeError):
             pass
-    sys.path.insert(0, os.path.join(HERE, "giardino"))
-    import nucleo
+    G = _mind()
 
     def emit(obj):
         wr.write(json.dumps(obj, separators=(",", ":")) + "\n")
@@ -86,37 +141,34 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
     def say(text):
         emit({"k": "log", "text": text})
 
-    cfg = nucleo.load_config([os.path.join(folder, SETTINGS_FILE)])
-    core = nucleo.RegistaCore(cfg, log=say)
-    if cfg.get("_error"):
-        say("humus: impostazioni non lette (%s): uso quelle di serie" % cfg["_error"])
+    cfg, bad = read_settings(os.path.join(folder, SETTINGS_FILE))
+    if bad:
+        say("garden: giardino.json not read (%s): the settings are the usual ones" % bad)
+    core = G.Giardino(cfg, clock=wall, seed=seed)
     hpath = os.path.join(folder, HUMUS_FILE)
-    items = read_humus(hpath)
-    n = core.humus_load(items)
-    say("humus: %d semi %s" % (n, "dalla scheda" if items else "(i primi di HUMUS: la scheda non ne aveva)"))
-    saved = [core.eng.humus.revision if items else -1, clock()]     # (a humus never written goes at the first chance)
+    kept = read_humus(hpath)
+    n = core.load(kept) if kept else 0
+    if kept and kept.get("versione") != 2:
+        say("garden: the humus on the card is 0.43's (HUMUS's own seeds): left behind - this humus is made of your set")
+    else:
+        say("garden: the humus has %d seed%s" % (n, "" if n == 1 else "s"))
+
+    def mark():
+        return json.dumps(core.dump()["semi"], sort_keys=True, separators=(",", ":"))
+    saved = [mark(), clock()]
     write = write or (lambda data: _boot_writer(folder).write(hpath, data))
 
     def save(why):
-        rev = core.eng.humus.revision
-        if rev == saved[0]:
+        m = mark()
+        if m == saved[0]:
             return
         try:
-            write(humus_bytes(core.humus_items()))
-            saved[0], saved[1] = rev, clock()
-            say("humus: %d semi scritti sulla scheda (%s)" % (len(core.eng.humus.seeds), why))
+            write(humus_bytes(core.dump()))
+            saved[0], saved[1] = m, clock()
+            say("garden: the humus written on the card (%d seeds; %s)" % (len(core.humus), why))
         except Exception as e:                   # (a card that cannot be written: the garden goes on, it says so)
             saved[1] = clock()
-            say("humus: non riesco a scriverlo (%s: %s)" % (type(e).__name__, e))
-
-    last = [None]
-
-    def status():
-        st = core.status()
-        key = json.dumps(dict(st, bar=None), sort_keys=True)
-        if key != last[0]:
-            last[0] = key
-            emit({"k": "status", "st": st})
+            say("garden: the humus cannot be written (%s: %s)" % (type(e).__name__, e))
 
     inbox = queue.Queue()
 
@@ -141,23 +193,17 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
                 msg = json.loads(line)
             except ValueError:
                 continue
-            k = msg.get("k")
+            k = msg.get("k") if isinstance(msg, dict) else None
             if k == "quit":
                 break
-            arg = {"stato": msg.get("st"), "key": msg.get("r"), "risposta": (msg.get("t"), msg.get("code")),
-                   "toccata": msg.get("t"), "hello": None, "cmd": msg.get("cmd")}.get(k, None)
-            for f in core.handle(k, arg):
-                if f[0] == "frase":
-                    emit({"k": "frase", "t": f[1], "bars": f[2], "steps": [list(x) for x in f[3]]})
-                elif f[0] == "led":
-                    emit({"k": "led", "leds": list(f[1])})
-            status()
+            for ln in answer(core, msg):
+                emit(ln)
         if was_playing and not core.playing:
-            save("la musica si e' fermata")
+            save("the music stopped")
         elif core.playing and clock() - saved[1] >= SAVE_EVERY_S:
-            save("mentre suona")
+            save("while it plays")
         was_playing = core.playing
-    save("fine")
+    save("the end")
 
 
 # --------------------------------------------------------------------------------------------- the bridge's seat
@@ -170,7 +216,7 @@ class GardenSeat:
         self.error = None
         self.state = None
         self.version_said = False
-        self.old_fm1 = False                     # (the FM-1's STATO says a protocol before 0.43's: the page says so)
+        self.old_fm1 = False                     # (the FM-1's STATO says a protocol before 0.44's: the page says so)
         self.lines = queue.Queue()
         self.outbox = queue.Queue(maxsize=OUTBOX_MAX)
         self.cmd_at = 0.0
@@ -210,20 +256,37 @@ class GardenSeat:
 
     # what the regista hands its players
     def on_stato(self, st):
-        self.old_fm1 = st.get("version", 1) < 2
+        self.old_fm1 = st.get("version", 1) < MIN_PROTOCOL
         if self.old_fm1 and not self.version_said:
             self.version_said = True
-            self.log("garden: the FM-1 is before 0.43 - one phrase at a time, notes two steps long at the most: update it")
+            self.log("garden: the FM-1 is before 0.44 - it cannot say what its tracks play nor take a proposal: update it")
         self._send({"k": "stato", "st": st})
+
+    def on_tracce(self, tr):
+        self._send({"k": "tracce", "tr": tr})
 
     def on_key(self, r):
         self._send({"k": "key", "r": r})
 
-    def on_risposta(self, t, code):
-        self._send({"k": "risposta", "t": t, "code": code})
-
     def on_toccata(self, t):
         self._send({"k": "toccata", "t": t})
+
+    def on_esito(self, kind, a, code):
+        self._send({"k": "esito", "kind": kind, "a": a, "code": code})
+
+    # what the worker asks of the FM-1 (the regista's protocol 3); each answer goes back to it
+    def _leggi(self, t, p):
+        def done(res):
+            if res is None:
+                self._send({"k": "pattern", "t": t, "asked": p, "ok": False})
+            else:
+                self._send({"k": "pattern", "t": t, "asked": p, "ok": True, "p": res["p"], "data": base64.b64encode(res["data"]).decode("ascii"),
+                            "start": res["start"], "length": res["length"], "div": res["div"], "sz": res["sz"]})
+        self.regista.leggi(t, p, done)
+
+    def _semina(self, t, data, start, length, sz, recycle=False):
+        self.regista.semina(t, data, start, length, sz, lambda code, p: self._send({"k": "seminato", "t": t, "code": code, "p": p}),
+                            recycle=recycle)
 
     def hello(self):
         self._send({"k": "hello"})
@@ -245,21 +308,30 @@ class GardenSeat:
                 msg = json.loads(line)
             except ValueError:
                 continue
-            k = msg.get("k")
-            if k == "frase":
-                try:
-                    self.regista.frase(int(msg["t"]), int(msg["bars"]), [tuple(x) for x in msg["steps"]], flags=NOUNDO)
-                except (ValueError, KeyError, TypeError) as e:
-                    self.log("garden: a phrase not sent (%s)" % e)
+            self._do(msg)
+        if self.control and now - self.cmd_at >= 0.5:
+            self.cmd_at = now
+            self._hub_cmd()
+
+    def _do(self, msg):
+        """a line of the worker's: what it asks of the FM-1, its lights, what the page shows"""
+        k = msg.get("k") if isinstance(msg, dict) else None
+        try:
+            if k == "leggi":
+                self._leggi(int(msg["t"]), int(msg["p"]))
+            elif k == "semina":
+                self._semina(int(msg["t"]), base64.b64decode(msg["data"]), int(msg["s"]), int(msg["l"]), int(msg["sz"]),
+                             recycle=bool(msg.get("rec")))
+            elif k == "mossa":
+                self.regista.mossa(int(msg["kind"]), int(msg["a"]), int(msg["b"]))
             elif k == "led":
                 self.led(msg.get("leds") or [])
             elif k == "status":
                 self.state = msg.get("st")
             elif k == "log":
-                self.log("garden: %s" % msg.get("text", ""))
-        if self.control and now - self.cmd_at >= 0.5:
-            self.cmd_at = now
-            self._hub_cmd()
+                self.log(str(msg.get("text", "")))
+        except (ValueError, KeyError, TypeError) as e:
+            self.log("garden: a line of the worker's not understood (%s: %s)" % (k, e))
 
     def _hub_cmd(self):
         p = os.path.join(self.control, CMD_FILE)
@@ -288,8 +360,7 @@ class GardenSeat:
         st["on"] = self.error is None
         if self.error:
             st["error"] = self.error
-        if self.old_fm1:
-            st["old_fm1"] = True
+        st["old_fm1"] = bool(self.old_fm1)
         return st
 
     def stop(self, wait_s=3.0):

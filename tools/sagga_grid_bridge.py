@@ -40,11 +40,15 @@ save a project as a new file or over one. With the FM-1 stopped, from the Pi (or
     python3 sagga_grid_bridge.py --patterns FILE.json        # 0.36: patterns into the project that plays (the hub's editor)
 
 0.42 THE PILOT (sagga_pilota.py, next to this file): with --pilota, or pilota.txt in --dump-dir saying "acceso" (the
-hub's page writes it), the bridge leads the form of a piece on the FM-1 - HUMUS's arc of sections, phrase after phrase,
-for the minutes chosen - through the FM-1's remote (REMOTE 13 + 14); the grid's REGIA view, row 1, starts and steers it.
-0.43 THE GARDEN (sagga_giardino.py and giardino/): with --giardino, or giardino.txt saying "acceso", HUMUS's garden
-grows on the tracks you give it - a great EVOLVE, with a humus kept on the card - in a process of its own; the REGIA
-view's row 2 is its rules.
+hub's page writes it), the bridge leads the form of a piece on the FM-1 - an arc of sections, phrase after phrase, for
+the minutes chosen; the grid's REGIA view, row 1, starts and steers it. 0.44: with the journey's own moves (MOSSA: which
+groups play, a FILL, a RISER, a DROP, the energy) - in the FM-1's queue, at the phrase's boundary, in its trail; no
+REMOTE to set (0.42-0.43 timed solos on the remote's channels from here).
+THE GARDEN (sagga_giardino.py and giardino/): with --giardino, or giardino.txt saying "acceso", in a process of its own;
+the REGIA view's row 2 is its tracks and rules. 0.44: THE HUMUS OF THE SET - every pattern that sounded and ended is a
+seed, and on the tracks you give it a new pattern is born from those seeds as a PROPOSAL of the journey, brought in by a
+SWAP at the phrase's boundary; nothing is written over what you wrote or over what played (0.43 grew HUMUS's own
+species over the pattern that played). Both need the FM-1 of 0.44 (the regista's protocol 3: TRACCE, LEGGI, MOSSA).
 
 needs mido and python-rtmidi (apt install python3-mido python3-rtmidi, or pip install mido python-rtmidi).
 Launchpad Mini MK3 is what this was written for. --model mini drives the red / green Launchpad Mini (MK1, MK2)
@@ -647,7 +651,7 @@ SX_LP_PUT, SX_LP_ANS, SX_LP_GO = 0x33, 0x34, 0x35
 LP_PIECE = 256
 LP_TEXT = {0: "kept", 1: "the track plays that pattern: the FM-1 does not write it", 2: "a TAPE track: it has no patterns",
            3: "a piece arrived damaged", 4: "the FM-1 is busy (a project coming in, a RELOAD)",
-           5: "this FM-1 and the Pi's software are not of the same version"}
+           5: "this FM-1 and the Pi's software are not of the same version", 6: "no pattern of the track is free"}
 
 
 def lp_frames(t, p, data, start, length, step_size):
@@ -1295,10 +1299,11 @@ def pilot_wanted(folder):
 
 
 def pilot_leftover(path):
-    """0.42: the bridge starts without the pilot (the hub's page turned it off) after the pilot ran -> (it ran, it had set
-    solos on the FM-1). The FM-1 keeps the solos (the music would go on with half of the tracks for no reason one can
-    see) and the LEDs of the REGIA view's row 1 (until it is turned off: it forgets a regista only then): the bridge
-    takes both away. The file is removed: it says so once."""
+    """0.42: the bridge starts without the pilot (the hub's page turned it off) after the pilot ran -> (it ran, its
+    section had taken tracks out). The FM-1 keeps them out (the music would go on with half of the tracks for no
+    reason one can see) and the LEDs of the REGIA view's row 1 (until it is turned off: it forgets a regista only
+    then): the bridge brings the tracks back (0.44: a MOSSA SEZIONE for every group, at the next bar; until 0.43
+    they were solos) and darkens the row. The file is removed: it says so once."""
     try:
         with open(path) as f:
             d = json.load(f)
@@ -1308,7 +1313,7 @@ def pilot_leftover(path):
         os.remove(path)
     except OSError:
         pass
-    return True, isinstance(d, dict) and bool(d.get("on") or d.get("solos") or d.get("section"))
+    return True, isinstance(d, dict) and bool(d.get("on") or d.get("section") or d.get("groups") not in (None, 7))
 
 
 GARDEN_FILE = "giardino.txt"                      # 0.43: the garden wanted (the hub's page writes it), with the projects
@@ -1359,11 +1364,12 @@ def _pilota_module():
 class PilotGuard:
     """0.42: the bridge's calls to the pilot. A mistake of the pilot's must never end the bridge (the grid would go dark
     in the middle of a live, and the service would start it again into the same mistake): the first error is printed,
-    no solo is left, and the pilot is off until the bridge starts again. A port that is gone (OSError) is the bridge's
-    business: it goes on up, and the service starts the bridge again with the ports that are there."""
+    the tracks its section took out come back (0.44: a MOSSA; until 0.43 its solos were taken away), and the pilot is
+    off until the bridge starts again. A port that is gone (OSError) is the bridge's business: it goes on up, and the
+    service starts the bridge again with the ports that are there."""
 
-    def __init__(self, pilot, send_fm1, log=print):
-        self.pilot, self.send, self.log = pilot, send_fm1, log
+    def __init__(self, pilot, mossa, log=print):
+        self.pilot, self.mossa, self.log = pilot, mossa, log
         self.error = None
 
     def call(self, name, *args):
@@ -1378,7 +1384,8 @@ class PilotGuard:
             self.error = "%s: %s" % (type(e).__name__, e)
             self.log("pilot: %s - the pilot is off until the bridge starts again\n%s" % (self.error, traceback.format_exc()))
             try:
-                self.send([0xBB, 79, 127])                # (channel 12 CC 79: no solo left)
+                self.mossa(MV_SEZIONE, 7, 0)              # (every group plays: what it took out comes back ...)
+                self.mossa(MV_ADESSO, 0, 0)               # (... at the next bar)
             except OSError:
                 raise
             except Exception:
@@ -1390,8 +1397,8 @@ class PilotGuard:
         return st if st is not None else dict(on=False, error=self.error)
 
     def idle(self, now, idle=None):
-        """how long the loop may wait for a message: less than IDLE_S when the pilot has something due sooner (the
-        solos go 40 ms before a phrase's first beat: a turn of 20 ms would make them late)"""
+        """how long the loop may wait for a message: less than IDLE_S when the pilot has something due sooner (the end
+        of the piece, after FINE's stop)"""
         idle = IDLE_S if idle is None else idle
         w = self.call("wait", now)
         return idle if w is None else min(idle, max(0.0005, w))
@@ -2078,6 +2085,183 @@ def regia_led_frame(leds):
     return SX_HEAD + [SX_REGIA_LED] + leds + [0xF7]
 
 
+# ---- 0.44, the regista's protocol 3: THE HUMUS OF THE SET (firmware/src/sagga_viaggio.c has the same description)
+#   56 TRACCE   FM-1 -> Pi  GEN (B0 B1 LEN-1 START DIV PEN)*12: what every track plays, when it changed
+#   57 LEGGI    Pi -> FM-1  T P: send me pattern P of track T (127: the one playing)
+#   58 PATTERN  FM-1 -> Pi  T P IDX CNT SZ S L DIV DATA... SUM: a piece of it (the bytes SysEx 33 carries); CNT 0: no
+#   33 with P 126, 127       the garden's pattern: the FM-1 chooses where (never over the player's), no UNDO, the
+#                            track's proposal; its answers (34) say the pattern | 64; code 6: no room, 4: the editor's
+#                            pattern is on its way. 126: only an empty pattern or one of the garden's that never played
+#                            (the trail's phrases keep what they had); 127: else the oldest of the garden's own
+#   59 MOSSA    Pi -> FM-1  KIND A B: a move into the journey's queue;  5A ESITO  FM-1 -> Pi  KIND A CODE (0 done, 1
+#                            refused, 2 an IN or a SWAP to an empty pattern, 3 broken)
+SX_TRACCE, SX_LEGGI, SX_PATTERN, SX_MOSSA, SX_ESITO = 0x56, 0x57, 0x58, 0x59, 0x5A
+MV_IN, MV_OUT, MV_SWAP, MV_FILL, MV_BREAK, MV_RISER, MV_DROP, MV_THIN, MV_SWELL, MV_ENERGY = 1, 2, 3, 4, 5, 6, 7, 13, 14, 17
+MV_SEZIONE, MV_STOP, MV_TIENI, MV_ADESSO, MV_ENERGIA = 0x40, 0x41, 0x42, 0x43, 0x44     # the regista's own kinds
+GROUPS = ("DRUMS", "BASS", "MELODIC")             # SEZIONE's A: 1, 2, 4
+FAMILIES = ("KICK", "SNARE", "HAT", "PERC", "BASS", "CHORD", "ARP")
+TS_EMPTY, TS_PROPOSED, TS_IN, TS_OUT = 0, 1, 2, 3
+ESITO_TEXT = {0: "done", 1: "refused", 2: "that pattern is empty", 3: "the frame is broken"}
+LP_P_GARDEN, LP_P_GARDEN_NEW, LP_P_MINE, LPA_ROOM = 127, 126, 64, 6
+REGISTA_V_HUMUS = 3                               # the protocol TRACCE, LEGGI and MOSSA came with (the FM-1 of 0.44)
+
+
+def parse_tracce(msg):
+    """SysEx 56 -> dict(gen, tracks: 12 x dict(pattern, state, silent, nopat, group, family, notes, length, start,
+    div, pen)), None if it is not one"""
+    if sx_cmd(msg) != SX_TRACCE:
+        return None
+    body = list(msg)[5:-1]
+    if len(body) < 73:
+        return None
+    tracks = []
+    for k in range(12):
+        b = body[1 + 6 * k:7 + 6 * k]
+        tracks.append(dict(pattern=b[0] & 7, state=(b[0] >> 3) & 3, silent=bool(b[0] & 32), nopat=bool(b[0] & 64), group=b[1] & 3,
+                           family=(b[1] >> 2) & 7, notes=bool(b[1] & 32), length=b[2] + 1, start=b[3], div=b[4], pen=b[5]))
+    return dict(gen=body[0], tracks=tracks)
+
+
+def leggi_frame(t, p=127):
+    return SX_HEAD + [SX_LEGGI, t & 0x7F, p & 0x7F, 0xF7]
+
+
+def mossa_frame(kind, a=0, b=0):
+    return SX_HEAD + [SX_MOSSA, kind & 0x7F, a & 0x7F, b & 0x7F, 0xF7]
+
+
+class PatternReader:
+    """0.44: a pattern of the FM-1's read while it plays (LEGGI / PATTERN), one at a time. ask(t, p, done): done(dict(t,
+    p, data, start, length, div, sz)) when all its pieces came in order, each sum right - or done(None): it cannot be
+    read, or nothing came (asked again `tries` times first)."""
+
+    def __init__(self, send, timeout=1.0, tries=2):
+        self.send, self.timeout, self.tries = send, timeout, tries
+        self.queue, self.cur = [], None                    # cur: [t, p, done, pieces, next idx, deadline, tries left, meta]
+
+    def ask(self, t, p, done, now):
+        self.queue.append((t, p, done))
+        if self.cur is None:
+            self._next(now)
+
+    def busy(self):
+        return self.cur is not None or bool(self.queue)
+
+    def _next(self, now):
+        self.cur = None
+        if self.queue:
+            t, p, done = self.queue.pop(0)
+            self.cur = dict(t=t, p=p, done=done, data=b"", idx=0, left=self.tries, meta=None, deadline=now + self.timeout)
+            self.send(leggi_frame(t, p))
+
+    def _again(self, now):
+        c = self.cur
+        if c["left"] <= 0:
+            done = c["done"]
+            self._next(now)
+            done(None)
+            return
+        c["left"] -= 1
+        c["data"], c["idx"], c["meta"], c["deadline"] = b"", 0, None, now + self.timeout
+        self.send(leggi_frame(c["t"], c["p"]))
+
+    def feed(self, msg, now):
+        msg, c = list(msg), self.cur
+        if c is None or len(msg) < 15 or msg[5] != c["t"]:
+            return
+        t, p, idx, cnt, sz, st, ln, dv = msg[5:13]
+        body, sm = msg[13:-2], msg[-2]
+        if cnt == 0:                                       # it cannot be read
+            done = c["done"]
+            self._next(now)
+            done(None)
+            return
+        if idx != c["idx"] or (sum(body) & 0x7F) != sm or (c["meta"] is not None and c["meta"][0] != p):
+            if idx == 0 and (sum(body) & 0x7F) == sm:      # (it began again: ours, asked twice)
+                c["data"], c["idx"], c["meta"] = b"", 0, None
+            else:
+                return                                     # (a piece lost or damaged: the time runs out, it is asked again)
+        total = 64 * sz + 8
+        c["meta"] = (p, st, ln, dv, sz)
+        c["data"] += unpack7(body)
+        c["idx"] += 1
+        c["deadline"] = now + self.timeout
+        if idx + 1 >= cnt:
+            done, res = c["done"], None
+            if len(c["data"]) >= total:
+                res = dict(t=t, p=p, data=bytes(c["data"][:total]), start=st, length=ln, div=dv, sz=sz)
+            self._next(now)
+            done(res)
+
+    def tick(self, now):
+        if self.cur is not None and now >= self.cur["deadline"]:
+            self._again(now)
+
+
+class GardenSender:
+    """0.44: a pattern of the garden's into the FM-1 (SysEx 33 with P 126 or 127), one at a time, piece by piece, each
+    answered (34). sow(t, data, start, length, sz, done): done(code, p) - 0 and the pattern the FM-1 chose, or what
+    stopped it (6 no room, 2 a TAPE track, 4 busy, 5 not the same version, 3 damaged three times; None: no answer).
+    recycle: with no empty pattern on the track the FM-1 may take the oldest the garden made (P 127); without (P 126)
+    it never writes over a pattern that played - the trail's phrases keep what they had."""
+
+    def __init__(self, send, timeout=1.5, tries=3):
+        self.send, self.timeout, self.tries = send, timeout, tries
+        self.queue, self.cur = [], None
+
+    def sow(self, t, data, start, length, sz, done, now, recycle=False):
+        self.queue.append((t, lp_frames(t, LP_P_GARDEN if recycle else LP_P_GARDEN_NEW, data, start, length, sz), done))
+        if self.cur is None:
+            self._next(now)
+
+    def busy(self):
+        return self.cur is not None or bool(self.queue)
+
+    def _next(self, now):
+        self.cur = None
+        if self.queue:
+            t, frames, done = self.queue.pop(0)
+            self.cur = dict(t=t, frames=frames, done=done, i=0, again=0, deadline=now + self.timeout)
+            self.send(frames[0])
+
+    def _end(self, now, code, p=None):
+        done = self.cur["done"]
+        self._next(now)
+        done(code, p)
+
+    def _again(self, now, code, restart=False):
+        c = self.cur
+        if c["again"] >= self.tries:
+            return self._end(now, code)
+        c["again"] += 1
+        if restart:
+            c["i"] = 0
+        c["deadline"] = now + self.timeout
+        self.send(c["frames"][c["i"]])
+
+    def feed(self, msg, now):
+        msg, c = list(msg), self.cur
+        if c is None or len(msg) < 10:
+            return
+        code, t, p, idx = msg[5:9]
+        if t != c["t"] or idx != c["i"]:
+            return                                         # (an answer to an earlier try)
+        if code == 0:
+            if c["i"] + 1 < len(c["frames"]):
+                c["i"] += 1
+                c["again"] = 0
+                c["deadline"] = now + self.timeout
+                return self.send(c["frames"][c["i"]])
+            return self._end(now, 0, p & 7)
+        if code == 3:
+            return self._again(now, 3, restart=True)
+        self._end(now, code)
+
+    def tick(self, now):
+        if self.cur is not None and now >= self.cur["deadline"]:
+            self._again(now, None)
+
+
 def parse_stato(msg):
     """SysEx 50 -> dict, None if it is not one"""
     if sx_cmd(msg) != SX_STATO:
@@ -2112,6 +2296,10 @@ class Regista:
         self.leds = [0] * 16
         self.players = {}                                 # 0.43: row (0, 1) -> a player
         self.rows = [[0] * 16, [0] * 16]
+        self.tracce = None                                # 0.44: the last TRACCE, as parse_tracce gives it
+        self.reader = PatternReader(send_fm1)             # ... a pattern read (LEGGI), one at a time
+        self.sower = GardenSender(send_fm1)               # ... a pattern of the garden's sown (33 with P 126 / 127)
+        self.now = 0.0                                    # (the bridge's clock, as the last message or tick had it)
 
     @property
     def version(self):
@@ -2160,12 +2348,52 @@ class Regista:
             if fn is not None:
                 fn(*args)
 
+    # 0.44: the humus of the set (the FM-1's protocol 3: self.version says it)
+    def leggi(self, t, p, done):
+        """read pattern p of track t (127: the one playing): done(dict(t, p, data, start, length, div, sz) or None)"""
+        self.reader.ask(t, p, done, self.now)
+
+    def semina(self, t, data, start, length, sz, done, recycle=False):
+        """a pattern of the garden's onto track t - the FM-1 chooses where: done(code, p). recycle: see GardenSender"""
+        self.sower.sow(t, data, start, length, sz, done, self.now, recycle=recycle)
+
+    def mossa(self, kind, a=0, b=0):
+        """a move into the journey's queue (MV_*): ESITO comes to the players' on_esito(kind, a, code)"""
+        self.send(mossa_frame(kind, a, b))
+
+    def tick(self, now):
+        self.now = now
+        self.reader.tick(now)
+        self.sower.tick(now)
+
     def fm1_sysex(self, msg, now=None):
         """a SysEx from the FM-1: True if it was the regista's"""
         cmd = sx_cmd(msg)
-        if cmd not in (SX_STATO, SX_RISPOSTA, SX_TOCCATA, SX_REGIA_KEY):
+        if now is not None:
+            self.now = now
+        if cmd == SX_LP_ANS:                             # 0.44: an answer to a pattern of the garden's (its P says so)
+            if len(msg) >= 10 and list(msg)[7] >= LP_P_MINE:
+                self.sower.feed(msg, self.now)
+                return True
+            return False
+        if cmd not in (SX_STATO, SX_RISPOSTA, SX_TOCCATA, SX_REGIA_KEY, SX_TRACCE, SX_PATTERN, SX_ESITO):
             return False
         body = list(msg)[5:-1]
+        if cmd == SX_TRACCE:
+            tr = parse_tracce(msg)
+            if tr is not None:
+                self.tracce = tr
+                self._players("on_tracce", tr)
+            return True
+        if cmd == SX_PATTERN:
+            self.reader.feed(msg, self.now)
+            return True
+        if cmd == SX_ESITO:
+            if len(body) >= 3:
+                if body[2] or self.verbose:               # (done: only with --regista)
+                    self.log("regista: move %d (%d): %s" % (body[0], body[1], ESITO_TEXT.get(body[2], "code %d" % body[2])))
+                self._players("on_esito", body[0], body[1], body[2])
+            return True
         if cmd == SX_STATO:
             st = parse_stato(msg)
             if st is None:
@@ -2695,8 +2923,8 @@ def main(argv=None, leave=None):
                 refused["pilota"] = "regista"
             else:
                 seat = PilotSeat()                                 # 0.43: a player of the regista, row 1
-                pilot = PilotGuard(P.Pilota(send_fm1, regista.join(seat, 0), log=print, state_path=pilot_state), send_fm1,
-                                   log=lambda text: print(text, file=sys.stderr))
+                pilot = PilotGuard(P.Pilota(regista.mossa, regista.join(seat, 0), log=print, state_path=pilot_state), regista.mossa,
+                                   log=lambda text: print(text, file=sys.stderr))   # (0.44: it plays the journey's moves, MOSSA)
                 seat.guard = pilot
                 print("pilot: ready - the grid's REGIA view, pad 1 of row 1 (%d minutes)" % pilot.pilot.minutes)
     elif not a.identify:
@@ -2759,8 +2987,9 @@ def main(argv=None, leave=None):
         elif pilot_gone[0]:
             regista.led_row(0, [0] * 16)               # (the REGIA view's row 1 dark: the pilot is not there to answer it)
             if pilot_gone[1]:
-                send_fm1([0xBB, 79, 127])              # (channel 12 CC 79: no solo left)
-            print("pilot: off%s" % (" - the solos it had set on the FM-1 taken away" if pilot_gone[1] else ""))
+                regista.mossa(MV_SEZIONE, 7, 0)        # (0.44: every group plays - the tracks its section took out come back ...)
+                regista.mossa(MV_ADESSO, 0, 0)         # (... at the next bar; stopped: at once)
+            print("pilot: off%s" % (" - the tracks its section had taken out come back" if pilot_gone[1] else ""))
         if garden is not None:
             garden.hello()                             # 0.43: its LEDs on row 2 (the worker answers) - the FM-1 talks
             if pilot is None and not pilot_gone[0]:
@@ -2789,7 +3018,7 @@ def main(argv=None, leave=None):
                  idle=pilot.idle(time.monotonic()) if pilot is not None else IDLE_S)
             now = time.monotonic()
             if pilot is not None:
-                pilot.call("tick", now)                   # 0.42: the solos at their moment, the end of the piece
+                pilot.call("tick", now)                   # 0.42: the end of the piece
                 if now - pilot_shown[1] >= 0.25:
                     pilot_shown[1] = now
                     cur = pilot.status()
@@ -2821,6 +3050,7 @@ def main(argv=None, leave=None):
             lib.tick(now)
             control.tick(now)
             keeper.tick(now)
+            regista.tick(now)                             # 0.44: a pattern read or sown that got no answer
             gone = watch.check(now)
             if gone:
                 raise RuntimeError(gone)

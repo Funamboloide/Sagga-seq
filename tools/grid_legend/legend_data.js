@@ -128,11 +128,12 @@ const SECTIONS = [
         [14, 16, "HARMONY, LOCK, battute per accordo (suonando: l'accordo)"]]},
       {r: [8, 8], segs: [[1, 16, "le frasi passate: il 16 è questa, il 15 una indietro… Tocco: INDIETRO fin lì"]]},
     ]},
-    {key: "REGIA", open: "tasto 5, una quarta volta", what: "solo quando il regista del Pi ha parlato (0.42: il pilota; 0.43: il giardino, la seconda riga)", groups: [
+    {key: "REGIA", open: "tasto 5, una quarta volta", what: "solo quando il regista del Pi ha parlato: il pilota (riga 1) e il giardino (riga 2). Dalla 0.44 tutti e due passano dalla coda del viaggio", groups: [
       {r: [1, 1], segs: [[1, 1, "il pilota acceso / spento (rosso: aspetta)"], [2, 7, "quanto dura: 5, 10, 15, 20, 30, 60 minuti"],
         [9, 13, "ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: accesa quella che suona, rossa quella che arriva; " +
         "tocco: alla frase dopo"], [14, 16, "l'arco: l'inizio, il corpo, la fine"]]},
-      {r: [2, 2], segs: [[1, 12, "0.43 il giardino: le tracce dove cresce (rossa: la sua voce muore); tocco: ci semina / la lascia"],
+      {r: [2, 2], segs: [[1, 12, "il giardino (0.44: l'humus del set): le tracce che gli dai. Accesa: la sua voce suona; rossa: arriva un " +
+        "pattern nuovo o uno che torna; tocco: gliela dai / la lascia"],
         [13, 13, "AUTOSEMINA"], [14, 14, "VENTO"], [15, 15, "GELA"], [16, 16, "FINE"]]},
       {r: [3, 8], segs: [[1, 16, "come le righe 3–8 di MOSSE: coda, mosse, energia, pattern, progressioni, " +
         "frasi passate"]], note: "con una riga sola di regole (il Pi ne accende 16, come fino alla 0.42) anche la riga 2 è di MOSSE: le tracce"},

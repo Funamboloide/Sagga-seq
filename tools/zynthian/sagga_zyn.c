@@ -205,6 +205,7 @@ static int sysex_send(const uint8_t *p, uint32_t n)
     return 0;
 }
 static int sysex_try_send(const uint8_t *p, uint32_t n) { return sysex_send(p, n); }
+static int sysex_ring_empty(void) { return 1; }             /* (0.44: the FM-1's ring of SysEx packets - here a frame is out at once) */
 
 /* the panel's hands: a button / key changes once a pass at most, so a tap shorter than a pass is still seen */
 static zio_in_t zp_pend;

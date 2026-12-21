@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.43.0"
+#define SQ_VERSION "0.44.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -518,6 +518,14 @@ static void regia_key_send(uint8_t rule);
 static uint8_t g_regia_led[32];                           /* (0.43: two rows of rules) */
 static uint8_t g_regia_rows;
 static void rg_frase_apply(uint8_t t);
+/* 0.44 the garden (sagga_viaggio.c): the patterns it made, a bit each - whatever goes on UNDO is the player's again
+ * (undo_add_row); its child that waits on a track (the pattern + 1; 0: none) */
+static uint8_t rg_made[SQ_TRACKS], rg_fresh[SQ_TRACKS];
+static uint8_t rg_slot_for(uint32_t t, uint8_t recycle);
+static void rg_garden_begin(uint8_t t, uint8_t pat);
+static void rg_hand_launch(uint8_t t, uint8_t p);
+static void rg_garden_in(uint8_t t, uint8_t pat);
+static void rg_project_new(void);
 static void vg_save_journey(void);
 static int sx_export(int32_t slot);                        /* sagga_store.c (0.32: SAVE + white 11) */
 static void lib_next(int32_t d);
@@ -3004,6 +3012,7 @@ static void cursor_to(uint8_t stn)
 static void queue_pattern(uint8_t t, uint8_t p)
 {
     if (p >= SQ_PATTERNS || t >= SQ_TRACKS) return;
+    rg_hand_launch(t, p);                                      /* 0.44: (the garden's child in the queue for this track gives way) */
     if (!playing || project.live.quant == SQ_Q_NOW) {          /* QUANTISE NOW: at once, where the track is */
         tr[t].pattern = p;
         tr[t].pending_pattern = SQ_NO_PENDING;

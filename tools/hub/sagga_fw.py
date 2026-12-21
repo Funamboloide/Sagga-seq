@@ -62,6 +62,7 @@ PAGES_FILE, HUB_SERVICE = 'pagine.txt', 'raspimidihub'
 PILOT_FILE = 'pilota.txt'                                   # 0.42: the pilot in the grid's bridge (sagga_grid_bridge.py PILOT_FILE)
 GARDEN_FILE = 'giardino.txt'                                # 0.43: the garden in the grid's bridge (sagga_grid_bridge.py GARDEN_FILE)
 GARDEN_CMD = 'giardino-cmd.json'                            # 0.43: what the page asks the garden (sagga_giardino.py CMD_FILE)
+GARDEN_SETTINGS = 'giardino.json'                           # 0.44: its settings, with the projects (sagga_giardino.py SETTINGS_FILE)
 CONTROL_DIR = os.environ.get('SAGGA_CONTROL', '/run/sagga')  # (the bridge's: sagga_grid_bridge.py CONTROL_DIR)
 PILOT_ON = ('acceso', 'on', 'si', 's\u00ec', '1', 'yes')     # (the words the bridge takes for on: PILOT_ON there)
 PAGES_WORDS = {'larghe': 'larghe', 'wide': 'larghe', 'strette': 'strette', 'tall': 'strette'}
@@ -761,10 +762,11 @@ class State:
             return ('la scelta è scritta, ma ' + err[0] + ': riavvia il grid', err[1]), False
         return None, True
 
-    # 0.43: THE GARDEN. HUMUS's garden grows on SAGGA's tracks (sagga_giardino.py) when giardino.txt with the projects
-    # says "acceso": the page writes the word and starts the bridge again, as for the pilot; what the garden does comes
-    # with the bridge's state; what the page asks it (harvest, keep, throw away, a new garden) goes in a file of the
-    # bridge's control folder, which the bridge takes in twice a second
+    # THE GARDEN (0.43; 0.44: the humus of the set). It grows on SAGGA's tracks (sagga_giardino.py) when giardino.txt
+    # with the projects says "acceso": the page writes the word and starts the bridge again, as for the pilot; what the
+    # garden does comes with the bridge's state; what the page asks it (keep what a track plays, keep or throw away a
+    # seed, a new set, recycle or not) goes in a file of the bridge's control folder, which the bridge takes in twice
+    # a second
     def garden_status(self):
         try:
             with open(os.path.join(self.proj_dir, GARDEN_FILE), encoding='utf-8') as f:
@@ -789,20 +791,45 @@ class State:
             return ('la scelta è scritta, ma ' + err[0] + ': riavvia il grid', err[1]), False
         return None, True
 
+    def garden_setting(self, key, value):
+        """one of the garden's settings written into giardino.json with the projects (what else the file says is kept)
+        -> None, or (what went wrong, code)"""
+        path = os.path.join(self.proj_dir, GARDEN_SETTINGS)
+        try:
+            with open(path, encoding='utf-8') as f:
+                d = json.load(f)
+            if not isinstance(d, dict):
+                d = {}
+        except (OSError, ValueError):
+            d = {}
+        if d.get(key) == value:
+            return None
+        d[key] = value
+        try:
+            BootWriter(self.proj_dir).write(path, (json.dumps(d, indent=1, sort_keys=True) + '\n').encode())
+        except Exception as e:
+            return ('non riesco a scrivere la scelta (%s: %s)' % (type(e).__name__, e), 500)
+        return None
+
     def garden_cmd(self, cmd):
         """a request for the garden -> None, or (what went wrong, code)"""
         if not isinstance(cmd, dict):
             return ('una richiesta del giardino', 400)
         c = cmd.get('cmd')
-        ok = {'raccogli': lambda: isinstance(cmd.get('traccia'), int) and 1 <= cmd['traccia'] <= 12,
+        ok = {'raccogli': lambda: isinstance(cmd.get('traccia'), int) and not isinstance(cmd.get('traccia'), bool) and 1 <= cmd['traccia'] <= 12,
               'proteggi': lambda: isinstance(cmd.get('seme'), str) and isinstance(cmd.get('on', True), bool),
               'elimina': lambda: isinstance(cmd.get('seme'), str),
-              'terra_nuova': lambda: True}
+              'set_nuovo': lambda: True,
+              'ricicla': lambda: isinstance(cmd.get('on'), bool)}
         if c not in ok or not ok[c]():
             return ('richiesta sconosciuta', 400)
         g = self.grid_status()
         if not g['alive'] or not g.get('giardino') or not g['giardino'].get('on'):
             return ('il giardino non gira', 409)
+        if c == 'ricicla':                                   # 0.44: a setting - kept in giardino.json for the next start too
+            err = self.garden_setting('ricicla', 1 if cmd['on'] else 0)
+            if err:
+                return err
         folder = os.environ.get('SAGGA_CONTROL') or CONTROL_DIR
         try:
             os.makedirs(folder, exist_ok=True)
@@ -850,11 +877,11 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <small>Il Launchpad di sinistra &egrave; quello attaccato alla <b>presa USB</b> che il Pi ricorda come sinistra: non conta pi&ugrave; l'ordine in cui li attacchi o li trova all'accensione. Se sono al contrario, <b>Scambia</b> (una volta: resta cos&igrave;). Se sposti un cavo in un'altra presa, il Launchpad che non hai mosso tiene il suo lato.</small>
 <h2>IL PILOTA</h2><div class="dev" id="ilst">...</div>
 <div class="row"><button class="sec" onclick="pilota('acceso')">Acceso</button><button class="sec" onclick="pilota('spento')">Spento</button><small id="ilm"></small></div>
-<small>Il pilota guida la forma del brano da solo, frase dopo frase, per i minuti che scegli: ESSENZIALE, PIENO, RESPIRO, TENSIONE e alla fine FINE, dove il brano si ferma. Usa i comandi remoti dell'FM-1 (REMOTE <b>13 + 14</b>: SAVE + K2) e il viaggio. <b>Acceso</b> qui lo carica nel bridge del grid; poi si comanda dal grid: vista <b>REGIA</b> (il tasto 5, quello di PERF: PERF, SONG, MOSSE, REGIA), prima riga &mdash; tasto 1 parte / si ferma, 2-7 i minuti (5, 10, 15, 20, 30, 60), 9-13 una sezione alla frase dopo. Quando cambi, il grid si spegne un paio di secondi e riparte.</small>
+<small>Il pilota guida la forma del brano da solo, frase dopo frase, per i minuti che scegli: ESSENZIALE, PIENO, RESPIRO, TENSIONE e alla fine FINE, dove il brano si ferma. Dalla 0.44 lo fa con le <b>mosse del viaggio</b> dell'FM-1 (chi suona, FILL, RISER, DROP, l'energia): le vedi in coda, entrano al confine di frase, INDIETRO le toglie e SALVA VIAGGIO le tiene; non c'&egrave; pi&ugrave; REMOTE da impostare. Serve l'FM-1 <b>0.44</b>. <b>Acceso</b> qui lo carica nel bridge del grid; poi si comanda dal grid: vista <b>REGIA</b> (il tasto 5, quello di PERF: PERF, SONG, MOSSE, REGIA), prima riga &mdash; tasto 1 parte / si ferma, 2-7 i minuti (5, 10, 15, 20, 30, 60), 9-13 una sezione alla frase dopo. Quando cambi, il grid si spegne un paio di secondi e riparte.</small>
 <h2>IL GIARDINO</h2><div class="dev" id="gdst">...</div>
-<div class="row"><button class="sec" onclick="giardino('acceso')">Acceso</button><button class="sec" onclick="giardino('spento')">Spento</button><button class="sec" onclick="gcmd({cmd:'terra_nuova'},'Terra nuova? Tutte le voci tornano nell\'humus e il giardino riparte da lì.')">Terra nuova</button><small id="gdm"></small></div>
+<div class="row"><button class="sec" onclick="giardino('acceso')">Acceso</button><button class="sec" onclick="giardino('spento')">Spento</button><button class="sec" onclick="gcmd({cmd:'set_nuovo'},'Set nuovo? Nell\'humus restano solo i semi conservati.')">Set nuovo</button><button class="sec" id="gdr" onclick="gcmd({cmd:'ricicla',on:this.dataset.on=='1'})" data-on="1">Ricicla</button><small id="gdm"></small></div>
 <div id="gdv"></div><div id="gdh"></div>
-<small>Il giardino è HUMUS dentro SAGGA: sulle tracce che gli dai nascono voci che crescono un livello per frase, mutano, appassiscono e muoiono, e al loro posto ne nasce un'altra, con le regole del genere che suona. Quello che muore va nell'<b>humus</b>, i semi da cui nascono le voci nuove: resta sulla scheda da una sera all'altra. Sul grid: vista <b>REGIA</b>, la <b>seconda riga</b> &mdash; tasti 1-12 le tracce (accesa: è del giardino; rossa: la sua voce muore), 13 AUTOSEMINA, 14 VENTO, 15 GELA, 16 FINE. Una mano su una traccia del giardino e il giardino se ne va da lì. Serve l'FM-1 0.43. Quando cambi, il grid si spegne un paio di secondi e riparte.</small>
+<small>Il giardino vive di quello che <b>finisce nel tuo set</b>. Ogni pattern che ha suonato e poi &egrave; finito (ne hai messo un altro, la traccia &egrave; uscita, ci hai scritto sopra) diventa un <b>seme</b> dell'humus, cos&igrave; com'era. Sulle tracce che gli dai, da quei semi e da quello che la traccia suona nasce un pattern nuovo: arriva come <b>proposta</b> in un pattern libero della traccia, mai sopra i tuoi, ed entra al confine di frase con una mossa del viaggio. Quindi lo vedi in coda, INDIETRO lo toglie e SALVA VIAGGIO lo tiene nella canzone. Quando la traccia non ha pi&ugrave; pattern liberi il giardino non scrive pi&ugrave; niente: fa <b>tornare</b> i pattern che la traccia ha gi&agrave;, cos&igrave; la serata resta tutta nel progetto. <b>Ricicla</b> cambia questo: il giardino riscrive il pi&ugrave; vecchio dei suoi e continua a inventare (le frasi vecchie della scia trovano il pattern nuovo). Sul grid: vista <b>REGIA</b>, <b>seconda riga</b> &mdash; tasti 1-12 le tracce (accesa: &egrave; del giardino; lampeggia: sta per arrivare un pattern), 13 AUTOSEMINA, 14 VENTO (spento: tornano uguali), 15 GELA, 16 FINE. Se lanci tu un pattern su una traccia del giardino, resta per una vita; se la cambi a mano, il giardino se ne va da l&igrave;. <b>Raccogli</b> tiene il pattern che la traccia suona: seme conservato, e se &egrave; del giardino diventa tuo. Serve l'FM-1 <b>0.44</b>. Quando accendi o spegni, il grid si spegne un paio di secondi e riparte.</small>
 <h2>LE PAGINE DEL TABLET</h2><div class="dev" id="pst">...</div>
 <div class="row"><button class="sec" onclick="pagine('larghe')">Larghe</button><button class="sec" onclick="pagine('strette')">Strette</button><small id="pm"></small></div>
 <small>Le pagine SAGGA dentro RaspiMIDIHub (Live, Remote, Motori, Mod, Break, Mutes). <b>Larghe</b>: per il tablet di traverso, dodici celle per riga, la pagina quasi tutta in vista. <b>Strette</b>: quattro celle per riga, com'erano fino alla 0.34.1, per un telefono in piedi. Le celle e i loro collegamenti sono gli stessi: cambia solo dove stanno. Quando cambi, <b>RaspiMIDIHub riparte</b>: per una decina di secondi il MIDI che passa dal Pi si ferma e le sue pagine spariscono. Non farlo mentre suoni; se hai cambiato la matrice e non l'hai salvata, salvala prima.</small>
@@ -904,12 +931,21 @@ async function tick(){let s;try{s=await (await fetch('/api/state')).json();}catc
 document.getElementById('ver').textContent=s.version||'';
 const g=s.grid||{};document.getElementById('gst').innerHTML=!g.alive?'<b>il bridge del grid non gira</b> <small>(Riavvia il grid; se non basta: Controlla la matrice, pi&ugrave; sotto)</small>':g.mode=='grid'?'<b>il grid funziona</b>'+(g.sides?` <small>sinistro: presa USB ${h(g.sides.left)} &middot; destro: presa USB ${h(g.sides.right)}</small>`:' <small>(prese USB non riconosciute: vale l\'ordine in cui il Pi li trova)</small>'):g.mode=='headless'?'<b>senza grid</b> <small>il Pi non vede due Launchpad: controlla i cavi (appena li vede tutti e due il grid si accende da solo)</small>':`<small>${h(g.mode||'?')}</small>`;
 const REFUSED=w=>w=='regista'?'<b>spento</b> <small>nel bridge del grid c\'&egrave; un altro regista (HUMUS REGISTA?): toglilo con il suo <span class="mono">sudo sh disinstalla.sh</span>, poi Riavvia il grid</small>':w=='file'?'<b>spento</b> <small>sul Pi manca un suo file: aggiorna il Pi</small>':`<b>non parte</b> <small>${h(String(w))} &middot; Riavvia il grid</small>`;
-{const gp=g.pilota;document.getElementById('ilst').innerHTML=!s.pilota?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gp?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gp.refused?REFUSED(gp.refused):gp.error?`<b>fermo per un errore</b> <small>${h(gp.error)} &middot; Riavvia il grid</small>`:gp.on?`<b>${gp.armed?'parte alla prossima frase':gp.playing?'guida':'aspetta PLAY'}</b> <small>${gp.minutes} minuti &middot; frase ${gp.phrase} di ${gp.phrases}${gp.section?' &middot; '+h(gp.section):''}${gp.coming&&gp.coming!=gp.section?' &rarr; '+h(gp.coming):''}</small>`:`<b>pronto</b> <small>${gp.minutes} minuti &middot; sul grid: vista REGIA, tasto 1 della prima riga${gp.section?' &middot; ora '+h(gp.section):''}</small>`;}
-{const gd=g.giardino,ROLE={cassa:'cassa',rullante:'rullante',hat:'hat',percussioni:'percussioni',piatti:'piatti',basso:'basso',basso2:'basso 2',lead:'lead',accordi:'accordi',pad:'pad',arpeggio:'arpeggio',campioni:'campioni'};
-document.getElementById('gdst').innerHTML=!s.giardino?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gd?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gd.refused?REFUSED(gd.refused):gd.error?`<b>fermo</b> <small>${h(gd.error)} &middot; Riavvia il grid</small>`:`<b>${gd.playing?'cresce':'aspetta PLAY'}</b> <small>${(gd.rules||[]).filter(r=>r<=12).length?'sulle tracce '+(gd.rules||[]).filter(r=>r<=12).map(r=>'T'+r).join(' '):'nessuna traccia: accendile dalla vista REGIA, seconda riga'}${gd.species?' &middot; '+h(gd.species):''}${gd.fine?' &middot; FINE':''}${gd.frozen?' &middot; gelato':''}${gd.old_fm1?' &middot; <b>l\'FM-1 &egrave; prima della 0.43: aggiornalo</b> (scrive una frase alla volta, note lunghe al massimo due step)':''}</small>`;
-let vv='';if(gd&&!gd.error&&!gd.refused){const tv=gd.track_voice||[],vo=gd.voices||[];for(const r of (gd.rules||[]).filter(r=>r<=12)){const v=vo[tv[r-1]];vv+=`<div class="dev"><b>T${r}</b> <small>${h(String(ROLE[(gd.tracks||[])[r-1]]||(gd.tracks||[])[r-1]||''))}</small> ${v?h(String(v[0]))+' <small>('+h(String(v[1]))+')</small> <button class="sec" onclick="gcmd({cmd:\'raccogli\',traccia:'+r+'})">raccogli</button>':'<small>niente ancora</small>'}</div>`;}}
+{const gp=g.pilota;document.getElementById('ilst').innerHTML=!s.pilota?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gp?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gp.refused?REFUSED(gp.refused):gp.error?`<b>fermo per un errore</b> <small>${h(gp.error)} &middot; Riavvia il grid</small>`:gp.old_fm1?'<b>fermo</b> <small><b>l\'FM-1 &egrave; prima della 0.44: aggiornalo</b> (il pilota guida con le mosse del viaggio, che l\'FM-1 conosce dalla 0.44)</small>':gp.on?`<b>${gp.armed?'parte alla prossima frase':gp.playing?'guida':'aspetta PLAY'}</b> <small>${gp.minutes} minuti &middot; frase ${gp.phrase} di ${gp.phrases}${gp.section?' &middot; '+h(gp.section):''}${gp.coming&&gp.coming!=gp.section?' &rarr; '+h(gp.coming):''}</small>`:`<b>pronto</b> <small>${gp.minutes} minuti &middot; sul grid: vista REGIA, tasto 1 della prima riga${gp.section?' &middot; ora '+h(gp.section):''}</small>`;}
+{const gd=g.giardino,ok=gd&&!gd.error&&!gd.refused,gt=ok?(gd.tracks||[]):[],RK=!!(ok&&gd.rules),R=n=>RK&&gd.rules.includes(n);
+const WAIT={leggo:'legge quello che suona',humus:'aspetta che qualcosa finisca: l\'humus non ha ancora niente per questa traccia',posto:'nessun pattern libero sulla traccia, e nessun altro da far tornare',fm1:'l\'FM-1 non l\'ha preso: riprova alla prossima frase'};
+const ORIG={finito:'sostituito',uscito:'uscito',riscritto:'riscritto',giardino:'voce del giardino',raccolto:'raccolto'};
+document.getElementById('gdst').innerHTML=!s.giardino?'<b>spento</b> <small>il bridge del grid non lo carica</small>':!g.alive?'<b>acceso</b> <small>(il bridge del grid non gira)</small>':!gd?'<b>acceso</b> <small>il bridge del grid non l\'ha ancora caricato: Riavvia il grid</small>':gd.refused?REFUSED(gd.refused):gd.error?`<b>fermo</b> <small>${h(gd.error)} &middot; Riavvia il grid</small>`:gd.old_fm1?'<b>fermo</b> <small><b>l\'FM-1 &egrave; prima della 0.44: aggiornalo</b> (il giardino deve leggere i tuoi pattern e proporre i suoi: l\'FM-1 lo sa fare dalla 0.44)</small>':`<b>${gd.playing?'cresce':'aspetta PLAY'}</b> <small>${gt.length?'sulle tracce '+gt.map(x=>'T'+(x.t+1)).join(' '):'nessuna traccia: accendile dalla vista REGIA, seconda riga'}${RK&&!R(12)?' &middot; autosemina spenta':''}${RK&&!R(13)?' &middot; senza vento':''}${R(14)?' &middot; gelato':''}${R(15)?(gd.finita?' &middot; finito':' &middot; FINE'):''}${gd.ricicla?' &middot; ricicla':''}</small>`;
+const rb=document.getElementById('gdr');rb.style.display=ok?'':'none';if(ok){rb.textContent=gd.ricicla?'Non riciclare':'Ricicla';rb.dataset.on=gd.ricicla?'0':'1';}
+let vv='';for(const x of gt){const n=x.t+1;let d='';
+if(x.slot!=null)d+=`P${x.slot+1} <small>${h(String(x.how||''))} &middot; ${x.gen?'generazione '+x.gen+' &middot; ':''}frase ${Math.min((x.age||0)+1,x.life||1)} di ${x.life||1}${(x.parents||[]).length?' &middot; da '+x.parents.map(q=>h(String(q))).join(' + '):''}</small>`;
+if(x.next)d+=` <small>&rarr; ${x.back!=null?'torna P'+(x.back+1):'un pattern nuovo'}: ${h(String(x.next))}</small>`;
+else if(x.wait)d+=` <small>${WAIT[x.wait]||h(String(x.wait))}</small>`;
+else if(x.slot==null)d+='<small>niente ancora</small>';
+vv+=`<div class="dev"><b>T${n}</b> <small>${h(String(x.role||''))}</small> ${d} <button class="sec" onclick="gcmd({cmd:'raccogli',traccia:${n}})">raccogli</button></div>`;}
 document.getElementById('gdv').innerHTML=vv;
-let hh='';if(gd&&gd.humus){const hu=gd.humus,o=hu.origins||{};hh=`<div class="dev"><b>humus</b> <small>${hu.count} semi, ${hu.kept} conservati &middot; ${Object.keys(o).map(k=>h(k)+' '+o[k]).join(', ')}</small></div>`;for(const sd of (hu.newest||[]).slice(0,12)){hh+=`<div class="dev"><small>${h(String(sd.name))} &middot; ${h(String(sd.species))} &middot; ${h(String(sd.role))} &middot; ${h(String(sd.origin))} &middot; ${Math.round((sd.fresh||0)*100)}%</small> <button class="sec" data-s="${h(String(sd.id))}" data-on="${sd.kept?0:1}" onclick="gcmd({cmd:'proteggi',seme:this.dataset.s,on:this.dataset.on=='1'})">${sd.kept?'lascia':'conserva'}</button><button class="sec" data-s="${h(String(sd.id))}" onclick="gcmd({cmd:'elimina',seme:this.dataset.s},'Togli questo seme dall\\'humus?')">togli</button></div>`;}}
+let hh='';if(ok&&gd.humus){const hu=gd.humus,o=hu.origins||{};hh=`<div class="dev"><b>humus del set</b> <small>${hu.count} semi${hu.kept?', '+hu.kept+' conservati':''}${hu.old?', '+hu.old+' di set passati':''}${Object.keys(o).length?' &middot; '+Object.keys(o).map(k=>h(String(ORIG[k]||k))+' '+o[k]).join(', '):''}</small></div>`;
+for(const sd of (hu.newest||[]).slice(0,12)){hh+=`<div class="dev"><small>${h(String(sd.name))} &middot; ${h(String(ORIG[sd.origin]||sd.origin))} &middot; ${sd.hits} colpi su ${sd.length} step${sd.gen?' &middot; generazione '+sd.gen:''}${sd.old?' &middot; di un set passato':''}</small> <button class="sec" data-s="${h(String(sd.id))}" data-on="${sd.kept?0:1}" onclick="gcmd({cmd:'proteggi',seme:this.dataset.s,on:this.dataset.on=='1'})">${sd.kept?'lascia':'conserva'}</button><button class="sec" data-s="${h(String(sd.id))}" onclick="gcmd({cmd:'elimina',seme:this.dataset.s},'Togli questo seme dall\\'humus?')">togli</button></div>`;}}
 document.getElementById('gdh').innerHTML=hh;}
 PG=s.pagine||'larghe';document.getElementById('pst').innerHTML=PG=='strette'?'<b>strette</b> <small>quattro celle per riga: un telefono in piedi</small>':'<b>larghe</b> <small>dodici celle per riga: il tablet di traverso</small>';
 const u=s.update,upd_on=!!(u&&u.running);document.getElementById('ub').disabled=upd_on||s.busy;

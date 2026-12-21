@@ -600,26 +600,43 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     os.environ['SAGGA_GRID_STATE'] = gstate
     code, body = post_g('/api/giardino/cmd', {'cmd': 'raccogli', 'traccia': 9})
     check(code == 409 and not os.listdir(ctl), 'no bridge with a garden: nothing asked (%s)' % code)
-    gd = dict(on=True, playing=True, rules=[6, 9, 13, 14], tracks=['cassa'] * 11 + [None], track_voice=[0] * 12,
-              voices=[['Gravisia industrialis', 'fiore']] + [None] * 7, species='techno',
-              humus=dict(count=40, kept=2, origins={'compost': 30, 'raccolto': 2}, newest=[dict(id='71b96b0e81', name='Triadea', species='techno',
-                                                                                       role='accordi', origin='raccolto', fresh=1.0, kept=True)]))
+    gd = dict(on=True, playing=True, rules=[12, 13], finita=False, old_fm1=False, ricicla=False, set=dict(since=1700000000.0),
+              tracks=[dict(t=5, role='basso', slot=2, age=1, life=5, gen=2, how='3 mosse del vento', parents=['T6 basso'])],
+              humus=dict(count=40, kept=2, old=0, origins={'finito': 30, 'raccolto': 2},
+                         newest=[dict(id='71b96b0e81', name='T9 accordi', origin='raccolto', kept=True, deaths=1, gen=0, old=False, hits=4, length=32)]))
     json.dump(dict(mode='grid', since=1.0, pid=os.getpid(), giardino=gd), open(gstate, 'w'))
     check(json.loads(get('/api/state').read())['grid']['giardino'] == gd, "the bridge's state: what the garden does reaches the page")
     code, body = post_g('/api/giardino/cmd', {'cmd': 'raccogli', 'traccia': 9})
     f = os.path.join(ctl, 'giardino-cmd.json')
     check(code == 200 and json.load(open(f)) == {'cmd': 'raccogli', 'traccia': 9}, 'RACCOGLI T9: asked in the control folder (%s)' % code)
-    for bad in ({'cmd': 'raccogli', 'traccia': 13}, {'cmd': 'boh'}, {'cmd': 'proteggi', 'seme': 5}, [1, 2]):
+    for bad in ({'cmd': 'raccogli', 'traccia': 13}, {'cmd': 'raccogli', 'traccia': True}, {'cmd': 'boh'}, {'cmd': 'proteggi', 'seme': 5},
+                {'cmd': 'terra_nuova'}, {'cmd': 'ricicla'}, {'cmd': 'ricicla', 'on': 1}, [1, 2]):
         code, body = post_g('/api/giardino/cmd', bad)
         check(code == 400, 'a request the garden does not know: refused (%r: %s)' % (bad, code))
-    code, body = post_g('/api/giardino/cmd', {'cmd': 'terra_nuova'}, guard=False)
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'set_nuovo'}, guard=False)
     check(code == 403, 'the commands too: only the page itself')
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'set_nuovo'})
+    check(code == 200 and json.load(open(f)) == {'cmd': 'set_nuovo'}, '0.44 SET NUOVO asked')
+    # 0.44 RICICLA: asked of the garden that runs, and kept with the projects for the next start - what else giardino.json says stays
+    sf = os.path.join(pr, 'giardino.json')
+    json.dump({'acqua': 0.8}, open(sf, 'w'))
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'ricicla', 'on': True})
+    check(code == 200 and json.load(open(f)) == {'cmd': 'ricicla', 'on': True} and json.load(open(sf)) == {'acqua': 0.8, 'ricicla': 1},
+          'RICICLA on: asked, and written into giardino.json next to what was there (%s)' % json.load(open(sf)))
+    check(SG.SETTINGS_FILE == FW.GARDEN_SETTINGS and SG.read_settings(sf) == ({'acqua': 0.8, 'ricicla': 1}, None),
+          '... the file the garden reads its settings from')
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'ricicla', 'on': False})
+    check(code == 200 and json.load(open(sf)) == {'acqua': 0.8, 'ricicla': 0}, 'RICICLA off: written too')
+    os.remove(sf)
     code, body = post_g('/api/giardino/cmd', {'cmd': 'proteggi', 'seme': '71b96b0e81', 'on': False})
     check(code == 200 and json.load(open(f)) == {'cmd': 'proteggi', 'seme': '71b96b0e81', 'on': False}, 'PROTEGGI off asked')
     del os.environ['SAGGA_CONTROL'], os.environ['SAGGA_GRID_STATE']
     page = get('/').read().decode()
-    check('IL GIARDINO' in page and "giardino('acceso')" in page and "terra_nuova" in page and 'id="gdh"' in page and 'seconda riga' in page,
-          'the page has the garden: what it does, its voices, the humus, the buttons, where it is steered')
+    check('IL GIARDINO' in page and "giardino('acceso')" in page and "set_nuovo" in page and 'terra_nuova' not in page and 'id="gdh"' in page
+          and 'seconda riga' in page and 'finisce nel tuo set' in page and 'id="gdr"' in page,
+          'the page has the garden: what it does (0.44: the humus of the set), its voices, the humus, the buttons, where it is steered')
+    check('REMOTE' not in page.split('<h2>IL PILOTA</h2>')[1].split('<h2>')[0].replace('REMOTE da impostare', ''),
+          "0.44: the pilot's words do not ask for the FM-1's REMOTE any more")
     srv.shutdown()
 
 
@@ -1091,9 +1108,9 @@ def t_update_delete():
             check(top == 'sagga-hub-0.0.1' and ver == '0.0.1', 'the zip make_release.sh makes is one the page takes (%s %s)' % (top, ver))
             check(top + '/sagga_pilota.py' in z.namelist() and top + '/sagga_grid_bridge.py' in z.namelist(),
                   '0.42: the zip has the pilot, next to the bridge')
-            check(top + '/sagga_giardino.py' in z.namelist() and top + '/giardino/nucleo.py' in z.namelist()
-                  and top + '/giardino/humus/core/engine.py' in z.namelist() and not [n for n in z.namelist() if '__pycache__' in n],
-                  '0.43: the zip has the garden, its mind and HUMUS\'s engine (no caches)')
+            check(top + '/sagga_giardino.py' in z.namelist() and top + '/giardino/giardino.py' in z.namelist()
+                  and top + '/giardino/semi.py' in z.namelist() and not [n for n in z.namelist() if '__pycache__' in n or '/humus/' in n or n.endswith('nucleo.py')],
+                  '0.44: the zip has the garden, its mind and its seeds - nothing of HUMUS\'s engine (0.43), no caches')
         else:
             check(False, 'make_release.sh runs (%s)' % r.stderr[-300:])
     else:
@@ -1340,31 +1357,35 @@ def t_garden_page():
     js = FW.PAGE.split('<script>', 1)[1].rsplit('</script>', 1)[0]
     check(js.endswith('tick();setInterval(tick,2000);pats();progs();abl();'), "the page's script ends by starting itself")
     js = js[:-len('tick();setInterval(tick,2000);pats();progs();abl();')]
-    gd = dict(on=True, playing=True, rules=[1, 6, 9, 13, 14], tracks=['cassa', 'rullante', 'hat', 'percussioni', 'piatti', 'basso', 'basso2',
-                                                                    'lead', 'accordi', 'pad', 'arpeggio', None],
-              track_voice=[0, None, None, None, None, 1, None, None, None, None, None, None],
-              voices=[['Gravisia industrialis', 'fiore'], ["Bas'sa <b>", 'germoglio']] + [None] * 6, species='techno', fine=False, frozen=True,
-              humus=dict(count=40, kept=1, origins={'compost': 30, 'raccolto': 1}, newest=[
-                  dict(id="71b9'6b\"0e81", name='Triadea', species='techno', role='accordi', origin='raccolto', fresh=1.0, kept=True),
-                  dict(id='aa00', name='Kickia', species='techno', role='cassa', origin='compost', fresh=0.4, kept=False)]))
+    gd = dict(on=True, playing=True, rules=[12, 14], finita=False, old_fm1=False, ricicla=False, set=dict(since=1700000000.0), phrase_bars=8,
+              tracks=[dict(t=0, role='cassa', slot=1, age=2, life=5, gen=2, how='3 mosse del vento', parents=['T1 cassa', "T3 <b>hat"]),
+                      dict(t=5, role="bas'so", slot=3, age=0, life=4, gen=0, how='quello che suonava', parents=[], next='in coda', back=0),
+                      dict(t=8, role='accordi', wait='humus'),
+                      dict(t=9, role='accordi', next='nasce')],
+              humus=dict(count=40, kept=1, old=3, origins={'finito': 30, 'uscito': 6, 'giardino': 3, 'raccolto': 1}, newest=[
+                  dict(id="71b9'6b\"0e81", name='T9 accordi', origin='raccolto', kept=True, deaths=2, gen=1, old=False, hits=4, length=32),
+                  dict(id='aa00', name='T1 cassa', origin='finito', kept=False, deaths=1, gen=0, old=True, hits=8, length=32)]))
     cases = {
         'grows': dict(grid=dict(mode='grid', alive=True, giardino=gd), giardino=True),
         'off': dict(grid=dict(mode='grid', alive=True, giardino=None), giardino=False),
         'no bridge': dict(grid=dict(mode=None, alive=False, giardino=None), giardino=True),
         'stopped': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, error='il giardino non risponde')), giardino=True),
-        'old fm1': dict(grid=dict(mode='grid', alive=True, giardino=dict(gd, old_fm1=True)), giardino=True),
+        'old fm1': dict(grid=dict(mode='grid', alive=True, giardino=dict(gd, old_fm1=True), pilota=dict(on=False, old_fm1=True, minutes=20)),
+                        giardino=True, pilota=True),
+        'recycles': dict(grid=dict(mode='grid', alive=True, giardino=dict(gd, ricicla=True, rules=[12, 13, 15], finita=True)), giardino=True),
+        'just started': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=True, old_fm1=False)), giardino=True),
         'humus regista': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, refused='regista'),
                                         pilota=dict(on=False, refused='regista')), giardino=True, pilota=True),
         'no file': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, refused='file')), giardino=True),
     }
     harness = r"""
-const els={};const KEEP=['gdst','gdv','gdh','ilst'];
+const els={};const KEEP=['gdst','gdv','gdh','ilst','gdr'];
 function el(id){if(!els[id])els[id]={id,innerHTML:'',textContent:'',style:{},disabled:false,value:'',scrollTop:0,clientHeight:0,scrollHeight:0,dataset:{},
   addEventListener(){},querySelectorAll(){return []},appendChild(){}};return els[id];}
 global.document={getElementById:el,querySelectorAll(){return []},createElement(){return el('x'+Math.random())},addEventListener(){}};
 global.window=global;global.location={hash:''};global.localStorage={getItem(){return null},setItem(){}};
 global.confirm=()=>true;global.setTimeout=()=>0;global.setInterval=()=>0;
-const BASE={version:'0.43.0',pilota:false,packages:[],projects:[],busy:false,job:null,result:null,log:[],device:null,update:null,banco:{},celle:null,pagine:'larghe'};
+const BASE={version:'0.44.0',pilota:false,packages:[],projects:[],busy:false,job:null,result:null,log:[],device:null,update:null,banco:{},celle:null,pagine:'larghe'};
 let STATE;global.fetch=async(u)=>({ok:true,json:async()=>STATE,text:async()=>''});
 """ + js + r"""
 (async()=>{const out={};const CASES=JSON.parse(process.argv[2]);
@@ -1372,7 +1393,7 @@ for(const k of Object.keys(CASES)){STATE=Object.assign({},BASE,CASES[k]);for(con
   await tick();const all=els.gdv.innerHTML+els.gdh.innerHTML;const re=/onclick="([^"]*)"/g;let m,bad=[],n=0;
   while((m=re.exec(all))){const code=m[1].replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     try{new Function(code);n++;}catch(e){bad.push(code);}}
-  out[k]={st:els.gdst.innerHTML,v:els.gdv.innerHTML,h:els.gdh.innerHTML,n,bad,pilot:el('ilst').innerHTML};}
+  out[k]={st:els.gdst.innerHTML,v:els.gdv.innerHTML,h:els.gdh.innerHTML,n,bad,pilot:el('ilst').innerHTML,rb:[el('gdr').textContent,el('gdr').dataset.on,el('gdr').style.display]};}
 console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);process.exit(1);});
 """
     d = tempfile.mkdtemp()
@@ -1384,18 +1405,32 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
         return
     out = json.loads(r.stdout.strip().splitlines()[-1])
     g = out['grows']
-    check('cresce' in g['st'] and 'T1 T6 T9' in g['st'] and 'techno' in g['st'] and 'gelato' in g['st'],
-          'growing: what it does, on which tracks, the genre, frozen (%s)' % g['st'])
-    check('<b>T1</b> <small>cassa</small> Gravisia industrialis' in g['v'] and "traccia:1})" in g['v'] and "traccia:6})" in g['v']
-          and 'Bas\'sa &lt;b&gt;' in g['v'] and '<b>T9</b> <small>accordi</small> <small>niente ancora</small>' in g['v'],
-          "the voices of the garden's tracks, RACCOGLI with each one's number, names shown as text (%s)" % g['v'])
-    check('40 semi, 1 conservati' in g['h'] and 'compost 30' in g['h'] and '>lascia<' in g['h'] and '>conserva<' in g['h']
-          and 'data-s="71b9\'6b&quot;0e81"' in g['h'],
-          'the humus: how many, kept, where from; a kept seed can be left, another kept; the seed in a data attribute (%s)' % g['h'])
-    check(g['n'] == 6 and not g['bad'], 'every button of the garden (two RACCOGLI, two a seed) is JavaScript that parses (%d, %s)' % (g['n'], g['bad']))
+    check('cresce' in g['st'] and 'T1 T6 T9 T10' in g['st'] and 'gelato' in g['st'] and 'senza vento' in g['st'] and 'autosemina spenta' not in g['st']
+          and 'ricicla' not in g['st'] and g['rb'] == ['Ricicla', '1', ''],
+          'growing: what it does, on which tracks, frozen, no wind; the RICICLA button offers to turn it on (%s %s)' % (g['st'], g['rb']))
+    check('<b>T1</b> <small>cassa</small> P2 <small>3 mosse del vento &middot; generazione 2 &middot; frase 3 di 5 &middot; da T1 cassa + T3 &lt;b&gt;hat</small>' in g['v']
+          and "traccia:1})" in g['v'] and "traccia:6})" in g['v'] and "bas'so" in g['v'],
+          "a voice of the garden: its pattern, how it was born, its generation, its life, its parents - shown as text; RACCOGLI with the track's number (%s)" % g['v'])
+    check('P4 <small>quello che suonava &middot; frase 1 di 4</small> <small>&rarr; torna P1: in coda</small>' in g['v'],
+          '... a pattern of the player\'s adopted, and the one that comes back next, queued')
+    check("aspetta che qualcosa finisca" in g['v'] and '&rarr; un pattern nuovo: nasce' in g['v'],
+          '... a track that waits for the humus, one whose new pattern is on its way')
+    check('40 semi, 1 conservati, 3 di set passati' in g['h'] and 'sostituito 30' in g['h'] and 'uscito 6' in g['h'] and 'voce del giardino 3' in g['h']
+          and '>lascia<' in g['h'] and '>conserva<' in g['h'] and 'data-s="71b9\'6b&quot;0e81"' in g['h'] and '8 colpi su 32 step' in g['h']
+          and 'di un set passato' in g['h'] and 'generazione 1' in g['h'],
+          'the humus of the set: how many, kept, of older sets, how they ended; a kept seed can be left, another kept; the seed in a data attribute (%s)' % g['h'])
+    check(g['n'] == 8 and not g['bad'], 'every button of the garden (four RACCOGLI, two a seed) is JavaScript that parses (%d, %s)' % (g['n'], g['bad']))
+    rc = out['recycles']
+    check('ricicla' in rc['st'] and 'finito' in rc['st'] and 'senza vento' not in rc['st'] and 'gelato' not in rc['st'] and rc['rb'] == ['Non riciclare', '0', ''],
+          'recycling, FINE done: said; the button offers to turn it off (%s %s)' % (rc['st'], rc['rb']))
     check(out['off']['st'].startswith('<b>spento</b>') and not out['off']['v'] and not out['off']['h'], 'off: says so, nothing else')
     check('non gira' in out['no bridge']['st'], 'no bridge: says so')
-    check('prima della 0.43: aggiornalo' in out['old fm1']['st'] and 'prima della' not in g['st'], 'an FM-1 before 0.43: the page says to update it')
+    check('prima della 0.44: aggiornalo' in out['old fm1']['st'] and 'prima della' not in g['st'] and 'prima della 0.44: aggiornalo' in out['old fm1']['pilot'],
+          "an FM-1 before 0.44: the garden's box and the pilot's say to update it")
+    check(out['off']['rb'][2] == 'none' and out['stopped']['rb'][2] == 'none', 'no garden running: no RICICLA button')
+    js_ = out['just started']
+    check('aspetta PLAY' in js_['st'] and 'nessuna traccia' in js_['st'] and 'senza vento' not in js_['st'] and 'autosemina' not in js_['st'] and not js_['v'] and not js_['h'],
+          "the garden just started (the worker has said nothing yet): waiting, and no rule said to be off (%s)" % js_['st'])
     hr = out['humus regista']
     check('disinstalla.sh' in hr['st'] and 'disinstalla.sh' in hr['pilot'] and not hr['v'],
           "HUMUS REGISTA in the bridge: the garden's and the pilot's boxes say how to take it away (%s | %s)" % (hr['st'], hr['pilot']))

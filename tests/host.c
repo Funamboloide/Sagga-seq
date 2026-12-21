@@ -296,6 +296,7 @@ static int sysex_send(const uint8_t *p, uint32_t n)
     return 0;
 }
 static int sysex_try_send(const uint8_t *p, uint32_t n) { return host_sx_dead ? -1 : sysex_send(p, n); }   /* (0.9: never waits) */
+static int sysex_ring_empty(void) { return 1; }             /* (0.44: the FM-1's ring of SysEx packets - here a frame is out at once) */
 
 /* the script: at t ms, keys down (bit k = key k, 0 = F3), a button edge, a MIDI message. A script file (the second
  * argument) replaces it, a line each: "T keys MASK" (hex or decimal), "T btn ID", "T midi ST D1 D2", "T end" */

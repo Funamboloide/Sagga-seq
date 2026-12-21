@@ -12,6 +12,8 @@ After every run the MIDI the firmware sent is checked:
     message may be dropped; half of the runs start with a BAND in play
   * 0.21: half of the seeds play the hub's pages too (channels 12 and 13, the pads, any SysEx of the app; a quarter on
     USB PORTS 2), one in eight starts from a project image with bytes changed at random
+  * 0.44: a quarter of the seeds with a regista that speaks protocol 3 all along: LEGGI, every MOSSA, patterns of the
+    garden's (the FM-1 chooses where), under the same hands
   * odd seeds run with the screen's SPI time charged to the clock (the script verb "lcdcost"): no clock recovery and
     no pass of the main loop over 20 ms, whatever was pressed (a pass that erases the flash, ~45 ms, is counted
     apart: the store erases only while stopped, and never while playing)
@@ -70,8 +72,36 @@ def make_script(seed, length_ms=60000):
             for j in range(a, min(len(img), a + rnd.choice([8, 64, 300, 2000]))):
                 img[j] = rnd.randrange(256) if v is None else v
         t = S.sx_import(s, t, bytes(img)) + 300
+    # 0.44: a quarter of the seeds with a regista on the Pi that speaks protocol 3 all along - its hello, LEGGI, every
+    # MOSSA, patterns of the garden's (whole ones, of random steps, and single pieces) - under the same random hands
+    regista = (seed // 4) % 4 == 1
+    if regista:
+        s.raw(t, "sx 7D 53 47 54" + " 00" * 32); t += 30
+
+    def garden_piece(tk, pp, idx, data):
+        body = [0x7D, 0x53, 0x47, 0x33, tk, pp, idx, 6, 22, rnd.choice([0, 0, rnd.randrange(64)]), rnd.choice([16, 32, 64, rnd.randrange(1, 65)])] + data
+        return body + [sum(data) & 0x7F]
     while t < length_ms:
         t += rnd.choice([5, 10, 20, 40, 80, 150, 400])
+        if regista and rnd.random() < 0.05:
+            q = rnd.random()
+            if q < 0.25:
+                body = [0x7D, 0x53, 0x47, 0x57, rnd.randrange(13), rnd.choice([rnd.randrange(9), 127])]
+            elif q < 0.45:                                        # a whole pattern of the garden's: six pieces, 12 ms apart
+                tk, pp = rnd.randrange(12), rnd.choice([126, 126, 127])
+                for i in range(6):
+                    data = [rnd.randrange(128) for _ in range(293 if i < 5 else 156)]
+                    s.raw(t + 12 * i, "sx " + " ".join("%02X" % b for b in garden_piece(tk, pp, i, data)))
+                t += 80
+                body = [0x7D, 0x53, 0x47, 0x59, rnd.choice([1, 3]), tk, 127]   # ... and its SWAP (or IN) into the queue
+            elif q < 0.55:                                        # ... one piece alone (a sending that stops)
+                body = garden_piece(rnd.randrange(12), rnd.choice([126, 127]), rnd.choice([0, 0, 1, 5]), [rnd.randrange(128) for _ in range(293)])
+            else:
+                kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x40, 0x41, 0x42, 0x43, 0x43, 0x44, rnd.randrange(128)])
+                body = [0x7D, 0x53, 0x47, 0x59, kind, rnd.choice([rnd.randrange(12), rnd.randrange(8), 127, rnd.randrange(128)]),
+                        rnd.choice([rnd.randrange(8), 127, rnd.randrange(128)])]
+            s.raw(t, "sx " + " ".join("%02X" % b for b in body))
+            continue
         r = rnd.random()
         if r < 0.05 and S.SEQ not in held and keys == 0:          # SEQ + a key: tools, dice, EVOLVE (0.4)
             s.press(t, S.SEQ)
@@ -154,11 +184,23 @@ def make_script(seed, length_ms=60000):
             elif k < 0.93:                                        # 0.36: the editor's patterns - pieces of random bytes, launches
                 if rnd.random() < 0.8:
                     data = [rnd.randrange(128) for _ in range(rnd.choice([293, 293, 156, 40]))]
-                    body = [0x7D, 0x53, 0x47, 0x33, rnd.randrange(14), rnd.randrange(9), rnd.choice([0, 0, 1, 2, 3, 4, 5, 6]),
+                    # (0.44: P 126 and 127 too - a pattern of the garden's, the FM-1 chooses where)
+                    body = [0x7D, 0x53, 0x47, 0x33, rnd.randrange(14), rnd.choice([rnd.randrange(9), rnd.randrange(9), 126, 127]),
+                            rnd.choice([0, 0, 1, 2, 3, 4, 5, 6]),
                             rnd.choice([6, 6, 6, 5]), rnd.choice([22, 22, 22, 18]), rnd.randrange(64), rnd.randrange(1, 65)] + data
                     body.append(sum(data) & 0x7F if rnd.random() < 0.9 else rnd.randrange(128))
                 else:
                     body = [0x7D, 0x53, 0x47, 0x35, rnd.randrange(9), rnd.randrange(128), rnd.randrange(128)]
+            elif k < 0.975:                                       # 0.44: the regista's protocol 3 - LEGGI, MOSSA (every kind), its hello
+                q = rnd.random()
+                if q < 0.15:
+                    body = [0x7D, 0x53, 0x47, 0x54] + [rnd.randrange(3) for _ in range(rnd.choice([16, 32]))]
+                elif q < 0.45:
+                    body = [0x7D, 0x53, 0x47, 0x57, rnd.randrange(14), rnd.choice([rnd.randrange(9), 127])]
+                else:
+                    kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x41, 0x42, 0x43, 0x44, rnd.randrange(128)])
+                    body = [0x7D, 0x53, 0x47, 0x59, kind, rnd.choice([rnd.randrange(14), rnd.randrange(8), 127, rnd.randrange(128)]),
+                            rnd.choice([rnd.randrange(9), 127, rnd.randrange(128)])]
             else:
                 body = [rnd.choice([0x7D, 0x00, 0x7E])] + [rnd.randrange(128) for _ in range(rnd.randrange(12))]
             s.raw(t, "sx " + " ".join("%02X" % b for b in body))

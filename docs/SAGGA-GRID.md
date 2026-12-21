@@ -204,22 +204,28 @@ FM-1 writes at the next bar, `led(list16)` lights the REGIA view's rules; `on_st
 costs nothing). `--regista` prints the STATO frames and starts the conversation with the 16 rules off: a regista
 script that imports the bridge does the rest.
 
-### 1.1f The pilot (0.42)
+### 1.1f The pilot (0.42; 0.44: with the journey's moves)
 
 The first regista that comes with SAGGA: **the pilot** (`tools/sagga_pilota.py`, installed next to the bridge) leads
-the form of a piece by itself, phrase after phrase, for the minutes chosen - the idea of HUMUS's ARCO. It is off
-unless the hub's page says so (IL PILOTA: Acceso writes `pilota.txt` with the projects and starts the bridge again;
-`--pilota` does the same from the command line). The FM-1 is not touched: the pilot plays it through its remote, so
-**REMOTE must be 13 + 14** (SAVE + K2; the PALCO profile has it) - channel 12 the groups' solos (CC 76-79), channel 13
-the MOSSE's moves (FILL, RISER, DROP), channel 14 the energy (CC 3) and STOP at the end of the bar (CC 87).
+the form of a piece by itself, phrase after phrase, for the minutes chosen. It is off unless the hub's page says so
+(IL PILOTA: Acceso writes `pilota.txt` with the projects and starts the bridge again; `--pilota` does the same from
+the command line).
+
+**0.44: it plays the journey's own moves** (the regista's MOSSA, SysEx 59): which groups play is an OUT or an IN of
+their tracks in the journey's queue, and FILL, RISER and DROP are the MOSSE's. So what the pilot does is what you
+would do by hand: you see it in the queue, it runs at the phrase's boundary exactly (the FM-1 times it, not the Pi),
+the trail has it - INDIETRO takes a section back, SALVA VIAGGIO makes scenes and a song of a piloted evening. There
+is **no REMOTE to set** any more, and it needs **the FM-1 of 0.44** (with an older one the pilot does nothing and the
+hub's page says to update it). 0.42 and 0.43 did it with the groups' solos on the remote's channels, timed from the
+Pi 40 ms before the boundary: the trail knew nothing of them.
 
 The sections, made of the FM-1's own groups (DRUMS: the DRUM tracks; BASS: the BASS, SUB, RUMBLE, LOG DRUM roles;
 MELODIC: the rest) and moves:
 
 | section | what sounds | how it comes |
 |---|---|---|
-| ESSENZIALE | the drums and the bass (their solos), energy 35 | the intro, the outro |
-| PIENO | everything (no solo) | a DROP (the fill, the tracks taken out back in, energy 85); out of PIENO, a FILL |
+| ESSENZIALE | the drums and the bass, energy 35 | the intro, the outro |
+| PIENO | everything | a DROP (the fill, **every** track that is out back in, energy 85); out of PIENO, a FILL |
 | RESPIRO | only the melodic tracks (no kick, no backbeat, no bass), energy 40 | the break |
 | TENSIONE | the drums and the melodic tracks (the bass out), energy 60 | a RISER (the snare rolls, the energy climbs in the last bars), then PIENO, always |
 | FINE | only the melodic tracks, energy 0 | the transport stops at the end of the phrase |
@@ -227,62 +233,81 @@ MELODIC: the rest) and moves:
 The arc: two phrases ESSENZIALE, two PIENO, then rounds of RESPIRO, TENSIONE and three PIENO as long as the minutes
 have room (what is left: a shorter round), and at the end ESSENZIALE and FINE. The phrases are the MOSSE's (16 bars,
 or 4 / 8: GLO 3 K2); the minutes become phrases at the tempo the bridge hears (while the intro plays it counts them
-again, in case the tempo was set after the start). The moves and the energy go at the start of a phrase's last bar, so
-that they run at the boundary - with MOVES AT on the phrase (the default) or every bar; on every beat they would come
-up to a bar early. The solos go 40 ms before the next phrase's first beat: the FM-1 does not quantise them, so the
-pilot times them from the bars it hears.
+again, in case the tempo was set after the start). The moves go into the queue at the start of a phrase's last bar and
+run at the boundary - with MOVES AT on the phrase (the default) or every bar; on every beat they would come up to a
+bar early.
 
-Every gesture of yours stays until the pilot's next change of section: a mute, a solo from the tablet, a move, the
-energy's knob. The bridge can be started again under it (a Launchpad's cable, the hub's page): the pilot keeps its
-state in `/run/sagga-pilota.json` and takes it up where the FM-1 is, the phrases that went by counted and its solos
-said again. A mistake of the pilot's does not end the bridge: it is printed, no solo is left, and the pilot is off
-until the bridge starts again (the hub's page says so). Turned off on the hub's page, the bridge takes away the solos it
-had left on the FM-1 and darkens the REGIA view's row 1 (the view stays in the cycle until the FM-1 is turned off: it
-forgets a regista only then).
+**Your hands and the pilot.** A section takes out the tracks of the groups that rest and brings back the ones **it**
+had taken out: a track you took out yourself stays out through the sections (only PIENO's DROP brings every track
+back, as the DROP of the MOSSE always does); a track you bring in plays until a section rests its group. A move of
+yours, the energy's knob, a pattern you launch: they stay until the pilot's next change of section.
+
+The bridge can be started again under it (a Launchpad's cable, the hub's page): the pilot keeps its state in
+`/run/sagga-pilota.json` and takes it up where the FM-1 is, the phrases that went by counted and its section said
+again. A mistake of the pilot's does not end the bridge: it is printed, the tracks its section had taken out come
+back at the next bar, and the pilot is off until the bridge starts again (the hub's page says so). Turned off on the
+hub's page, the same: its tracks come back, and the REGIA view's row 1 goes dark (the view stays in the cycle until
+the FM-1 is turned off: it forgets a regista only then).
 
 On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
 
-### 1.1g The garden (0.43)
+### 1.1g The garden (0.43; 0.44: the humus of the set)
 
-**The garden** (`tools/sagga_giardino.py` and `tools/giardino/`, installed next to the bridge) is HUMUS inside
-SAGGA: the mind of HUMUS REGISTA 1.0 with HUMUS's own engine, grown on SAGGA's tracks - a great EVOLVE. On the tracks
-you give it, voices are born at the start of a phrase (the MOSSE's: 4, 8 or 16 bars), grow (their layers come in at
-the phrase lines), flower, fruit, mutate (the wind), wither and die, and another is sown in their place - with the rules of the genre SAGGA plays
-(HUMUS's species: TECHNO grows techno, GQOM gqom, DUB dancehall ...), in SAGGA's key, written on the tonic for the
-melodic tracks (a track that FOLLOWs moves them with the chord, as SAGGA's own parts). It writes phrases of two bars
-(its settings: one or four), with chords and notes as long as they ring (0.43's wider FRASE); every lit track gets
-its phrase at the same bar line; nothing it writes goes on UNDO. What sounds is yours: the sounds, the channels, the
-mutes, the MOSSE, the energy, the effects.
+**What ends in your set feeds what is born in it.** The garden (`tools/sagga_giardino.py` and `tools/giardino/`,
+installed next to the bridge) keeps a **humus**: every pattern that sounded for a few bars (four: `minimo_battute`)
+and then **ended** - another took its place (a launch, a SWAP, a scene), its track was silent for a whole phrase, a
+hand wrote over it, the project was changed - is a **seed**, exactly as it was. On the tracks you give it, a **new
+pattern is born** from those seeds and from what the track plays: a parent's steps fitted to the track's loop, maybe
+crossed with a second parent's, moved a little by the wind. Kicks are born of kicks, snares of snares, the rest of
+its own family first and its group after; a seed of another track is moved onto the track's own note or register.
+Nothing comes from outside: everything the garden grows is yours.
 
-**The humus.** What dies goes into the humus - compost, the spores of a voice in fruit, the voices you harvest -, a
-bank of up to 128 seeds; a new voice grows from a seed of its genre and kind there (mutated a little), else from the
-genre's own. 0.43 keeps the humus on the SD card (`humus.json.gz` with the projects: when the music stops, every ten
-minutes while it plays, at the end): the garden of next week grows from what died tonight. The hub's page shows it,
-and a seed can be kept (it never fades), left to time, or thrown away; RACCOGLI makes the voice of a track a kept seed;
-TERRA NUOVA puts every voice back into the humus and the garden starts again from it.
+**It is born the journey's way.** The child goes to the FM-1 as a **proposal** in a free pattern of the track - the
+FM-1 chooses which; never a pattern you wrote or changed - and comes in with a **SWAP** (an IN on an empty track)
+put in the journey's queue in the phrase's last bar: you see it waiting, it plays at the boundary, the **trail** has
+it. So INDIETRO takes a birth back, and SALVA VIAGGIO makes scenes and a song of an evening with the garden. The
+pattern it replaced stays in its place: launch it again whenever you like - and it is a seed. A voice lives some
+phrases (`acqua`: two to eight), then its child takes its place.
+
+**The song stays whole.** A project holds eight patterns a track: that is all a song is made of. So the garden writes
+only where nothing of the evening is - an empty pattern, or one of its own that never played. When the track has no
+such place left it writes nothing more: a pattern the track already has **comes back** (the one that sounded longest
+ago, or one of the two), a SWAP and nothing else. And a child that would be the same as a pattern the track holds is
+that pattern coming back. `ricicla` (the hub's page: Ricicla; `giardino.json`) changes this: on a full track the
+garden writes over the oldest of its own and goes on inventing - the trail's older phrases then find the newer
+pattern there. With VENTO off nothing is invented at all: what ended comes back as it was.
+
+**Your hands.** A pattern you launch on a track of the garden's is the garden's voice for a life (a child that waited
+in the queue gives way: the last word is yours). A hand that changes a track of the garden's (a step, BEAT, the dice,
+COOK, a recording) and the garden leaves that track: it is yours. RACCOGLI on the hub's page keeps what a track
+plays: a kept seed, and a pattern of the garden's becomes yours (it never writes there again). Births happen by
+themselves only where the track is heard; a tap on a track's pad sows even on a silent or an empty one.
+
+**The humus is the set's.** It is kept on the SD card (`humus.json.gz` with the projects: when the music stops, every
+ten minutes while it plays, at the end), so a bridge started again, or the Pi turned off between a sound check and
+the set, loses nothing. Not touched for six hours, the next time is **a new set**: only the seeds you kept remain
+(marked as an older set's). The hub's page shows the humus; a seed can be kept, left, thrown away; **Set nuovo**
+starts a new set at once. 0.43's humus (HUMUS's own seeds) is left behind.
 
 It is off unless the hub's page says so (IL GIARDINO: Acceso writes `giardino.txt` with the projects and starts the
-bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there - the keys of HUMUS
-REGISTA's `humus-regista.json` ("ordine": which track is what - "nuovo", a project of 0.34 or later, track 12 nobody's;
-"il_set"; or twelve words -, "nota_batterie", "battute", "forma", "acqua", "vento", "generi" ...). It runs in a process
-of its own (another core of the Pi 4, nice 5): the bridge's timing never waits for it, and a garden that ends or hangs
-never stops the bridge - it is off, and the page says so. It needs the FM-1 of 0.43 (an older one writes one phrase
-at a time, two steps long at the most). HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden
-and the pilot stay off - its `disinstalla.sh` takes it away; its settings file can become `giardino.json`.
+bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there: `acqua` (0-1: how
+long a voice lives), `vento` (0-1: how much a child is moved), `incrocio` (0-1: how often it has two parents),
+`minimo_battute`, `semi` (how many the humus holds: 256), `ricicla` (0 / 1). It runs in a process of its own (another
+core of the Pi 4, nice 5): the bridge's timing never waits for it, and a garden that ends or hangs never stops the
+bridge - it is off, and the page says so. It needs **the FM-1 of 0.44** (protocol 3: what the tracks play, a pattern
+read while it plays, a pattern taken as a proposal, a move queued); with an older FM-1 it takes no track and the page
+says to update it. HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden and the pilot stay
+off - its `disinstalla.sh` takes it away.
 
-On the grid: the **REGIA** view, **row 2** (0.43: two rows of rules once the Pi lights 32):
+On the grid: the **REGIA** view, **row 2**:
 
 | pad | |
 |---|---|
-| 1-12 | the tracks: lit, the garden grows there (red: its voice is dying). A tap: the garden sows there (it is born at the next phrase; until then the track plays what it had) / leaves it (the track keeps the last phrase) |
-| 13 | AUTOSEMINA: a voice that dies is sown again, at one of the phrases after |
-| 14 | VENTO: the voices mutate; off, they stay as they were born |
-| 15 | GELA: the lives stop and nothing more is written - what plays stays |
-| 16 | FINE: the garden withers, a voice at a time, until its tracks are silent (red while it withers); a tap once it is over: a new garden |
-
-A hand on a track of the garden (a step, BEAT, the dice, COOK) and the garden leaves it: its pad goes dark, the track
-keeps the last phrase written. A new genre in SAGGA (BAND, GENRE LIVE, the MOSSE): the voices leave one by one and
-the new genre's are born.
+| 1-12 | the tracks: lit, the garden's, its voice playing; red (passing), a pattern is on its way - being born, a proposal waiting, queued - or the track waits for something to end (an empty humus). A tap: the track is the garden's (its first child comes at the next boundary) / the garden leaves it (the track plays on what it plays) |
+| 13 | AUTOSEMINA: a voice that has lived its phrases gives way to its child. Off: a voice stays until you ask (leave the track and give it again: one birth) |
+| 14 | VENTO: a child is moved from its parents. Off: what ended comes back as it was |
+| 15 | GELA: nothing is born, nothing comes in - what plays stays |
+| 16 | FINE: the garden's tracks go out, one a phrase (red while they go, lit when all are out); a tap again: a new garden |
 
 ### 1.2 What to set in RaspiMIDIHub
 
@@ -597,7 +622,7 @@ the garden (1.1g).
 
 | pad | |
 |---|---|
-| 1 | the pilot on / off. Red (passing): on and waiting - for PLAY, or for the phrase it starts at. Off: no solo is left |
+| 1 | the pilot on / off. Red (passing): on and waiting - for PLAY, or for the phrase it starts at. Off: the tracks its section had taken out come back at the next bar |
 | 2-7 | how long: 5, 10, 15, 20 (the default), 30, 60 minutes - lit, the one chosen. Tapped while the pilot runs: from now |
 | 8 | nothing |
 | 9-13 | ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: lit, the section playing; red, the one coming. A tap: that section at the next phrase (in the phrase's last bar it is prepared already: at the one after), then the plan goes on (a TENSIONE goes into PIENO, a FINE ends the piece). With the pilot off a section stays until another is tapped |

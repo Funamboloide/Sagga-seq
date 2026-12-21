@@ -154,6 +154,8 @@ static int sysex_try_send(const uint8_t *p, uint32_t n)
     if (!*(volatile uint8_t *)&usb.config || used + need > SXQ) return -1;
     return sysex_send(p, n);
 }
+/* 0.44: nothing of a SysEx waits in the ring (the notes go only then: what is long goes a piece at a time, sagga_viaggio.c) */
+static int sysex_ring_empty(void) { return so_w == so_r; }
 static void recovery_poll(void);
 static uint32_t ota_now_ms(void) { return fm1_ms; }
 static void ota_idle(void)

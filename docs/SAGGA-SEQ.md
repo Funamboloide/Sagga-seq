@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.43
+# SAGGA SEQ 0.44
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -18,19 +18,30 @@ This page is the reference: every control, every message. [MAPPA-GENERATORI.md](
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
-## What is new in 0.43
+## What is new in 0.44
 
-**0.43.0** ([RELEASE-NOTES-0.43.0.md](../RELEASE-NOTES-0.43.0.md), Italian) is the FM-1 and the Pi. **The wider
-phrase**: the regista's FRASE (SysEx 51) now waits on every track - a garden that writes eight tracks at a phrase's
-start has them all written at the same bar line -, carries chords (up to six notes a step) and notes up to 64 steps
-long, and can ask not to be put on UNDO; STATO says the protocol (2); the grid's REGIA view has **two rows of
-rules** when the Pi lights 32. On the Pi, **THE GARDEN**: HUMUS's garden (the mind of HUMUS REGISTA 1.0, HUMUS's
-engine) grows on the tracks you give it - voices born at a phrase, growing (their layers come in at the phrase lines), flowering, mutating,
-withering, dying, another taking their place, by the genre's rules -, a great EVOLVE through SAGGA's own sounds,
-mutes, MOSSE and effects; what dies goes into the **humus**, the seeds the new voices grow from, kept on the SD
-card from one evening to the next. It runs in a process of its own on the Pi 4; the REGIA view's row 2 is its rules
-(the pilot keeps row 1); the hub's page IL GIARDINO turns it on and shows the voices and the humus
-([SAGGA-GRID.md](SAGGA-GRID.md), 1.1g). Projects of 0.41 and 0.42 open as they are; a 0.43 project opens in 0.41.
+**0.44.0** ([RELEASE-NOTES-0.44.0.md](../RELEASE-NOTES-0.44.0.md), Italian) is the FM-1 and the Pi, and one idea put
+right: **the humus of the set**. 0.43's garden grew HUMUS's own material and wrote it over the pattern that played -
+outside UNDO, outside the journey's trail. Now what the garden grows is **yours**: every pattern that sounded and
+then ended (another took its place, its track went out, a hand wrote over it) is a seed, and on the tracks you give
+it a new pattern is born from those seeds the journey's own way - a **proposal** in a free pattern of the track,
+brought in by a **SWAP in the queue** at the phrase's boundary: the queue shows it, the trail remembers it, INDIETRO
+takes it back, SALVA VIAGGIO keeps it. Nothing is written over what you wrote or over what played: a track with no
+free pattern left gets nothing new - the patterns it has **come back** - so the evening stays whole in the project.
+**The pilot** leads with the journey's moves too (which groups play, FILL, RISER, DROP, the energy), no REMOTE to
+set, and a track your hands took out stays out through its sections. For both the FM-1 gained the regista's
+**protocol 3** (SysEx 56-5A below): it says what every track plays, lets a pattern be read while it plays, takes a
+pattern as a proposal where it chooses, and queues moves. Two old mistakes found on the way are gone: a pattern of
+the Pi's written over one that waited to be heard (0.41) left that load's settings to fall on the track later, and
+a pattern sent anew after a sending that stopped at its first piece (0.36) came out half of each. Projects of 0.41-0.43
+open as they are; a 0.44 project opens in 0.41 ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1f and 1.1g).
+
+## What was new in 0.43
+
+**0.43.0** ([storia/RELEASE-NOTES-0.43.0.md](storia/RELEASE-NOTES-0.43.0.md), Italian): **the wider phrase** - the
+regista's FRASE (SysEx 51) waits on every track, carries chords (up to six notes a step) and notes up to 64 steps
+long, and can ask not to be put on UNDO; STATO says the protocol; the grid's REGIA view has **two rows of rules**
+when the Pi lights 32. Its garden (HUMUS's own engine on SAGGA's tracks) is the one 0.44 replaced.
 
 ## What is new in 0.41
 
@@ -1260,12 +1271,17 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **40** | `n id*5 playing` | (to the Pi) snapshot n came back (or SEND): send the patches you keep for it |
 | **41** | `n id*5 playing` | (to the Pi) keep the synths' patches for snapshot n |
 | **42** | `code count` | (from the Pi) 0 kept, count synths; 1 nothing came; 2 sent to count synths |
-| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **0.43 ver: the regista's protocol, 2** (0.9-0.42 had no such byte: 1) |
+| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **ver: the regista's protocol** - 0.43: 2, **0.44: 3** (0.9-0.42 had no such byte: 1) |
 | **51** | `t bars n (step note vel len)*n` | (from the Pi, FRASE) a phrase onto track t's playing pattern at the next bar (stopped: at once); bars 1-4 of 16 steps; len 1-100 the gate %, 0 = a long note; vel 0 = 100. UNDO takes it back; STEP LOCK steps stay. **0.43: a phrase waits on every track** (until 0.42 one in all: another track's in the same bar was told busy); entries of one step are **a chord** (up to six notes, the loudest's velocity, the longest's length; until 0.42 the last one stayed alone); **len 101 = 1.5 steps, 102-164 = 2-64 steps** (a step's own lengths; until 0.42 two steps at the most); **bars + 16: not put on UNDO** (a regista that writes all the time would fill it) |
 | **52** | `t code` | (to the Pi, RISPOSTA) 0 written, 1 busy (one waits on that track), 2 the track is locked (LOOP records on it, or every step locked), 3 the frame is broken (0.43: an unknown flag, a len over 164 too). 0.43: a RISPOSTA to send waits per track (until 0.42 one in all: the newest) |
 | **53** | `t` | (to the Pi, TOCCATA) a hand changed track t |
 | **54** | `led*16` or `led*32` | (from the Pi, REGIA LED) the 16 rules of the grid's REGIA view: 0 off, 1 on, 2 passing. **0.43: 32 - two rows of rules** (rows 1 and 2; the MOSSE's rows 3-8 under them); 16 again: one row |
 | **55** | `r` | (to the Pi, REGIA TASTO) rule r tapped on the grid (0.43: 16-31 the second row) |
+| **56** | `gen (b0 b1 len-1 start div pen)*12` | (to the Pi, **0.44 TRACCE**) what every track plays, sent when it changed (looked at after every bar line, at PLAY, at a touch; twice a second while stopped). gen: the projects loaded since power-on (0-127, round). b0 = the pattern playing \| the journey's state << 3 (0 EMPTY, 1 PROPOSED, 2 IN, 3 OUT) \| 32 if the track is not heard (a mute, another's solo) \| 64 if it has no patterns (TAPE, BREAK); b1 = the group (0 DRUMS, 1 BASS, 2 MELODIC) \| the role's family << 2 (0 KICK 1 SNARE 2 HAT 3 PERC 4 BASS 5 CHORD 6 ARP) \| 32 if the pattern playing has notes; then the track's loop (length - 1, start, division) and its own note |
+| **57** | `t p` | (from the Pi, **0.44 LEGGI**) send me pattern p of track t (127: the one playing) |
+| **58** | `t p idx cnt sz s l div data... sum` | (to the Pi, **0.44 PATTERN**) piece idx of cnt of that pattern: the bytes SysEx 33 carries, 66 a piece (three whole steps) packed 8-to-7; s l div: the track's loop. A piece goes only when no other SysEx waits and 5 ms after the one before: the notes are never kept waiting more than one piece. cnt 0: it cannot be read |
+| **59** | `kind a b` | (from the Pi, **0.44 MOSSA**) a move into the journey's queue, as the hands queue it. kind: the journey's own - 1 IN (a the track, b the pattern, 127 its proposal), 2 OUT, 3 SWAP (a, b), 4 FILL, 5 BREAK (a the track that stays or 127, b the bars), 6 RISER, 7 DROP, 13 THIN, 14 SWELL, 17 ENERGY (a 0-100, at the boundary) - or 64 **SEZIONE** (a = the groups that play, 1 DRUMS + 2 BASS + 4 MELODIC: an OUT for every track in of the others, an IN for every track a SEZIONE had taken out - a track the hands took out stays out), 65 STOP at the end of the bar (a 1, 0 not any more), 66 TIENI (pattern b of track a is the player's: the garden never writes there again), 67 ADESSO (the queue at the next bar, as NOW), 68 ENERGIA (a 0-100, from now). An IN or a SWAP waiting for a track gives way to a pattern launched on that track before the boundary, and is refused while a launch waits there or while an OUT of that track is in the queue (it would bring the track back in) |
+| **5A** | `kind a code` | (to the Pi, **0.44 ESITO**) what the MOSSA came to: 0 queued, 1 refused (the queue is full, the profile does not allow it, a launch or an OUT waits on that track), 2 an IN or a SWAP to an empty pattern, 3 the frame is broken |
 | **60** | `G P` | (to the Pi, 0.11) how many variations of genre G, part P (SQ_FUNC_*) do you keep? |
 | **61** | `G P n*2` | (from the Pi) that many |
 | **62** | `G P i*2` | (to the Pi) variation i of yours (the first is 0) |
@@ -1287,19 +1303,23 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **31** | `play scene song clk*3 bpm*2 (step pat)*16` | (to the Pi) where everything is: every 16th while asked, and at START / STOP. song 127: no song (0.32.1: or the song's 128th entry - then the sixteenth place's step, which no track uses, is 1: the song is on); clk: clock ticks since START (24 a beat, 21 bits: a TAPE track's place in its loop); each track's step sounding (0-63) and the pattern it plays |
 | **32** | `t vel gate flags n note*n` | (from the Pi) play these notes on track t as the track plays a step (its channel, key, CHORD, voicing) for gate x 10 ms; flags bit 0: a TAPE note (the key only). A new one ends the one before; PANIC and STOP end it |
 | **33** | `t p idx cnt sz s l data... sum` | (from the Pi, 0.36) piece idx (0 .. cnt-1) of pattern p of track t: its 64 steps and its engines' record (`sq_thpat_t`), raw, 256 bytes a piece (the last: what is left) packed 8-to-7, LSB first; sz = the size of a step (22: both sides built from one core), cnt = 6; s l: the track's loop start and length in the Pi's project; sum = the sum of the data bytes & 7F. In order, each answered (34); a piece again whose answer was lost is answered again |
-| **34** | `code t p idx` | (to the Pi) the answer: 0 kept (the last piece: the pattern is in), 1 the track plays that pattern - not written, 2 a TAPE track, 3 a bad piece (sum, length, order: the pattern again from piece 0), 4 busy (a project coming in, a RELOAD), 5 not the same step (sz, cnt: the Pi's software and this firmware are not of one version). To a launch: t = 127, idx = the tracks it queued |
+| **34** | `code t p idx` | (to the Pi) the answer: 0 kept (the last piece: the pattern is in), 1 the track plays that pattern - not written, 2 a TAPE track, 3 a bad piece (sum, length, order: the pattern again from piece 0), 4 busy (a project coming in, a RELOAD; 0.44, to the garden: another pattern is on its way in), 5 not the same step (sz, cnt: the Pi's software and this firmware are not of one version), 6 (0.44, to the garden) no free pattern on that track. To a launch: t = 127, idx = the tracks it queued. **0.44**: to a pattern of the garden's (33 with p 126 or 127) p is the pattern the FM-1 chose \| 64 |
 | **35** | `p m m` | (from the Pi) pattern p on the tracks of m (14 bits, track 1 the lowest) at the QUANTISE, as HOME + a black key queues it (stopped, or QUANTISE NOW: at once); a TAPE track is skipped |
 
 The FM-1 sends 31 only while asked (30), with the same rule: a position that does not fit the USB queue is skipped.
-The FM-1 sends 50, 52, 53, 55 only after the Pi has sent a 51 or a 54 (the bridge's `Regista` class; `--regista`
-prints the STATO frames), and never waits for them to go: a frame that does not fit the USB queue is dropped and the
-next bar sends a new STATO.
+The FM-1 sends 50, 52, 53, 55 (0.44: and 56, 58, 5A) only after the Pi has spoken as the regista (a 51, a 54, a 57 or
+a 59; the bridge's `Regista` class; `--regista` prints the STATO frames), and never waits for them to go: a frame that
+does not fit the USB queue is dropped and the next bar sends a new STATO.
 
-**0.42 the pilot** (the Pi alone: this firmware as it is) is a regista that comes with the bridge, off unless the hub's
-page turns it on: it leads the form of a piece from STATO - the bar since PLAY, the bar of the phrase, how long the
-phrase is - with the remote's commands (REMOTE 13 + 14): the groups' solos (channel 12 CC 76-79), FILL, RISER and DROP
-(channel 13 CC 17, 19, 20), the energy (channel 14 CC 3), STOP at the end of the bar (channel 14 CC 87). Its sections
-and the REGIA view's row 1: docs/SAGGA-GRID.md, 1.1f.
+**0.44: 33 with p = 126 or 127 is a pattern of the garden's.** The FM-1 chooses where it goes - one of the garden's own
+that never played, else an empty pattern; never a pattern the player wrote or changed (whatever goes on UNDO is the
+player's) -, does not put it on UNDO, and makes it the track's **proposal**. With 126 that is all: a track with no
+such place answers 6, and nothing that played is ever written over - the trail's phrases (INDIETRO, SALVA VIAGGIO)
+keep what they had. With 127 the FM-1 may then take the oldest pattern the garden made on that track.
+
+**The pilot** (0.42) and **the garden** (0.43; 0.44: the humus of the set) are registas that come with the bridge, off
+unless the hub's page turns them on. Since 0.44 both act through MOSSA - in the queue, at the boundary, in the trail -
+and need this firmware (protocol 3). Their rules and the REGIA view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
 
 `id` is the project's 32-bit id (made when a project is new), 7 bits a byte, LSB first: the Pi keeps the patches per
 project and snapshot. The image starts with `SGQB` (0.11; 0.10's `SGQA` is read too), at most 32,512 bytes: a header

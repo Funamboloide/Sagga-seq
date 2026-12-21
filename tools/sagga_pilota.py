@@ -4,26 +4,32 @@
 
 The idea is HUMUS's ARCO (a twin of SAGGA's, December 2026): for the time chosen (5 to 60 minutes) the pilot leads the
 form of the piece, phrase after phrase - two phrases ESSENZIALE, two PIENO, then rounds of RESPIRO, TENSIONE and three
-PIENO, and at the end ESSENZIALE and FINE, where the piece stops. It does it with what the FM-1 already has, on its
-remote (docs/SAGGA-SEQ.md): the groups' solos (channel 12 CC 76-79), the MOSSE (channel 13 CC 17-27), the journey's
-energy (channel 14 CC 3) and STOP at the end of the bar (channel 14 CC 87). The FM-1's firmware is not touched: it
-needs the remote on 13 + 14 (SAVE + K2; the PALCO profile has it), as the tablet's pages do.
+PIENO, and at the end ESSENZIALE and FINE, where the piece stops.
 
-It runs inside the grid bridge (tools/sagga_grid_bridge.py) as a regista (SysEx 50-55): the FM-1 says where it is at
+0.44: IT PLAYS THE JOURNEY'S OWN MOVES, through the regista's MOSSA (SysEx 59, the FM-1 of 0.44; docs/SAGGA-SEQ.md):
+the tracks of a group go OUT and come back IN in the journey's queue (SEZIONE), with FILL, RISER and DROP - at the
+phrase's boundary, to the tick, by the FM-1 itself; they are in the queue (the player sees them, and may cancel
+them), and in the trail: INDIETRO goes back through a piloted piece, and SALVA VIAGGIO makes scenes and a song of it.
+(0.42-0.43 set the groups' SOLOS, taps on the remote's channel 12 timed from the Pi 40 ms before the boundary, and the
+moves on channel 13: it needed the remote on 13 + 14, the trail did not know a solo, and a late message moved the
+section by ear.) Nothing of the remote is needed any more.
+
+It runs inside the grid bridge (tools/sagga_grid_bridge.py) as a regista (SysEx 50-5A): the FM-1 says where it is at
 every bar line (STATO: the bar since PLAY, the bar of the phrase, how long the phrase is, playing or not), and the
 grid's REGIA view has the pilot on its row 1. The sections, made of the FM-1's own moves:
 
-  ESSENZIALE  the drums and the bass (their solos), energy 35: the intro, the outro
-  PIENO       everything (no solo): it comes with a DROP (a fill, the tracks taken out back in, energy 85); a PIENO
-              phrase that goes on into the next ends with a FILL, and so does one that goes into another section
-  RESPIRO     the break: only the melodic tracks (no kick, no backbeat, no bass), the energy down to 40
+  ESSENZIALE  the drums and the bass (the melodic tracks out), energy 35: the intro, the outro
+  PIENO       everything: it comes with a DROP (a fill, the tracks taken out back in, energy 85); a PIENO phrase that
+              goes on into the next ends with a FILL, and so does one that goes into another section
+  RESPIRO     the break: only the melodic tracks (the drums and the bass out), the energy down to 40
   TENSIONE    the build: the drums and the melodic tracks (the bass out), energy 60, a RISER (the snare rolls, the
               energy climbs in the last 4 bars) - and then PIENO, always
   FINE        only the melodic tracks, the energy down to 0; the transport stops at the end of the phrase
 
-When: the solos change 40 ms before the next phrase's first beat - the FM-1 does not quantise them, so the pilot times
-them from the bars it hears; the moves and the energy go at the start of the phrase's last bar, so that they run at
-the boundary whatever MOVES AT says (the phrase, or every bar), and a DROP or a FILL still fills that bar.
+When: everything goes at the start of the phrase's last bar, into the queue: it runs at the boundary whatever MOVES AT
+says (the phrase, or every bar), and a DROP or a FILL still fills that bar. The energy moves from then (ENERGIA).
+What the hands do stays until the next change of section: a track brought in or taken out is the journey's, as the
+pilot's are. A DROP brings back every track that is out - the player's too.
 
 The REGIA view, row 1 (LEDs: 0 off, 1 lit, 2 passing):
    1        the pilot on / off (passing: on, and waiting - for the phrase it starts at, or for PLAY)
@@ -33,10 +39,11 @@ The REGIA view, row 1 (LEDs: 0 off, 1 lit, 2 passing):
             then the plan goes on; with the pilot off a section stays until another is tapped (a TENSIONE goes into
             PIENO, a FINE stops)
    14-16    where the arc is: the intro, the body, the end
-Pad 8 does nothing. Turning the pilot off takes its solos away at once (no solo is left).
+Pad 8 does nothing. Turning the pilot off brings back, at the next bar, the tracks its section had taken out.
 
 The bridge can be restarted under it (a Launchpad's cable, the service): the pilot keeps its state in a file and takes
-it up again where the FM-1 is (the phrases that went by meanwhile counted).
+it up again where the FM-1 is (the phrases that went by meanwhile counted); what its section asks of the tracks is
+said again - the same moves twice change nothing.
 """
 
 import json
@@ -56,21 +63,20 @@ MINUTES = (5, 10, 15, 20, 30, 60)                     # pads 2-7
 DEFAULT_MINUTES = 20
 
 ENERGY = {ESS: 35, RESP: 40, TENS: 60, FINE: 0}       # (PIENO: the DROP's 85)
-SOLOS = {ESS: ("DRUMS", "BASS"), PIENO: (), RESP: ("MELODIC",), TENS: ("DRUMS", "MELODIC"), FINE: ("MELODIC",)}
+DRUMS, BASS, MELODIC = 1, 2, 4                        # the groups, as MOSSA SEZIONE takes them
+GROUPS = {ESS: DRUMS | BASS, PIENO: DRUMS | BASS | MELODIC, RESP: MELODIC, TENS: DRUMS | MELODIC, FINE: MELODIC}
+ALL = DRUMS | BASS | MELODIC
 
-CH12, CH13, CH14 = 0xBB, 0xBC, 0xBD                   # Control Change on MIDI channels 12, 13, 14
-SOLO_CC = {"DRUMS": 76, "BASS": 77, "MELODIC": 78}    # channel 12: the solo of a group (a tap)
-NO_SOLO_CC = 79                                       # ... and no solo left
-MOVE_CC = {"FILL": 17, "RISER": 19, "DROP": 20}       # channel 13: the MOSSE's moves (a tap)
-ENERGY_CC = 3                                         # channel 14: the journey's energy, 0-127 for 0-100
-STOP_CC = 87                                          # channel 14: STOP at the end of the bar (a tap)
+# the regista's MOSSA (firmware/src/sagga_viaggio.c): the journey's own moves, and the regista's
+MV_FILL, MV_RISER, MV_DROP = 4, 6, 7
+MV_SEZIONE, MV_STOP, MV_ADESSO, MV_ENERGIA = 0x40, 0x41, 0x43, 0x44
+MIN_PROTOCOL = 3                                      # the FM-1 of 0.44 (STATO's version): MOSSA came with it
 
-LEAD_S = 0.040                                        # the solos this long before the phrase's first beat
 DEFAULT_BAR_S = 60.0 * 4 / 128                        # a bar before one was heard: 128 BPM
 SILENT_BARS = 2.5                                     # no bar line for this many bars: the transport stopped
 STATE_FILE = "/run/sagga-pilota.json"
 STATE_FRESH_S = 900.0                                 # a state older than this is not taken up again
-UNSURE = ("?",)                                       # the solos after a restart: what the FM-1 has is not known (said again)
+
 
 
 def expand(blocks):
@@ -117,11 +123,6 @@ def phrases_for(minutes, bar_s, bars):
     return max(1, int(round(minutes * 60.0 / (max(0.1, bar_s) * max(1, bars)))))
 
 
-def energy_value(e):
-    """0-100 as the FM-1's channel 14 CC 3 takes it (it reads v * 100 / 127, rounded)"""
-    return max(0, min(127, (int(e) * 127 + 50) // 100))
-
-
 def summary(sections):
     """['PIENO', 'PIENO', 'RESPIRO'] -> 'PIENO 2, RESPIRO 1'"""
     out, last, n = [], None, 0
@@ -138,12 +139,12 @@ def summary(sections):
 
 
 class Pilota:
-    """The pilot. send(bytes) goes to the FM-1 (the bridge's send_fm1), led(list16) lights the REGIA view's row 1
-    (the bridge's Regista.led). The bridge calls on_stato with every STATO (Regista.on_stato), on_key with a pad of
-    the row (Regista.on_key) and tick(now) at every turn of its loop; wait(now) says how soon tick wants to run."""
+    """The pilot. mossa(kind, a, b) queues a move on the FM-1 (the bridge's Regista.mossa), led(list16) lights the REGIA
+    view's row 1. The bridge calls on_stato with every STATO, on_key with a pad of the row and tick(now) at every turn
+    of its loop; wait(now) says how soon tick wants to run."""
 
-    def __init__(self, send, led, log=print, minutes=DEFAULT_MINUTES, state_path=None, clock=time.monotonic, wall=time.time):
-        self.send_raw, self.led_out, self.log, self.clock, self.wall = send, led, log, clock, wall
+    def __init__(self, mossa, led, log=print, minutes=DEFAULT_MINUTES, state_path=None, clock=time.monotonic, wall=time.time):
+        self.mossa, self.led_out, self.log, self.clock, self.wall = mossa, led, log, clock, wall
         self.state_path = state_path
         self.minutes = minutes if minutes in MINUTES else DEFAULT_MINUTES
         self.on = False                 # the plan leads
@@ -155,22 +156,21 @@ class Pilota:
         self.request = None             # a pad's section, the pilot off, for the next phrase not prepared yet
         self.coming = None              # the section the coming boundary brings, once it is prepared (the last bar)
         self.prepared = False           # the coming boundary is prepared (coming may be None: the end)
-        self.solos = ()                 # the solos the pilot set
+        self.groups = ALL               # the groups the pilot asked to play last
+        self.again = False              # after a restart of the bridge: what the section asks is said again
+        self.old_fm1 = False            # the FM-1 is before 0.44: it takes no MOSSA
         self.st = None                  # the last STATO
         self.playing = False
         self.bar_s = None               # a bar, as heard
         self.bar_at = None              # (the bar since PLAY, when its STATO came)
         self.phrase_bar0 = None         # the bar since PLAY where the phrase playing began
-        self.due = []                   # [(when, kind, what)]: "send" a message at its moment, "finish" the piece
+        self.due = []                   # [(when, kind, what)]: "finish" the piece
         self.stop_sent = False          # FINE: the stop at the end of the bar is asked
         self.shown = None               # the LEDs sent last
         self.part = 0                   # for the LEDs: 0 the intro, 1 the body, 2 the end
         self._load()
 
     # ---- the outside ------------------------------------------------------------------------------------------
-    def send(self, msg):
-        self.send_raw(list(msg))
-
     def leds(self):
         v = [0] * 16
         if self.on:
@@ -195,7 +195,8 @@ class Pilota:
     def status(self):
         """what the hub's page shows (the bridge writes it into /run/sagga-grid.json)"""
         return dict(on=self.on, armed=self.armed, minutes=self.minutes, section=self.section, coming=self.next_section(),
-                    phrase=self.pos + 1 if self.on else 0, phrases=len(self.plan) if self.on else 0, playing=self.playing)
+                    phrase=self.pos + 1 if self.on else 0, phrases=len(self.plan) if self.on else 0, playing=self.playing,
+                    old_fm1=self.old_fm1)
 
     def wait(self, now):
         """seconds until tick() has something to send (None: nothing waits)"""
@@ -210,9 +211,7 @@ class Pilota:
             if go:
                 self.due = [d for d in self.due if d[0] > now]
                 for _, kind, what in go:
-                    if kind == "send":
-                        self.send(what)
-                    elif kind == "finish":
+                    if kind == "finish":
                         self._finish()
         if self.playing and self.bar_at is not None and now - self.bar_at[1] > SILENT_BARS * (self.bar_s or DEFAULT_BAR_S):
             self._stopped()                               # (the FM-1 sends no STATO when it stops: no bar line came)
@@ -233,19 +232,18 @@ class Pilota:
             return PIENO
         return None
 
-    def _set_solos(self, sec, when=None):
-        """the solos of section sec, now or at `when` (first no solo, then the groups': the same whatever was before)"""
-        self.solos = SOLOS.get(sec, ())
-        msgs = [[CH12, NO_SOLO_CC, 127]] + [[CH12, SOLO_CC[g], 127] for g in self.solos]
-        for k, m in enumerate(msgs):
-            if when is None:
-                self.send(m)
-            else:
-                self.due.append((when + 0.002 * k, "send", m))
+    def _set_groups(self, sec, now=False):
+        """the groups of section sec play: an OUT for every track in of the others, an IN for every track out of these,
+        into the journey's queue (the same asked twice changes nothing). now: the queue at the next bar (stopped: at
+        once) - else it runs at the phrase's boundary"""
+        self.groups = GROUPS.get(sec, ALL)
+        self.mossa(MV_SEZIONE, self.groups, 0)
+        if now:
+            self.mossa(MV_ADESSO, 0, 0)
 
     def _energy(self, sec):
         if sec in ENERGY:
-            self.send([CH14, ENERGY_CC, energy_value(ENERGY[sec])])
+            self.mossa(MV_ENERGIA, ENERGY[sec], 0)
 
     def _prepare(self, prev, nxt, t_b, now):
         """the phrase's last bar began: what the boundary at t_b brings, from section prev to nxt"""
@@ -255,34 +253,36 @@ class Pilota:
         if nxt is None:
             if prev == FINE and not self.stop_sent:       # the end: FINE stops at the end of this bar
                 self.stop_sent = True
-                self.send([CH14, STOP_CC, 127])
+                self.mossa(MV_STOP, 1, 0)
                 self.due.append((t_b + 0.3, "finish", None))
                 self.log("pilot: FINE - the transport stops at the end of the phrase")
             return
         if nxt == PIENO and prev != PIENO:
-            self.send([CH13, MOVE_CC["DROP"], 127])
-        elif prev == PIENO:
-            self.send([CH13, MOVE_CC["FILL"], 127])
+            self.mossa(MV_DROP, 0, 0)                     # (the DROP brings every track that is out back in: no SEZIONE)
+            self.groups = ALL
+        else:
+            if prev == PIENO:
+                self.mossa(MV_FILL, 0, 0)
+            if GROUPS[nxt] != self.groups or nxt != prev:
+                self._set_groups(nxt)                     # (in the queue: at the boundary, by the FM-1)
         if nxt != prev or nxt == FINE:
             self._energy(nxt)
-        if SOLOS[nxt] != tuple(self.solos):
-            when = t_b - LEAD_S
-            self._set_solos(nxt, when if when > now + 0.005 else None)
 
     def _enter(self, sec, late=False):
         """the phrase of section sec began (late: its boundary was not prepared - what it needs goes now)"""
         prev = self.section
         if late and sec is not None:
             if sec == PIENO and prev != PIENO:            # (a DROP now would wait for the end of this phrase: its energy)
-                self.send([CH14, ENERGY_CC, energy_value(85)])
+                self.mossa(MV_ENERGIA, 85, 0)
             elif sec != prev:
                 self._energy(sec)
-            if SOLOS[sec] != tuple(self.solos):
-                self._set_solos(sec)
+            if GROUPS[sec] != self.groups or self.again:
+                self._set_groups(sec, now=True)           # (at the next bar: the boundary is gone)
+        self.again = False
         self.section = sec
         self.prepared, self.coming = False, None
         if sec == TENS:
-            self.send([CH13, MOVE_CC["RISER"], 127])
+            self.mossa(MV_RISER, 0, 0)
         if sec is not None:
             self.log("pilot: %s%s" % (sec, (" (phrase %d of %d)" % (self.pos + 1, len(self.plan))) if self.on else ""))
 
@@ -290,6 +290,15 @@ class Pilota:
     def on_stato(self, st, now=None):
         now = self.clock() if now is None else now
         self.st = st
+        self.old_fm1 = int(st.get("version", 1)) < MIN_PROTOCOL
+        if self.old_fm1:                                  # (it takes no MOSSA: the pilot waits for the FM-1 of 0.44)
+            if self.on or self.section is not None:
+                self.log("pilot: the FM-1 is before 0.44 - it takes no moves from the Pi: update it (the pilot off)")
+                self.on = self.armed = False
+                self.section, self.plan, self.pos = None, [], -1
+            self.playing = bool(st.get("playing"))
+            self.show()
+            return
         if not st.get("playing"):
             if self.playing:
                 self._stopped()
@@ -312,8 +321,9 @@ class Pilota:
             self.phrase_bar0 = bar0
             if gone > 0 and self.on and not self.armed:
                 self._skipped(gone)                       # (the bridge was away and the music went on)
-            elif self.section is not None and SOLOS[self.section] != tuple(self.solos):
-                self._set_solos(self.section)
+            elif self.section is not None and self.again:
+                self.again = False
+                self._set_groups(self.section, now=True)  # (taken up again: what the section asks, said once more)
         elif bar0 != self.phrase_bar0:
             self.phrase_bar0 = bar0
             self._boundary()
@@ -374,7 +384,7 @@ class Pilota:
         self.show()
 
     def _finish(self):
-        if not (self.on or self.section is not None or self.solos):
+        if not (self.on or self.section is not None or self.groups != ALL):
             return
         self.log("pilot: the piece is over")
         self.on = self.armed = False
@@ -383,7 +393,7 @@ class Pilota:
         self.pos = -1
         self.plan = []
         self.due = []
-        self._set_solos(PIENO)                            # (no solo left)
+        self._set_groups(PIENO, now=True)                 # (every track it took out comes back)
         self.show()
         self._save()
 
@@ -409,6 +419,10 @@ class Pilota:
     # ---- the pads --------------------------------------------------------------------------------------------------
     def on_key(self, r, now=None):
         now = self.clock() if now is None else now
+        if self.old_fm1:                                  # (it takes no MOSSA: nothing to lead it with)
+            self.log("pilot: the FM-1 is before 0.44 - it takes no moves from the Pi: update it (the pilot off)")
+            self.show(force=True)
+            return
         if r == 0:
             if self.on:
                 self.stop_pilot()
@@ -433,7 +447,7 @@ class Pilota:
             self.armed = False
             self.pos = 0
             self._energy(self.plan[0])
-            self._set_solos(self.plan[0])
+            self._set_groups(self.plan[0], now=True)
             self.section = None
             self._enter(self.plan[0])
             self._part()
@@ -443,7 +457,7 @@ class Pilota:
             st = self.st
             if st and st["phrase_bar"] == st["phrase_bars"] - 1 and self.bar_at is not None:
                 t_b = self.bar_at[1] + (self.bar_s or DEFAULT_BAR_S)
-                if t_b - LEAD_S > now + 0.05:             # (in the last bar already, with time left: this boundary)
+                if t_b > now + 0.25:                      # (in the last bar already, with time left: this boundary)
                     self._prepare(self.section, self.plan[0], t_b, now)
         self.show()
 
@@ -456,7 +470,7 @@ class Pilota:
         self.prepared, self.coming, self.request = False, None, None
         self.stop_sent = False
         self.section = None
-        self._set_solos(PIENO)                            # no solo left
+        self._set_groups(PIENO, now=True)                 # the tracks its section took out come back, at the next bar
         self.show()
 
     def set_minutes(self, m):
@@ -495,10 +509,10 @@ class Pilota:
         if not self.playing:                              # stopped: at once
             self.request = None
             self._energy(sec)
-            self._set_solos(sec)
+            self._set_groups(sec, now=True)
             self.section = sec
             if sec == TENS:                               # (the RISER waits in the queue for the phrase's last bars)
-                self.send([CH13, MOVE_CC["RISER"], 127])
+                self.mossa(MV_RISER, 0, 0)
             self.log("pilot (off): %s" % sec)
             return
         self.request = sec
@@ -509,7 +523,7 @@ class Pilota:
         if not self.state_path:
             return
         d = dict(t=self.wall(), on=self.on, armed=self.armed, minutes=self.minutes, plan=self.plan, pos=self.pos,
-                 section=self.section, solos=[g for g in self.solos if g in SOLO_CC], phrase_bar0=self.phrase_bar0, stop_sent=self.stop_sent,
+                 section=self.section, groups=self.groups, phrase_bar0=self.phrase_bar0, stop_sent=self.stop_sent,
                  bar_s=self.bar_s, request=self.request)
         try:
             with open(self.state_path + ".part", "w") as f:
@@ -534,19 +548,19 @@ class Pilota:
             self.on, self.armed = bool(d.get("on")) and bool(self.plan), bool(d.get("armed"))
             self.pos = int(d.get("pos", -1))
             self.section = d.get("section") if d.get("section") in SECTIONS else None
-            self.solos = tuple(g for g in d.get("solos") or [] if g in SOLO_CC)
+            self.groups = d.get("groups") if isinstance(d.get("groups"), int) and 1 <= d.get("groups") <= ALL else ALL
             self.phrase_bar0 = d.get("phrase_bar0") if isinstance(d.get("phrase_bar0"), int) else None
             self.stop_sent = bool(d.get("stop_sent"))
             self.bar_s = float(d["bar_s"]) if isinstance(d.get("bar_s"), (int, float)) else None
             self.request = d.get("request") if d.get("request") in SECTIONS else None
         except (TypeError, ValueError):
             self.on = self.armed = False
-            self.plan, self.section, self.solos = [], None, ()
+            self.plan, self.section, self.groups = [], None, ALL
             return
         if self.on or self.section:
             self.log("pilot: taken up again - %s" % (("%s, phrase %d of %d" % (self.section, self.pos + 1, len(self.plan)))
                                                      if self.on else "%s (the pilot off)" % self.section))
-            self.solos = UNSURE                           # (solos that were due when the bridge went may never have gone out)
+            self.again = True                             # (what was due when the bridge went may never have gone out: said again)
             if self.stop_sent:                            # (FINE's stop was asked: the piece ends - no STATO comes when it stops)
                 self.due.append((self.clock() + 2 * (self.bar_s or DEFAULT_BAR_S), "finish", None))
         self._part()
