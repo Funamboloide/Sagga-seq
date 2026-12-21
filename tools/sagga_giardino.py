@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""SAGGA SEQ 0.44: THE GARDEN (il giardino) - the humus of the set.
+"""SAGGA SEQ 0.44: THE GARDEN (il giardino) - the humus of the set. (0.45: its manners and the life of a voice.)
 
 What ends in the set feeds what is born in it. Every pattern that sounded and then ended - another took its place, its
 track went silent, a hand wrote over it - is a SEED of the humus, exactly as it was. On the tracks you give it the
@@ -18,12 +18,14 @@ The mind is giardino/giardino.py, the seeds and how one is born giardino/semi.py
   * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the REGIA view (the pilot
     has row 1), hands the worker every STATO, TRACCE, TOCCATA, tap and answer, and does what the worker asks with the
     regista's protocol 3 (the FM-1 of 0.44): LEGGI a pattern, sow one (SysEx 33 with P 126 / 127), a MOSSA into the
-    journey's queue, its LEDs. A worker that ends or hangs never stops the bridge: the garden is off, the page says so.
+    journey's queue, its LEDs; 0.45, protocol 4: RIPOSO and PROPONI (two MOSSE more), VIGORE (SysEx 5B). A worker that ends or hangs never stops the bridge: the garden is off, the page says so.
     The hub's page asks for things through CONTROL_DIR/giardino-cmd.json.
 
 The garden is off unless giardino.txt with the projects says "acceso" (the hub's page: IL GIARDINO). Its settings, if
-any, are giardino.json there: "acqua" (how long a voice lives), "vento" (how much a child is moved), "incrocio" (how
-often it has two parents), "minimo_battute", "semi", "ricicla" (1: on a track with no free pattern left the garden
+any, are giardino.json there: the climate - "acqua" (how long a voice lives), "vento" (how much a child is moved),
+"incrocio" (how often it has two parents), 0.45: "innesto" (seeds of another track that does the same job), "riposo"
+(how long the voices rest), "respiro" (how small they are born): the hub's page plays these while the garden runs -,
+"insieme", "fine_frasi", "minimo_battute", "semi", "ricicla" (1: on a track with no free pattern left the garden
 writes over the oldest of its own and goes on inventing; 0, the usual: it brings back the patterns the track has, and
 the evening stays whole in the project - eight patterns a track is all a song can hold).
 """
@@ -101,6 +103,8 @@ def to_line(f):
         return {"k": "semina", "t": f[1], "data": f[2], "s": f[3], "l": f[4], "sz": f[5], "rec": 1 if (len(f) > 6 and f[6]) else 0}
     if k == "mossa":
         return {"k": "mossa", "kind": f[1], "a": f[2], "b": f[3]}
+    if k == "vigore":                            # 0.45: every track's vigour for the phrase to come
+        return {"k": "vigore", "v": list(f[1])}
     if k == "led":
         return {"k": "led", "leds": list(f[1])}
     if k == "status":
@@ -324,6 +328,8 @@ class GardenSeat:
                              recycle=bool(msg.get("rec")))
             elif k == "mossa":
                 self.regista.mossa(int(msg["kind"]), int(msg["a"]), int(msg["b"]))
+            elif k == "vigore":
+                self.regista.vigore([int(b) for b in msg["v"]][:12])
             elif k == "led":
                 self.led(msg.get("leds") or [])
             elif k == "status":

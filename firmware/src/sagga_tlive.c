@@ -87,9 +87,9 @@ static uint8_t tl_busy_part(uint8_t func)
 }
 /* the ENERGY's hits: under 50 every part thinner (-40 at 0; never the kick); over 50 the hats and the percussion busier
  * (+40 at 100), the snare and the clap a ghost or two (+10), the rest as written */
-static int32_t tl_energy_density(uint8_t func)
+static int32_t tl_energy_density(uint32_t t, uint8_t func)   /* (0.45: track t's energy - the journey's and the track's own VIGOUR) */
 {
-    int32_t e = vg_on() ? (int32_t)vg_energy_cur - 50 : 0;
+    int32_t e = vg_on() ? (int32_t)vg_energy_of(t) - 50 : 0;
     uint8_t fam = func < SQ_FUNCS ? sq_func_family(func) : 255u;
     if (e < 0) return func == SQ_FUNC_KICK ? 0 : e * 40 / 50;
     if (!tl_busy_part(func)) return 0;
@@ -101,7 +101,7 @@ static int32_t tl_density(uint32_t t, uint8_t func)
     int32_t d = tl_scoped(t) ? (int32_t)project.tl.density - 50 : 0;
     uint8_t f;
     if (tl_writing) return d;
-    d += tl_energy_density(func);
+    d += tl_energy_density(t, func);
     f = tl_fill();                                       /* the FILL bar: the drums more - its second half all the more */
     if (f && tl_busy_part(func) && d < (f == 2u ? 50 : 25)) d = f == 2u ? 50 : 25;
     return clamp_i32(d, -50, 50);

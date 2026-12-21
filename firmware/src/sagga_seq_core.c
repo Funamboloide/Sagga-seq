@@ -4859,6 +4859,34 @@ uint8_t sq_energy_glide(uint8_t from, uint8_t to, uint8_t bar, uint8_t bars)
     return (uint8_t)(f + (t - f) * ((int32_t)bar + 1) / (int32_t)bars);
 }
 
+/* 0.45: the vigour of a track (sagga_seq_core.h) */
+int8_t sq_vig_level(uint8_t nibble)
+{
+    int32_t v = (int32_t)(nibble & 15u);
+    if (v >= 8) v -= 16;
+    v *= 5;
+    return (int8_t)(v < SQ_VIG_MIN ? SQ_VIG_MIN : v > SQ_VIG_MAX ? SQ_VIG_MAX : v);
+}
+int8_t sq_vig_get(const uint8_t *nib, uint32_t t) { return sq_vig_level((uint8_t)(nib[t >> 1] >> ((t & 1u) * 4u))); }
+void sq_vig_put(uint8_t *nib, uint32_t t, int32_t v)
+{
+    uint32_t sh = (t & 1u) * 4u;
+    if (v < SQ_VIG_MIN) v = SQ_VIG_MIN;
+    if (v > SQ_VIG_MAX) v = SQ_VIG_MAX;
+    v = v >= 0 ? (v + 2) / 5 : -((2 - v) / 5);                   /* to the nearest five */
+    nib[t >> 1] = (uint8_t)((nib[t >> 1] & (uint8_t)~(uint8_t)(15u << sh)) | (((uint32_t)v & 15u) << sh));
+}
+uint8_t sq_energy_track(uint8_t energy, int32_t vig)
+{
+    int32_t e = (int32_t)(energy > 100u ? 100u : energy) + vig;
+    return (uint8_t)(e < 0 ? 0 : e > 100 ? 100 : e);
+}
+int8_t sq_vig_glide(int8_t from, int8_t to, uint8_t bar, uint8_t bars)
+{
+    if (!bars || bar >= bars) return to;
+    return (int8_t)((int32_t)from + ((int32_t)to - (int32_t)from) * ((int32_t)bar + 1) / (int32_t)bars);
+}
+
 uint8_t sq_riser_bars(uint8_t bars) { return bars >= 8u ? 4u : bars >= 2u ? (uint8_t)(bars / 2u) : 1u; }
 uint8_t sq_energy_riser(uint8_t base, uint8_t bar, uint8_t bars)
 {

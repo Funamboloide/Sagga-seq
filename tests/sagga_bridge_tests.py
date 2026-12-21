@@ -1554,7 +1554,7 @@ def t_regista():
     check(sent == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]], "start: REGIA LED all off, so that the FM-1 starts talking")
     stato = B.SX_HEAD + [0x50] + B.put7(300, 2) + [2, 127, 9, 1, 64 + 4, 2, 1, 5, 16, 72, 3, 2, 1, 0xF7]
     check(r.fm1_sysex(stato) and r.stato == dict(bar=300, scene=2, snap=None, root=9, scale=1, deg=4, col=2, harm=1, phrase_bar=5,
-                                                 phrase_bars=16, energy=72, set_genre=3, queue=2, playing=1, version=1), "STATO decoded (%s)" % r.stato)
+                                                 phrase_bars=16, energy=72, set_genre=3, queue=2, playing=1, version=1, ladder=None), "STATO decoded (%s)" % r.stato)
     check(got == [("stato", 300)] and logged and logged[0].startswith("STATO: bar 300 scene 3 snap - key 9/1 deg +4"), "... logged and handed on (%s)" % logged)
     check(not r.fm1_sysex(B.SX_HEAD + [0x50, 1, 0xF7]) is False and r.stato["bar"] == 300, "a short STATO is swallowed, the last one stays")
     check(not r.fm1_sysex(B.SX_HEAD + [0x40, 1, 0xF7]) and not r.fm1_sysex([0x90, 60, 100]), "a snapshot frame or a note is not the regista's")
@@ -1673,9 +1673,10 @@ def t_regista_firmware():
         check(log.dumps[1]["on"] == "." * 16 or not log.dumps[1]["on"].startswith("..x"), "track 2 waits for the bar (%s)" % log.dumps[1]["on"])
         check(log.dumps[2]["on"].startswith("..x.") and len(risp) >= 2 and risp[1][1] == [1, 0] and 2300 <= risp[1][0] <= 2500,
               "... and gets it at the bar line, with RISPOSTA 0 (%s, %s)" % (log.dumps[2]["on"], risp))
-        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 3]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 3])],
+        lad = [0, 50, 20, 45, 35, 60, 75]                                   # (0.45: TECHNO's ladder, after the protocol)
+        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 4] + lad), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 4] + lad)],
               "STATO when the Pi first speaks and at PLAY: bar 0, scene 1, no snapshot, phrase 0/16, energy 50, TECHNO (0.10: the project's genre); "
-              "the protocol (0.43: 2; 0.44: 3) (%s)" % stato[:2])
+              "the protocol (0.43: 2; 0.44: 3; 0.45: 4) and the genre's ladder (%s)" % stato[:2])
         bars = [(t, B.get7(b[0:2]), b[8]) for t, b in stato if t > 600]
         check(bars == [(2375, 1, 0)], "... then at every bar line: bar 1 (the phrase bar stays 0: the journey is off) (%s)" % bars)
         tocc = [(t, b) for t, c, b in sx if c == 0x53]
@@ -2433,7 +2434,7 @@ def t044_regista_humus():
     tr = B.SX_HEAD + [B.SX_TRACCE, 5] + rows + [0xF7]
     check(r.fm1_sysex(tr) and r.tracce["gen"] == 5 and len(r.tracce["tracks"]) == 12, "TRACCE: taken, twelve tracks")
     t3 = r.tracce["tracks"][2]
-    check(t3 == dict(pattern=2, state=2, silent=False, nopat=False, group=0, family=2, notes=True, length=32, start=0, div=9, pen=38) and got == [("tracce", 5, t3)],
+    check(t3 == dict(pattern=2, state=2, silent=False, nopat=False, group=0, family=2, notes=True, rest=False, length=32, start=0, div=9, pen=38) and got == [("tracce", 5, t3)],
           "... decoded - the pattern, the journey's state, the group, the role, the loop, the track's note - and handed to the players (%s)" % t3)
     check(r.tracce["tracks"][3]["silent"] and r.tracce["tracks"][11]["nopat"] and not r.tracce["tracks"][4]["notes"] and r.tracce["tracks"][5]["group"] == 1,
           "... not heard, no patterns (a TAPE), no notes, the bass's group")
@@ -2522,12 +2523,60 @@ def t044_regista_humus():
     r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 3, 0, 2, 0xF7])
     check(got[-1] == ("esito", 3, 0, 2) and logged and "empty" in logged[-1], "ESITO 2: handed on and said - that pattern is empty (%s)" % logged[-1:])
 
+def t045_regista_vita():
+    """0.45, the regista's protocol 4 on the Pi's side: STATO's ladder, TRACCE's rest, the frames of VIGORE (sent only to an
+    FM-1 that knows it), what PROPONI answers"""
+    sent, logged = [], []
+    r = B.Regista(sent.append, log=logged.append)
+    stato = B.SX_HEAD + [0x50] + B.put7(8, 2) + [0, 127, 9, 1, 64, 0, 0, 0, 16, 50, 3, 0, 1, 4] + [0, 30, 15, 50, 25, 40, 70] + [0xF7]
+    check(r.fm1_sysex(stato) and r.stato["version"] == 4 and r.stato["ladder"] == [0, 30, 15, 50, 25, 40, 70],
+          "STATO of an FM-1 of 0.45: protocol 4 and the ladder of the set's genre, a step a role (%s)" % r.stato.get("ladder"))
+    old = B.SX_HEAD + [0x50] + B.put7(8, 2) + [0, 127, 9, 1, 64, 0, 0, 0, 16, 50, 3, 0, 1, 3, 0xF7]
+    check(B.parse_stato(old)["ladder"] is None and B.parse_stato(old)["version"] == 3, "... of 0.44: no ladder")
+    rows = []
+    for t in range(12):
+        rows += [(3 << 3) if t == 7 else (2 << 3), (2 if t >= 7 else 0) | (6 << 2 if t == 7 else 0) | 32 | (64 if t == 7 else 0), 31, 0, 9, 60]
+    tr = B.parse_tracce(B.SX_HEAD + [B.SX_TRACCE, 1] + rows + [0xF7])
+    check(tr["tracks"][7]["rest"] and tr["tracks"][7]["state"] == B.TS_OUT and tr["tracks"][7]["family"] == 6 and not tr["tracks"][6]["rest"],
+          "TRACCE: a track that RESTS says so (%s)" % tr["tracks"][7])
+    check([B.vig_byte(0), B.vig_byte(-40), B.vig_byte(-20), B.vig_byte(20), B.vig_byte(-5), B.vig_byte(-99), B.vig_byte(99)] == [0, 8, 12, 4, 15, 8, 4],
+          "a byte of VIGORE: where the phrase takes the track, a signed nibble in fives, -40 .. +20")
+    check([B.vig_byte(0, -40), B.vig_byte(-20, -40), B.vig_byte(0, -30), B.vig_byte(0, 0), B.vig_byte(-15, 10) >> 4, B.vig_byte(0, 20) >> 4] == [0x10, 0x1C, 0x20, 0x50, 6, 6]
+          and all(B.vig_byte(tg, stt) < 112 for tg in range(-60, 41, 5) for stt in (None, -60, -40, -30, -20, -10, 0, 10, 20, 40)),
+          "... and where it starts at the boundary, in tens, -40 .. +10 (None: from where it is); no order is ever one of the bytes "
+          "that say something else (126 it rests on, 127 none: the top start code is theirs)")
+    frame = B.vigore_frame([None, None, B.vig_byte(0, -40)])
+    check(frame == B.SX_HEAD + [0x5B, 127, 127, 0x10] + [127] * 9 + [0xF7] and len(B.vigore_frame([0] * 20)) == len(B.SX_HEAD) + 14,
+          "VIGORE: twelve bytes, one a track - 127 where nothing is ordered")
+    check((B.VIG_REST, B.VIG_KEEP) == (126, 127) and B.vigore_frame([B.VIG_REST, None, 0x10])[len(B.SX_HEAD):] == [0x5B, 126, 127, 0x10] + [127] * 9 + [0xF7],
+          "... and 126 where a track is told to rest on (a rest lasts as long as the regista keeps it)")
+    sent.clear()
+    r.vigore([None] * 2 + [0x10] + [None] * 9)
+    check(sent == [frame], "... sent to an FM-1 that speaks protocol 4")
+    r.fm1_sysex(old)
+    sent.clear()
+    r.vigore([0x10] * 12)
+    check(sent == [], "... never to one of 0.44 (it would not know it)")
+    got = []
+
+    class Player:
+        def on_esito(self, kind, a, code): got.append((kind, a, code))
+    r.join(Player(), 1)
+    logged.clear()
+    r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, B.MV_PROPONI, 2, 64 + 3, 0xF7])
+    r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, B.MV_RIPOSO, 7, 1, 0xF7])
+    check(got == [(B.MV_PROPONI, 2, 67), (B.MV_RIPOSO, 7, 1)] and "a proposal in P4" in logged[0] and "refused" in logged[1],
+          "ESITO of PROPONI: 64 + the pattern the proposal went to; of a RIPOSO refused: said (%s)" % logged)
+    check(B.mossa_frame(B.MV_RIPOSO, 7) == B.SX_HEAD + [0x59, 0x45, 7, 0, 0xF7] and B.mossa_frame(B.MV_PROPONI, 2) == B.SX_HEAD + [0x59, 0x46, 2, 0, 0xF7],
+          "MOSSA 69 RIPOSO and 70 PROPONI, the track")
+
+
 
 TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_out, t_batching, t_pump, t_blink,
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
-         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota, t044_regista_humus]
+         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota, t044_regista_humus, t045_regista_vita]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)

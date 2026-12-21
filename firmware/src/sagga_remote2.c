@@ -57,7 +57,7 @@ static void tab_lane_base(uint8_t t, uint32_t n, uint8_t v)
 {
     if (n >= SQ_LANES) return;
     project.track[t].lane_base[n] = v;
-    lane_send(t, n, lane_val((uint8_t)n, v));
+    lane_send(t, n, lane_val(t, (uint8_t)n, v));
     ui_dirty = grid_dirty = 1u;
 }
 

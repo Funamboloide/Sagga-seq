@@ -133,7 +133,7 @@ const SECTIONS = [
         [9, 13, "ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: accesa quella che suona, rossa quella che arriva; " +
         "tocco: alla frase dopo"], [14, 16, "l'arco: l'inizio, il corpo, la fine"]]},
       {r: [2, 2], segs: [[1, 12, "il giardino (0.44: l'humus del set): le tracce che gli dai. Accesa: la sua voce suona; rossa: arriva un " +
-        "pattern nuovo o uno che torna; tocco: gliela dai / la lascia"],
+        "pattern nuovo o uno che torna, o la voce riposa (0.45); tocco: gliela dai / la lascia"],
         [13, 13, "AUTOSEMINA"], [14, 14, "VENTO"], [15, 15, "GELA"], [16, 16, "FINE"]]},
       {r: [3, 8], segs: [[1, 16, "come le righe 3–8 di MOSSE: coda, mosse, energia, pattern, progressioni, " +
         "frasi passate"]], note: "con una riga sola di regole (il Pi ne accende 16, come fino alla 0.42) anche la riga 2 è di MOSSE: le tracce"},

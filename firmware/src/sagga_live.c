@@ -104,7 +104,7 @@ static void morph_service(void)
             if (c->lane_base[l] == v) continue;
             if (!(ev[t].lane_locked & (1u << l))) {
                 if (midi_tx_room() <= 28u) return;
-                send_cc(track_ch(t), c->lane_cc[l], lane_val(l, v));
+                send_cc(track_ch(t), c->lane_cc[l], lane_val(t, l, v));
             }
             c->lane_base[l] = v;
         }
@@ -163,7 +163,7 @@ static void reload_track(uint32_t t)
     prog_gone(c);                                      /* 0.40: a track a PROG made: the genre's chord part */
     track_cfg_back(t, &was, pat);                      /* 0.11: in time (the explorer) */
     for (l = 0; l < SQ_LANES; l++)                     /* the synth's sound back as it was saved */
-        if (c->lane_cc[l] != SQ_LANE_NONE && c->lane_base[l] != SQ_LANE_NONE) send_cc(track_ch(t), c->lane_cc[l], lane_val(l, c->lane_base[l]));
+        if (c->lane_cc[l] != SQ_LANE_NONE && c->lane_base[l] != SQ_LANE_NONE) send_cc(track_ch(t), c->lane_cc[l], lane_val(t, l, c->lane_base[l]));
 }
 
 /* store_service, while no save or import runs */
@@ -561,7 +561,7 @@ static void snap_service(void)
             uint8_t l = snap_tx_l;
             if (c->lane_cc[l] != SQ_LANE_NONE && c->lane_base[l] != SQ_LANE_NONE && !(ev[snap_tx_t].lane_locked & (1u << l))) {
                 if (midi_tx_room() <= 28u) return;
-                send_cc(track_ch(snap_tx_t), c->lane_cc[l], lane_val(l, c->lane_base[l]));
+                send_cc(track_ch(snap_tx_t), c->lane_cc[l], lane_val(snap_tx_t, l, c->lane_base[l]));
             }
             snap_tx_l++;
         }

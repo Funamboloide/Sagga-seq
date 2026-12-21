@@ -90,6 +90,21 @@ static uint8_t vg_pre_pattern[SQ_TRACKS];   /* ... and the pattern it played bef
 static uint16_t vg_exit;                    /* tracks leaving at the boundary: the last bar fades */
 static uint8_t vg_tira_n[SQ_TRACKS];        /* proposals made on the track (the dice's memory) */
 static sq_energy_fx_t vg_fx;                /* what the energy does now */
+/* 0.45 THE VIGOUR OF A TRACK: its own share of the energy. The journey's ENERGY is one for the whole band; a track's
+ * vigour (SQ_VIG_MIN .. SQ_VIG_MAX) is added to it for that track alone, wherever the energy acts: THEORY's DENSITY
+ * (fewer hits - the backbone last, never the kick), the velocity, the filter (lane 1), the gate, EXPO's hits. It glides
+ * along the phrase as the energy does: a voice that comes in small and grows, one that withers before it leaves. The
+ * regista orders it (VIGORE, below), phrase by phrase; the hands never have to mind it: a track nobody orders goes
+ * back to its full voice within a phrase, one that comes in - by hand, a DROP, a section - comes in at full voice unless
+ * an order says where it starts, and a track a hand changes or launches a pattern on is at full voice at once. The
+ * trail keeps it: INDIETRO puts it back, for the phrase it brings back. */
+static int8_t vg_vig_to[SQ_TRACKS];         /* where this phrase takes it */
+static int8_t vg_vig_from[SQ_TRACKS];       /* ... from where */
+static int8_t vg_vig_cur[SQ_TRACKS];        /* applied now */
+static uint8_t vg_vig_next[SQ_TRACKS];      /* the order that waits for the boundary: VIGORE's byte + 1 (0: none) */
+static uint16_t vg_vig_was;                 /* the tracks that were to be heard at the last bar line */
+static uint8_t vg_vig_held;                 /* INDIETRO has just put a phrase back: its vigours are that phrase's, held for it */
+static sq_energy_fx_t vg_tfx[SQ_TRACKS];    /* what the energy does on each track now */
 #define VG_HOLD_MS 450u
 
 /* ---- small helpers */
@@ -191,16 +206,53 @@ static void vg_break_end(void)
 static void vg_energy_apply(uint8_t e)
 {
     sq_energy_fx_t was = vg_fx;
+    uint32_t t;
+    uint8_t moved;
     vg_energy_cur = e > 100u ? 100u : e;
     if (!vg_on()) { memset(&vg_fx, 0, sizeof vg_fx); vg_fx.density = 100u; vg_fx.lfo_pct = 100u; }
     else sq_energy_map(vg_energy_cur, &vg_fx);
-    if (vg_fx.filt != was.filt) { filt_dirty = 1u; filt_t = 0u; }
+    moved = (uint8_t)(vg_fx.filt != was.filt);
+    for (t = 0; t < SQ_TRACKS; t++) {                    /* 0.45: every track's own - the journey's energy and its vigour */
+        int8_t f = vg_tfx[t].filt;
+        if (!vg_on() || !vg_vig_cur[t]) vg_tfx[t] = vg_fx;
+        else sq_energy_map(sq_energy_track(vg_energy_cur, vg_vig_cur[t]), &vg_tfx[t]);
+        if (vg_tfx[t].filt != f) moved = 1u;
+    }
+    if (moved) { filt_dirty = 1u; filt_t = 0u; }
     ui_dirty = grid_dirty = 1u;
+}
+/* 0.45: the energy track t plays at */
+static uint8_t vg_energy_of(uint32_t t) { return (vg_on() && t < SQ_TRACKS) ? sq_energy_track(vg_energy_cur, vg_vig_cur[t]) : vg_energy_cur; }
+/* ... a track's vigour at once (a hand's doing, INDIETRO, another project): nothing waits for it any more */
+static void vg_vig_now(uint32_t t, int32_t v)
+{
+    if (t >= SQ_TRACKS) return;
+    vg_vig_to[t] = vg_vig_from[t] = vg_vig_cur[t] = (int8_t)v;
+    vg_vig_next[t] = 0u;
+}
+/* ... a byte of VIGORE taken: bits 4-6 where the track starts (0: from where it is; 1..7: -40 -30 -20 -10 0 +10 +20),
+ * bits 0-3 where the phrase takes it (a signed nibble, in fives) */
+static void vg_vig_take(uint32_t t, uint8_t b)
+{
+    uint8_t st = (uint8_t)((b >> 4) & 7u);
+    vg_vig_from[t] = (st && st < 7u) ? (int8_t)(10 * (int32_t)st - 50) : vg_vig_cur[t];    /* (7: kept for 126, 127 - as 0) */
+    vg_vig_cur[t] = vg_vig_from[t];
+    vg_vig_to[t] = sq_vig_level(b);
+    vg_vig_next[t] = 0u;
+}
+/* ... the tracks meant to be heard: with notes, not muted (a BREAK's mutes are not meant) */
+static uint16_t vg_sounding(void);
+/* ... a track a hand changed, or launched a pattern on (regia_touched, rg_hand_launch): at full voice, now */
+static void vg_vig_hand(uint32_t t)
+{
+    if (t >= SQ_TRACKS || !(vg_vig_cur[t] || vg_vig_to[t] || vg_vig_next[t])) return;
+    vg_vig_now(t, 0);
+    vg_energy_apply(vg_energy_cur);
 }
 /* what the player adds: velocity (the energy, a track fading out in its last bar), filter, gate, the density */
 static int32_t vg_vel_adj(uint32_t t)
 {
-    int32_t v = vg_fx.vel;
+    int32_t v = vg_tfx[t < SQ_TRACKS ? t : 0u].vel;
     if (!vg_on()) return 0;
     if ((vg_exit & (1u << t)) && vg_bars() && vg_bar + 1u >= vg_bars()) {         /* the last bar: 0 .. -60 over the bar */
         uint32_t into = bar_into() * 60u / bar_ticks();              /* (0.25: over the metre's bar) */
@@ -208,12 +260,12 @@ static int32_t vg_vel_adj(uint32_t t)
     }
     return v;
 }
-static int32_t vg_filt_adj(void) { return vg_fx.filt; }
-static int32_t vg_gate_adj(void) { return vg_fx.gate; }
+static int32_t vg_filt_adj(uint32_t t) { return vg_tfx[t < SQ_TRACKS ? t : 0u].filt; }
+static int32_t vg_gate_adj(uint32_t t) { return vg_tfx[t < SQ_TRACKS ? t : 0u].gate; }
 /* (0.35: the energy's hits - vg_density_hit until 0.34, at random - are THEORY's DENSITY now: sagga_tlive.c) */
 static uint8_t vg_color7(void) { return vg_on() ? vg_fx.color7 : 0u; }
 static uint8_t vg_lfo_pct(void) { return vg_on() ? vg_fx.lfo_pct : 100u; }
-static uint8_t vg_expo_hits(uint8_t h) { return vg_on() ? sq_expo_energy_hits(h, vg_energy_cur) : h; }   /* 0.10: the energy on EXPO */
+static uint8_t vg_expo_hits(uint32_t t, uint8_t h) { return vg_on() ? sq_expo_energy_hits(h, vg_energy_of(t)) : h; }   /* 0.10: the energy on EXPO (0.45: the track's) */
 
 /* ---- 0.37 THE BUILD AND THE DROP, as the parts play them.
  * RISER, in its bars (the last 4 of a phrase of 8 or 16, the last 2 of one of 4): the energy climbs to 100 (the hats and
@@ -275,9 +327,17 @@ static uint8_t vg_roll_step(uint32_t t, sq_step_t *buf)
 /* ---- the queue */
 static int vg_queue(uint8_t kind, uint8_t a, uint8_t b)
 {
+    uint8_t pis = 0u;
     if (!vg_allows_move(kind)) { vg_msg2("NOT IN THIS PROFILE: ", sq_move_name(kind)); return -1; }
     if (kind == SQ_MV_RISER && vg_bars() < 4u) { status_msg("RISER NEEDS A PHRASE OF 4 BARS OR MORE"); ui_dirty = 1u; return -1; }   /* (0.37: 4 too) */
+    if ((kind == SQ_MV_IN || kind == SQ_MV_SWAP) && a < SQ_TRACKS && rg_qpat[a]) {
+        /* 0.45: the very move the Pi queued for the track, asked again: it is the asker's from now - a hand's, and what a
+         * hand brings in ends a solo as ever (the Pi marks its own again after this: rg_mossa_in) */
+        int i = sq_queue_find(&vg_q, kind, a);
+        pis = (uint8_t)(i >= 0 && vg_q.m[i].b == (uint8_t)(rg_qpat[a] - 1u));
+    }
     if (sq_queue_push(&vg_q, kind, a, b) < 0) { status_msg("QUEUE FULL (16)"); ui_dirty = grid_dirty = 1u; return -1; }
+    if (pis) rg_qpat[a] = 0u;
     if ((kind == SQ_MV_FILL || kind == SQ_MV_DROP) && playing && vg_bar + 1u >= vg_bars()) vg_fill = 1u;   /* asked in the last bar: now */
     ui_dirty = grid_dirty = 1u;
     return 0;
@@ -503,6 +563,8 @@ static void vg_enter(uint8_t t, uint8_t pat)
     vg_set_state(t, SQ_TS_IN);
     if (vg_prop[t] == pat) vg_prop[t] = 255u;
     rg_fresh[t] &= (uint8_t)~(1u << pat);                /* 0.44: the garden's child plays: it is of the trail now */
+    rg_rest &= (uint16_t)~(1u << t);                     /* 0.45: whoever brought it in, it rests no more */
+    rg_rest_pend &= (uint16_t)~(1u << t);
 }
 static void vg_leave(uint8_t t)
 {
@@ -537,7 +599,7 @@ static void vg_thin(void)
         vg_leave(best);
     }
 }
-static void vg_swell(void)
+static void vg_swell(uint8_t regista)                    /* (0.45: the regista's leaves a voice that rests asleep) */
 {
     uint32_t k, t;
     for (k = 0; k < 2u; k++) {
@@ -546,6 +608,7 @@ static void vg_swell(void)
         for (t = 0; t < SQ_TRACKS; t++) {
             int32_t d;
             if (vg_track_in(t) || vg_state(t) == SQ_TS_EMPTY) continue;
+            if (regista && (rg_rest & (1u << t))) continue;
             if (!vg_proposals(t) && pattern_empty(t, tr[t].pattern)) continue;
             d = (int32_t)vg_track_energy(t) - (int32_t)vg_energy_cur;
             if (d < 0) d = -d;
@@ -569,6 +632,15 @@ static void vg_phrase_now(sq_phrase_t *ph)
     ph->prog = project.gen.harm_prog;
     ph->flags = (uint8_t)((project.gen.harm_on ? SQ_PF_HARM : 0u) | (vg_speed < 0 ? SQ_PF_HALF : vg_speed > 0 ? SQ_PF_DOUBLE : 0u) | SQ_PF_BARS_FLAG(vg_bars()));
     ph->bpm = project.bpm;
+    memset(ph->vig, 0, sizeof ph->vig);                  /* 0.45: where the phrase took every track's vigour */
+    for (t = 0; t < SQ_TRACKS; t++) sq_vig_put(ph->vig, t, vg_vig_to[t]);
+}
+static uint16_t vg_sounding(void)
+{
+    uint16_t m = 0u, keep = vg_mutes_to_keep();
+    uint32_t t;
+    for (t = 0; t < SQ_TRACKS; t++) if (!(keep & (1u << t)) && track_has_notes(t)) m |= (uint16_t)(1u << t);
+    return m;
 }
 static void vg_set_genre_apply(uint8_t g);
 static void vg_phrase_restore(const sq_phrase_t *ph)      /* INDIETRO: the phrase as it was (the tempo stays yours) */
@@ -590,6 +662,9 @@ static void vg_phrase_restore(const sq_phrase_t *ph)      /* INDIETRO: the phras
     project.gen.harm_on = (ph->flags & SQ_PF_HARM) ? 1u : 0u;
     project.viaggio.energy = ph->energy > 100u ? 100u : ph->energy;
     vg_energy_from = project.viaggio.energy;
+    for (t = 0; t < SQ_TRACKS; t++) vg_vig_now(t, sq_vig_get(ph->vig, t));   /* 0.45: every track's vigour as that phrase left it */
+    vg_vig_was = vg_sounding();                          /* (... the ones it brings back too: not "at full voice") */
+    vg_vig_held = 1u;                                    /* (... and held for the phrase that plays again) */
     vg_energy_apply(project.viaggio.energy);
 }
 
@@ -749,9 +824,26 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
     for (i = 0; i < vg_q.n; i++) {
         const sq_move_t *m = &vg_q.m[i];
         switch (m->kind) {
-        case SQ_MV_IN:   vg_enter(m->a, m->b); break;
-        case SQ_MV_OUT:  vg_leave(m->a); break;
-        case SQ_MV_SWAP: if (vg_track_in(m->a) || vg_state(m->a) == SQ_TS_OUT) vg_enter(m->a, m->b); break;
+        case SQ_MV_IN: case SQ_MV_SWAP:
+            if (m->kind == SQ_MV_SWAP && !(vg_track_in(m->a) || vg_state(m->a) == SQ_TS_OUT)) break;
+            if (solo_mask && m->a < SQ_TRACKS && rg_qpat[m->a] && m->b == (uint8_t)(rg_qpat[m->a] - 1u)) {
+                /* 0.45: the Pi's own, while a solo is on - the solo is the player's and nothing of the regista's ends it
+                 * (as ever, a track that comes in by hand does). A track that is in changes its pattern under the solo; one
+                 * that is not is not brought in now: the Pi asks again (a voice that rests rests on while it is kept) */
+                if (vg_track_in(m->a)) { uint16_t solo = solo_mask; vg_enter(m->a, m->b); solo_mask = solo; }
+                else vg_msg_t("", m->a, " WAITS: A SOLO IS ON");
+                break;
+            }
+            vg_enter(m->a, m->b);
+            break;
+        case SQ_MV_OUT:
+            vg_leave(m->a);
+            if (m->a < SQ_TRACKS && (rg_rest_pend & (1u << m->a))) {   /* 0.45: a RIPOSO's: it rests from here (a DROP after it in this
+                                                                        * same queue finds it resting) */
+                rg_rest_pend &= (uint16_t)~(1u << m->a);
+                if (vg_state(m->a) == SQ_TS_OUT) rg_rest |= (uint16_t)(1u << m->a);
+            }
+            break;
         case SQ_MV_BREAK: {
             uint8_t bars = m->b ? m->b : 1u;
             if (!vg_break_left) vg_break_keep = mute_mask;   /* (a break in a break: the first one's mutes come back) */
@@ -761,7 +853,12 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
         }
         case SQ_MV_DROP: {                               /* 0.37: the tracks taken out come back (not the proposals), energy 85 at once */
             uint32_t back = 0u;
-            for (t = 0; t < SQ_TRACKS; t++) if (vg_state(t) == SQ_TS_OUT) { vg_enter((uint8_t)t, 255u); back++; }
+            for (t = 0; t < SQ_TRACKS; t++) if (vg_state(t) == SQ_TS_OUT) {
+                if (m->b && (rg_rest & (1u << t))) continue;     /* 0.45: the regista's DROP (B 1) - a voice that rests sleeps on;
+                                                                  * the hands' DROP wakes every one */
+                vg_enter((uint8_t)t, 255u); back++;
+            }
+            rg_dropped();
             if (project.viaggio.energy < 85u) project.viaggio.energy = 85u;
             vg_energy_from = project.viaggio.energy;
             { char *p = msg_buf; p = put_s(p, "DROP: "); p = put_u(p, back); p = put_s(p, back == 1u ? " TRACK BACK, ENERGY " : " TRACKS BACK, ENERGY ");
@@ -778,7 +875,7 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
             break;
         case SQ_MV_GENRE: vg_set_genre_apply(m->a); break;
         case SQ_MV_THIN: vg_thin(); break;
-        case SQ_MV_SWELL: vg_swell(); break;
+        case SQ_MV_SWELL: vg_swell(m->b); break;
         case SQ_MV_LOOP: vg_rec_arm = m->a; vg_rec_short = m->b; break;
         case SQ_MV_KEY:
             if (m->a < 12u) project.key_root = m->a;
@@ -844,7 +941,7 @@ static void vg_prepare_last_bars(void)
 /* ---- every bar line (dinghy.c: seq_clock_tick), before the tracks move */
 static void vg_bar_tick(void)
 {
-    uint8_t bars = vg_bars();
+    uint8_t bars = vg_bars(), phrase_new = 0u;
     if (!vg_on()) return;
     if (vg_break_left && --vg_break_left == 0u) { vg_break_left = 1u; vg_break_end(); }
     vg_bar++;
@@ -863,10 +960,30 @@ static void vg_bar_tick(void)
         }
         vg_run_queue(boundary);
         if (boundary) {
-            vg_bar = 0u;
+            rg_rest_boundary();                            /* 0.45: (a rest nobody kept is over) */
+            vg_bar = 0u; phrase_new = 1u;
             if (vg_rec_arm < SQ_TRACKS) { vg_loop_begin(vg_rec_arm); vg_rec_arm = 255u; }
             if (project.viaggio.energy == 100u && vg_energy_from == 100u) vg_energy_apply(100u);
         }
+    }
+    {   /* 0.45: the vigour. A track that was not to be heard and is now (the queue, a hand since the last bar line) comes in
+         * at full voice - or where the regista's order for it says, taken with it. At a boundary every order is taken:
+         * the phrase that begins glides each track from where it is (or where the order starts it) to where it says -
+         * and a track with no order goes back to its full voice by the end of the phrase: a vigour lasts as long as the
+         * regista goes on ordering it (a Pi that goes away, a garden switched off leave nobody small) */
+        uint16_t now = vg_sounding(), came = (uint16_t)(now & (uint16_t)~vg_vig_was);
+        uint32_t t;
+        for (t = 0; t < SQ_TRACKS; t++) {
+            if (phrase_new) {
+                vg_vig_from[t] = vg_vig_cur[t] = vg_vig_to[t];                    /* (the phrase that ended got there) */
+                if (!vg_vig_next[t] && !vg_vig_held) vg_vig_to[t] = 0;
+            }
+            if (came & (1u << t)) { uint8_t o = vg_vig_next[t]; vg_vig_now(t, 0); vg_vig_next[t] = o; }
+            if (vg_vig_next[t] && (phrase_new || (came & (1u << t)))) vg_vig_take(t, (uint8_t)(vg_vig_next[t] - 1u));
+            vg_vig_cur[t] = sq_vig_glide(vg_vig_from[t], vg_vig_to[t], vg_bar, bars);
+        }
+        vg_vig_was = now;
+        vg_vig_held = 0u;
     }
     vg_prepare_last_bars();
     vg_chain_tick();
@@ -913,6 +1030,11 @@ static void vg_transport_start(void)
     vg_break_end();
     vg_speed = 0;
     vg_energy_from = project.viaggio.energy;
+    {   /* 0.45: the vigour as it stands, steady (what was to be heard at the stop comes in as it is) */
+        uint32_t t;
+        for (t = 0; t < SQ_TRACKS; t++) { if (vg_vig_next[t]) vg_vig_take(t, (uint8_t)(vg_vig_next[t] - 1u)); vg_vig_from[t] = vg_vig_cur[t] = vg_vig_to[t]; }
+        vg_vig_was = vg_sounding();
+    }
     vg_energy_apply(project.viaggio.energy);
     if (vg_rec_arm < SQ_TRACKS && vg_on()) { vg_loop_begin(vg_rec_arm); vg_rec_arm = 255u; }
 }
@@ -948,6 +1070,8 @@ static void vg_reset(void)
     project.viaggio.on = 1u;                                  /* 0.17: always */
     vg_states_from_project();
     vg_energy_from = project.viaggio.energy;
+    for (t = 0; t < SQ_TRACKS; t++) vg_vig_now(t, 0);          /* 0.45: nobody's vigour */
+    vg_vig_was = vg_sounding();
     vg_energy_apply(project.viaggio.energy);
     rg_project_new();                                         /* 0.44: the regista is told (TRACCE's GEN); nothing is the garden's */
 }
@@ -1203,6 +1327,10 @@ static void vg_host_dump(void)
     printf(" TRAIL %u PATTERNS:", (unsigned)vg_trail.n);
     for (k = 0; k < SQ_TRACKS; k++) printf("%u", (unsigned)tr[k].pattern + 1u);
     printf(" SCENES %u SONG %u JRN %u\n", (unsigned)SQ_SCENES, (unsigned)project.song.len, (unsigned)project.viaggio.on);
+    /* 0.45: every track's vigour - applied now / where the phrase takes it - and who rests */
+    printf("%6u ms  vvig", fm1_ms);
+    for (k = 0; k < SQ_TRACKS; k++) printf(" %d/%d", (int)vg_vig_cur[k], (int)vg_vig_to[k]);
+    printf(" rest %03X pend %03X sez %03X keep %03X\n", (unsigned)rg_rest, (unsigned)rg_rest_pend, (unsigned)rg_sez_out, (unsigned)rg_rest_keep);
     /* 0.44 (the tests of the garden): the trail's phrases, oldest first, and the song as SALVA VIAGGIO left it */
     for (k = 0; k < vg_trail.n; k++) {
         const sq_phrase_t *ph = sq_trail_get(&vg_trail, vg_ring, vg_trail.n - 1u - k);
@@ -1210,6 +1338,9 @@ static void vg_host_dump(void)
         if (!ph) continue;
         printf("%6u ms  vtrail %u mute %04X patterns:", fm1_ms, (unsigned)k, (unsigned)ph->mute);
         for (t = 0; t < SQ_TRACKS; t++) printf("%u", (unsigned)ph->pattern[t] + 1u);
+        printf("\n");
+        printf("%6u ms  vtvig %u", fm1_ms, (unsigned)k);  /* 0.45 */
+        for (t = 0; t < SQ_TRACKS; t++) printf(" %d", (int)sq_vig_get(ph->vig, t));
         printf("\n");
     }
     for (k = 0; k < project.song.len && k < SQ_SONG_LEN; k++) {
@@ -1282,27 +1413,63 @@ static void vg_host_dump(void)
  *                           68 ENERGIA (A 0-100: the energy from now, as the remote's)
  *   5A ESITO    FM-1 -> Pi  KIND A CODE: 0 done (queued), 1 refused (the queue is full, the profile does not allow it,
  *                           nothing to do; an IN or a SWAP for a track where a launch waits or that has an OUT in the
- *                           queue), 2 an IN or a SWAP to a pattern that is empty, 3 the frame is broken */
+ *                           queue), 2 an IN or a SWAP to a pattern that is empty, 3 the frame is broken
+ *
+ * 0.45, protocol 4 - THE LIFE OF A VOICE: the Pi lets a voice rest and wake, asks the journey for a proposal where
+ * there is nothing yet, and gives every track its own share of the energy - small when it is born, less before it goes:
+ *   50 STATO                ends with seven bytes more after the protocol: THE LADDER of the set's genre, the energy
+ *                           0-100 at which each role comes in (KICK SNARE HAT PERC BASS CHORD ARP - the families of
+ *                           TRACCE's B1)
+ *   56 TRACCE               B1 | 64: the track RESTS (a RIPOSO took it out and nothing has brought it back)
+ *   59 MOSSA                69 RIPOSO (A the track): an OUT in the queue, as OUT - and once out the track RESTS: the
+ *                           regista's own DROP and SWELL (this MOSSA's: B 1 in the queue) and a SEZIONE leave it out.
+ *                           The rest ends when the track comes in: an IN or a SWAP (the Pi's, the hands'), the hands'
+ *                           DROP, a mute taken off by hand - or BY ITSELF, at the first phrase boundary the regista
+ *                           does not tell it to rest on (5B's 126; the boundary a RIPOSO runs at is its own): the
+ *                           track comes back as it was, at full voice (a SEZIONE keeps its group out: it is that
+ *                           section's from then on; a solo is on: when it is over). On a track that is out already:
+ *                           it rests from now. While a SEZIONE keeps the track's group out, the Pi's IN or SWAP for a
+ *                           track that is not in is refused (ESITO 1): the section's silence is the pilot's.
+ *                           2 OUT for a track that rests: it is out and rests no more - nobody wakes it.
+ *                           1 IN, 3 SWAP and A SOLO: nothing of the Pi's ends a solo of the player's (vg_run_queue) - at
+ *                           the boundary its SWAP on a track that is in changes the pattern under the solo, its IN
+ *                           (or SWAP) for a track that is not in is not run ("T3 WAITS: A SOLO IS ON": the Pi asks
+ *                           again). The same move asked again by hand is the hand's, and ends the solo as ever;
+ *                           70 PROPONI (A the track): a proposal of the set's genre for the track's role, as a tap on
+ *                           the track in the MOSSE makes one (vg_tira) - only into an EMPTY pattern (never over
+ *                           anything), the regista's own place from then on; ESITO's CODE is 64 + the pattern it went
+ *                           to (1: nothing made - no part for that role, no empty pattern, a TAPE). MOSSA IN with B
+ *                           127 brings it in
+ *   5B VIGORE   Pi -> FM-1  V*12, one a track: bits 0-3 the vigour the track reaches at the end of the NEXT phrase (a
+ *                           signed nibble, in fives: -40 .. +20) and bits 4-6 where it starts at that boundary (0: from
+ *                           where it is; 1-6: -40 -30 -20 -10 0 +10); 127 = no order for that track; 126 = the track
+ *                           RESTS ON through the boundary to come (it says nothing of its vigour). Taken at the next
+ *                           phrase boundary (stopped: at once, no glide); a later one before it replaces the bytes
+ *                           that are neither. WHAT THE REGISTA ORDERS HOLDS ONLY AS LONG AS IT GOES ON ORDERING IT,
+ *                           a phrase at a time: at a boundary a track with no order goes back to its full voice (0)
+ *                           by the end of that phrase, and a track that rests and was not told to rest on comes back
+ *                           in (59, RIPOSO) - a Pi that goes away, a garden switched off leave nobody small and
+ *                           nobody out. No answer. (The vigour: above, "THE VIGOUR OF A TRACK") */
 enum { SX_STATO = 0x50, SX_FRASE = 0x51, SX_RISPOSTA = 0x52, SX_TOCCATA = 0x53, SX_REGIA_LED = 0x54, SX_REGIA_KEY = 0x55,
-       SX_TRACCE = 0x56, SX_LEGGI = 0x57, SX_PATTERN = 0x58, SX_MOSSA = 0x59, SX_ESITO = 0x5A };
+       SX_TRACCE = 0x56, SX_LEGGI = 0x57, SX_PATTERN = 0x58, SX_MOSSA = 0x59, SX_ESITO = 0x5A, SX_VIGORE = 0x5B };
 static uint8_t rg_active;                   /* the Pi has spoken as the regista (a FRASE or a REGIA LED came): we talk */
 static uint8_t rg_stato_due;                /* a STATO waits to go */
 static uint8_t rg_last_scene = 255u, rg_last_snap = 255u, rg_last_chord = 255u;
 static uint16_t rg_touched;                 /* TOCCATA to send, bit per track */
 static uint16_t rg_bar;                     /* bars since PLAY */
-#define RG_VERSION   3u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3) */
+#define RG_VERSION   4u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4) */
 #define RG_MV_SEZIONE 0x40u                 /* 0.44: MOSSA's own kinds */
 #define RG_MV_STOP    0x41u
 #define RG_MV_TIENI   0x42u
 #define RG_MV_ADESSO  0x43u
 #define RG_MV_ENERGIA 0x44u
+#define RG_MV_RIPOSO  0x45u                 /* 0.45 */
+#define RG_MV_PROPONI 0x46u
 #define RD_PIECE 66u                        /* 0.44: three steps a piece of a PATTERN: a frame of 91 bytes, 31 USB-MIDI packets (the ring: 64) */
 #define RD_GAP_MS 5u
 static uint8_t rg_gen;                      /* 0.44: TRACCE's GEN - the projects loaded */
-static uint8_t rg_qpat[SQ_TRACKS];          /* ... the pattern + 1 of the SWAP / IN a MOSSA queued for the track (rg_hand_launch) */
-static uint16_t rg_sez_out;                 /* ... the tracks a SEZIONE took out and that have stayed out since: the ones a SEZIONE
-                                             * brings back (a track the hands took out stays out through the pilot's sections) */
-static uint16_t rg_sez_pend;                /* ... its OUTs that still wait in the queue */
+/* (rg_qpat - the SWAP / IN a MOSSA queued for a track; rg_sez_out, rg_sez_pend - who is out by a SEZIONE's doing; rg_rest,
+ * rg_rest_pend, rg_rest_keep: dinghy.c, with rg_made) */
 static uint8_t rg_tracce_due;               /* ... a look at the tracks waits */
 static uint32_t rg_tracce_sum = 1u;         /* ... what the TRACCE sent last summed to (never 1: the first always goes) */
 static uint8_t rgr_on, rgr_t, rgr_p, rgr_idx;   /* 0.44: a PATTERN going out, piece by piece */
@@ -1362,6 +1529,10 @@ static void rg_stato_send(void)
     *q++ = vg_q.n;
     *q++ = playing ? 1u : 0u;
     *q++ = RG_VERSION;                                  /* 0.43: what this FM-1 takes (a bridge before 0.43 reads 15 bytes) */
+    {   /* 0.45: the ladder of the set's genre - at what energy each role comes in (a bridge of 0.44 reads 16 bytes) */
+        uint8_t r;
+        for (r = 0; r < SQ_ROLES; r++) *q++ = (uint8_t)(sq_role_energy(vg_set_genre_cur(), r) & 127u);
+    }
     *q++ = 0xF7u;
     if (sysex_try_send(sx_out, (uint32_t)(q - sx_out)) == 0) rg_stato_due = 0u;
 }
@@ -1458,7 +1629,7 @@ static void vg_state_sync(uint32_t t)
     else vg_set_state(t, SQ_TS_IN);
 }
 static void vg_states_sync_all(void) { vg_states_from_project(); }
-static void regia_touched(uint8_t t) { if (t < SQ_TRACKS) { rg_touched |= (uint16_t)(1u << t); vg_state_sync(t); rg_tracce_due = 1u; } }
+static void regia_touched(uint8_t t) { if (t < SQ_TRACKS) { rg_touched |= (uint16_t)(1u << t); vg_state_sync(t); rg_tracce_due = 1u; vg_vig_hand(t); } }
 
 /* 0.17 SEL + GLO, a tap: PERF on the MOSSE page; again: the studio (the steps) */
 static void vg_panel_toggle(void)
@@ -1560,6 +1731,7 @@ static void rg_project_new(void)                         /* vg_reset: another pr
     memset(rg_fresh, 0, sizeof rg_fresh);
     memset(rg_qpat, 0, sizeof rg_qpat);
     rg_sez_out = rg_sez_pend = 0u;
+    rg_rest = rg_rest_pend = rg_rest_keep = 0u;          /* 0.45 */
     rgr_on = 0u;
     rg_tracce_due = 1u;
 }
@@ -1601,7 +1773,8 @@ static uint8_t rg_tracce_step(void)
         uint8_t fam = c->role ? (uint8_t)(sq_role_family(c->role) - 1u) : sq_role_for_track(vg_set_genre_cur(), track_drum(t), PEN(t), 1u, 0u, 0u);
         uint8_t *o = rg_tr_buf + 1u + 6u * t;
         o[0] = (uint8_t)(pat | ((vg_state(t) & 3u) << 3) | (track_audible(t) ? 0u : 32u) | (nopat ? 64u : 0u));
-        o[1] = (uint8_t)(grp | ((fam < SQ_ROLES ? fam : 0u) << 2) | (!nopat && !pattern_empty(t, pat) ? 32u : 0u));
+        o[1] = (uint8_t)(grp | ((fam < SQ_ROLES ? fam : 0u) << 2) | (!nopat && !pattern_empty(t, pat) ? 32u : 0u)
+                         | ((rg_rest & (1u << t)) ? 64u : 0u));                    /* (0.45: it rests) */
         o[2] = (uint8_t)((c->length ? c->length - 1u : 0u) & 63u);
         o[3] = (uint8_t)(c->start & 63u);
         o[4] = (uint8_t)(c->division & 127u);
@@ -1691,14 +1864,62 @@ static uint8_t rg_will_play(uint8_t t)                   /* the track after the 
 static void rg_sez_sync(void)
 {
     uint8_t t;
+    uint16_t keep = vg_mutes_to_keep(), rest = rg_rest;
     for (t = 0; t < SQ_TRACKS; t++) {
         uint16_t bit = (uint16_t)(1u << t);
         if ((rg_sez_pend & bit) && sq_queue_find(&vg_q, SQ_MV_OUT, t) < 0) {
             rg_sez_pend &= (uint16_t)~bit;
             if (vg_state(t) == SQ_TS_OUT) rg_sez_out |= bit;
         }
-        if ((rg_sez_out & bit) && vg_state(t) != SQ_TS_OUT) rg_sez_out &= (uint16_t)~bit;
+        /* 0.45: a RIPOSO's OUT that is not in the queue any more has run (vg_run_queue: the track rests) or was taken
+         * back; a track that rests and is not out any more - an IN, the hands' DROP, a mute taken off by hand - rests no
+         * more. A track that rests, or is about to, and that a SEZIONE holds out stays that section's until it plays */
+        if ((rg_rest_pend & bit) && sq_queue_find(&vg_q, SQ_MV_OUT, t) < 0) {
+            rg_rest_pend &= (uint16_t)~bit;
+            if (vg_state(t) == SQ_TS_OUT) rg_rest |= bit;
+        }
+        if ((rg_rest & bit) && (vg_state(t) != SQ_TS_OUT || !(keep & bit))) rg_rest &= (uint16_t)~bit;
+        if ((rg_sez_out & bit) && vg_state(t) != SQ_TS_OUT && !(rg_rest_pend & bit)) rg_sez_out &= (uint16_t)~bit;
     }
+    if (rest != rg_rest) rg_tracce_due = 1u;
+}
+/* 0.45: a DROP has run (vg_run_queue): no section holds a voice that rests any more - the Pi may wake it */
+static void rg_dropped(void) { rg_sez_out &= (uint16_t)~(rg_rest | rg_rest_pend); }
+static uint8_t rg_section_rests(uint32_t t);
+/* 0.45: a phrase boundary, the queue has run. A REST LASTS AS LONG AS THE REGISTA KEEPS IT - VIGORE's 126 for the phrase
+ * to come, a phrase at a time; a RIPOSO keeps the boundary it runs at by itself. A track that rests and that nobody told
+ * to rest on comes back in as it was, at full voice: a bridge started again, a garden switched off, a Pi unplugged
+ * leave nobody out. If a SEZIONE keeps its group out it stays out with it - that section's from now on, back when the
+ * group is. While a solo is on: not now (a track that comes in ends a solo, and the solo is the player's) - looked at
+ * again at the next boundary */
+static void rg_rest_boundary(void)
+{
+    uint8_t t;
+    for (t = 0; t < SQ_TRACKS; t++) {
+        uint16_t bit = (uint16_t)(1u << t);
+        if (!(rg_rest & bit) || (rg_rest_keep & bit)) continue;
+        if (vg_state(t) == SQ_TS_OUT && solo_mask) continue;
+        rg_rest &= (uint16_t)~bit;
+        rg_tracce_due = 1u;
+        if (vg_state(t) != SQ_TS_OUT) continue;
+        if (rg_section_rests(t)) { rg_sez_out |= bit; continue; }
+        vg_enter(t, tr[t].pattern);
+        vg_msg_t("", t, " BACK: ITS REST IS OVER");
+    }
+    rg_rest_keep = 0u;
+}
+static uint8_t rg_group_of(uint32_t t)
+{
+    return track_drum(t) ? (uint8_t)SQ_TG_DRUMS : sq_role_family(project.track[t].role) == SQ_ROLE_BASS ? (uint8_t)SQ_TG_BASS : (uint8_t)SQ_TG_MELODIC;
+}
+/* ... a SEZIONE keeps the group of track t out: a track of that group is out by its doing, or about to be, and nothing
+ * in the queue brings it back (the section that ends at the boundary holds nobody any more) */
+static uint8_t rg_section_rests(uint32_t t)
+{
+    uint8_t g = rg_group_of(t), k;
+    uint16_t held = (uint16_t)(rg_sez_out | rg_sez_pend);
+    for (k = 0; held && k < SQ_TRACKS; k++) if ((held & (1u << k)) && rg_group_of(k) == g && !rg_will_play(k)) return 1u;
+    return 0u;
 }
 /* a pattern launched on track t (the keys, a pad, the remote, the tablet, the Pi's editor): the SWAP or the IN a MOSSA
  * of the Pi's had put in the queue for that track (`rg_qpat`: its pattern + 1) gives way - the last word is the
@@ -1707,6 +1928,7 @@ static void rg_hand_launch(uint8_t t, uint8_t p)
 {
     static const uint8_t KINDS[2] = {SQ_MV_SWAP, SQ_MV_IN};
     uint8_t k;
+    vg_vig_hand(t);                                      /* 0.45: (what a hand launches plays at full voice) */
     if (t >= SQ_TRACKS || !rg_qpat[t]) return;
     for (k = 0; k < 2u; k++) {
         int i = sq_queue_find(&vg_q, KINDS[k], t);
@@ -1733,16 +1955,29 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
             else if (tr[a].pending_pattern < SQ_PATTERNS && tr[a].pending_pattern != pt) code = 1u;   /* (a launch waits there: the player's) */
             else if (sq_queue_find(&vg_q, SQ_MV_OUT, a) >= 0) code = 1u;   /* (the track goes out at the boundary - the hands, the pilot's
                                                                             * section: a SWAP after the OUT would bring it back in) */
+            else if (!rg_will_play(a) && rg_section_rests(a)) code = 1u;   /* 0.45: (a SEZIONE keeps its group out and nothing
+                                                                            * brings the track in: not now - the silence is the pilot's) */
             else if (vg_queue(kind, a, pt)) code = 1u;
             else { code = 0u; rg_qpat[a] = (uint8_t)(pt + 1u); }
         }
         break;
-    case SQ_MV_OUT: if (a < SQ_TRACKS) code = vg_queue(kind, a, 0u) ? 1u : 0u; break;
+    case SQ_MV_OUT:
+        if (a < SQ_TRACKS) {
+            uint16_t bit = (uint16_t)(1u << a);
+            rg_sez_sync();
+            if ((rg_rest & bit) && vg_state(a) == SQ_TS_OUT && sq_queue_find(&vg_q, SQ_MV_IN, a) < 0 && sq_queue_find(&vg_q, SQ_MV_SWAP, a) < 0) {
+                /* 0.45: a track that rests: it is out, and from now it rests no more - nobody wakes it (a set that ends) */
+                rg_rest &= (uint16_t)~bit; rg_rest_keep &= (uint16_t)~bit;
+                rg_tracce_due = 1u; code = 0u;
+            } else code = vg_queue(kind, a, 0u) ? 1u : 0u;
+        }
+        break;
     case SQ_MV_BREAK:
         if ((a < SQ_TRACKS || a == 127u) && (b == 1u || b == 2u || b == 4u)) code = vg_queue(kind, a == 127u ? 255u : a, b) ? 1u : 0u;
         break;
     case SQ_MV_FILL: case SQ_MV_RISER: case SQ_MV_DROP: case SQ_MV_THIN: case SQ_MV_SWELL:
-        code = vg_queue(kind, 0u, 0u) ? 1u : 0u;
+        /* (0.45: the regista's DROP and SWELL say so - B 1: they leave a voice that rests asleep) */
+        code = vg_queue(kind, 0u, (uint8_t)(kind == SQ_MV_DROP || kind == SQ_MV_SWELL ? 1u : 0u)) ? 1u : 0u;
         break;
     case SQ_MV_ENERGY: if (a <= 100u) code = vg_queue(kind, a, 0u) ? 1u : 0u; break;
     case RG_MV_SEZIONE:                                  /* the groups of A play: the others' tracks out, and the tracks of these
@@ -1751,10 +1986,15 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
             code = 0u;
             rg_sez_sync();
             for (t = 0; t < SQ_TRACKS; t++) {
-                uint8_t g = track_drum(t) ? (uint8_t)SQ_TG_DRUMS : sq_role_family(project.track[t].role) == SQ_ROLE_BASS ? (uint8_t)SQ_TG_BASS : (uint8_t)SQ_TG_MELODIC;
+                uint8_t g = rg_group_of(t);
                 uint8_t plays = (uint8_t)((a >> g) & 1u), st = vg_state((uint32_t)t), k;
                 uint16_t bit = (uint16_t)(1u << t);
                 if (st != SQ_TS_IN && st != SQ_TS_OUT) continue;
+                if ((rg_rest | rg_rest_pend) & bit) {        /* 0.45: a voice that rests (or is about to) is not the section's to
+                                                              * bring in - but it is its section's: held out while the group is */
+                    if (plays) rg_sez_out &= (uint16_t)~bit; else rg_sez_out |= bit;
+                    continue;
+                }
                 if (plays && !((rg_sez_out | rg_sez_pend) & bit)) continue;   /* (in already, or out by the hands: as it is) */
                 /* what the queue makes of the track already: one going out is out, one coming in is in. An IN takes an
                  * OUT that waits out of the queue, and the other way (sq_queue_push): looked at again, once */
@@ -1793,9 +2033,50 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
     case RG_MV_ENERGIA:                                  /* the energy from now, as the remote's and the grid's (the move ENERGY: at the boundary) */
         if (a <= 100u) { code = 0u; vg_energy_set(a); }
         break;
+    case RG_MV_RIPOSO:                                   /* 0.45: the track goes out and RESTS (out already: it rests from now) */
+        if (a < SQ_TRACKS) {
+            uint16_t bit = (uint16_t)(1u << a);
+            rg_sez_sync();
+            if (vg_state(a) == SQ_TS_OUT && sq_queue_find(&vg_q, SQ_MV_IN, a) < 0 && sq_queue_find(&vg_q, SQ_MV_SWAP, a) < 0) {
+                code = 0u; rg_rest |= bit; rg_tracce_due = 1u;
+            } else if (vg_state(a) == SQ_TS_IN) {
+                code = vg_queue(SQ_MV_OUT, a, 0u) ? 1u : 0u;
+                if (!code && sq_queue_find(&vg_q, SQ_MV_OUT, a) >= 0) rg_rest_pend |= bit;
+            } else code = 1u;                            /* (nothing plays there) */
+            if (!code) rg_rest_keep |= bit;              /* (it rests through the boundary to come: after it, as long as 5B says so) */
+        }
+        break;
+    case RG_MV_PROPONI:                                  /* 0.45: the journey's own proposal for the track's role - into an empty pattern only */
+        if (a < SQ_TRACKS) {
+            uint8_t was = vg_tira_n[a], pt;
+            code = 1u;
+            if (track_tape(a) || track_break(a) || !pattern_empty(a, vg_free_pattern(a))) break;
+            vg_tira(a, 0u);
+            pt = vg_prop[a];
+            if (vg_tira_n[a] != was && pt < SQ_PATTERNS && !pattern_empty(a, pt)) {
+                rg_made[a] |= (uint8_t)(1u << pt);       /* (the regista's own place: one that never played gives way to its next) */
+                rg_fresh[a] |= (uint8_t)(1u << pt);
+                rg_tracce_due = 1u;
+                code = (uint8_t)(64u | pt);
+            }
+        }
+        break;
     default: break;
     }
     rg_esito_put(kind, a, code);
+}
+/* 0.45 VIGORE: every track's vigour for the phrase to come (127: as it is) - at the boundary; stopped: at once */
+static void rg_vigore_in(const uint8_t *p, uint32_t n)
+{
+    uint32_t t;
+    if (n < SQ_TRACKS) return;
+    for (t = 0; t < SQ_TRACKS; t++) {
+        if (p[t] == 126u) { rg_rest_keep |= (uint16_t)(1u << t); continue; }   /* (it rests on: rg_rest_boundary) */
+        if (p[t] >= 127u) continue;
+        if (playing && vg_on()) vg_vig_next[t] = (uint8_t)(p[t] + 1u);
+        else { vg_vig_take(t, p[t]); vg_vig_from[t] = vg_vig_cur[t] = vg_vig_to[t]; }
+    }
+    if (!playing || !vg_on()) vg_energy_apply(vg_energy_cur);
 }
 
 /* the SysEx of the regista that come in (sagga_store.c: app_sysex) */
@@ -1806,6 +2087,7 @@ static void regia_sysex_in(uint8_t cmd, const uint8_t *p, uint32_t n)
     else if (cmd == SX_REGIA_LED) rg_regia_led_in(p, n);
     else if (cmd == SX_LEGGI) rg_leggi_in(p, n);
     else if (cmd == SX_MOSSA) rg_mossa_in(p, n);
+    else if (cmd == SX_VIGORE) rg_vigore_in(p, n);       /* 0.45 */
 }
 
 /* every bar line (dinghy.c: seq_clock_tick): the phrase that waited, a STATO */

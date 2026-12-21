@@ -8,7 +8,11 @@ The seeds (a pattern as the FM-1 gives it, how one is born from others: nothing 
 STEP LOCK kept); the mind against a pretend FM-1 (what ends is a seed, what is born comes in by the journey's queue);
 the seat in the bridge with the real worker process and the humus kept on the card; the bridge starting it; and the
 real firmware in the simulator, the Pi's side talking to it in its own time until both agree (a co-simulation).
+0.45: the garden's manners (t_semi, t_mind), the life of a voice against a pretend FM-1 of 0.45 (t_vita) and with the
+real firmware: voices that grow, rest and wake (t_vita_sim), a piece born from an empty project (t_da_zero_sim), the
+pilot's sections over resting voices (t_vita_pilota_sim). GIARDINO_ONLY=<a test's name>: that one alone.
 """
+from collections import Counter
 import io
 import json
 import os
@@ -36,9 +40,15 @@ def check(ok, what):
         print("  FAIL: " + what)
 
 
-def stato(bar, playing=1, P=4, version=3):
-    return dict(bar=bar, scene=0, snap=None, root=9, scale=2, deg=0, col=0, harm=0, phrase_bar=bar % P,
-                phrase_bars=P, energy=50, set_genre=0, queue=0, playing=playing, version=version)
+def stato(bar, playing=1, P=4, version=3, energy=50, ladder=None):
+    d = dict(bar=bar, scene=0, snap=None, root=9, scale=2, deg=0, col=0, harm=0, phrase_bar=bar % P,
+             phrase_bars=P, energy=energy, set_genre=0, queue=0, playing=playing, version=version)
+    if version >= 4:
+        d["ladder"] = list(ladder or LADDER)                    # (0.45: STATO says the genre's ladder)
+    return d
+
+
+LADDER = [0, 30, 15, 50, 25, 40, 70]                             # HOUSE's: KICK SNARE HAT PERC BASS CHORD ARP
 
 
 def raw_pattern(on, note=60, vel=100, length=80, lock=(), lanes=None, chords=None, long=None):
@@ -137,7 +147,15 @@ class FakeFM1:
     """a pretend FM-1 of 0.44 for the mind: its tracks and patterns, the journey's queue at the phrase's boundary, what
     it answers to LEGGI, to a sowing, to a MOSSA"""
 
-    def __init__(self, core, P=4):
+    def __init__(self, core, P=4, version=3, energy=50):
+        """version 4: the FM-1 of 0.45 - STATO's ladder, RIPOSO (an OUT that rests), PROPONI (a proposal for the track's
+        role into an empty pattern), VIGORE (its orders kept as they came: self.vig - a 126 there is a 127: no order).
+        A REST LASTS AS LONG AS IT IS KEPT (rg_rest_boundary): at a boundary a track that rests and was not told to rest
+        on (VIGORE's 126; a RIPOSO keeps the boundary it runs at) comes back in - self.woke; not while a solo is on
+        (self.solo); if its IN is refused (self.refuse: a section keeps its group out) it stays out, the section's"""
+        self.version, self.energy = version, energy
+        self.rest, self.rest_pend, self.prop, self.vig, self.refuse = set(), set(), {}, [], set()
+        self.keep, self.kept, self.woke, self.solo = set(), [], [], False
         self.core, self.P, self.bar, self.gen = core, P, -1, 1
         self.pat = [0] * 12                                  # the pattern each track plays
         self.state = [M.TS_EMPTY] * 12
@@ -159,9 +177,17 @@ class FakeFM1:
         tr = []
         for t in range(12):
             data = self.slots[t].get(self.pat[t])
-            tr.append(dict(pattern=self.pat[t], state=self.state[t], silent=self.silent[t] or self.state[t] == M.TS_OUT, nopat=False,
-                           group=FAM_GROUP[STD_FAM[t]], family=STD_FAM[t], notes=bool(data and S.hits(S.loop_of(data, 0, 16))),
-                           length=16, start=0, div=9, pen=36 + t))
+            state = self.state[t]
+            if state == M.TS_EMPTY and t in self.prop:
+                state = M.TS_PROPOSED
+            d = dict(pattern=self.pat[t], state=state, silent=self.silent[t] or state != M.TS_IN, nopat=False,
+                     group=FAM_GROUP[STD_FAM[t]], family=STD_FAM[t], notes=bool(data and S.hits(S.loop_of(data, 0, 16))),
+                     length=16, start=0, div=9, pen=36 + t)
+            if self.version >= 4:
+                d["rest"] = t in self.rest
+            else:
+                d["silent"] = self.silent[t] or self.state[t] == M.TS_OUT     # (as this pretend FM-1 said it for 0.44's tests)
+            tr.append(d)
         return dict(gen=self.gen, tracks=tr)
 
     def feed(self, kind, x=None):
@@ -194,12 +220,49 @@ class FakeFM1:
             self.sown.append((t, p, self.bar))
             self.recycled = recycle
             self.feed("seminato", dict(t=t, code=0, p=p))
+        elif k == "vigore":
+            fr = list(f[1])
+            told = [t for t, b in enumerate(fr) if b == M.VIG_REST]
+            self.keep |= set(told)
+            if told:
+                self.kept.append((self.bar, told))
+            orders = [127 if b == M.VIG_REST else b for b in fr]
+            if any(b != 127 for b in orders):
+                self.vig.append((self.bar, orders))
+        elif k == "mossa" and f[1] in (M.MV_RIPOSO, M.MV_PROPONI) and self.version >= 4:
+            self.moves.append((self.bar,) + tuple(f[1:]))
+            t = f[2]
+            if (f[1], t) in self.refuse:
+                self.feed("esito", dict(kind=f[1], a=t, code=1))
+            elif f[1] == M.MV_RIPOSO:                        # an OUT in the queue; out: it rests
+                if self.state[t] == M.TS_IN:
+                    self.queue.append((M.MV_OUT, t, 0))
+                    self.rest_pend.add(t)
+                    self.keep.add(t)                         # (it rests through the boundary it runs at)
+                    self.feed("esito", dict(kind=f[1], a=t, code=0))
+                else:
+                    self.feed("esito", dict(kind=f[1], a=t, code=1))
+            else:                                            # PROPONI: the genre's part for the role, into an empty pattern
+                p = next((q for q in [(self.pat[t] + i) % 8 for i in range(1, 8)] if q not in self.slots[t]), None)
+                if p is None:
+                    self.feed("esito", dict(kind=f[1], a=t, code=1))
+                else:
+                    self.slots[t][p] = raw_pattern({0, 4, 8, 12} if STD_FAM[t] == S.KICK else {2, 6, 10, 14} if STD_FAM[t] == S.HAT
+                                                   else {0, 3, 8, 11}, note=36 + t)
+                    self.made[t].add(p); self.fresh[t].add(p)
+                    self.prop[t] = p
+                    self.feed("esito", dict(kind=f[1], a=t, code=64 + p))
         elif k == "mossa":
             self.moves.append((self.bar,) + tuple(f[1:]))
+            if f[1] in (M.MV_IN, M.MV_SWAP) and (f[1], f[2]) in self.refuse:
+                self.feed("esito", dict(kind=f[1], a=f[2], code=1))   # (the pilot's section keeps its group out)
+                return
             if f[1] in (M.MV_IN, M.MV_SWAP) and f[3] not in self.slots[f[2]]:
                 self.feed("esito", dict(kind=f[1], a=f[2], code=2))   # (an empty pattern)
                 return
-            if f[1] in (M.MV_IN, M.MV_OUT, M.MV_SWAP):
+            if f[1] == M.MV_OUT and self.version >= 4 and f[2] in self.rest and self.state[f[2]] == M.TS_OUT:
+                self.rest.discard(f[2]); self.keep.discard(f[2])      # (an OUT for a track that rests: out for good)
+            elif f[1] in (M.MV_IN, M.MV_OUT, M.MV_SWAP):
                 self.queue.append(f[1:])
             elif f[1] == M.MV_TIENI:
                 self.made[f[2]].discard(f[3]); self.fresh[f[2]].discard(f[3])
@@ -213,14 +276,25 @@ class FakeFM1:
             for kind, t, p in self.queue:
                 if kind == M.MV_OUT:
                     self.state[t] = M.TS_OUT
+                    if t in self.rest_pend:
+                        self.rest_pend.discard(t); self.rest.add(t)
                 else:
                     self.pat[t], self.state[t] = p, M.TS_IN
                     self.fresh[t].discard(p)
+                    self.rest.discard(t); self.prop.pop(t, None)
             self.queue = []
+            for t in sorted(self.rest - self.keep):           # 0.45: a rest nobody kept is over
+                if self.solo and self.state[t] == M.TS_OUT:
+                    continue                                  # (not while a solo is on)
+                self.rest.discard(t)
+                if self.state[t] == M.TS_OUT and (M.MV_IN, t) not in self.refuse:
+                    self.state[t] = M.TS_IN
+                    self.woke.append((self.bar, t))
+            self.keep = set()
         if self.sent_tracce is None:                          # (the first one: at the hello)
             self.sent_tracce = self.tracce()
             self.feed("tracce", self.sent_tracce)
-        self.feed("stato", stato(self.bar, P=self.P))
+        self.feed("stato", stato(self.bar, P=self.P, version=self.version, energy=self.energy))
         tr = self.tracce()
         if tr != self.sent_tracce:                            # (TRACCE when it changed: some ms after the STATO of its bar)
             self.sent_tracce = tr
@@ -234,6 +308,7 @@ class FakeFM1:
         """a pattern launched by hand: the garden's SWAP that waited for the track gives way (rg_hand_launch)"""
         self.queue = [m for m in self.queue if not (m[0] in (M.MV_IN, M.MV_SWAP) and m[1] == t and m[2] != p)]
         self.pat[t], self.state[t] = p, M.TS_IN
+        self.rest.discard(t)
         self.fresh[t].discard(p)
 
 
@@ -332,13 +407,34 @@ def t_mind():
     v2b = core2.orto[2]["voice"]
     check(fm2.pat[2] == 0 and v2b is not None and v2b["slot"] == 0 and v2b["how"] == "ritorno" and set(fm2.slots[2]) == {0, 1},
           "... and at the boundary it plays again; the track has its two patterns, no more (%s)" % v2b)
-    # ... the same seed on ANOTHER track is not there yet: written once (the hat's steps on the perc's own note)
+    # 0.45, A LINE OF ITS OWN: the perc's track has its line (what it plays) - the hat's seeds do another job: nothing of
+    # theirs is written there, the track waits for something of its own to end ...
     fm2.write(3, 0, raw_pattern({0, 8}, note=39), play=True)
     fm2.run(5)
     fm2.feed("key", 3)
-    born3 = S.loop_of(fm2.slots[3][fm2.sown[-1][1]], 0, 16) if fm2.sown else []
-    check(fm2.sown and fm2.sown[-1][0] == 3 and S.hits(born3) and all(st.notes == [39] for st in born3 if st.on),
-          "the same no-wind garden on the perc's track: a seed of another track is written there once, on the track's own note (%s)" % (S.hits(born3),))
+    check(not [x for x in fm2.sown if x[0] == 3] and core2.orto[3]["child"] is None and core2.orto[3]["wait"] == "humus",
+          "0.45, no wind: the hat's seeds are not written on the perc's track - another family, another job: it waits (%s, %s)"
+          % (fm2.sown, core2.orto[3]["wait"]))
+    # ... but on ANOTHER track of the hat's own family, one that does the same job, a hat's seed is grafted (innesto):
+    # written once, on that track's own drum
+    fm2.write(4, 0, raw_pattern({0, 4, 8, 12}, note=40), play=True)
+    fm2.run(5)
+    fm2.feed("key", 4)
+    born4 = S.loop_of(fm2.slots[4][fm2.sown[-1][1]], 0, 16) if fm2.sown else []
+    check(fm2.sown and fm2.sown[-1][0] == 4 and len(S.hits(born4)) == 4 and S.hits(born4) != [0, 4, 8, 12] and all(st.notes == [40] for st in born4 if st.on),
+          "... on the other hat's track a seed of the first is grafted: its steps there, once, on the track's own note (%s)" % (S.hits(born4),))
+    core2b = new_core(seed=3, innesto=0.0)
+    fm2b = FakeFM1(core2b)
+    core2b.handle("hello")
+    fm2b.write(2, 0, hat, play=True)
+    fm2b.run(5)
+    fm2b.write(2, 1, raw_pattern({1, 5, 9, 13}, note=42), play=True)
+    fm2b.run(5)
+    fm2b.feed("key", M.R_VENTO)
+    fm2b.write(4, 0, raw_pattern({0, 4, 8, 12}, note=40), play=True)
+    fm2b.run(5)
+    fm2b.feed("key", 4)
+    check(not fm2b.sown and core2b.orto[4]["wait"] == "humus", "\"innesto\" 0: never - every track its own line only (%s)" % fm2b.sown)
     # no room
     core3 = new_core(seed=4)
     fm3 = FakeFM1(core3)
@@ -465,6 +561,283 @@ def t_mind():
     st = core6.status()
     check(st["tracks"] and st["tracks"][0]["t"] == 0 and "humus" in st and st["humus"]["count"] == len(core6.humus) and not st["old_fm1"],
           "the status for the page: the garden's tracks, the humus (%s)" % {k: st[k] for k in ("rules", "tracks")})
+
+
+def t_vita():
+    """0.45, THE LIFE OF A VOICE - the mind against a pretend FM-1 of 0.45: a voice comes in small and grows (VIGORE),
+    withers in its last phrase when its end is sure, goes out and rests (RIPOSO), and the next one wakes in its place;
+    the ground never rests nor withers; the canopy; from nothing, the journey's own proposals by the ladder (PROPONI);
+    the hands; an FM-1 of 0.44: none of it"""
+    P = 4
+    KEEP = 127
+    low = lambda d: (d % 16)                                             # a vigour's nibble
+
+    def band(seed, version=4, energy=50, only=None, **cfg):
+        core = new_core(seed=seed, **cfg)
+        fm = FakeFM1(core, P=P, version=version, energy=energy)
+        core.handle("hello")
+        parts = {0: raw_pattern({0, 4, 8, 12}, note=36), 2: raw_pattern({2, 6, 10, 14, 3, 11}, note=42, vel=90),
+                 5: raw_pattern({0, 3, 8, 11}, note=33), 7: raw_pattern({0, 2, 5, 8, 10, 13}, chords={0: [69], 2: [72], 5: [76], 8: [69], 10: [74], 13: [72]}),
+                 9: raw_pattern({0, 8}, chords={0: [57, 60, 64], 8: [55, 59, 62]}, long={0: 108, 8: 108})}
+        for t, data in parts.items():
+            if only is None or t in only:
+                fm.write(t, 0, data, play=True)
+        fm.run(6)
+        return core, fm
+
+    def phrases_out(fm, t, bars):
+        """the phrases of a run in which track t was out: [first bar]"""
+        return [b for b in bars if b % P == 0 and fm_state[b][t] == M.TS_OUT]
+
+    # ---- a band of five: the hat, the lead, the pad and the kick are the garden's; the bass plays on, the player's
+    core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0)
+    for t in (2, 7, 9, 0):
+        fm.feed("key", t)
+    fm_state = {}
+    for _ in range(P * 70):
+        fm.bar_line()
+        fm_state[fm.bar] = list(fm.state)
+    rip = [(b, a) for b, kind, a, _ in fm.moves if kind == M.MV_RIPOSO]
+    ins = [(b, kind, a) for b, kind, a, _ in fm.moves if kind in (M.MV_IN, M.MV_SWAP)]
+    vig = {b: v for b, v in fm.vig}
+    check(rip and {a for _, a in rip} <= {2, 7, 9} and len({a for _, a in rip}) == 3 and all(b % P == P - 1 for b, _ in rip),
+          "the hat, the lead and the pad go out to rest, in a phrase's last bar - the kick, the ground, never (%d rests: %s)"
+          % (len(rip), sorted({a for _, a in rip})))
+    check(all(v[0] == KEEP and v[5] == KEEP for v in vig.values()) and vig, "... nor is the kick's vigour ever ordered, nor a track's that is not the garden's (%d orders)" % len(vig))
+    withered = [(b, a) for b, a in rip if low(vig.get(b - P, [KEEP] * 12)[a]) == 8 and vig.get(b - P, [KEEP] * 12)[a] != KEEP]
+    check(len(withered) == len(rip), "every voice that goes out to rest WITHERED in its last phrase: the order of the phrase before took it to -40 (%d of %d)" % (len(withered), len(rip)))
+    small = [(b, a) for b, kind, a in ins if a in (2, 7, 9) and vig.get(b, [KEEP] * 12)[a] != KEEP and vig[b][a] >> 4 == 1]
+    born = [(b, a) for b, kind, a in ins if a in (2, 7, 9)]
+    check(born and len(small) == len(born), "every voice that comes in on them comes in SMALL: its order starts it at -40 (%d of %d)" % (len(small), len(born)))
+    grow = {a: sorted({low(vig[b][a]) for b, x in small if x == a}) for a in (2, 7, 9)}
+    check(grow[2] == [0] and grow[7] == [0] and grow[9] == [12],
+          "... the hat and the lead are whole by the end of that phrase, the pad - air - half-way: it takes two (%s)" % grow)
+    gaps = []
+    for b, a in rip:
+        back = [bb for bb, kind, x in ins if x == a and bb > b]
+        out = [q for q in range(b + 1, (back[0] + 1) if back else b + 1) if q % P == 0 and fm_state[q][a] == M.TS_OUT]
+        if back:
+            gaps.append((a, len(out), (back[0] - b) // P))
+    check(gaps and all(n >= 1 and n == g for a, n, g in gaps) and max(n for a, n, g in gaps) >= 2 and all(n <= 12 for a, n, g in gaps),
+          "a rest is one phrase or more of silence, until the garden's IN (the phrases each rest lasted: %s)" % sorted({(a, n) for a, n, g in gaps}))
+    per_b = Counter(b for b, _ in rip)
+    per_in = Counter(b for b, kind, a in ins)
+    asked_at = min(per_in)                                               # (the first boundary: the ones asked for with a tap, all of them)
+    check(per_in[asked_at] == 3 and max(per_b.values()) <= 2 and max(n for b, n in per_in.items() if b != asked_at) <= 2,
+          "the three asked for with a tap come in at once; after that never more than \"insieme\" go out, nor come in, at one boundary (%d, %d)"
+          % (max(per_b.values()), max(n for b, n in per_in.items() if b != asked_at)))
+    heard_min = min(sum(1 for t in range(12) if st[t] == M.TS_IN) for st in fm_state.values())
+    check(heard_min >= 2, "the kick and the bass play on under all of it (at least %d tracks in at any time)" % heard_min)
+    told = Counter(b for b, _ in fm.kept)
+    check(not fm.woke and fm.kept and all(b % P == P - 1 for b in told) and max(told.values()) <= 2,
+          "a rest lasts as long as the mind keeps it: every phrase of every rest it told the FM-1 so, in the last bar - the FM-1 never "
+          "had to end one by itself (%d times told; woken by the FM-1: %s)" % (len(fm.kept), fm.woke))
+    st = core.status()
+    check(st["vita"] is True and set(st["clima"]) == set(M.CLIMATE) and st["clima"]["riposo"] == 1.0 and
+          {d["t"]: d.get("habit") for d in st["tracks"]} == {0: "terra", 2: "erba", 7: "fiori", 9: "aria"},
+          "the page is told: the FM-1 does the life of a voice, the climate, what each track is in the band (%s)" % {d["t"]: d.get("habit") for d in st["tracks"]})
+    check(all(d.get("phase") in ("cresce", "fiorisce", "appassisce") or "rests" in d or d.get("next") for d in st["tracks"]),
+          "... and where each voice is in its life (%s)" % [(d["t"], d.get("phase"), d.get("rests")) for d in st["tracks"]])
+
+    check(all(core._vig(tg, stt) == B.vig_byte(tg, stt) for tg in range(-45, 26, 5) for stt in (None, -45, -40, -30, -20, -10, 0, 10, 20))
+          and M.VIG_REST == B.VIG_REST == 126,
+          "the mind's byte of VIGORE is the bridge's own, for every vigour and every start - and so is the byte that keeps a rest")
+
+    # ---- the last track that is heard does not go to rest
+    core, fm = band(7, only={7}, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.feed("key", 7)
+    fm.run(P * 30)
+    check(not [m for m in fm.moves if m[1] == M.MV_RIPOSO] and any(m[1] == M.MV_SWAP for m in fm.moves),
+          "a lead that plays alone never rests - nobody else would be heard: its children take its place at once")
+    core, fm = band(7, only={0, 5, 7}, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.feed("key", 7)
+    fm.run(P * 30)
+    check(not [m for m in fm.moves if m[1] == M.MV_RIPOSO] and any(m[1] == M.MV_SWAP for m in fm.moves),
+          "... nor over a kick and a bass, the only melodic part: the last of its group stays (a section of the pilot's finds somebody)")
+
+    # ---- the canopy: at low energy a voice high on the ladder sleeps longer; never for ever
+    def first_rest(energy):
+        core, fm = band(4, energy=energy, acqua=0.0, riposo=0.5, respiro=0.5)
+        fm.feed("key", 7)
+        fm.run(P * 40)
+        r = [b for b, kind, a, _ in fm.moves if kind == M.MV_RIPOSO and a == 7]
+        back = [b for b, kind, a, _ in fm.moves if kind == M.MV_IN and a == 7 and r and b > r[0]]
+        return (r[0], (back[0] - r[0]) // P) if r and back else None
+    hi, lo = first_rest(100), first_rest(10)
+    mid = first_rest(50)
+    check(hi and lo and mid and hi[0] == lo[0] == mid[0] and lo[1] == hi[1] + 3 and mid[1] == hi[1],
+          "the lead comes in at 70 on the ladder: at energy 10 it sleeps three phrases more than at 100 - at 50, near enough, no more (%s, %s, %s)" % (hi, mid, lo))
+
+    # ---- from nothing: the journey's own proposals, by the ladder, a voice or two at a time
+    core = new_core(seed=2, acqua=0.5)
+    fm = FakeFM1(core, P=P, version=4, energy=30)
+    core.handle("hello")
+    fm.run(2)
+    for t in (7, 3, 8, 1, 5, 2, 0):                                      # (in any order: the lead, the perc, the chords, the snare, the bass, the hat, the kick)
+        fm.feed("key", t)
+    asked = [a for b, kind, a, _ in fm.moves if kind == M.MV_PROPONI]
+    check(sorted(asked) == [0, 1, 2, 3, 5, 8] and core.orto[7]["wait"] == "energia",
+          "seven empty tracks given to the garden, an empty humus: a proposal asked for each whose step the energy has reached - the lead (70) waits (%s)" % asked)
+    fm_in = {}
+    for _ in range(P * 8):
+        fm.bar_line()
+        for t in range(12):
+            if fm.state[t] == M.TS_IN and t not in fm_in:
+                fm_in[t] = fm.bar // P
+    order = [sorted(t for t, ph in fm_in.items() if ph == k) for k in sorted(set(fm_in.values()))]
+    check(order == [[0, 2], [1, 5], [3, 8], [7]],
+          "they come in two a boundary, the low steps first, the kick and the bass never together: kick + hat, bass + snare, chords + perc, then the lead (%s)" % order)
+    props = [(b, a) for b, kind, a, _ in fm.moves if kind == M.MV_PROPONI]
+    check(len(props) == 7 and props[-1][1] == 7 and props[-1][0] > props[0][0], "... the lead's proposal asked two phrases later, the energy still under its step (%s)" % props[-1:])
+    v0 = {b: v for b, v in fm.vig}
+    first = {t: next(b for b, kind, a, _ in fm.moves if kind == M.MV_IN and a == t) for t in fm_in}
+    check(all(v0.get(first[t], [KEEP] * 12)[t] == KEEP for t in (0, 5, 1)) and all(v0[first[t]][t] >> 4 == 2 for t in (2, 3, 8, 7)),
+          "the kick, the bass and the snare come in whole; the hat, the perc, the chords and the lead small (-30: \"respiro\" 0.75)")
+
+    # ---- the hands: a track that rests, woken by hand, is the garden's voice again; left with a tap, it is given back playing
+    core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.feed("key", 7)
+    while 7 not in fm.rest:
+        fm.bar_line()
+    fm.run(1)
+    check(core.orto[7]["riposo"] is not None and core.orto[7]["voice"] is None and core.leds()[7] == 2, "the lead rests: the mind knows, its pad blinks")
+    fm.launch(7, 0)
+    fm.run(1)
+    v = core.orto[7]["voice"]
+    check(core.orto[7]["riposo"] is None and v is not None and v["slot"] == 0 and not v["piccola"] and any("woken by hand" in ln for ln in fm.log),
+          "launched by hand: its rest is over, what plays is the garden's voice for a life (%s)" % (v,))
+    while 7 not in fm.rest:
+        fm.bar_line()
+    fm.run(1)
+    n = len(fm.moves)
+    fm.feed("key", 7)
+    check(7 not in core.orto and fm.moves[n:] and fm.moves[-1][1:3] == (M.MV_IN, 7), "its pad tapped while it rests: the garden leaves it - and gives it back playing (an IN) (%s)" % fm.moves[n:])
+
+    # ---- 0.45: a rest is the garden's to keep. The garden leaves the track (a hand wrote on it): nobody keeps the rest, the
+    # FM-1 brings the track back at the next boundary. GELA: who rests rests on. A solo: nothing comes in by itself. A
+    # section of the pilot's refuses the IN: the rest is kept, asked again. FINE: who rests is out for good
+    def resting(**cfg):
+        core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0, **cfg)
+        fm.feed("key", 7)
+        while 7 not in fm.rest:
+            fm.bar_line()
+        fm.run(1)
+        return core, fm
+    core, fm = resting()
+    fm.feed("toccata", 7)
+    fm.run(P * 2)
+    check(7 not in core.orto and fm.woke and fm.woke[0][1] == 7 and fm.state[7] == M.TS_IN and 7 not in fm.rest,
+          "a hand writes on a track that rests: the garden leaves it, nobody keeps its rest - the FM-1 brings it back at the next boundary (%s)" % fm.woke)
+    core, fm = resting()
+    fm.feed("key", M.R_GELA)
+    n = len(fm.moves)
+    fm.run(P * 8)
+    check(7 in fm.rest and not fm.woke and not fm.moves[n:] and len([1 for b, tl in fm.kept if 7 in tl]) >= 8,
+          "GELA while the lead rests: nothing moves, and it rests on - still told so every phrase")
+    fm.feed("key", M.R_GELA)
+    for _ in range(P * 12):
+        fm.bar_line()
+        if fm.state[7] == M.TS_IN:
+            break
+    check(fm.state[7] == M.TS_IN and not fm.woke and any(m[1:3] == (M.MV_IN, 7) for m in fm.moves[n:]),
+          "GELA off: its rest goes on from where it stood, then the garden wakes it (bar %d)" % fm.bar)
+    core, fm = resting()
+    fm.solo = True
+    fm.silent[5] = True                                                  # the hands: the kick in solo - the bass (in) is not heard
+    n = len(fm.moves)
+    fm.run(P * 8)
+    st7 = [d for d in core.status()["tracks"] if d["t"] == 7][0]
+    check(7 in fm.rest and not fm.woke and not [m for m in fm.moves[n:] if m[1] == M.MV_IN] and st7.get("wait") == "solo",
+          "a solo of the player's while the lead rests: the garden brings nothing in - the rest is kept, the page says why (%s)" % st7.get("wait"))
+    fm.solo = False
+    fm.silent[5] = False
+    b0 = fm.bar
+    for _ in range(P * 3):
+        fm.bar_line()
+        if fm.state[7] == M.TS_IN:
+            break
+    check(fm.state[7] == M.TS_IN and fm.bar - b0 <= P + 1 and not fm.woke and [m for m in fm.moves[n:] if m[1:3] == (M.MV_IN, 7)],
+          "the solo off: it wakes at the next boundary, by the garden's IN (%d bars later)" % (fm.bar - b0))
+    core, fm = resting()
+    fm.refuse.add((M.MV_IN, 7))                                          # the pilot's section keeps the melodic out
+    n = len(fm.moves)
+    fm.run(P * 8)
+    tried = [m for m in fm.moves[n:] if m[1:3] == (M.MV_IN, 7)]
+    check(len(tried) >= 3 and 7 in fm.rest and not fm.woke and core.orto[7]["riposo"] is not None,
+          "a section of the pilot's refuses its IN: asked again every phrase, and the rest is kept meanwhile (%d times asked)" % len(tried))
+    fm.refuse.clear()
+    fm.run(P * 2)
+    check(fm.state[7] == M.TS_IN and not fm.woke and core.orto[7]["voice"] is not None, "... the section over: it comes in, the garden's own IN")
+    core, fm = resting(fine_frasi=3)
+    fm.feed("key", M.R_FINE)
+    n = len(fm.moves)
+    fm.run(P * 6)
+    outs = [m for m in fm.moves[n:] if m[1:3] == (M.MV_OUT, 7)]
+    check(len(outs) == 1 and outs[0][0] % P == P - 1 and 7 not in fm.rest and fm.state[7] == M.TS_OUT and not fm.woke and core.orto[7]["riposo"] is None,
+          "FINE while the lead rests: an OUT for it - out for good, the FM-1 does not bring it back when nobody keeps its rest (%s)" % outs)
+
+    # ---- a rest the FM-1 refuses: the voice lives on; AUTOSEMINA off: nobody ends, who rests wakes as it was
+    core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.refuse.add((M.MV_RIPOSO, 7))
+    fm.feed("key", 7)
+    fm.run(P * 12)
+    asked_rest = [b for b, kind, a, _ in fm.moves if kind == M.MV_RIPOSO]
+    check(len(asked_rest) >= 2 and 7 not in fm.rest and fm.state[7] == M.TS_IN and core.orto[7]["voice"] is not None and
+          min(b2 - b1 for b1, b2 in zip(asked_rest, asked_rest[1:])) >= 2 * P,
+          "a RIPOSO refused: the voice lives on and blooms again - asked again some phrases later, not at every boundary (%s)" % asked_rest[:4])
+    core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0)
+    fm.feed("key", 7)
+    while 7 not in fm.rest:
+        fm.bar_line()
+    fm.feed("key", M.R_AUTOSEMINA)
+    pat = fm.pat[7]
+    n = len(fm.moves)
+    fm.run(P * 14)
+    check(fm.state[7] == M.TS_IN and fm.pat[7] == pat and [m[1:] for m in fm.moves[n:]] == [(M.MV_IN, 7, pat)] and core.orto[7]["voice"]["how"] == "ritorno",
+          "AUTOSEMINA off while the lead rests: it wakes as it was, and stays (%s)" % [m[1:] for m in fm.moves[n:]])
+
+    # ---- the climate: no rests, no growth; an FM-1 of 0.44: none of it at all
+    core, fm = band(7, acqua=0.0, riposo=0.0, respiro=1.0)
+    for t in (2, 7, 9):
+        fm.feed("key", t)
+    fm.run(P * 30)
+    check(not [m for m in fm.moves if m[1] == M.MV_RIPOSO] and fm.vig and all(low(v[t]) == 8 or v[t] >> 4 == 1 for b, v in fm.vig for t in (2, 7, 9) if v[t] != KEEP),
+          "\"riposo\" 0: nobody rests - a child takes the place at once; it still withers and is born small (%d orders)" % len(fm.vig))
+    core, fm = band(7, acqua=0.0, riposo=1.0, respiro=0.0)
+    for t in (2, 7, 9):
+        fm.feed("key", t)
+    fm.run(P * 30)
+    check([m for m in fm.moves if m[1] == M.MV_RIPOSO] and not fm.vig, "\"respiro\" 0: they rest, and come in and go whole - no VIGORE at all")
+    core.handle("cmd", {"cmd": "clima", "riposo": 0.2, "respiro": 0.6, "acqua": 2, "vento": "x"})
+    check(core.cfg["riposo"] == 0.2 and core.cfg["respiro"] == 0.6 and core.cfg["acqua"] == 1.0 and core.cfg["vento"] == 0.3,
+          "the climate played from the page: taken at once, each within 0..1, what is no number left (%s)" % {k: core.cfg[k] for k in M.CLIMATE})
+    core, fm = band(7, version=3, acqua=0.0, riposo=1.0, respiro=1.0)
+    for t in (2, 7, 9):
+        fm.feed("key", t)
+    fm.run(P * 30)
+    check(not fm.vig and not [m for m in fm.moves if m[1] in (M.MV_RIPOSO, M.MV_PROPONI)] and any(m[1] == M.MV_SWAP for m in fm.moves) and core.status()["vita"] is False,
+          "an FM-1 of 0.44: no RIPOSO, no VIGORE - the garden as 0.44's, with its manners")
+    core = new_core(seed=2)
+    fm = FakeFM1(core, P=P, version=3)
+    core.handle("hello")
+    fm.run(2)
+    fm.feed("key", 2)
+    fm.run(P * 3)
+    check(not fm.moves and core.orto[2]["wait"] == "humus", "... and on an empty track with an empty humus it waits: no PROPONI there")
+
+    # ---- FINE: the ones that go next wither first
+    core, fm = band(7, acqua=1.0, riposo=0.0, respiro=1.0, fine_frasi=3)
+    for t in (2, 7, 9, 0):
+        fm.feed("key", t)
+    fm.run(P * 2)
+    fm.vig = []
+    fm.feed("key", M.R_FINE)
+    b0 = fm.bar
+    fm.run(P * 5)
+    outs = [(b, a) for b, kind, a, _ in fm.moves if kind == M.MV_OUT and b > b0]
+    wv = {b: v for b, v in fm.vig}
+    check([a for _, a in outs] == [7, 2, 0, 9] and all(low(wv[b - P][a]) == 8 and wv[b - P][a] != KEEP for b, a in outs[2:] if a != 0),
+          "FINE in three phrases: the lead and the hat, the kick, the pad last - the pad withers in the phrase before it goes (%s)" % outs)
 
 
 def t_set():
@@ -879,7 +1252,9 @@ def t_song():
         for pp in range(8):                                                      # every pattern of the hat's track, read
             s.at(te + 300 + 400 * pp, "sx", "7D 53 47 57 02 %02X" % pp)
         return t_play
-    log, pi, frames, runs, t0 = cosim(X, setup, BARS, [(5 * BAR + 300, 18)], cfg={"acqua": 0.0}, seed=5)
+    # (0.45: "riposo" and "respiro" 0 - the voices neither rest nor come in small: what is heard in a phrase is the whole
+    # pattern, as this test wants it. The life of a voice has its own evening: t_vita)
+    log, pi, frames, runs, t0 = cosim(X, setup, BARS, [(5 * BAR + 300, 18)], cfg={"acqua": 0.0, "riposo": 0, "respiro": 0}, seed=5)
     te = int(t0 + (BARS - 3) * BAR + 200)
     sown = [f for f in frames if f[1].startswith("7D 53 47 33") and f[1].split()[6] == "00"]
     kept = [m for tm, m in log.sysex if m[4] == 0x34 and m[7] >= 64 and m[5] == 0 and m[8] == 5]
@@ -940,7 +1315,8 @@ def t_together():
             s.at(int(t_play + ph * 4 * BAR + 300), "dump", 0)
         return t_play
     # bar 6 (PIENO): REGIA row 2, pads 3 and 9 - the hat and the chords are the garden's
-    log, pi, frames, runs, t0 = cosim(X, setup, 25, [(5 * BAR + 300, 18), (5 * BAR + 400, 24)], cfg={"acqua": 0.0}, seed=9, pilot=PLAN)
+    log, pi, frames, runs, t0 = cosim(X, setup, 25, [(5 * BAR + 300, 18), (5 * BAR + 400, 24)],
+                                     cfg={"acqua": 0.0, "riposo": 0, "respiro": 0}, seed=9, pilot=PLAN)   # (0.45: no rests here: t_vita_pilota)
 
     def chans(ph):
         a, b = t0 + ph * 4 * BAR + 10, t0 + (ph + 1) * 4 * BAR - 20
@@ -969,11 +1345,183 @@ def t_together():
     check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time (%s)" % sorted(set(late))[:6])
 
 
+def t_vita_sim():
+    """0.45, THE LIFE OF A VOICE with the real firmware, sixteen phrases. The hat (grass) and the chords (flowers: short
+    notes) are the garden's, under a kick and a bass that are the player's. Their voices come in small and grow, wither
+    and go out to rest, and the next ones wake: the FM-1 takes RIPOSO and VIGORE, the trail has every rest (a mute) and
+    every vigour, what is heard is softer where a voice is small - and nothing is ever heard of a voice that rests"""
+    X = _sim()
+    BAR, STEP = X.BAR_MS, X.STEP_MS
+    BARS = 66
+
+    def setup(s):
+        t = 100
+        s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick
+        s.at(t, "sx", X.t044_frase(2, range(0, 32, 2), note=60)); t += 60        # T3 the hat: eighths
+        s.at(t, "sx", X.t044_frase(5, (0, 6, 16, 22), note=36)); t += 40         # T6 the bass
+        s.at(t, "sx", X.t044_frase(8, (0, 3, 8, 11, 16, 19, 24, 27), note=72)); t += 60   # T9 the chords: stabs
+        s.at(t, "sx", X.t044_frase(9, (4, 20), note=76)); t += 40                # T10 a pad, the player's (the chords are not the last
+                                                                                 # melodic part: they may rest)
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 400
+        s.tap_btn(t_play, X.PLAY)
+        s.at(int(t_play + (BARS - 2) * BAR + 300), "dump", 0)
+        return t_play
+    log, pi, frames, runs, t0 = cosim(X, setup, BARS, [(5 * BAR + 300, 18), (5 * BAR + 400, 24)],
+                                     cfg={"acqua": 0.0, "riposo": 1.0, "respiro": 1.0}, seed=3)
+    es = [(int((tm - t0) // BAR), tuple(m[5:8])) for tm, m in log.sysex if m[4] == 0x5A]
+    rip = [(b, e[1]) for b, e in es if e[0] == M.MV_RIPOSO]
+    check(rip and all(e[2] == 0 for b, e in es if e[0] == M.MV_RIPOSO) and {t for _, t in rip} == {2, 8} and all(b % 4 == 3 for b, _ in rip),
+          "the FM-1 takes the garden's RIPOSO, for the hat and for the chords, in a phrase's last bar (%s)" % rip)
+    vig = [(int((tm - t0) // BAR), hx.split()[4:16]) for tm, hx in frames if hx.startswith("7D 53 47 5B")]
+    check(vig and all(v[0] == "7F" and v[5] == "7F" for _, v in vig), "VIGORE goes out for the garden's two tracks only (%d frames)" % len(vig))
+    trail = [x for x in log.vtrail]
+    tv = {x["i"]: x["vig"] for x in log.vtvig}
+    n = len(trail)
+    check(n == (BARS - 2) // 4 and len(tv) == n, "the trail has the %d phrases that were played, each with its vigours" % n)
+    rest_ph = {t: [x["i"] for x in trail if x["mute"] & (1 << t)] for t in (2, 8)}
+    check(rest_ph[2] and rest_ph[8] and not any(x["mute"] & 0x021 for x in trail),
+          "... and its rests: the hat is out in %d of them, the chords in %d - the kick and the bass in none" % (len(rest_ph[2]), len(rest_ph[8])))
+    withered = {t: [i for i in range(n) if tv[i][t] <= -35] for t in (2, 8)}
+    check(all(i + 1 in rest_ph[t] or i + 1 >= n for t in (2, 8) for i in withered[t] if i not in rest_ph[t]) and withered[2] and withered[8],
+          "every phrase that took a voice down to -40 is its last before a rest (the hat: %s, its rests: %s)" % (withered[2], rest_ph[2]))
+    quiet = {ch: {i for i in range(n) if not log.notes(ch=ch, after=int(t0 + 4 * i * BAR - 5), before=int(t0 + 4 * (i + 1) * BAR - 5))} for ch in (4, 8)}
+    check(quiet[4] == set(rest_ph[2]) and quiet[8] == set(rest_ph[8]), "a voice that rests is not heard, and one that does not is (%s %s)" % (sorted(quiet[4]), sorted(quiet[8])))
+    # a rest lasts as long as the garden keeps it: a rest that goes on over a boundary was told so (VIGORE's 126) in the bar before
+    kept = {(b // 4, t) for b, v in vig for t in (2, 8) if v[t] == "7E" and b % 4 == 3}
+    need = {(i, t) for t in (2, 8) for i in rest_ph[t] if i + 1 in rest_ph[t]}
+    check(need and need <= kept and not any("woken by hand" in ln for ln in pi.logs),
+          "every rest that goes on over a boundary was kept by the garden in the bar before it (%d of them) - the FM-1 never ended one by itself"
+          % len(need))
+
+    def vel(ch, i, bar):
+        v = [vv for tm, nn, vv in log.notes(ch=ch, after=int(t0 + (4 * i + bar) * BAR - 5), before=int(t0 + (4 * i + bar + 1) * BAR - 5))]
+        return max(v) if v else None                     # (its loudest hit: the ghosts of a child are soft as written)
+    fades = [(t, i) for t, ch in ((2, 4), (8, 8)) for i in withered[t] if i not in rest_ph[t] and vel(ch, i, 0) and vel(ch, i, 3)]
+    check(fades and all(vel(ch, i, 3) < vel(ch, i, 0) - 4 for t, i in fades for ch in ((4,) if t == 2 else (8,))),
+          "a voice that withers is softer in its last bar than in the first of that phrase (%s)"
+          % [(t, i, round(vel(4 if t == 2 else 8, i, 0)), round(vel(4 if t == 2 else 8, i, 3))) for t, i in fades[:4]])
+    wakes = [(t, i + 1) for t in (2, 8) for i in rest_ph[t] if i + 1 < n and i + 1 not in rest_ph[t]]
+    grows = [(t, i) for t, i in wakes if vel(4 if t == 2 else 8, i, 0) and vel(4 if t == 2 else 8, i, 3)]
+    check(grows and all(vel(4 if t == 2 else 8, i, 0) < vel(4 if t == 2 else 8, i, 3) - 4 for t, i in grows),
+          "a voice that wakes comes in small: softer in its first bar than in the last of that phrase (%s)"
+          % [(t, i, round(vel(4 if t == 2 else 8, i, 0)), round(vel(4 if t == 2 else 8, i, 3))) for t, i in grows[:4]])
+    kick = [vv for tm, nn, vv in log.notes(ch=0, after=int(t0 + 8 * BAR))]
+    check(len(set(kick)) == 1, "the kick, the player's, is as loud as written all along (%s)" % sorted(set(kick)))
+    pats = {t: sorted({x["patterns"][t] for x in trail}) for t in (2, 8)}
+    check(len(pats[2]) >= 2 and len(pats[8]) >= 2, "new patterns were born on both between the rests (the hat's: %s, the chords': %s)" % (pats[2], pats[8]))
+    late = [round(tm - (t0 + round((tm - t0) / STEP) * STEP), 1) for tm, nn, vv in log.notes(ch=0, after=t0 - 5)]
+    check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time all along (%s)" % sorted(set(late))[:6])
+
+
+def t_da_zero_sim():
+    """0.45, FROM NOTHING, with the real firmware: an empty project, the transport running in silence; the garden is
+    given the kick, the hat, the bass and the chords. With no humus it asks the journey for its own proposal for each
+    role (PROPONI) and brings them in by the genre's ladder, two at a boundary, the kick and the bass never together"""
+    X = _sim()
+    BAR = X.BAR_MS
+    BARS = 26
+    TR = {0: 0, 2: 4, 5: 1, 8: 8}                                            # the track -> its MIDI channel (the set)
+
+    def setup(s):
+        t = X.t043_hello(s, 100)                                             # (the bridge's hello: the FM-1 talks to its regista)
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 400
+        s.tap_btn(t_play, X.PLAY)
+        s.at(int(t_play + (BARS - 2) * BAR + 200), "dump", 0)
+        for k, t_ in enumerate(sorted(TR)):
+            s.at(int(t_play + (BARS - 2) * BAR + 300 + 300 * k), "sx", "7D 53 47 57 %02X 7F" % t_)
+        return t_play
+    taps = [(1 * BAR + 300 + 80 * k, 16 + t) for k, t in enumerate((8, 5, 2, 0))]
+    log, pi, frames, runs, t0 = cosim(X, setup, BARS, taps, cfg={"acqua": 1.0, "respiro": 1.0}, seed=6)
+    st = [m for tm, m in log.sysex if m[4] == 0x50]
+    lad = st[0][21:28]
+    step = {0: lad[0], 2: lad[2], 5: lad[4], 8: lad[5]}
+    es = [(int((tm - t0) // BAR), tuple(m[5:8])) for tm, m in log.sysex if m[4] == 0x5A]
+    prop = {e[1]: (b, e[2]) for b, e in es if e[0] == M.MV_PROPONI}
+    check(sorted(prop) == sorted(TR) and all(64 <= c < 72 for _, c in prop.values()),
+          "a proposal asked of the journey for each of the four, and made: PROPONI answers with the pattern (%s)" % {t + 1: (b, c & 7) for t, (b, c) in sorted(prop.items())})
+    first = {}
+    for t, ch in TR.items():
+        nt = log.notes(ch=ch, after=t0 - 5)
+        first[t] = int((nt[0][0] - t0 + 5) // (4 * BAR)) if nt else None
+    check(all(v is not None for v in first.values()) and min(first.values()) >= 1,
+          "all four play in the end, none before a boundary (the phrase each came in at: %s)" % {t + 1: v for t, v in sorted(first.items())})
+    order = sorted(TR, key=lambda t: (first[t], step[t]))
+    check(all(first[a] <= first[b] for a, b in zip(sorted(TR, key=lambda t: step[t]), sorted(TR, key=lambda t: step[t])[1:])),
+          "by the ladder of the set's genre: a role lower on it never after a higher one (the steps: %s; in at: %s)"
+          % ({t + 1: step[t] for t in order}, {t + 1: first[t] for t in order}))
+    per = Counter(first.values())
+    check(max(per.values()) <= 2 and first[0] != first[5], "two at a boundary at the most, the kick and the bass never together (%s)" % dict(per))
+    rd = {x["t"]: x for x in X.t044_read(log, after=int(t0 + (BARS - 2) * BAR)) if x.get("ok")}
+    check(sorted(rd) == sorted(TR) and all(len(X.t044_on_steps(rd[t]["data"])) >= 2 for t in rd),
+          "what each plays is a part with its notes, in a pattern of its own (%s)" % {t + 1: (rd[t]["p"] + 1, len(X.t044_on_steps(rd[t]["data"]))) for t in sorted(rd)})
+
+    def loud(ch, ph, bar):
+        v = [vv for tm, nn, vv in log.notes(ch=ch, after=int(t0 + (4 * ph + bar) * BAR - 5), before=int(t0 + (4 * ph + bar + 1) * BAR - 5))]
+        return max(v) if v else None
+    hat = (loud(4, first[2], 0), loud(4, first[2] + 1, 3))
+    kick = (loud(0, first[0], 0), loud(0, first[0] + 1, 3))
+    check(hat[0] and hat[1] and hat[0] < hat[1] - 4 and kick[0] == kick[1],
+          "the hat comes in small and grows (its loudest hit %s, then %s); the kick whole from its first bar (%s)" % (hat[0], hat[1], kick[0]))
+    check(any("SAGGA's proposal for its role is in" in ln for ln in pi.logs), "the garden says so: SAGGA's own proposals, nothing from outside")
+
+
+def t_vita_pilota_sim():
+    """0.45, THE PILOT AND THE LIFE OF THE VOICES, with the real firmware: the pilot leads its sections over a kick, a
+    bass, a hat, chords and a pad; the hat and the chords are the garden's and live short lives with rests (the pad, the
+    player's, keeps the melodic parts from being all the garden's: the last of a group never rests). Whatever the garden
+    does, each phrase sounds as the pilot's section means it - nothing of a group the section rests is ever heard - and
+    the pilot's PIENO does not wake a voice that rests"""
+    X = _sim()
+    BAR = X.BAR_MS
+    PLAN = ["ESSENZIALE", "PIENO", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "PIENO", "RESPIRO", "PIENO", "FINE"]
+    ALLOW = {"ESSENZIALE": {1, 2, 5}, "PIENO": {1, 2, 5, 9, 10}, "RESPIRO": {9, 10}, "TENSIONE": {1, 5, 9, 10}, "FINE": {1, 2, 5, 9, 10}}
+    MUST = {"ESSENZIALE": {1, 2}, "PIENO": {1, 2, 10}, "RESPIRO": {10}, "TENSIONE": {1, 10}, "FINE": set()}
+
+    def setup(s):
+        t = 100
+        s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick (channel 1)
+        s.at(t, "sx", X.t044_frase(2, range(2, 32, 4), note=60)); t += 40        # T3 the hat (channel 5)
+        s.at(t, "sx", X.t044_frase(5, (0, 6, 16, 22), note=36)); t += 40         # T6 the bass (channel 2)
+        s.at(t, "sx", X.t044_frase(8, (0, 3, 8, 11, 16, 19, 24, 27), note=72)); t += 60   # T9 the chords (channel 9)
+        s.at(t, "sx", X.t044_frase(9, (4, 20), note=76)); t += 40                # T10 a pad, the player's (channel 10)
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 400
+        s.tap_btn(t_play, X.PLAY)
+        s.at(int(t_play + (4 * len(PLAN) - 2) * BAR + 300), "dump", 0)
+        return t_play
+    log, pi, frames, runs, t0 = cosim(X, setup, 4 * len(PLAN) + 1, [(5 * BAR + 300, 18), (5 * BAR + 400, 24)],
+                                     cfg={"acqua": 0.0, "riposo": 1.0, "respiro": 1.0}, seed=9, pilot=PLAN)
+
+    def chans(ph):
+        a, b = t0 + ph * 4 * BAR + 10, t0 + (ph + 1) * 4 * BAR - 20
+        return {(st & 15) + 1 for tm, st, d1, d2 in log.msgs if (st & 0xF0) == 0x90 and d2 and a <= tm < b}
+    heard = [chans(ph) for ph in range(len(PLAN))]
+    wrong = [(ph, PLAN[ph], sorted(heard[ph])) for ph in range(len(PLAN) - 1) if not (MUST[PLAN[ph]] <= heard[ph] <= ALLOW[PLAN[ph]])]
+    check(not wrong, "every phrase sounds as the pilot's section means it: what must play does, nothing of a group it rests is heard (%s; not so: %s)"
+          % ([sorted(h) for h in heard], wrong))
+    es = [(round((tm - t0) / BAR, 1), tuple(m[5:8])) for tm, m in log.sysex if m[4] == 0x5A]
+    rip = [(b, e[1]) for b, e in es if e[0] == M.MV_RIPOSO and e[2] == 0]
+    check(len(rip) >= 2, "the garden's voices went to rest under the pilot (%s)" % rip)
+    trail = log.vtrail
+    asleep = [(x["i"], PLAN[x["i"]]) for x in trail if x["i"] < len(PLAN) and PLAN[x["i"]] == "PIENO" and (x["mute"] & 0x104) and not (x["mute"] & 0x021)]
+    check(asleep, "a PIENO of the pilot's with a voice of the garden's still asleep: its DROP does not wake what rests (%s)" % asleep[:3])
+    refused = [(b, e) for b, e in es if e[0] in (M.MV_IN, M.MV_SWAP) and e[2] == 1]
+    quiet_ok = all(not ({5} & heard[ph]) for ph in range(len(PLAN)) if PLAN[ph] == "RESPIRO")
+    check(quiet_ok, "no hat in a RESPIRO, whatever its life said (the garden's IN refused there: %s)" % refused[:3])
+    check(not any("woken by hand" in ln for ln in pi.logs),
+          "the garden kept every rest through the pilot's sections: the FM-1 never ended one by itself, and nobody's hand did")
+
+
 def main():
-    tests = [t_semi, t_mind, t_set, t_seat, t_bridge]
+    tests = [t_semi, t_mind, t_vita, t_set, t_seat, t_bridge]
+    only = os.environ.get("GIARDINO_ONLY")                    # GIARDINO_ONLY=t_vita_sim: that test alone
     if os.environ.get("SIM", "1") != "0":
-        tests += [t_simulator, t_song, t_together]
+        tests += [t_simulator, t_song, t_together, t_vita_sim, t_da_zero_sim, t_vita_pilota_sim]
     for t in tests:
+        if only and t.__name__ != only:
+            continue
         print(t.__name__)
         try:
             t()

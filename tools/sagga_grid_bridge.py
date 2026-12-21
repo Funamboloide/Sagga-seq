@@ -2095,20 +2095,58 @@ def regia_led_frame(leds):
 #                            (the trail's phrases keep what they had); 127: else the oldest of the garden's own
 #   59 MOSSA    Pi -> FM-1  KIND A B: a move into the journey's queue;  5A ESITO  FM-1 -> Pi  KIND A CODE (0 done, 1
 #                            refused, 2 an IN or a SWAP to an empty pattern, 3 broken)
-SX_TRACCE, SX_LEGGI, SX_PATTERN, SX_MOSSA, SX_ESITO = 0x56, 0x57, 0x58, 0x59, 0x5A
+# ---- 0.45, protocol 4: THE LIFE OF A VOICE
+#   50 STATO                 ends with the LADDER of the set's genre: the energy 0-100 at which KICK SNARE HAT PERC BASS
+#                            CHORD ARP come in (parse_stato: "ladder", None from an older FM-1)
+#   56 TRACCE                B1 | 64: the track RESTS (parse_tracce: "rest")
+#   59 MOSSA                 69 RIPOSO (A the track): an OUT - and once out the regista's DROP, SWELL and a SEZIONE leave
+#                            it asleep; an IN or a SWAP, the hands' DROP, a mute taken off wake it - and so does the
+#                            FM-1 itself, at the first phrase boundary nobody tells the track to rest on (5B's
+#                            VIG_REST): a rest lasts as long as it is kept. An OUT for a track that rests: out for
+#                            good. 70 PROPONI (A the track): the journey's own proposal for its role, into an empty
+#                            pattern - ESITO's code is 64 + that pattern (1: none made); MOSSA IN with B 127 brings it in
+#   5B VIGORE   Pi -> FM-1   V*12: every track's own share of the energy for the phrase to come (vigore_frame); a track
+#                            with no order (VIG_KEEP) goes back to its full voice by the end of that phrase; VIG_REST:
+#                            the track rests on through the boundary to come (a later frame may still order its vigour)
+SX_TRACCE, SX_LEGGI, SX_PATTERN, SX_MOSSA, SX_ESITO, SX_VIGORE = 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B
 MV_IN, MV_OUT, MV_SWAP, MV_FILL, MV_BREAK, MV_RISER, MV_DROP, MV_THIN, MV_SWELL, MV_ENERGY = 1, 2, 3, 4, 5, 6, 7, 13, 14, 17
 MV_SEZIONE, MV_STOP, MV_TIENI, MV_ADESSO, MV_ENERGIA = 0x40, 0x41, 0x42, 0x43, 0x44     # the regista's own kinds
+MV_RIPOSO, MV_PROPONI = 0x45, 0x46                # 0.45
+REGISTA_V_VITA = 4                                # the protocol RIPOSO, PROPONI and VIGORE came with (the FM-1 of 0.45)
+VIG_MIN, VIG_MAX, VIG_KEEP, VIG_REST = -40, 20, 127, 126     # (VIG_KEEP: no order; VIG_REST: it rests on)
+VIG_START_MAX = 10                                # (where a track may be told to start: the byte's top code is VIG_REST's and VIG_KEEP's)
 GROUPS = ("DRUMS", "BASS", "MELODIC")             # SEZIONE's A: 1, 2, 4
 FAMILIES = ("KICK", "SNARE", "HAT", "PERC", "BASS", "CHORD", "ARP")
 TS_EMPTY, TS_PROPOSED, TS_IN, TS_OUT = 0, 1, 2, 3
 ESITO_TEXT = {0: "done", 1: "refused", 2: "that pattern is empty", 3: "the frame is broken"}
+
+
+def esito_text(kind, code):
+    """what an ESITO says (0.45: PROPONI's code is 64 + the pattern the proposal went to)"""
+    if kind == MV_PROPONI and 64 <= code < 72:
+        return "a proposal in P%d" % ((code & 7) + 1)
+    return ESITO_TEXT.get(code, "code %d" % code)
+
+
+def vig_byte(target, start=None):
+    """a byte of VIGORE: the vigour the track reaches at the end of the next phrase (-40 .. +20, to the nearest five)
+    and where it starts at that boundary (None: from where it is; else -40 .. +10, to the nearest ten)"""
+    tg = int(round(min(VIG_MAX, max(VIG_MIN, target)) / 5.0))
+    st = 0 if start is None else int(round(min(VIG_START_MAX, max(VIG_MIN, start)) / 10.0)) + 5
+    return (st << 4) | (tg & 15)
+
+
+def vigore_frame(vig):
+    """SysEx 5B: twelve bytes, one a track (vig_byte; VIG_REST: it rests on; VIG_KEEP or None: no order)"""
+    v = [VIG_KEEP if x is None else int(x) & 0x7F for x in list(vig)[:12]]
+    return SX_HEAD + [SX_VIGORE] + v + [VIG_KEEP] * (12 - len(v)) + [0xF7]
 LP_P_GARDEN, LP_P_GARDEN_NEW, LP_P_MINE, LPA_ROOM = 127, 126, 64, 6
 REGISTA_V_HUMUS = 3                               # the protocol TRACCE, LEGGI and MOSSA came with (the FM-1 of 0.44)
 
 
 def parse_tracce(msg):
-    """SysEx 56 -> dict(gen, tracks: 12 x dict(pattern, state, silent, nopat, group, family, notes, length, start,
-    div, pen)), None if it is not one"""
+    """SysEx 56 -> dict(gen, tracks: 12 x dict(pattern, state, silent, nopat, group, family, notes, rest, length,
+    start, div, pen)), None if it is not one"""
     if sx_cmd(msg) != SX_TRACCE:
         return None
     body = list(msg)[5:-1]
@@ -2118,7 +2156,8 @@ def parse_tracce(msg):
     for k in range(12):
         b = body[1 + 6 * k:7 + 6 * k]
         tracks.append(dict(pattern=b[0] & 7, state=(b[0] >> 3) & 3, silent=bool(b[0] & 32), nopat=bool(b[0] & 64), group=b[1] & 3,
-                           family=(b[1] >> 2) & 7, notes=bool(b[1] & 32), length=b[2] + 1, start=b[3], div=b[4], pen=b[5]))
+                           family=(b[1] >> 2) & 7, notes=bool(b[1] & 32), rest=bool(b[1] & 64), length=b[2] + 1, start=b[3], div=b[4],
+                           pen=b[5]))                         # (rest: 0.45 - a RIPOSO took it out)
     return dict(gen=body[0], tracks=tracks)
 
 
@@ -2275,6 +2314,7 @@ def parse_stato(msg):
     if d["snap"] == 127:
         d["snap"] = None
     d["version"] = body[15] if len(body) >= 16 else 1    # 0.43: the regista's protocol the FM-1 speaks (0.9-0.42: 1, no byte)
+    d["ladder"] = list(body[16:23]) if len(body) >= 23 else None   # 0.45: the energy at which each role comes in (FAMILIES)
     return d
 
 
@@ -2361,6 +2401,12 @@ class Regista:
         """a move into the journey's queue (MV_*): ESITO comes to the players' on_esito(kind, a, code)"""
         self.send(mossa_frame(kind, a, b))
 
+    def vigore(self, vig):
+        """0.45: every track's vigour for the phrase to come (twelve vig_byte; VIG_REST: the track rests on; None: no
+        order) - no answer; an FM-1 before 0.45 is not sent it"""
+        if self.stato is not None and self.stato.get("version", 1) >= REGISTA_V_VITA:
+            self.send(vigore_frame(vig))
+
     def tick(self, now):
         self.now = now
         self.reader.tick(now)
@@ -2391,7 +2437,7 @@ class Regista:
         if cmd == SX_ESITO:
             if len(body) >= 3:
                 if body[2] or self.verbose:               # (done: only with --regista)
-                    self.log("regista: move %d (%d): %s" % (body[0], body[1], ESITO_TEXT.get(body[2], "code %d" % body[2])))
+                    self.log("regista: move %d (%d): %s" % (body[0], body[1], esito_text(body[0], body[2])))
                 self._players("on_esito", body[0], body[1], body[2])
             return True
         if cmd == SX_STATO:

@@ -591,6 +591,7 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
           and ran == [['systemctl', 'restart', 'sagga-grid-bridge']] and json.loads(get('/api/state').read())['giardino'] is True,
           'Acceso: the word with the projects, the bridge started again (%s %s %s)' % (code, body, ran))
     import sagga_giardino as SG
+    MIND = SG._mind()                                        # (0.45: the garden's mind, for its settings)
     check(GB.garden_wanted(pr) and GB.GARDEN_FILE == FW.GARDEN_FILE and SG.CMD_FILE == FW.GARDEN_CMD,
           'what the page writes is what the bridge and the garden read')
     code, body = post_g('/api/giardino?come=acceso')
@@ -627,6 +628,22 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
           '... the file the garden reads its settings from')
     code, body = post_g('/api/giardino/cmd', {'cmd': 'ricicla', 'on': False})
     check(code == 200 and json.load(open(sf)) == {'acqua': 0.8, 'ricicla': 0}, 'RICICLA off: written too')
+    # 0.45 THE CLIMATE: the page's sliders - asked of the garden that runs (it takes them at once) and kept with the projects
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'clima', 'riposo': 0.3, 'respiro': 1})
+    check(code == 200 and json.load(open(f)) == {'cmd': 'clima', 'riposo': 0.3, 'respiro': 1}
+          and json.load(open(sf)) == {'acqua': 0.8, 'ricicla': 0, 'riposo': 0.3, 'respiro': 1.0},
+          '0.45 CLIMA: two sliders moved - asked, and written into giardino.json next to what was there (%s)' % json.load(open(sf)))
+    code, body = post_g('/api/giardino/cmd', {'cmd': 'clima', 'acqua': 0.25, 'vento': 0.6, 'incrocio': 0, 'innesto': 0.5})
+    check(code == 200 and json.load(open(sf)) == {'acqua': 0.25, 'vento': 0.6, 'incrocio': 0.0, 'innesto': 0.5, 'ricicla': 0, 'riposo': 0.3, 'respiro': 1.0},
+          '... the other four (%s)' % json.load(open(sf)))
+    check(set(FW.GARDEN_CLIMATE) == set(MIND.CLIMATE) and all(k in MIND.DEFAULTS for k in FW.GARDEN_CLIMATE)
+          and MIND.load_config([json.load(open(sf))])['riposo'] == 0.3,
+          "... the same six the garden's mind plays, read back by it at its next start")
+    for bad in ({'cmd': 'clima'}, {'cmd': 'clima', 'vento': 2}, {'cmd': 'clima', 'acqua': True}, {'cmd': 'clima', 'acqua': 'x'},
+                {'cmd': 'clima', 'riposo': -0.1}, {'cmd': 'clima', 'semi': 3}):
+        code, body = post_g('/api/giardino/cmd', bad)
+        check(code == 400, 'a climate that is none: refused (%r: %s)' % (bad, code))
+    check(json.load(open(sf))['riposo'] == 0.3, '... and nothing written')
     os.remove(sf)
     code, body = post_g('/api/giardino/cmd', {'cmd': 'proteggi', 'seme': '71b96b0e81', 'on': False})
     check(code == 200 and json.load(open(f)) == {'cmd': 'proteggi', 'seme': '71b96b0e81', 'on': False}, 'PROTEGGI off asked')
@@ -1373,6 +1390,18 @@ def t_garden_page():
         'old fm1': dict(grid=dict(mode='grid', alive=True, giardino=dict(gd, old_fm1=True), pilota=dict(on=False, old_fm1=True, minutes=20)),
                         giardino=True, pilota=True),
         'recycles': dict(grid=dict(mode='grid', alive=True, giardino=dict(gd, ricicla=True, rules=[12, 13, 15], finita=True)), giardino=True),
+        # 0.45: the life of a voice - the climate's sliders, what each track is in the band, where its voice is in its life
+        'life': dict(grid=dict(mode='grid', alive=True, giardino=dict(
+            gd, vita=True, clima=dict(acqua=0.5, vento=0.3, incrocio=0.35, innesto=0.25, riposo=0.5, respiro=0.75),
+            tracks=[dict(t=2, role='hat', habit='erba', slot=1, age=0, life=5, gen=1, how='2 mosse del vento', parents=[], phase='cresce', rest_after=1),
+                    dict(t=7, role='lead', habit='fiori', rests=2, next='pronta'),
+                    dict(t=8, role='accordi', habit='fiori', slot=0, age=3, life=4, gen=0, how='quello che suonava', parents=[], phase='appassisce'),
+                    dict(t=10, role='lead', habit='fiori', wait='energia'),
+                    dict(t=6, role='arp', habit='fiori', rests=0, next='pronta', wait='solo'),
+                    dict(t=0, role='cassa', habit='terra', slot=0, age=1, life=12, gen=0, how='quello che suonava', parents=[], phase='fiorisce')])),
+            giardino=True),
+        'life old fm1': dict(grid=dict(mode='grid', alive=True, giardino=dict(
+            gd, vita=False, clima=dict(acqua=0.5, vento=0.3, incrocio=0.35, innesto=0.25, riposo=0.5, respiro=0.75))), giardino=True),
         'just started': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=True, old_fm1=False)), giardino=True),
         'humus regista': dict(grid=dict(mode='grid', alive=True, giardino=dict(on=False, refused='regista'),
                                         pilota=dict(on=False, refused='regista')), giardino=True, pilota=True),
@@ -1393,7 +1422,9 @@ for(const k of Object.keys(CASES)){STATE=Object.assign({},BASE,CASES[k]);for(con
   await tick();const all=els.gdv.innerHTML+els.gdh.innerHTML;const re=/onclick="([^"]*)"/g;let m,bad=[],n=0;
   while((m=re.exec(all))){const code=m[1].replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     try{new Function(code);n++;}catch(e){bad.push(code);}}
-  out[k]={st:els.gdst.innerHTML,v:els.gdv.innerHTML,h:els.gdh.innerHTML,n,bad,pilot:el('ilst').innerHTML,rb:[el('gdr').textContent,el('gdr').dataset.on,el('gdr').style.display]};}
+  const sl={};for(const c of ['acqua','vento','incrocio','innesto','riposo','respiro'])sl[c]=[el('gc_'+c).value,el('gcn_'+c).textContent];
+  out[k]={st:els.gdst.innerHTML,v:els.gdv.innerHTML,h:els.gdh.innerHTML,n,bad,pilot:el('ilst').innerHTML,rb:[el('gdr').textContent,el('gdr').dataset.on,el('gdr').style.display],
+          c:el('gdc').innerHTML,cd:el('gdc').style.display,sl,note:el('gdcv').innerHTML};}
 console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);process.exit(1);});
 """
     d = tempfile.mkdtemp()
@@ -1420,6 +1451,22 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
           and 'di un set passato' in g['h'] and 'generazione 1' in g['h'],
           'the humus of the set: how many, kept, of older sets, how they ended; a kept seed can be left, another kept; the seed in a data attribute (%s)' % g['h'])
     check(g['n'] == 8 and not g['bad'], 'every button of the garden (four RACCOGLI, two a seed) is JavaScript that parses (%d, %s)' % (g['n'], g['bad']))
+    lf = out['life']
+    check(lf['cd'] == '' and lf['sl'] == {'acqua': [50, '50%'], 'vento': [30, '30%'], 'incrocio': [35, '35%'], 'innesto': [25, '25%'], 'riposo': [50, '50%'],
+                                         'respiro': [75, '75%']} and lf['note'] == '' and lf['c'].count('type="range"') == 6
+          and "gcmd({cmd:'clima',riposo:this.value/100})" in lf['c'],
+          '0.45 the climate: six sliders where the garden has them, each moved asks the garden (%s)' % lf['sl'])
+    check('<b>T3</b> <small>hat &middot; erba</small> P2 <small>2 mosse del vento &middot; generazione 1 &middot; frase 1 di 5 &middot; <b>cresce</b> &middot; poi riposa</small>' in lf['v'],
+          '... a voice that grows, what its track is in the band, that it will rest (%s)' % lf['v'][:400])
+    check('<b>T8</b> <small>lead &middot; fiori</small>  <small><b>riposa</b> ancora 2 frasi</small> <small>&rarr; un pattern nuovo: pronta</small>' in lf['v']
+          and '<b>appassisce</b>' in lf['v'] and "aspetta l'energia" in lf['v'] and 'niente ancora' not in lf['v']
+          and 'frase 2 di 12 &middot; da' not in lf['v'] and '<b>fiorisce</b>' not in lf['v'],
+          '... one that rests and what comes after it, one that withers, one that waits for the energy; a voice in bloom says nothing more')
+    check('<b>T7</b> <small>arp &middot; fiori</small>  <small><b>riposa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: c\'&egrave; un solo (o un BREAK)' in lf['v'],
+          '... one whose rest is over and that waits for a solo of the player\'s to end: its next one is ready, and the page says why it does not come in')
+    lo = out['life old fm1']
+    check('0.44' in lo['note'] and 'Aggiornalo alla <b>0.45</b>' in lo['note'] and out['off']['cd'] == 'none' and out['just started']['cd'] == 'none',
+          '... an FM-1 of 0.44: the page says what the garden cannot do with it; no garden, no status yet: no sliders (%s)' % lo['note'])
     rc = out['recycles']
     check('ricicla' in rc['st'] and 'finito' in rc['st'] and 'senza vento' not in rc['st'] and 'gelato' not in rc['st'] and rc['rb'] == ['Non riciclare', '0', ''],
           'recycling, FINE done: said; the button offers to turn it off (%s %s)' % (rc['st'], rc['rb']))

@@ -24,7 +24,7 @@ static void test_layout(void)
     CHECK(sizeof(sq_snap_t) == SQ_SNAP_HEAD + 12u * 104u + 16u * 10u + 48u * 3u && SQ_SNAP_HEAD == 36u && sizeof(sq27_snap_head_t) == 40u);
     {   /* the project: its parts end to end, no padding (images compare whole). 0.28: twelve tracks */
         uint32_t want = 4u + 8u + 16u * 4u + 16u + 5u * 52u + 12u * 104u + 32u * 127u + 16u * 10u + 32u + 514u + 20u + 16u * (uint32_t)sizeof(sq_snap_t) + 24u + 1404u + 772u + 24u + 2u + 2u + 3072u * 6u + 12u * 8u * 64u * 22u + 2u + 8u + 12u * 8u + 12u * 8u * 3u;   /* (0.30: 32 scenes, a song of 128, 16 snapshots, 3072 tape events; 0.35: THEORY's eight bytes) */
-        CHECK(sizeof(sq_viaggio_t) == 24u && sizeof(sq27_viaggio_t) == 28u && sizeof(sq_phrase_t) == 22u && sizeof(sq_move_t) == 3u && sizeof(sq_expo_t) == 12u);
+        CHECK(sizeof(sq_viaggio_t) == 24u && sizeof(sq27_viaggio_t) == 28u && sizeof(sq_phrase_t) == 28u && sizeof(sq_move_t) == 3u && sizeof(sq_expo_t) == 12u);
         CHECK(sizeof(sq_ext_t) == 1404u && sizeof(sq27_ext_t) == 1524u && sizeof(sq_theory_t) == 772u && sizeof(sq27_song_t) == 258u && sizeof(sq_tlive_t) == 8u);   /* (0.29: two MIDI effects more; 0.30: 32 scenes' metres) */
         CHECK(sizeof(sq_tape_ev_t) == 6u && sizeof(sq_tape_cfg_t) == 4u && sizeof(sq_key_t) == 4u && sizeof(sq_uprog_t) == 52u && SQ_UPROG_A == 18u);
         CHECK(sizeof(sq_project_t) == want);
@@ -1897,6 +1897,27 @@ static void test_v09(void)
     CHECK(tr.n == 125u && sq_trail_get(&tr, ring, 0u)->energy == 126u);
     sq_trail_drop(&tr, 200u);
     CHECK(tr.n == 0u && sq_trail_get(&tr, ring, 0u) == 0);
+    {   /* 0.45: THE VIGOUR of a track - a signed nibble in fives, -40..+20; two tracks a byte of the trail's phrase */
+        uint8_t nib[SQ_TRACKS / 2u];
+        int32_t v;
+        memset(nib, 0, sizeof nib);
+        for (k = 0; k < SQ_TRACKS; k++) CHECK(sq_vig_get(nib, k) == 0);                 /* a phrase of before: nobody's vigour */
+        for (v = -60; v <= 40; v++) {
+            int32_t want = v < -40 ? -40 : v > 20 ? 20 : v, got;
+            sq_vig_put(nib, 5u, v);
+            got = sq_vig_get(nib, 5u);
+            CHECK(got % 5 == 0 && got >= SQ_VIG_MIN && got <= SQ_VIG_MAX && got - want <= 2 && want - got <= 2);   /* to the nearest five */
+            CHECK(sq_vig_get(nib, 4u) == 0 && sq_vig_get(nib, 6u) == 0);               /* its neighbours as they were */
+        }
+        for (k = 0; k < SQ_TRACKS; k++) sq_vig_put(nib, k, -40 + 5 * (int32_t)k);
+        for (k = 0; k < SQ_TRACKS; k++) CHECK(sq_vig_get(nib, k) == -40 + 5 * (int32_t)k);   /* -40 .. +15, every track its own */
+        CHECK(sq_vig_level(0u) == 0 && sq_vig_level(8u) == -40 && sq_vig_level(15u) == -5 && sq_vig_level(4u) == 20 && sq_vig_level(7u) == 20);
+        CHECK(sq_vig_level(0x1Cu) == -20);                                              /* (only the nibble counts) */
+        CHECK(sq_energy_track(50u, -40) == 10u && sq_energy_track(20u, -40) == 0u && sq_energy_track(95u, 20) == 100u &&
+              sq_energy_track(50u, 0) == 50u && sq_energy_track(200u, 0) == 100u);
+        CHECK(sq_vig_glide(-40, 0, 0u, 4u) == -30 && sq_vig_glide(-40, 0, 3u, 4u) == 0 && sq_vig_glide(0, -40, 7u, 16u) == -20 &&
+              sq_vig_glide(-40, 0, 9u, 4u) == 0 && sq_vig_glide(-20, -20, 2u, 8u) == -20 && sq_vig_glide(5, 5, 0u, 0u) == 5);
+    }
     /* SALVA VIAGGIO: runs of equal phrases, the longest kept */
     memset(&ph, 0, sizeof ph);
     for (k = 0; k < 20u; k++) { ph.pattern[1] = (uint8_t)(k < 8u ? 0u : k < 9u ? 1u : k < 15u ? 2u : 3u); sq_trail_push(&tr, ring, &ph); }

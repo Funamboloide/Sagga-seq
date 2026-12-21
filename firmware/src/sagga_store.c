@@ -872,7 +872,7 @@ static void app_sysex(const uint8_t *p, uint32_t n)
     case SX_LIB_ENTRY:  lib_entry_in(p + 4, n - 4u); break;
     case SX_LIB_ANSWER: lib_answer_in(p + 4, n - 4u); break;
     case SX_SNAP_ANSWER: snap_answer_in(p + 4, n - 4u); break;
-    case 0x51u: case 0x54u: case 0x57u: case 0x59u: regia_sysex_in(p[3], p + 4, n - 4u); break;   /* 0.9 FRASE, REGIA LED; 0.44 LEGGI, MOSSA (sagga_viaggio.c) */
+    case 0x51u: case 0x54u: case 0x57u: case 0x59u: case 0x5Bu: regia_sysex_in(p[3], p + 4, n - 4u); break;   /* 0.9 FRASE, REGIA LED; 0.44 LEGGI, MOSSA; 0.45 VIGORE (sagga_viaggio.c) */
     case 0x61u: case 0x63u: case 0x65u: pipat_in(p[3], p + 4, n - 4u); break;   /* 0.11 the Pi's patterns (sagga_pipat.c) */
     case 0x67u: case 0x69u: case 0x6Bu: piprog_in(p[3], p + 4, n - 4u); break;  /* 0.11 the Pi's progressions */
     case 0x70u: tst_sysex_in(p + 4, n - 4u); break;                             /* 0.11 the PC test (sagga_test.c) */

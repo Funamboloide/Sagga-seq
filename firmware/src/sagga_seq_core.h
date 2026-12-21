@@ -971,12 +971,13 @@ typedef struct __attribute__((packed)) {
 void sq_viaggio_default(sq_viaggio_t *v);
 void sq_viaggio_sanitize(sq_viaggio_t *v);
 
-/* one phrase as the trail keeps it: 26 bytes, 128 of them (3.3 KB) */
+/* one phrase as the trail keeps it: 28 bytes, 128 of them (3.5 KB; until 0.44: 22) */
 typedef struct __attribute__((packed)) {
     uint8_t pattern[SQ_TRACKS];
     uint16_t mute;               /* bit per track: it did not play */
     uint8_t energy, key_root, key_scale, set_genre, prog, flags;   /* flags: SQ_PF_* */
     uint16_t bpm;
+    uint8_t vig[SQ_TRACKS / 2u]; /* 0.45: every track's VIGOUR at the phrase's end, a nibble each (sq_vig_get) */
 } sq_phrase_t;
 #define SQ_PF_HARM 0x01u         /* the HARMONY was on */
 #define SQ_PF_HALF 0x02u         /* the phrase played at half speed */
@@ -1030,6 +1031,17 @@ uint8_t sq_energy_glide(uint8_t from, uint8_t to, uint8_t bar, uint8_t bars);
  * more, half of a shorter one (0.37: a phrase of 4 has a riser of 2) */
 uint8_t sq_energy_riser(uint8_t base, uint8_t bar, uint8_t bars);
 uint8_t sq_riser_bars(uint8_t bars);   /* 0.37: how many: 4, or half the phrase (at least 1) */
+/* 0.45 THE VIGOUR of a track: its own share of the energy, added to the journey's for that track alone - SQ_VIG_MIN ..
+ * SQ_VIG_MAX, kept in fives: a signed nibble (the regista's VIGORE, the trail). sq_vig_level: a nibble -> the vigour;
+ * sq_vig_get / sq_vig_put: track t's in a row of nibbles (two tracks a byte); sq_energy_track: the energy a track with
+ * that vigour plays at, 0..100; sq_vig_glide: the vigour at bar `bar` of a phrase that takes it from `from` to `to` */
+#define SQ_VIG_MIN (-40)
+#define SQ_VIG_MAX 20
+int8_t sq_vig_level(uint8_t nibble);
+int8_t sq_vig_get(const uint8_t *nib, uint32_t t);
+void sq_vig_put(uint8_t *nib, uint32_t t, int32_t v);
+uint8_t sq_energy_track(uint8_t energy, int32_t vig);
+int8_t sq_vig_glide(int8_t from, int8_t to, uint8_t bar, uint8_t bars);
 
 /* the genres of the set: a name, the library genre the proposals come from (and a second one for variety), the energy
  * at which each role enters (the ladder), the swing, half-time (the beat on the 3) */

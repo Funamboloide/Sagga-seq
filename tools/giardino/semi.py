@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""SAGGA SEQ 0.44: THE SEEDS (i semi) - what the garden is made of.
+"""SAGGA SEQ 0.44: THE SEEDS (i semi) - what the garden is made of. (0.45: its manners - the backbone the wind keeps,
+a line of its own for every track, a birth the ear can tell: the lines marked 0.45p came as a proposal from HUMUS's
+author over 0.44's file, the ones marked 0.45 were added here.)
 
 A seed is a pattern of the FM-1's exactly as the Pi reads it while it plays (SysEx 58: the 64 steps of the core, raw,
 and the engines' record of them) with where it lived: its track, the track's loop, its role. Nothing here is made up:
@@ -27,6 +29,7 @@ KICK, SNARE, HAT, PERC, FBASS, CHORD, ARP = range(7)   # the role's family (TRAC
 FAMILY_NAMES = ("cassa", "rullante", "hat", "percussioni", "basso", "accordi", "arpeggio")
 # the steps of a beat by the track's division (SQ_DIV_*): where the strong steps are
 BEAT_STEPS = {0: 1, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 2, 7: 4, 8: 3, 9: 4, 10: 6, 11: 8, 12: 12, 13: 5, 14: 5, 15: 5, 16: 7, 17: 7, 18: 7}
+FULL_VEL = 86                     # a hit played this hard is a full one for THEORY on the FM-1 (sagga_theory.c tl_vclass: 2 or more)
 
 
 class Step:
@@ -138,6 +141,33 @@ def distance(a, b):
     return min(1.0, d / tot)
 
 
+def vclass(v):
+    """how a hit is played, as the FM-1's THEORY hears it (sagga_theory.c tl_vclass): 0 a ghost, 1 soft, 2 full, 3 an accent"""
+    return 0 if v < 56 else 1 if v < FULL_VEL else 2 if v < 112 else 3
+
+
+def scarto(a, b):
+    """0.45: how much of one loop the EAR finds changed in the other, counted in hits: a hit that is there or is not
+    counts one; a hit with other notes, another ratchet, another length or played another way (ghost, soft, full,
+    accent) counts half. A loop against itself twice over: nothing."""
+    if not a or not b:
+        return float(len(hits(a)) + len(hits(b)))
+    d = 0.0
+    for i in range(max(len(a), len(b))):
+        x, y = a[i % len(a)], b[i % len(b)]
+        if x.on != y.on:
+            d += 1.0
+        elif x.on and (sorted(x.notes) != sorted(y.notes) or x.ratchet != y.ratchet or x.spans() != y.spans() or vclass(x.vel) != vclass(y.vel)):
+            d += 0.5
+    return d
+
+
+def udibile(a, b):
+    """0.45: does the ear take them for two patterns? One whole hit's worth of difference at least, and an eighth of
+    their hits: a ghost more is a variation of a kick of four, not of a hat of sixteen"""
+    return scarto(a, b) >= max(1.0, max(len(hits(a)), len(hits(b))) / 8.0)
+
+
 def pitches(loop):
     """the pitches a loop uses, low to high"""
     return sorted({n for s in loop if s.on for n in s.notes})
@@ -173,6 +203,46 @@ def fit(loop, length, rng):
     return [loop[i % n].copy() for i in range(length)]
 
 
+# ------------------------------------------------------------------------------------------------ the backbone (proposal for 0.45)
+FULL_SHARE = 0.8                  # a hit this loud against the loop's loudest is a full one
+
+
+def ossatura(loop, beat, fam=None):
+    """THE BACKBONE: the hits the wind never moves, drops or makes softer - THEORY's own rule (0.39, MUTATE: a full hit
+    on the beat or on the off-beat is not touched). A full hit (0.8 of the loop's loudest, or more) on the beat or
+    half-way to the next one; every hit of a kick on the beat; a step with STEP LOCK."""
+    on = hits(loop)
+    if not on:
+        return set()
+    full = min(FULL_VEL, FULL_SHARE * max(loop[i].vel for i in on))   # (0.45: what MUTATE calls full on the FM-1 is full here too)
+    half = max(1, beat // 2)
+    return {i for i in on if loop[i].locked or (i % half == 0 and loop[i].vel >= full) or (fam == KICK and i % beat == 0)}
+
+
+def profilo(loop):
+    """what kind of part a loop is: (hits a step, the share of its hits that are long notes)"""
+    on = hits(loop)
+    if not on:
+        return 0.0, 0.0
+    return len(on) / float(len(loop)), sum(1 for i in on if loop[i].spans() >= 2) / float(len(on))
+
+
+def durata(loop):
+    """how long its notes are, in steps, on the average (a pad: many; a stab, a drum: one)"""
+    on = hits(loop)
+    return sum(loop[i].spans() for i in on) / float(len(on)) if on else 0.0
+
+
+def simile(a, b):
+    """two loops do the same job - about as busy (within 1.7 times), about as long in their notes: a pad is not a stab,
+    an open hat is not the sixteenths of the closed one, whatever family the FM-1 files them under"""
+    da, la = profilo(a)
+    db, lb = profilo(b)
+    if da <= 0 or db <= 0:
+        return False
+    return max(da, db) / min(da, db) <= 1.7 and abs(la - lb) <= 0.34
+
+
 # ------------------------------------------------------------------------------------------------ the wind's small moves
 def _weak_first(loop, idx, beat):
     """the hits of idx, those off the beat and the soft ones more often (a list to draw from)"""
@@ -183,9 +253,9 @@ def _weak_first(loop, idx, beat):
     return out
 
 
-def op_move(loop, rng, beat, keep_beats=False):
-    """a hit a step earlier or later, to a place that is free"""
-    idx = [i for i in hits(loop) if not loop[i].locked and not (keep_beats and i % beat == 0)]
+def op_move(loop, rng, beat, keep_beats=False, keep=()):
+    """a hit a step earlier or later, to a place that is free (never one of the backbone `keep`)"""
+    idx = [i for i in hits(loop) if not loop[i].locked and not (keep_beats and i % beat == 0) and i not in keep]
     rng.shuffle(idx)
     n = len(loop)
     for i in _weak_first(loop, idx, beat)[:12] if idx else []:
@@ -199,9 +269,9 @@ def op_move(loop, rng, beat, keep_beats=False):
     return False
 
 
-def op_drop(loop, rng, beat, least, keep_beats=False):
-    """a hit less - never the last ones, a beat's own last"""
-    idx = [i for i in hits(loop) if not loop[i].locked and not (keep_beats and i % beat == 0)]
+def op_drop(loop, rng, beat, least, keep_beats=False, keep=()):
+    """a hit less - never the last ones, a beat's own last, one of the backbone `keep`"""
+    idx = [i for i in hits(loop) if not loop[i].locked and not (keep_beats and i % beat == 0) and i not in keep]
     if len(hits(loop)) <= least or not idx:
         return False
     i = rng.choice(_weak_first(loop, idx, beat))
@@ -211,8 +281,9 @@ def op_drop(loop, rng, beat, least, keep_beats=False):
     return True
 
 
-def op_add(loop, rng, beat, most, pool=None):
-    """a hit more: softer, next to one that is there, with its notes (a melodic one: or a note of the pool near it)"""
+def op_add(loop, rng, beat, most, pool=None, ghost=False):
+    """a hit more: softer (ghost: a ghost, as THEORY's new hits are), next to one that is there, with its notes (a
+    melodic one: or a note of the pool near it)"""
     idx = hits(loop)
     if not idx or len(idx) >= most:
         return False
@@ -227,7 +298,7 @@ def op_add(loop, rng, beat, most, pool=None):
     if src is None:
         return False
     loop[j].take_hit(src)
-    loop[j].vel = max(1, min(127, int(src.vel * rng.uniform(0.55, 0.8))))
+    loop[j].vel = max(1, min(127, int(src.vel * (rng.uniform(0.4, 0.6) if ghost else rng.uniform(0.55, 0.8)))))
     if loop[j].length > 100:
         loop[j].length = 80
     loop[j].flags &= ~(TIE | SLIDE)
@@ -237,12 +308,19 @@ def op_add(loop, rng, beat, most, pool=None):
     return True
 
 
-def op_rotate(loop, rng, beat):
-    """the whole loop turned by half a beat or a beat (the steps with STEP LOCK stay)"""
+def _same_hit(a, b):
+    return a.on and b.on and a.vel == b.vel and a.ratchet == b.ratchet and a.length == b.length and sorted(a.notes) == sorted(b.notes)
+
+
+def op_rotate(loop, rng, beat, keep=None):
+    """the whole loop turned by half a beat or a beat (the steps with STEP LOCK stay). keep: only a turn that leaves the
+    backbone as it is - every hit of it gets the same hit again (a plain pulse of eighths turned by a beat)"""
     free = [i for i in range(len(loop)) if not loop[i].locked]
     if len(free) != len(loop) or len(hits(loop)) < 2:
         return False
     d = rng.choice([max(1, beat // 2), beat, -max(1, beat // 2), -beat])
+    if keep is not None and not all(_same_hit(loop[(i - d) % len(loop)], loop[i]) for i in keep):
+        return False                                       # (what would land on a hit of the backbone is not that very hit)
     old = [s.copy() for s in loop]
     n = len(loop)
     for i in range(n):
@@ -254,12 +332,14 @@ def op_rotate(loop, rng, beat):
     return True
 
 
-def op_halves(loop, rng, beat):
-    """the two halves change places"""
+def op_halves(loop, rng, beat, keep=None):
+    """the two halves change places (keep: only when the backbone of the two halves is the same, hit for hit)"""
     n = len(loop)
     if n < 8 or n % 2 or any(s.locked for s in loop):
         return False
     h = n // 2
+    if keep is not None and not all(_same_hit(loop[(i + h) % n], loop[i]) for i in keep):
+        return False
     a, b = [s.copy() for s in loop[:h]], [s.copy() for s in loop[h:]]
     if firma(a) == firma(b):
         return False
@@ -272,9 +352,9 @@ def op_halves(loop, rng, beat):
     return True
 
 
-def op_accents(loop, rng, beat):
-    """some hits louder or softer"""
-    idx = [i for i in hits(loop) if not loop[i].locked]
+def op_accents(loop, rng, beat, keep=()):
+    """some hits louder or softer (not the backbone's: a full hit made softer is no backbone at the next birth)"""
+    idx = [i for i in hits(loop) if not loop[i].locked and i not in keep]
     if not idx:
         return False
     for i in rng.sample(idx, min(len(idx), rng.randint(1, 3))):
@@ -282,9 +362,9 @@ def op_accents(loop, rng, beat):
     return True
 
 
-def op_ratchet(loop, rng, beat):
+def op_ratchet(loop, rng, beat, keep=()):
     """a hit of two (or one that was, plain again)"""
-    idx = [i for i in hits(loop) if not loop[i].locked and loop[i].length <= 100]
+    idx = [i for i in hits(loop) if not loop[i].locked and loop[i].length <= 100 and i not in keep]
     if not idx:
         return False
     i = rng.choice(_weak_first(loop, idx, beat))
@@ -301,9 +381,9 @@ def _near(pool, note, rng):
     return pool[k2] if pool[k2] != note or len(pool) == 1 else pool[max(0, min(len(pool) - 1, k + (1 if k2 <= k else -1)))]
 
 
-def op_pitch(loop, rng, beat, pool):
+def op_pitch(loop, rng, beat, pool, keep=()):
     """a note to its neighbour among the notes the parents play"""
-    idx = [i for i in hits(loop) if not loop[i].locked and len(loop[i].notes) == 1]
+    idx = [i for i in hits(loop) if not loop[i].locked and len(loop[i].notes) == 1 and i not in keep]
     if not idx or len(pool) < 2:
         return False
     i = rng.choice(idx)
@@ -314,9 +394,9 @@ def op_pitch(loop, rng, beat, pool):
     return True
 
 
-def op_octave(loop, rng, beat, pool):
+def op_octave(loop, rng, beat, pool, keep=()):
     """a hit an octave up or down, inside the range the parents play (an octave more at the most)"""
-    idx = [i for i in hits(loop) if not loop[i].locked]
+    idx = [i for i in hits(loop) if not loop[i].locked and i not in keep]
     if not idx or not pool:
         return False
     i = rng.choice(idx)
@@ -328,9 +408,9 @@ def op_octave(loop, rng, beat, pool):
     return True
 
 
-def op_swap_notes(loop, rng, beat, pool):
+def op_swap_notes(loop, rng, beat, pool, keep=()):
     """two hits change their notes"""
-    idx = [i for i in hits(loop) if not loop[i].locked]
+    idx = [i for i in hits(loop) if not loop[i].locked and i not in keep]
     if len(idx) < 2:
         return False
     i, j = rng.sample(idx, 2)
@@ -410,9 +490,13 @@ def localize(loop, group, pen=None, median=None):
 
 
 def nasci(rng, target, parent, other=None, vento=0.3):
-    """A new loop for the track `target` (dict: length, div, group, family) from the loop `parent` (and `other`, a second
-    parent, or None) - both the track's own already (localize). vento 0: the parent as it was, fitted to the track (a
-    RETURN); more: more of the wind's moves. Returns (loop, how) - how says in a few words what was done."""
+    """A new loop for the track `target` (dict: length, div, group, family; h0: the hits of the pattern its line began
+    from) from the loop `parent` (and `other`, a second parent, or None) - both the track's own already (localize).
+    vento 0: the parent as it was, fitted to the track (a RETURN); more: more of the wind's moves. Returns (loop, how) -
+    how says in a few words what was done.
+    0.45 (0.45p): the wind keeps THE BACKBONE (ossatura): it moves, drops and adds light hits only; a bass keeps
+    the notes of its backbone, chords keep their notes; the hits stay within 0.6 .. 1.5 of the line's first pattern,
+    however many generations go by."""
     n = max(1, min(STEPS, int(target["length"])))
     beat = BEAT_STEPS.get(target.get("div", 9), 4)
     drum = target.get("group") == DRUMS
@@ -423,7 +507,7 @@ def nasci(rng, target, parent, other=None, vento=0.3):
     if o is not None and not drum:
         to_register(o, median_pitch(child))               # (the second parent where the first one plays)
     if o is not None:
-        if drum:
+        if drum or fam in (FBASS, CHORD):                 # (a bass keeps the notes under its rhythm, chords their notes)
             if cross_halves(child, o, rng):
                 how.append("due metà")
         elif rng.random() < 0.6:
@@ -433,24 +517,33 @@ def nasci(rng, target, parent, other=None, vento=0.3):
             how.append("due metà")
     if vento > 0:
         base = len(hits(child))
-        least, most = max(1, int(base * 0.5)), max(base + 1, int(base * 1.6))
+        h0 = int(target.get("h0") or base)                # the hits of the pattern this line began from
+        least, most = max(1, min(base, -(-h0 * 6 // 10))), max(base, h0 + 1, h0 * 3 // 2)
         pool = sorted(set(pitches(child)) | set(pitches(o) if o is not None else []))
+        keep = ossatura(child, beat, fam)                 # what the wind leaves alone
+        firm = keep if fam != ARP else set()              # (a lead, an arpeggio: the wind may change the note of any hit)
         if drum:
-            ops = [(3, lambda: op_move(child, rng, beat, keep_beats=(fam == KICK))),
-                   (2, lambda: op_add(child, rng, beat, most)),
-                   (2, lambda: op_drop(child, rng, beat, least, keep_beats=(fam == KICK))),
-                   (2, lambda: op_accents(child, rng, beat))]
+            ops = [(3, lambda: op_move(child, rng, beat, keep=keep)),
+                   (2, lambda: op_add(child, rng, beat, most, ghost=True)),
+                   (2, lambda: op_drop(child, rng, beat, least, keep=keep)),
+                   (2, lambda: op_accents(child, rng, beat, keep=keep))]
             if fam in (HAT, PERC):
-                ops += [(1, lambda: op_rotate(child, rng, beat)), (1, lambda: op_ratchet(child, rng, beat)), (1, lambda: op_halves(child, rng, beat))]
+                ops += [(1, lambda: op_rotate(child, rng, beat, keep=keep)), (1, lambda: op_ratchet(child, rng, beat, keep=keep)),
+                        (1, lambda: op_halves(child, rng, beat, keep=keep))]
+        elif fam == CHORD:                                # chords keep their notes: the rhythm's light hits move
+            ops = [(3, lambda: op_move(child, rng, beat, keep=keep)),
+                   (2, lambda: op_add(child, rng, beat, most, None, ghost=True)),
+                   (2, lambda: op_drop(child, rng, beat, least, keep=keep)),
+                   (2, lambda: op_accents(child, rng, beat, keep=keep))]
         else:
-            ops = [(3, lambda: op_pitch(child, rng, beat, pool)),
-                   (2, lambda: op_swap_notes(child, rng, beat, pool)),
-                   (2, lambda: op_move(child, rng, beat)),
-                   (1, lambda: op_octave(child, rng, beat, pool)),
-                   (1, lambda: op_add(child, rng, beat, most, pool)),
-                   (1, lambda: op_drop(child, rng, beat, least)),
-                   (1, lambda: op_accents(child, rng, beat)),
-                   (1, lambda: op_halves(child, rng, beat))]
+            ops = [(3, lambda: op_pitch(child, rng, beat, pool, keep=firm)),
+                   (2, lambda: op_swap_notes(child, rng, beat, pool, keep=firm)),
+                   (2, lambda: op_move(child, rng, beat, keep=keep)),
+                   (1, lambda: op_octave(child, rng, beat, pool, keep=firm)),
+                   (1, lambda: op_add(child, rng, beat, most, pool, ghost=True)),
+                   (1, lambda: op_drop(child, rng, beat, least, keep=keep)),
+                   (1, lambda: op_accents(child, rng, beat, keep=keep)),
+                   (1, lambda: op_halves(child, rng, beat, keep=keep))]
         want = max(1, int(round(vento * 4.0 * max(1.0, n / 16.0) * rng.uniform(0.6, 1.4))))
         bag = [f for w, f in ops for _ in range(w)]
         done = 0
@@ -491,7 +584,7 @@ class Humus:
     def __len__(self):
         return len(self.semi)
 
-    def add(self, data, start, length, div, sz, track, group, family, origin, now, parents=(), gen=0, kept=False):
+    def add(self, data, start, length, div, sz, track, group, family, origin, now, parents=(), gen=0, kept=False, h0=None):
         loop = loop_of(data, start, length, sz)
         if not hits(loop):
             return None
@@ -506,7 +599,8 @@ class Humus:
                 s["origin"] = origin
             return sid
         self.semi[sid] = dict(id=sid, data=b64(data), start=start, length=length, div=div, sz=sz, track=track, group=group, family=family,
-                              origin=origin, born=now, deaths=1, kept=bool(kept), parents=list(parents)[:2], gen=int(gen), old=False)
+                              origin=origin, born=now, deaths=1, kept=bool(kept), parents=list(parents)[:2], gen=int(gen), old=False,
+                              h0=int(h0 or len(hits(loop))))
         self._trim()
         return sid
 
@@ -527,10 +621,13 @@ class Humus:
         for s in self.semi.values():
             s["old"] = True
 
-    def candidates(self, target, now, track):
-        """the seeds a voice for `target` (group, family) on `track` may be born from: [(weight, seed)]. Its own track's
-        first, then its family's, then (a hat, a percussion; a melodic part) its group's; the fresh ones more, the
-        kept ones twice; a kick and a snare only from their own kind"""
+    def candidates(self, target, now, track, ref=None, innesto=0.25):
+        """the seeds a voice for `target` (group, family) on `track` may be born from: [(weight, seed)]. The fresh ones
+        more, the kept ones twice; a kick and a snare only from their own kind.
+        0.45 (0.45p), A LINE OF ITS OWN: `ref` is the loop the track plays (or played last). With one, the track's
+        own seeds first (4), and a seed of ANOTHER track only if it is of the same family and does the same job (simile:
+        as busy, notes as long), at 4 x innesto (0: never - the player grafts by hand). Without one (an empty track,
+        asked for with a tap) as 0.44: its family's (3), then its group's (1)."""
         out = []
         g, f = target.get("group"), target.get("family")
         for s in self.semi.values():
@@ -538,6 +635,10 @@ class Humus:
                 continue
             if s["track"] == track:
                 w = 4.0
+            elif ref is not None:
+                if s["family"] != f or innesto <= 0 or not simile(ref, loop_of(unb64(s["data"]), s["start"], s["length"], s["sz"])):
+                    continue
+                w = 4.0 * innesto
             elif s["family"] == f:
                 w = 3.0
             elif g == DRUMS and (f in (KICK, SNARE) or s["family"] in (KICK, SNARE)):
@@ -565,7 +666,8 @@ class Humus:
                 d = dict(id=str(s["id"]), data=str(s["data"]), start=int(s["start"]), length=int(s["length"]), div=int(s["div"]), sz=int(s["sz"]),
                          track=int(s["track"]), group=int(s["group"]), family=int(s["family"]), origin=str(s.get("origin", "finito")),
                          born=float(s.get("born", 0.0)), deaths=int(s.get("deaths", 1)), kept=bool(s.get("kept")),
-                         parents=[str(x) for x in (s.get("parents") or [])][:2], gen=int(s.get("gen", 0)), old=bool(s.get("old")))
+                         parents=[str(x) for x in (s.get("parents") or [])][:2], gen=int(s.get("gen", 0)), old=bool(s.get("old")),
+                         h0=int(s.get("h0") or len(hits(loop_of(unb64(s["data"]), int(s["start"]), int(s["length"]), int(s["sz"]))))))
             except (KeyError, ValueError, TypeError):
                 continue
             self.semi[d["id"]] = d

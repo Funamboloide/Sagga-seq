@@ -8,7 +8,7 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file hanno lo stesso numero: oggi la **0.44.0** (`sagga-0.44.0.fwsc` e `sagga-hub-0.44.0.zip`). (Non sempre: la
+I due file hanno lo stesso numero: oggi la **0.45.0** (`sagga-0.45.0.fwsc` e `sagga-hub-0.45.0.zip`). (Non sempre: la
 0.42.0 cambiava solo il Pi, con l'FM-1 alla 0.41.1; la 0.37.2 e la 0.34.2 pure, e dalla 0.32.2 alla 0.32.5 l'FM-1 era
 rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
@@ -76,7 +76,22 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.44.0 è dell'FM-1 e del Pi, e vanno messi tutti e due**: prima `sagga-hub-0.44.0.zip` (AGGIORNA IL PI), poi
+**La 0.45.0 è dell'FM-1 e del Pi**: prima `sagga-hub-0.45.0.zip` (AGGIORNA IL PI), poi `sagga-0.45.0.fwsc` (FIRMWARE).
+Sono **le buone maniere del giardino e la vita delle voci**. Le buone maniere sono del solo Pi (vanno anche con l'FM-1
+alla 0.44): il vento non tocca più i colpi portanti di un pattern, ogni traccia tiene la sua linea, una nascita deve
+sentirsi (altrimenti torna un pattern che la traccia ha già), un figlio che rimandi con INDIETRO non torna più, al
+confine si muovono al massimo due tracce, FINE finisce in quattro frasi per ruolo. La vita delle voci vuole l'FM-1 alla
+0.45: una voce entra piccola e cresce, appassisce, esce e **riposa** qualche frase, poi entra la successiva; su un
+progetto **vuoto** il giardino chiede a SAGGA le proposte del genere e il brano nasce dal silenzio. Sulla pagina del Pi
+il riquadro del giardino ha sei cursori, il **clima**: valgono subito e restano salvati (**Riposo** e **Respiro** a
+zero: il giardino com'era nella 0.44, con le buone maniere). Niente resta appeso: se spegni il giardino, riavvii il
+grid o il Pi si spegne, entro una frase le voci piccole tornano a voce piena e chi riposava rientra da solo. Con il Pi alla 0.45 e l'FM-1 alla 0.44 tutto funziona
+tranne la vita delle voci, e la pagina lo dice; con l'FM-1 alla 0.45 e il Pi alla 0.44 è tutto come nella 0.44. I
+progetti si aprono come sono, anche tornando indietro: niente di questo sta nel progetto. Provata nel simulatore con il
+firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri**; le soglie (quanto piccola nasce una voce, quanto
+riposa) sono scelte **senza averle ascoltate** ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1g; `tools/hub/LEGGIMI.md`; le note
+della versione).
+**La 0.44.0 era dell'FM-1 e del Pi, e andavano messi tutti e due**: prima `sagga-hub-0.44.0.zip` (AGGIORNA IL PI), poi
 `sagga-0.44.0.fwsc` (FIRMWARE). Il giardino e il pilota nuovi parlano con l'FM-1 in un modo che solo la 0.44 conosce:
 con il Pi alla 0.44 e l'FM-1 più vecchio restano fermi, e la pagina del Pi dice di aggiornare l'FM-1. Porta **l'humus
 del set**: il giardino non fa più crescere materiale di HUMUS sopra il pattern che suona, ma fa nascere pattern nuovi

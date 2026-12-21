@@ -52,7 +52,8 @@ prima di JACK (vedi §8).
   giardino; il suo humus è `humus.json.gz` nella stessa cartella). Sul grid: la vista REGIA, la prima riga il pilota,
   la seconda il giardino (`SAGGA-GRID.md`, 1.1f e 1.1g, nel repository). Dalla 0.44 tutti e due vogliono l'**FM-1
   0.44** (il giardino fa nascere pattern da quello che finisce nel tuo set; il pilota usa le mosse del viaggio, senza
-  REMOTE da impostare).
+  REMOTE da impostare). Dalla 0.45 le voci del giardino hanno una vita (entrano piccole, crescono, riposano) e su un
+  progetto vuoto il giardino chiede a SAGGA le proposte del genere: per questo vuole SAGGA **0.45**.
 
 ## 3. Cosa dire allo Zynthian (una volta)
 

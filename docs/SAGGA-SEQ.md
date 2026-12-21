@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.44
+# SAGGA SEQ 0.45
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -18,9 +18,46 @@ This page is the reference: every control, every message. [MAPPA-GENERATORI.md](
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
-## What is new in 0.44
+## What is new in 0.45
 
-**0.44.0** ([RELEASE-NOTES-0.44.0.md](../RELEASE-NOTES-0.44.0.md), Italian) is the FM-1 and the Pi, and one idea put
+**0.45.0** ([RELEASE-NOTES-0.45.0.md](../RELEASE-NOTES-0.45.0.md), Italian) is the FM-1 and the Pi: **the garden's
+manners and the life of a voice**. It began as an answer from HUMUS's author to 0.44, with measures of what 0.44's
+garden did over simulated evenings; its first step came as a patch, the other two were written here.
+
+*The manners* (the Pi alone; they work with an FM-1 of 0.44 too). The wind no longer moves, drops or softens a hit
+that carries the pattern - played full, on a beat or an "and" - nor a kick on the beat, as THEORY's MUTATE has kept
+them since 0.39: it works on the light hits, and the hits it adds are ghosts. Every track keeps **a line of its own**:
+a seed of another track is grafted only if it is of the same family and does the same job (about as busy, notes about
+as long). **A birth is heard**: a child the ear would take for a pattern the track already holds is not written -
+that pattern comes back instead, and the track's eight are not spent on copies. A child sent back with INDIETRO in
+its first phrases is no seed and does not come again. At most two of the garden's tracks change at a boundary, the
+kick and the basses never together. A voice lives by its role (the kick and the bass long, hats and percussion
+short). FINE is over in four phrases, by role: leads, percussion, hats, snare, basses, kick, the chords last.
+
+*The life of a voice* (with the FM-1 of 0.45: the regista's **protocol 4**). Until now a voice of the garden's never
+left silence behind it: its child took its place at the same boundary, whole. Now a voice comes in **small** - its
+backbone, soft, dark - and **grows** for a phrase or two, blooms, **withers** in its last phrase, goes out and
+**rests** for some phrases; then the next one comes in. How, by what the track is in the band: the kick and the
+basses (the ground) and the snare (the bones) never rest and are always whole; hats and percussion (grass) may rest a
+phrase; leads, arpeggios, voices and stabs (flowers) are the ones that are born and die; pads (air) come slowly. For
+that the FM-1 gained three things. **The vigour of a track**: its own share of the journey's ENERGY (-40 .. +20),
+added to it for that track alone wherever the energy acts - THEORY's DENSITY, the velocity, the filter, the gate -
+gliding along the phrase; the regista orders it phrase by phrase (SysEx 5B VIGORE), a track nobody orders goes back to
+its full voice within a phrase, a track a hand changes is at full voice at once, and the trail keeps it (INDIETRO
+puts it back). **RIPOSO**: an OUT after which the track *rests* - the pilot's DROP and sections leave it asleep; an
+IN (the garden's, yours), your own DROP, a mute taken off wake it. A rest, too, lasts only as long as the regista
+keeps it, a phrase at a time: the garden switched off, the bridge started again, the Pi unplugged - at the next
+boundary the track is back as it was, at full voice. Nothing the Pi does is left hanging on the FM-1. **PROPONI**: the journey's own proposal for a
+track's role, asked for by the Pi - so on an **empty project** the garden, given the tracks, lets a piece be born
+from silence with SAGGA's own parts, two voices a boundary, from the bottom of the genre's ladder (STATO now says the
+ladder). The last voice of a group (drums, basses, melodic) never rests; while a section of the pilot's keeps a group
+out, the garden's voices of that group wait. Six sliders on the hub's page play **the climate** (how long a voice
+lives, the wind, crossings, grafts, how long the voices rest, how small they are born) and are kept on the card.
+Projects are as they were: nothing of this is in the project's image ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1g).
+
+## What was new in 0.44
+
+**0.44.0** ([storia/RELEASE-NOTES-0.44.0.md](storia/RELEASE-NOTES-0.44.0.md), Italian) is the FM-1 and the Pi, and one idea put
 right: **the humus of the set**. 0.43's garden grew HUMUS's own material and wrote it over the pattern that played -
 outside UNDO, outside the journey's trail. Now what the garden grows is **yours**: every pattern that sounded and
 then ended (another took its place, its track went out, a hand wrote over it) is a seed, and on the tracks you give
@@ -1134,6 +1171,27 @@ little, the rest as written**; tracks with their own DENSITY algorithm keep it),
 then 100 %). (0.17-0.36: from 70 the chords took their 7th; 0.37: TENSION does that.) A new target glides there over
 the rest of the phrase, a step a bar; DROP jumps (to 85, or higher if it was).
 
+**The vigour of a track** (0.45): the energy is one for the whole band; a track can have its own share of it, -40 ..
++20, added to the journey's for that track alone - its hits (THEORY's DENSITY: the backbone last, never the kick), its
+velocity, its filter (lane 1), its gate, EXPO's hits. There is no knob for it: the regista on the Pi orders it, phrase
+by phrase (SysEx 5B), and that is how the garden's voices come in small, grow and wither. It glides along the phrase
+as the energy does. A track nobody orders goes back to its full voice within a phrase (a Pi that goes away, a garden
+switched off leave nobody small); a track that comes in by hand, by a DROP or by a section comes in at full voice; a
+track a hand changes or launches a pattern on is at full voice at once. The trail keeps every phrase's: INDIETRO puts
+them back with the phrase.
+
+**A track that rests** (0.45): the regista may take a track out to *rest* (RIPOSO) - an OUT in the queue, as yours -
+and wake it later. A rest is the regista's to keep, a phrase at a time: at a phrase boundary a track that rests and
+that the Pi did not tell to rest on comes back in by itself, as it was, at full voice, and the screen says
+`T3 BACK: ITS REST IS OVER`. It waits while a solo is on (a track that comes in ends a solo, and the solo is yours),
+and where a section of the pilot's keeps its group out it stays out with the group, back when the section brings the
+group back. Your hands always wake it: an IN, your DROP, its mute taken off.
+
+**A solo is yours** (0.45): a track that comes in ends a solo - when *you* bring it in. Nothing of the Pi's does: at the
+boundary a SWAP of the garden's on a track that is in changes its pattern under the solo, and an IN of the garden's
+for a track that is out is not run (`T3 WAITS: A SOLO IS ON`; the garden asks again when the solo is over). (A section
+of the pilot's that brings tracks back in still ends a solo, and so does its DROP: a section says who plays.)
+
 **The genres** (GLO 3 K3, SEQ + PRESETS, the BEAT view: one genre for the library, the progressions and the journey):
 each has a neighbour the dice may borrow from, a swing, and a ladder: the energy at which a role enters, in the order
 kick snare hat perc bass chord arp (THIN takes the roles with the highest thresholds out, SWELL puts the nearest to
@@ -1271,17 +1329,18 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **40** | `n id*5 playing` | (to the Pi) snapshot n came back (or SEND): send the patches you keep for it |
 | **41** | `n id*5 playing` | (to the Pi) keep the synths' patches for snapshot n |
 | **42** | `code count` | (from the Pi) 0 kept, count synths; 1 nothing came; 2 sent to count synths |
-| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **ver: the regista's protocol** - 0.43: 2, **0.44: 3** (0.9-0.42 had no such byte: 1) |
+| **50** | `bar*2 scene snap root scale deg+64 col harm pbar pbars energy genre queue play ver` | (to the Pi, 0.9 STATO) at every bar line and at a change of scene, snapshot or chord. bar: bars since PLAY (14 bits); snap 127: none; deg: the chord's step of the key; pbar / pbars: the phrase; queue: moves waiting; **ver: the regista's protocol** - 0.43: 2, 0.44: 3, **0.45: 4** (0.9-0.42 had no such byte: 1). **0.45: seven bytes more, the ladder** of the set's genre - the energy 0-100 at which KICK SNARE HAT PERC BASS CHORD ARP come in (the families of 56's b1) |
 | **51** | `t bars n (step note vel len)*n` | (from the Pi, FRASE) a phrase onto track t's playing pattern at the next bar (stopped: at once); bars 1-4 of 16 steps; len 1-100 the gate %, 0 = a long note; vel 0 = 100. UNDO takes it back; STEP LOCK steps stay. **0.43: a phrase waits on every track** (until 0.42 one in all: another track's in the same bar was told busy); entries of one step are **a chord** (up to six notes, the loudest's velocity, the longest's length; until 0.42 the last one stayed alone); **len 101 = 1.5 steps, 102-164 = 2-64 steps** (a step's own lengths; until 0.42 two steps at the most); **bars + 16: not put on UNDO** (a regista that writes all the time would fill it) |
 | **52** | `t code` | (to the Pi, RISPOSTA) 0 written, 1 busy (one waits on that track), 2 the track is locked (LOOP records on it, or every step locked), 3 the frame is broken (0.43: an unknown flag, a len over 164 too). 0.43: a RISPOSTA to send waits per track (until 0.42 one in all: the newest) |
 | **53** | `t` | (to the Pi, TOCCATA) a hand changed track t |
 | **54** | `led*16` or `led*32` | (from the Pi, REGIA LED) the 16 rules of the grid's REGIA view: 0 off, 1 on, 2 passing. **0.43: 32 - two rows of rules** (rows 1 and 2; the MOSSE's rows 3-8 under them); 16 again: one row |
 | **55** | `r` | (to the Pi, REGIA TASTO) rule r tapped on the grid (0.43: 16-31 the second row) |
-| **56** | `gen (b0 b1 len-1 start div pen)*12` | (to the Pi, **0.44 TRACCE**) what every track plays, sent when it changed (looked at after every bar line, at PLAY, at a touch; twice a second while stopped). gen: the projects loaded since power-on (0-127, round). b0 = the pattern playing \| the journey's state << 3 (0 EMPTY, 1 PROPOSED, 2 IN, 3 OUT) \| 32 if the track is not heard (a mute, another's solo) \| 64 if it has no patterns (TAPE, BREAK); b1 = the group (0 DRUMS, 1 BASS, 2 MELODIC) \| the role's family << 2 (0 KICK 1 SNARE 2 HAT 3 PERC 4 BASS 5 CHORD 6 ARP) \| 32 if the pattern playing has notes; then the track's loop (length - 1, start, division) and its own note |
+| **56** | `gen (b0 b1 len-1 start div pen)*12` | (to the Pi, **0.44 TRACCE**) what every track plays, sent when it changed (looked at after every bar line, at PLAY, at a touch; twice a second while stopped). gen: the projects loaded since power-on (0-127, round). b0 = the pattern playing \| the journey's state << 3 (0 EMPTY, 1 PROPOSED, 2 IN, 3 OUT) \| 32 if the track is not heard (a mute, another's solo) \| 64 if it has no patterns (TAPE, BREAK); b1 = the group (0 DRUMS, 1 BASS, 2 MELODIC) \| the role's family << 2 (0 KICK 1 SNARE 2 HAT 3 PERC 4 BASS 5 CHORD 6 ARP) \| 32 if the pattern playing has notes; then the track's loop (length - 1, start, division) and its own note **0.45: b1 \| 64 - the track RESTS** (a RIPOSO took it out and nothing has brought it back) |
 | **57** | `t p` | (from the Pi, **0.44 LEGGI**) send me pattern p of track t (127: the one playing) |
 | **58** | `t p idx cnt sz s l div data... sum` | (to the Pi, **0.44 PATTERN**) piece idx of cnt of that pattern: the bytes SysEx 33 carries, 66 a piece (three whole steps) packed 8-to-7; s l div: the track's loop. A piece goes only when no other SysEx waits and 5 ms after the one before: the notes are never kept waiting more than one piece. cnt 0: it cannot be read |
-| **59** | `kind a b` | (from the Pi, **0.44 MOSSA**) a move into the journey's queue, as the hands queue it. kind: the journey's own - 1 IN (a the track, b the pattern, 127 its proposal), 2 OUT, 3 SWAP (a, b), 4 FILL, 5 BREAK (a the track that stays or 127, b the bars), 6 RISER, 7 DROP, 13 THIN, 14 SWELL, 17 ENERGY (a 0-100, at the boundary) - or 64 **SEZIONE** (a = the groups that play, 1 DRUMS + 2 BASS + 4 MELODIC: an OUT for every track in of the others, an IN for every track a SEZIONE had taken out - a track the hands took out stays out), 65 STOP at the end of the bar (a 1, 0 not any more), 66 TIENI (pattern b of track a is the player's: the garden never writes there again), 67 ADESSO (the queue at the next bar, as NOW), 68 ENERGIA (a 0-100, from now). An IN or a SWAP waiting for a track gives way to a pattern launched on that track before the boundary, and is refused while a launch waits there or while an OUT of that track is in the queue (it would bring the track back in) |
-| **5A** | `kind a code` | (to the Pi, **0.44 ESITO**) what the MOSSA came to: 0 queued, 1 refused (the queue is full, the profile does not allow it, a launch or an OUT waits on that track), 2 an IN or a SWAP to an empty pattern, 3 the frame is broken |
+| **59** | `kind a b` | (from the Pi, **0.44 MOSSA**) a move into the journey's queue, as the hands queue it. kind: the journey's own - 1 IN (a the track, b the pattern, 127 its proposal), 2 OUT, 3 SWAP (a, b), 4 FILL, 5 BREAK (a the track that stays or 127, b the bars), 6 RISER, 7 DROP, 13 THIN, 14 SWELL, 17 ENERGY (a 0-100, at the boundary) - or 64 **SEZIONE** (a = the groups that play, 1 DRUMS + 2 BASS + 4 MELODIC: an OUT for every track in of the others, an IN for every track a SEZIONE had taken out - a track the hands took out stays out), 65 STOP at the end of the bar (a 1, 0 not any more), 66 TIENI (pattern b of track a is the player's: the garden never writes there again), 67 ADESSO (the queue at the next bar, as NOW), 68 ENERGIA (a 0-100, from now). An IN or a SWAP waiting for a track gives way to a pattern launched on that track before the boundary, and is refused while a launch waits there or while an OUT of that track is in the queue (it would bring the track back in) **0.45:** 69 **RIPOSO** (a the track): an OUT in the queue - and once out the track *rests*: the regista's own DROP and SWELL (this MOSSA's: b 1 in the queue) and a SEZIONE leave it out; an IN or a SWAP (the Pi's, the hands'), the hands' DROP, a mute taken off wake it - and the FM-1 itself does, at the first phrase boundary the Pi does not tell the track to rest on (5B's 126; the boundary a RIPOSO runs at is its own): back as it was, at full voice (a solo is on: when it is over; a SEZIONE keeps its group out: it is that section's from then on); on a track that is out already it rests from now. 2 OUT for a track that rests: it is out and rests no more - nobody wakes it. While a solo is on, the Pi's SWAP on a track that is in changes the pattern under the solo and its IN or SWAP for a track that is not in is not run at the boundary (the Pi asks again): nothing of the Pi's ends a solo but a SEZIONE that brings tracks in, and its DROP. While a SEZIONE keeps a group out and nothing in the queue brings it back, the Pi's IN or SWAP for a track of that group that is not in is refused (1). 70 **PROPONI** (a the track): the journey's own proposal for the track's role, as a tap on the track in the MOSSE makes one - only into an empty pattern; IN with b 127 brings it in |
+| **5A** | `kind a code` | (to the Pi, **0.44 ESITO**) what the MOSSA came to: 0 queued, 1 refused (the queue is full, the profile does not allow it, a launch or an OUT waits on that track), 2 an IN or a SWAP to an empty pattern, 3 the frame is broken **0.45:** of a PROPONI: 64 + the pattern the proposal went to (1: none made - no part for that role, no empty pattern) |
+| **5B** | `v*12` | (from the Pi, **0.45 VIGORE**) every track's vigour for the phrase to come, a byte a track: bits 0-3 where the phrase takes it (a signed nibble, in fives: -40 .. +20), bits 4-6 where it starts at the boundary (0: from where it is; 1-6: -40 -30 -20 -10 0 +10); 127: no order; 126: the track **rests on** through the boundary to come (it says nothing of its vigour: a later frame may). Taken at the next phrase boundary (stopped: at once). What the regista orders holds only as long as it goes on ordering it, a phrase at a time: a track with no order goes back to its full voice by the end of that phrase, a track that rests and was not told to rest on comes back in (59, RIPOSO). No answer |
 | **60** | `G P` | (to the Pi, 0.11) how many variations of genre G, part P (SQ_FUNC_*) do you keep? |
 | **61** | `G P n*2` | (from the Pi) that many |
 | **62** | `G P i*2` | (to the Pi) variation i of yours (the first is 0) |
@@ -1307,8 +1366,8 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **35** | `p m m` | (from the Pi) pattern p on the tracks of m (14 bits, track 1 the lowest) at the QUANTISE, as HOME + a black key queues it (stopped, or QUANTISE NOW: at once); a TAPE track is skipped |
 
 The FM-1 sends 31 only while asked (30), with the same rule: a position that does not fit the USB queue is skipped.
-The FM-1 sends 50, 52, 53, 55 (0.44: and 56, 58, 5A) only after the Pi has spoken as the regista (a 51, a 54, a 57 or
-a 59; the bridge's `Regista` class; `--regista` prints the STATO frames), and never waits for them to go: a frame that
+The FM-1 sends 50, 52, 53, 55 (0.44: and 56, 58, 5A) only after the Pi has spoken as the regista (a 51, a 54, a 57, a
+59 or a 5B; the bridge's `Regista` class; `--regista` prints the STATO frames), and never waits for them to go: a frame that
 does not fit the USB queue is dropped and the next bar sends a new STATO.
 
 **0.44: 33 with p = 126 or 127 is a pattern of the garden's.** The FM-1 chooses where it goes - one of the garden's own
@@ -1317,9 +1376,10 @@ player's) -, does not put it on UNDO, and makes it the track's **proposal**. Wit
 such place answers 6, and nothing that played is ever written over - the trail's phrases (INDIETRO, SALVA VIAGGIO)
 keep what they had. With 127 the FM-1 may then take the oldest pattern the garden made on that track.
 
-**The pilot** (0.42) and **the garden** (0.43; 0.44: the humus of the set) are registas that come with the bridge, off
-unless the hub's page turns them on. Since 0.44 both act through MOSSA - in the queue, at the boundary, in the trail -
-and need this firmware (protocol 3). Their rules and the REGIA view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
+**The pilot** (0.42) and **the garden** (0.43; 0.44: the humus of the set; 0.45: the life of a voice) are registas that
+come with the bridge, off unless the hub's page turns them on. Since 0.44 both act through MOSSA - in the queue, at the
+boundary, in the trail - and need protocol 3; the garden's rests, vigour and proposals need protocol 4 (this
+firmware), and with an FM-1 of 0.44 it does without them. Their rules and the REGIA view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
 
 `id` is the project's 32-bit id (made when a project is new), 7 bits a byte, LSB first: the Pi keeps the patches per
 project and snapshot. The image starts with `SGQB` (0.11; 0.10's `SGQA` is read too), at most 32,512 bytes: a header

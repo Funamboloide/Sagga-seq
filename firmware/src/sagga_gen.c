@@ -3071,7 +3071,7 @@ static void dice_restore(void)
                                                            * whose base the dice moved - the others never left it: nothing goes out for them) */
             if (c->lane_cc[l] != SQ_LANE_NONE && c->lane_base[l] != SQ_LANE_NONE &&
                 (dsnap_pat[t] == tr[t].pattern || c->lane_cc[l] != was.lane_cc[l] || c->lane_base[l] != was.lane_base[l]))
-                send_cc(track_ch(t), c->lane_cc[l], lane_val(l, c->lane_base[l]));
+                send_cc(track_ch(t), c->lane_cc[l], lane_val(t, l, c->lane_base[l]));
     }
     if (memcmp(project.lfo, dsnap_lfo, sizeof dsnap_lfo)) {   /* (0.41: the LFOs the dice moved - untouched, they go on as they are) */
         memcpy(project.lfo, dsnap_lfo, sizeof dsnap_lfo);
@@ -3189,7 +3189,7 @@ static void dice_cc(uint16_t mask)
             if (pat_w(t) != tr[t].pattern) continue;      /* 0.41: the bases are the sound heard NOW: not for a pattern that does not play (the
                                                            * dice's numbers go by all the same) */
             c->lane_base[l] = (uint8_t)b;
-            send_cc(track_ch(t), c->lane_cc[l], lane_val(l, (uint8_t)b));   /* heard at once: the synth's sound moves */
+            send_cc(track_ch(t), c->lane_cc[l], lane_val(t, l, (uint8_t)b));   /* heard at once: the synth's sound moves */
         }
         if (project.gen.targets & SQ_GT_CC) {
             sq_step_t *row = project.step[t][pat_w(t)];

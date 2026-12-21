@@ -203,7 +203,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
-## IL GIARDINO (0.43; dalla 0.44 l'humus del set)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci)
 
 **Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
 suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo
@@ -218,6 +218,53 @@ della traccia (lo sceglie l'FM-1; mai uno che hai scritto o cambiato tu) ed entr
 nell'ultima battuta della frase. Lo vedi in coda, suona dal confine di frase, e la **scia** lo ricorda: INDIETRO
 toglie una nascita, SALVA VIAGGIO fa scene e canzone di una serata col giardino. Il pattern che c'era prima **resta al
 suo posto**: lo rilanci quando vuoi, ed è un seme. Una voce vive qualche frase, poi il suo figlio prende il suo posto.
+
+**Le buone maniere (0.45).** Il vento non sposta, non toglie e non abbassa i **colpi portanti** di un pattern: quelli
+suonati pieni sul battere o in levare, la cassa sul battere, i passi con STEP LOCK. Lavora sui colpi leggeri, e quelli
+che aggiunge sono colpi fantasma. Ogni traccia tiene **la sua linea**: un seme di un'altra traccia entra solo se è della
+stessa famiglia e fa lo stesso mestiere (fitto più o meno uguale, note lunghe più o meno uguali), e pesa un quarto di
+uno suo (`innesto`: il cursore Innesto; a zero mai). **Una nascita si sente**: un figlio che l'orecchio scambierebbe
+per un pattern che la traccia ha già non viene scritto; al suo posto **torna** quel pattern, e gli otto posti della
+traccia non si riempiono di copie. Una parte da cui non può nascere niente di diverso (un pad di due accordi lunghi)
+resta com'è: la sua vita è uscire e tornare. **INDIETRO insegna**: un figlio del giardino che rimandi indietro nelle
+sue prime due frasi non diventa seme e non torna più. Al confine di frase si muovono **al massimo due** tracce del
+giardino (entrano, cambiano o escono), mai cassa e basso insieme; quelle che chiedi tu con un tocco entrano sempre.
+Una voce vive secondo il ruolo: cassa e basso a lungo, hat e percussioni poco.
+
+**La vita di una voce (0.45, con l'FM-1 0.45).** Una voce del giardino entra **piccola** (pochi colpi, piano, scura:
+l'FM-1 dà a quella traccia meno energia), **cresce** fino alla voce piena, **fiorisce**, nell'ultima frase
+**appassisce**, poi esce e **riposa** qualche frase; la successiva, preparata mentre dorme, entra piccola a sua volta.
+Come, lo dice il ruolo:
+
+| | chi | riposa | cresce in |
+|---|---|---|---|
+| **terra** | cassa, bassi | mai: il figlio prende il posto subito, intero | - |
+| **ossa** | rullante, clap | mai | - |
+| **erba** | hat, percussioni | zero o una frase | una frase |
+| **fiori** | lead, arpeggi, voci, stab | da una a quattro frasi: sono loro che nascono e muoiono | una frase |
+| **aria** | pad (accordi con note lunghe) | da zero a due frasi | due frasi |
+
+Non riposa mai **l'ultima voce di un gruppo** (batteria, bassi, melodia) che si sente: l'orecchio, e una sezione del
+pilota, trovano sempre qualcuno. Con l'**energia bassa** le voci che entrano in alto nella scala del genere dormono
+più a lungo (mai per sempre); a 50, dove sta di solito, aspetta solo la cima della scala. Una voce che riposa la
+sveglia il giardino, oppure **tu**: falla entrare (un tocco sulla traccia nelle MOSSE, il tuo DROP, togli il mute) e
+quello che suona torna la voce del giardino, a voce piena; se tocchi il suo tasto sulla seconda riga il giardino
+lascia la traccia e te la ridà che suona. Il **PIENO** e le sezioni del pilota non svegliano una voce che riposa; e
+finché una sezione tiene fuori un gruppo, le voci del giardino di quel gruppo aspettano. Finché c'è un tuo **solo**
+(o un BREAK) il giardino non fa entrare niente da sé, perché sull'FM-1 una traccia che entra toglie il solo: chi
+riposa continua a riposare e il riquadro dice che aspetta il solo.
+
+**Niente resta appeso.** Quello che il giardino fa a una traccia vale solo finché il Pi lo ripete all'FM-1, frase per
+frase. Una voce piccola torna a voce piena entro una frase; una traccia che riposa rientra da sola al confine dopo,
+com'era, e lo schermo dell'FM-1 dice `T3 BACK: ITS REST IS OVER`. Vale se spegni il giardino, se riavvii il grid, se
+il Pi si spegne, e se il giardino lascia una traccia perché ci hai scritto sopra. Solo con **FINE** una voce che
+riposa resta fuori, con le altre.
+
+**Da zero (0.45).** Su una traccia **vuota**, se l'humus non ha niente per lei, il giardino chiede a SAGGA la
+**proposta del genere** per quel ruolo (quella che fa un tocco sulla traccia nelle MOSSE) e la fa entrare con la sua
+vita. Quindi: progetto vuoto, PLAY nel silenzio, dai le tracce al giardino e il brano nasce da solo, una o due voci
+per frase, dal basso della scala del genere (cassa e un hat, poi basso e rullante, e così via). Tutto resta di SAGGA
+e del progetto: nessun materiale da fuori.
 
 **La canzone resta intera.** Un progetto ha otto pattern per traccia: una canzone è fatta di quelli. Quindi il
 giardino scrive solo dove non c'è niente della serata: un pattern vuoto, o uno suo che non ha mai suonato. Quando la
@@ -241,7 +288,8 @@ da parte.
 **Si accende qui**: riquadro **IL GIARDINO**, tasto **Acceso**. Il Pi scrive la scelta (`giardino.txt` nella cartella
 `sagga`) e fa ripartire il bridge del grid: il grid si spegne un paio di secondi e torna. **Spento** (così arriva) il
 giardino non c'è. **Serve l'FM-1 0.44**: con uno più vecchio il giardino non prende nessuna traccia e il riquadro dice
-di aggiornarlo.
+di aggiornarlo. Per **la vita delle voci** e le proposte da zero serve l'**FM-1 0.45**: con la 0.44 il giardino ha le
+buone maniere e basta (nessuno riposa, le voci entrano intere, una traccia vuota aspetta l'humus), e il riquadro lo dice.
 
 **Sul grid** lo comandi dalla vista **REGIA**, la **seconda riga** (la prima è del pilota; dalla terza in giù le MOSSE):
 
@@ -253,21 +301,30 @@ di aggiornarlo.
   lo chiedi tu (lascia la traccia e ridagliela: una nascita).
 * **14** VENTO: il figlio è mosso rispetto ai genitori. Spento: quello che è finito torna com'era.
 * **15** GELA: non nasce niente e non entra niente; resta quello che suona.
-* **16** FINE: le tracce del giardino escono, una per frase (rosso mentre escono, acceso quando sono tutte fuori). Un
-  altro tocco: un giardino nuovo.
+* **16** FINE: le tracce del giardino escono in quattro frasi, per ruolo: lead e arpeggi, percussioni, hat, rullante,
+  bassi, cassa, e gli accordi per ultimi (rosso mentre escono, acceso quando sono tutte fuori). Dalla 0.45 quelle che
+  stanno per uscire prima appassiscono. Un altro tocco: un giardino nuovo.
 
 **Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, e le regole (senza vento, gelato, FINE,
-ricicla). Per ogni traccia del giardino: il pattern che suona, come è nato, la generazione, a che frase della sua
-vita è, da quali semi viene, e cosa arriva dopo (un pattern nuovo, o quale torna). **Raccogli** tiene il pattern che
+ricicla). Sotto ci sono i sei cursori del **clima** (0.45): **Acqua** (quanto vive una voce), **Vento** (quanto un
+figlio cambia dai genitori), **Incrocio** (quanto spesso ha due genitori), **Innesto** (i semi di un'altra traccia che
+fa lo stesso mestiere), **Riposo** (quanto riposano le voci: a zero nessuno riposa, come nella 0.44) e **Respiro**
+(quanto piccola nasce una voce e quanto appassisce: a zero entrano ed escono intere). Valgono **subito** e restano
+salvati sulla scheda. Per ogni traccia del giardino: cos'è nella banda (terra, ossa, erba, fiori, aria), il pattern
+che suona, come è nato, la generazione, a che frase della sua vita è e se **cresce** o **appassisce**, se dopo
+riposerà, da quali semi viene, se **riposa** e per quante frasi ancora, e cosa arriva dopo (un pattern nuovo, o quale
+torna, o la proposta chiesta a SAGGA). **Raccogli** tiene il pattern che
 la traccia suona: diventa un seme conservato, e se era del giardino diventa tuo (il giardino non ci scrive più).
 Sotto, l'**humus del set**: quanti semi, quanti conservati, come sono finiti (sostituito, uscito, riscritto, voce del
 giardino, raccolto) e i più nuovi, ognuno con **conserva** (resta anche nei set dopo), **lascia** e **togli**. Se dice
 **fermo**: Riavvia il grid (il giardino si è fermato da solo; il grid e l'FM-1 vanno avanti).
 
-**Le impostazioni**, se le vuoi cambiare, sono in `giardino.json` nella cartella `sagga`: `acqua` (da 0 a 1: quanto
-vive una voce, da due a otto frasi; di partenza 0.5), `vento` (da 0 a 1: quanto è mosso un figlio; 0.3), `incrocio`
-(da 0 a 1: quanto spesso ha due genitori; 0.35), `minimo_battute` (4), `semi` (quanti ne tiene l'humus: 256),
-`ricicla` (0 o 1: lo scrive il tasto Ricicla). Per esempio `{"acqua": 0.8, "vento": 0.2}`. Il giardino non ha un suo
+**Le impostazioni** stanno in `giardino.json` nella cartella `sagga`. Il clima lo scrivono i cursori: `acqua` (da 0 a 1:
+quanto vive una voce, da due a otto frasi per il suo ruolo; di partenza 0.5), `vento` (quanto è mosso un figlio; 0.3),
+`incrocio` (quanto spesso ha due genitori; 0.35), `innesto` (0.25), `riposo` (0.5), `respiro` (0.75). A mano puoi
+cambiare anche `insieme` (quante tracce del giardino si muovono a un confine: 2), `fine_frasi` (in quante frasi finisce
+FINE: 4), `minimo_battute` (4), `semi` (quanti ne tiene l'humus: 256), `ricicla` (0 o 1: lo scrive il tasto Ricicla).
+Per esempio `{"acqua": 0.8, "vento": 0.2}`. Il giardino non ha un suo
 ordine delle tracce né una sua tonalità: prende ruoli, note e giri **dalle tue tracce**, come sono.
 
 **Il giardino e il pilota** vanno insieme: il pilota guida la forma (quali gruppi suonano, le mosse, l'energia), il
@@ -275,8 +332,10 @@ giardino cambia quello che suonano le tracce; tutti e due passano dalla coda del
 programma suo, su un altro core del Pi 4: il tempo del grid non lo aspetta mai, e se il giardino si ferma il grid va
 avanti.
 
-**Provato nel simulatore con il firmware vero (anche una serata intera di 72 battute, fino a SALVA VIAGGIO), non
-ancora sull'FM-1, sul Pi e sul grid veri.**
+**Provato nel simulatore con il firmware vero (una serata di 72 battute fino a SALVA VIAGGIO; dalla 0.45 anche sedici
+frasi di voci che crescono, riposano e tornano, un brano nato da un progetto vuoto, e il pilota con le voci che
+riposano), non ancora sull'FM-1, sul Pi e sul grid veri. Le soglie (quanto piccola nasce una voce, quanto riposa) sono
+scelte senza averle ascoltate: i cursori sono lì per questo.**
 
 **HUMUS REGISTA 1.0** installato sul Pi mette il suo regista dentro il bridge: allora il giardino e il pilota restano
 spenti. Toglilo (`sudo sh disinstalla.sh` nella sua cartella) prima di accendere il giardino.

@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.44.0"
+#define SQ_VERSION "0.45.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -412,7 +412,7 @@ static uint32_t harm_src_tick[SQ_TRACKS];
 static uint8_t save_knob;                  /* a knob was turned with SAVE held: letting SAVE go is not a save */
 static uint8_t expo_hold[SQ_TRACKS];       /* 0.10 EXPO: steps of the span playing that still have to pass */
 static uint8_t expo_plain[SQ_TRACKS];      /* 0.10: the span running began on a plain step (EDIT + black 5): the steps play as written */
-static uint8_t vg_expo_hits(uint8_t h);    /* sagga_viaggio.c */
+static uint8_t vg_expo_hits(uint32_t t, uint8_t h);    /* sagga_viaggio.c */
 static void song_seek(uint32_t ticks);     /* sagga_gen.c */
 static void undo_redo(void);               /* sagga_gen.c: 0.10 */
 static void undo_begin(void);              /* sagga_gen.c: a group of rows UNDO takes back together */
@@ -442,8 +442,8 @@ static void quant_set(uint8_t q);                          /* sagga_live.c */
 static void vg_bar_tick(void);
 static void vg_beat_tick(void);            /* 0.10 */
 static int32_t vg_vel_adj(uint32_t t);
-static int32_t vg_filt_adj(void);
-static int32_t vg_gate_adj(void);
+static int32_t vg_filt_adj(uint32_t t);    /* (0.45: every track's own - its VIGOUR) */
+static int32_t vg_gate_adj(uint32_t t);
 /* 0.35 THEORY LIVE (sagga_tlive.c): the parts as written, bent while they play */
 #ifdef DINGHY_HOST
 static uint8_t th_legacy;                    /* the simulator's tests of the engines of 0.23-0.34: SEQ 8, the tablet's CC 56-59 and the
@@ -521,6 +521,15 @@ static void rg_frase_apply(uint8_t t);
 /* 0.44 the garden (sagga_viaggio.c): the patterns it made, a bit each - whatever goes on UNDO is the player's again
  * (undo_add_row); its child that waits on a track (the pattern + 1; 0: none) */
 static uint8_t rg_made[SQ_TRACKS], rg_fresh[SQ_TRACKS];
+static uint16_t rg_rest, rg_rest_pend;                     /* 0.45: the tracks a RIPOSO of the regista's took out; its OUTs that wait in the queue */
+static uint16_t rg_rest_keep;                              /* ... the ones told to rest on through the boundary to come (VIGORE's 126; a RIPOSO taken) */
+static uint8_t rg_qpat[SQ_TRACKS];                         /* 0.44: the pattern + 1 of the SWAP / IN a MOSSA of the Pi's queued for the track (0: none,
+                                                            * or the hands queued theirs since - vg_queue; rg_hand_launch, vg_run_queue) */
+static void rg_rest_boundary(void);
+static uint16_t rg_sez_out;                                /* 0.44: the tracks a SEZIONE took out and that have stayed out since: the ones a
+                                                            * SEZIONE brings back (a track the hands took out stays out through the pilot's sections) */
+static uint16_t rg_sez_pend;                               /* ... its OUTs that still wait in the queue */
+static void rg_dropped(void);
 static uint8_t rg_slot_for(uint32_t t, uint8_t recycle);
 static void rg_garden_begin(uint8_t t, uint8_t pat);
 static void rg_hand_launch(uint8_t t, uint8_t p);
@@ -843,10 +852,10 @@ static void bend_reset(void)
     }
 }
 /* what a lane sends for a value: lane 1 moves with the FILTER macro (FX + K4, the MASTER knob, the remote) */
-static uint8_t lane_val(uint32_t l, uint8_t v)
+static uint8_t lane_val(uint32_t t, uint32_t l, uint8_t v)    /* (0.45: of track t - the energy's filter is the track's own) */
 {
-    if (l || (!mac_filt && !vg_filt_adj()) || v > 127u) return v;
-    return (uint8_t)clamp_i32((int32_t)v + mac_filt + vg_filt_adj(), 0, 127);
+    if (l || (!mac_filt && !vg_filt_adj(t)) || v > 127u) return v;
+    return (uint8_t)clamp_i32((int32_t)v + mac_filt + vg_filt_adj(t), 0, 127);
 }
 
 static void project_sanitize(void)
@@ -1532,7 +1541,7 @@ static void event_begin(uint32_t t, const sq_step_t *s, uint8_t idx, uint32_t fi
     if (project.track[t].expo.shape != SQ_XS_OFF && !(fx & (1u << FX_FREEZE)) && !(s->flags & SQ_STEP_XOFF) && !expo_plain[t]) {   /* 0.10 EXPO: the hits of the curve */
         sq_expo_t xe = project.track[t].expo;
         const sq_expo_t *x = &xe;
-        xe.hits = vg_expo_hits(xe.hits);               /* (VIAGGIO's energy: fewer or more hits) */
+        xe.hits = vg_expo_hits(t, xe.hits);            /* (VIAGGIO's energy, the track's own: fewer or more hits) */
         if (x->shape == SQ_XS_SETTLE) {                /* as many hits as the span takes: counted as they go */
             slices = 255u;
             ev[t].expo = 2u;
@@ -1615,13 +1624,13 @@ static void lanes_send(uint32_t t, const sq_step_t *s, uint8_t idx, uint8_t mask
         int32_t sl;
         if (cc == SQ_LANE_NONE || !(mask & (1u << n))) continue;
         if (s->lane[n] != SQ_LANE_NONE) {
-            lane_send(t, n, lane_val(n, s->lane[n]));
+            lane_send(t, n, lane_val(t, n, s->lane[n]));
             ev[t].lane_locked |= (uint8_t)(1u << n);
         } else if ((sl = lane_slide_at(t, row, idx, n)) >= 0) {
-            lane_send(t, n, lane_val(n, (uint8_t)sl));
+            lane_send(t, n, lane_val(t, n, (uint8_t)sl));
             ev[t].lane_locked |= (uint8_t)(1u << n);
         } else if ((ev[t].lane_locked & (1u << n)) && cfg->lane_base[n] != SQ_LANE_NONE) {
-            lane_send(t, n, lane_val(n, cfg->lane_base[n]));    /* the lock was for one step: put the value back */
+            lane_send(t, n, lane_val(t, n, cfg->lane_base[n]));    /* the lock was for one step: put the value back */
             ev[t].lane_locked &= (uint8_t)~(1u << n);
         } else {
             ev[t].lane_locked &= (uint8_t)~(1u << n);
@@ -2355,11 +2364,11 @@ static void fire_slice(uint32_t t, uint32_t now)
         if (ev[t].x_pos + ev[t].slice_us > ev[t].span_us) ev[t].slice_us = ev[t].span_us > ev[t].x_pos ? ev[t].span_us - ev[t].x_pos : 1u;
     }
     if (s->length > 100u) {
-        int32_t mod = clamp_i32(100 + mac_gate + vg_gate_adj() + lfo_mod[t][SQ_LD_GATE - 1u], 10, 200);
+        int32_t mod = clamp_i32(100 + mac_gate + vg_gate_adj(t) + lfo_mod[t][SQ_LD_GATE - 1u], 10, 200);
         gate = sq_gate_us(s->length, ev[t].slot_dur_us, ev[t].slice_us);
         gate = (uint32_t)(((uint64_t)gate * (uint32_t)mod) / 100u);
     } else {
-        uint32_t gate_pct = (uint32_t)clamp_i32((((int32_t)(s->length ? s->length : 1u) + lfo_mod[t][SQ_LD_GATE - 1u]) * (100 + mac_gate + vg_gate_adj())) / 100, 1, 100);
+        uint32_t gate_pct = (uint32_t)clamp_i32((((int32_t)(s->length ? s->length : 1u) + lfo_mod[t][SQ_LD_GATE - 1u]) * (100 + mac_gate + vg_gate_adj(t))) / 100, 1, 100);
         uint8_t hold = ev[t].ratchet_total <= 1u && !ev[t].expo ? live_hold(t, ev[t].step_index) : 0u;
         gate = (ev[t].slice_us * gate_pct) / 100u;
         if (hold > 1u) { gate = (uint32_t)(((uint64_t)ev[t].slot_dur_us * hold * 95u) / 100u); held = 1u; }   /* 0.11: to the next hit the algorithm makes */
@@ -3615,7 +3624,7 @@ static void filt_service(void)
         const sq_track_cfg_t *c = &project.track[filt_t];
         if (c->lane_cc[0] != SQ_LANE_NONE && c->lane_base[0] != SQ_LANE_NONE && !(ev[filt_t].lane_locked & 1u)) {
             if (midi_tx_room() <= 28u) return;
-            send_cc(track_ch(filt_t), c->lane_cc[0], lane_val(0u, c->lane_base[0]));
+            send_cc(track_ch(filt_t), c->lane_cc[0], lane_val(filt_t, 0u, c->lane_base[0]));
         }
         filt_t++;
     }
@@ -5224,7 +5233,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             if (x < 0 && d3 > 0) x = kstep(64, d3 - 1, f3, 0, 127);
             else if (x >= 0) x = kstep(x, d3, f3, -1, 127);
             cfg->lane_base[n] = x < 0 ? SQ_LANE_NONE : (uint8_t)x;
-            if (x >= 0) lane_send(selected_track, n, lane_val((uint8_t)n, (uint8_t)x));
+            if (x >= 0) lane_send(selected_track, n, lane_val(selected_track, (uint8_t)n, (uint8_t)x));
         }
         if (d4) {                                                             /* the mode: NORMAL, SLIDE, TRIGLESS, SLIDE+TRIGLESS, NRPN ... */
             uint8_t m = cfg->lane_flags[n] & 7u;

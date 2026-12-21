@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""SAGGA SEQ 0.44: THE GARDEN'S MIND - the humus of the set.
+"""SAGGA SEQ 0.44: THE GARDEN'S MIND - the humus of the set. (0.45: its manners, and the life of a voice - a voice comes
+in small and grows, withers, goes out and rests, and the next one wakes: below, "THE LIFE OF A VOICE".)
 
 What the garden grows is the set's own. Every pattern that sounded for a few bars and then ENDED - another took its
 place (a SWAP, a launch, a scene, the song), its track went silent for a whole phrase (an OUT, a mute), a hand wrote
@@ -25,7 +26,7 @@ generations of the garden - they are born from further back: what ended comes ba
 Pure: handle(kind, payload) -> the outputs [(kind, ...)]. The worker (sagga_giardino.py) feeds it what the FM-1 says
 (STATO, TRACCE, TOCCATA, the taps, the patterns read, what a sowing and a move came to) and carries out what it asks:
 ("leggi", t, p)  ("semina", t, data, start, length, sz)  ("mossa", kind, a, b)  ("led", [16])  ("status", dict)
-("log", text)."""
+("log", text); 0.45: ("vigore", [12]) - every track's own share of the energy for the phrase to come."""
 from __future__ import annotations
 
 import random
@@ -34,16 +35,58 @@ from collections import Counter
 
 import semi as S
 
-VERSION = "0.44.0"
+VERSION = "0.45.0"
 # the journey's moves (firmware/src/sagga_seq_core.h SQ_MV_*) and the regista's own (sagga_viaggio.c)
 MV_IN, MV_OUT, MV_SWAP, MV_TIENI = 1, 2, 3, 0x42
+MV_RIPOSO, MV_PROPONI = 0x45, 0x46                          # 0.45 (the FM-1's protocol 4)
 TS_EMPTY, TS_PROPOSED, TS_IN, TS_OUT = 0, 1, 2, 3
 R_AUTOSEMINA, R_VENTO, R_GELA, R_FINE = 12, 13, 14, 15      # the pads of the row (0-11: the tracks)
 MIN_PROTOCOL = 3                                            # the FM-1 of 0.44 (STATO's version)
+V_VITA = 4                                                  # ... of 0.45: RIPOSO, PROPONI, VIGORE - the life of a voice
 NEW_SET_AFTER_S = 6 * 3600.0                                # a humus not touched for this long: another set begins
 
+# 0.45, THE GARDEN'S MANNERS (the lines marked 0.45p came as a proposal from HUMUS's author, over 0.44's files): the wind
+# keeps the backbone and each track its own line (semi.py); what the player sends back with INDIETRO is no seed; not
+# everything changes at one boundary; a voice lives by its role; FINE leaves by role, within a number of phrases; the
+# climate can be played from the hub's page (cmd "clima"). And a birth is heard (semi.udibile).
+ROLE_LIFE = {S.KICK: 2.5, S.SNARE: 1.6, S.HAT: 1.0, S.PERC: 0.8, S.FBASS: 2.0, S.CHORD: 1.6, S.ARP: 1.0}   # 0.45p: times the water's phrases
+FINE_ORDER = {S.ARP: 0, S.PERC: 1, S.HAT: 2, S.SNARE: 3, S.FBASS: 4, S.KICK: 5, S.CHORD: 6}                # 0.45p: who leaves first
+FOUNDATION = (S.KICK, S.FBASS)                                                                             # 0.45p: one of these a boundary
+TRIES = 6                 # 0.45: A BIRTH IS HEARD (semi.udibile) - a child the ear takes for a pattern the track holds is not
+                          # written: this many tries, the wind harder at each
+
+# 0.45, THE LIFE OF A VOICE (with an FM-1 of 0.45: RIPOSO, PROPONI, VIGORE). Until 0.44 a voice of the garden's never
+# left silence behind it: its child took its place at the same boundary, whole. Now a voice has a life with a shape -
+# it comes in SMALL (its backbone, soft, dark: the FM-1 gives the track less of the energy, VIGORE) and GROWS for a
+# phrase or two, BLOOMS, WITHERS in its last phrase, goes out and RESTS for some phrases (RIPOSO: an OUT that the
+# pilot's sections and DROP do not undo), and then the next one comes in. How, by what the track is in the band - its
+# HABIT: the phrases of rest (least, most) and of growth.
+#   terra  the kick, the basses - the ground: no rest, always whole (the child takes the place at once, as ever)
+#   ossa   the snare, the clap - the bones: as the ground
+#   erba   hats, percussion - grass: may rest a phrase
+#   fiori  leads, arpeggios, voices, stabs - flowers: the ones that are born and die
+#   aria   pads (a chord part of long notes) - air: slow to come, may rest two phrases
+HABITS = {"terra": ((0, 0), 0), "ossa": ((0, 0), 0), "erba": ((0, 1), 1), "fiori": ((1, 4), 1), "aria": ((0, 2), 2)}
+HABIT_OF = {S.KICK: "terra", S.FBASS: "terra", S.SNARE: "ossa", S.HAT: "erba", S.PERC: "erba", S.ARP: "fiori", S.CHORD: "fiori"}
+LONG_NOTES = 2.0          # ... a chord part whose notes last this many steps on the average is a pad (semi.durata)
+DEPTH = 40                # how far under the journey's energy a voice is born and withers at "respiro" 1 (the FM-1's least: -40)
+VIG_REST = 126            # VIGORE's byte for a track that rests on. The FM-1 keeps a rest only as long as it is told to, a
+                          # phrase at a time: a garden switched off, a bridge started again leave nobody out
+STEP_EDGE, STEP_WAIT = 20, 15   # THE CANOPY: a voice whose role comes in more than 20 higher on the genre's ladder than the energy
+                          # is waits a phrase for every 15 it lacks beyond that - at low energy the high voices sleep longer,
+                          # never for ever; at the journey's usual 50 only the very top of the ladder waits at all
+
+CLIMATE = ("acqua", "vento", "incrocio", "innesto", "riposo", "respiro")   # what the page's sliders play (cmd "clima"), each 0..1
+
 DEFAULTS = {
-    "acqua": 0.5,             # how long a voice lives, 0..1: two phrases .. eight
+    "acqua": 0.5,             # how long a voice lives, 0..1: two phrases .. eight (0.45p: times its role's ROLE_LIFE)
+    "innesto": 0.25,          # 0.45p: how much a seed of another track that does the same job weighs against the track's own, 0..1
+    "insieme": 2,             # 0.45p: how many of the garden's patterns may come in at one boundary (those asked for with a tap always do)
+    "fine_frasi": 4,          # 0.45p: FINE is over in this many phrases
+    "riposo": 0.5,            # 0.45: how long the voices rest between a life and the next, 0..1 (0: never - the child takes the place
+                              # at once, as until 0.44; 0.5: their habit's phrases; 1: twice)
+    "respiro": 0.75,          # 0.45: how small a voice is born and how far it withers before it goes, 0..1 (0: whole; 1: 40 under
+                              # the journey's energy)
     "vento": 0.3,             # how much a child is moved from its parents, 0..1
     "incrocio": 0.35,         # how often a child has two parents, 0..1
     "minimo_battute": 4,      # a pattern that sounded less than this is not of the set: no seed
@@ -64,6 +107,11 @@ def load_config(texts):
     cfg["acqua"] = min(1.0, max(0.0, float(cfg["acqua"])))
     cfg["vento"] = min(1.0, max(0.0, float(cfg["vento"])))
     cfg["incrocio"] = min(1.0, max(0.0, float(cfg["incrocio"])))
+    cfg["innesto"] = min(1.0, max(0.0, float(cfg["innesto"])))
+    cfg["riposo"] = min(1.0, max(0.0, float(cfg["riposo"])))
+    cfg["respiro"] = min(1.0, max(0.0, float(cfg["respiro"])))
+    cfg["insieme"] = int(min(12, max(1, cfg["insieme"])))
+    cfg["fine_frasi"] = int(min(16, max(1, cfg["fine_frasi"])))
     cfg["minimo_battute"] = int(min(64, max(1, cfg["minimo_battute"])))
     cfg["semi"] = int(min(2000, max(16, cfg["semi"])))
     cfg["ricicla"] = 1 if cfg["ricicla"] else 0
@@ -79,9 +127,13 @@ class Giardino:
         self.humus = S.Humus(self.cfg["semi"])
         now = clock()
         self.set = {"inizio": now, "ultimo": now}
-        self.orto = {}                    # the garden's tracks: t -> dict(voice, child, wait, asked)
+        self.orto = {}                    # the garden's tracks: t -> a plot (_plot): its voice, its child, why it waits ...
+        self.v4 = False                   # 0.45: the FM-1 speaks protocol 4 (RIPOSO, PROPONI, VIGORE)
         self.rules = {R_AUTOSEMINA: True, R_VENTO: True, R_GELA: False, R_FINE: False}
         self.finita = False               # FINE has withered everything
+        self.fine_left = 0                # 0.45p: the phrases FINE has left
+        self.rifiutati = set()            # 0.45p: the firma of the children the player sent back (INDIETRO): never again
+        self.non_tornano = set()          # 0.45: ... and of the patterns of the track's own it sent back when the garden returned them
         self.tracce = None                # the last TRACCE
         self.gen = None                   # ... its GEN (the project)
         self.tv = [self._tv() for _ in range(12)]
@@ -101,6 +153,13 @@ class Giardino:
     @staticmethod
     def _tv():
         return {"p": None, "sounded": 0, "silent": 0}
+
+    @staticmethod
+    def _plot(asked=True):
+        """a track of the garden's: voice (what plays, the garden's), child (what comes next), wait (why nothing does),
+        asked (the player asked with a tap); 0.45: riposo (it rests: dict(frasi gone by, per: how many it rests)), esce
+        (a RIPOSO was asked for the boundary), attesa (phrases a sprout has waited for the canopy)"""
+        return {"voice": None, "child": None, "wait": None, "asked": asked, "riposo": None, "esce": False, "attesa": 0}
 
     # ---------------------------------------------------------------------------------------------- in and out
     def handle(self, kind, x=None):
@@ -149,13 +208,21 @@ class Giardino:
             v, c = g["voice"], g["child"]
             fam = S.FAMILY_NAMES[tr[t]["family"]] if tr and tr[t]["family"] < len(S.FAMILY_NAMES) else ""
             d = {"t": t, "role": fam}
+            if tr and self.v4:
+                d["habit"] = self._habit(t)                # 0.45: what it is in the band, and where its voice is in its life
             if v is not None:
                 d.update(slot=v["slot"], age=v["age"], life=v["vita"], gen=v["gen"], how=v["how"], parents=[self._parent_label(p) for p in v["parents"]])
+                d["phase"] = ("cresce" if v.get("piccola") and v["age"] < v.get("cresce", 0) else
+                              "appassisce" if v.get("fine") is not None and self.phrase_no >= v["fine"] else "fiorisce")
+                if v.get("riposa"):
+                    d["rest_after"] = v["riposa"]
+            if g["riposo"] is not None:
+                d["rests"] = max(0, g["riposo"]["per"] - g["riposo"]["frasi"])
             if c is not None:
-                d["next"] = {"semino": "nasce", "pronto": "pronta", "coda": "in coda"}.get(c["fase"], c["fase"])
+                d["next"] = {"semino": "nasce", "pronto": "pronta", "coda": "in coda", "propongo": "chiesta a SAGGA"}.get(c["fase"], c["fase"])
                 if c.get("ritorno"):
                     d["back"] = c["slot"]
-            elif g["wait"]:
+            if g["wait"] and (c is None or g["wait"] in ("energia", "solo")):
                 d["wait"] = g["wait"]
             tracks.append(d)
         semi = self.humus.to_list()
@@ -165,6 +232,8 @@ class Giardino:
         return {"bar": self.st["bar"] if self.st else None, "playing": self.playing, "phrase_bars": self.st["phrase_bars"] if self.st else None,
                 "rules": sorted(r for r, on in self.rules.items() if on), "finita": self.finita, "old_fm1": self.old_fm1,
                 "ricicla": bool(self.cfg["ricicla"]),
+                "clima": {k: round(float(self.cfg[k]), 2) for k in CLIMATE},        # 0.45: what the page's sliders show
+                "vita": bool(self.v4),                                               # ... the FM-1 does the life of a voice (0.45)
                 "tracks": tracks, "set": {"since": self.set["inizio"]},
                 "humus": {"count": len(semi), "kept": sum(1 for s in semi if s["kept"]), "old": sum(1 for s in semi if s["old"]),
                           "origins": dict(origins), "newest": newest}}
@@ -188,6 +257,7 @@ class Giardino:
         if now - last > NEW_SET_AFTER_S or now < last - 60.0:
             self.humus.new_set()
             self.set = {"inizio": now, "ultimo": now}
+            self.rifiutati, self.non_tornano = set(), set()
         else:
             self.set = {"inizio": float(st.get("inizio", now) or now), "ultimo": now}
         return len(self.humus)
@@ -202,6 +272,7 @@ class Giardino:
             return
         self.st = st
         self.old_fm1 = int(st.get("version", 1)) < MIN_PROTOCOL
+        self.v4 = int(st.get("version", 1)) >= V_VITA
         if not st.get("playing"):
             self.playing = False
             self.bar_prev = None
@@ -230,8 +301,9 @@ class Giardino:
             self.heard_at = {}
             self.reads = []                                # (their answers, if any come, are of the other project: nobody waits for them)
             self.touched = {}
+            self.rifiutati, self.non_tornano = set(), set()   # (0.45: what was sent back was of that project)
             for g in self.orto.values():
-                g.update(voice=None, child=None, wait=None, asked=True)
+                g.update(self._plot())
             self.say("another project: its patterns that sounded are seeds; the garden starts again on its tracks")
         self.gen = gen
         first = self.tracce is None
@@ -241,16 +313,50 @@ class Giardino:
             g = self.orto.get(t)
             changed = tv["p"] is not None and new["pattern"] != tv["p"]
             if changed:
-                if tv["sounded"] >= self.cfg["minimo_battute"]:
-                    mine = g is not None and g["voice"] is not None and g["voice"]["slot"] == tv["p"]
+                mine = g is not None and g["voice"] is not None and g["voice"]["slot"] == tv["p"]
+                c0 = g["child"] if g is not None else None
+                by_garden = c0 is not None and c0["fase"] in ("pronto", "coda") and new["pattern"] == c0["slot"]
+                # 0.45p: a voice of the garden's taken away in its first two phrases, the pattern it replaced back in its
+                # place and not by the garden's doing: the player sent it back (INDIETRO, a launch) - it is no seed
+                sent_back = mine and not by_garden and g["voice"].get("firma") and g["voice"].get("prima") == new["pattern"] \
+                    and g["voice"]["age"] <= 2
+                if sent_back and g["voice"]["how"] == "ritorno":
+                    # 0.45: one the track already had, that the garden returned: the garden does not return it again
+                    # in this set - it stays the seed it was (not now is not never: it was played and kept once)
+                    self.non_tornano.add(g["voice"]["firma"])
+                    self.say("T%d: P%d was sent back by the player: the garden will not bring it back again" % (t + 1, tv["p"] + 1))
+                elif sent_back:
+                    self.rifiutati.add(g["voice"]["firma"])
+                    self.say("T%d: P%d was sent back by the player: it is no seed, and it will not come again" % (t + 1, tv["p"] + 1))
+                elif tv["sounded"] >= self.cfg["minimo_battute"]:
                     self._death(t, tv["p"], "giardino" if mine else "finito")
                 tv["sounded"], tv["silent"] = 0, 0
+            was = tv["p"] if changed else None             # 0.45p: the pattern that played until now
             tv["p"] = new["pattern"]
             if g is None:
                 continue
             c = g["child"]
-            if c is not None and c["fase"] in ("pronto", "coda") and new["pattern"] == c["slot"]:
-                self._born(t)
+            plays = new["state"] == TS_IN and not new["silent"]
+            if g["esce"] and new["state"] == TS_OUT and new.get("rest"):
+                # 0.45: the RIPOSO ran - the voice is out and rests (its pattern ended: a seed once the phrase has gone
+                # by in silence); the next one is prepared meanwhile
+                v = g["voice"]
+                g["riposo"] = {"frasi": 0, "per": max(1, v["riposa"]) if v is not None else 1}
+                g["voice"], g["esce"] = None, False
+                self.say("T%d: rests (%d phrase%s)" % (t + 1, g["riposo"]["per"], "" if g["riposo"]["per"] == 1 else "s"))
+                if c is None:
+                    self._prepare(t)                       # (its next one: ready even for a rest of one phrase)
+                    c = g["child"]
+            if c is not None and c["fase"] in ("pronto", "coda") and new["pattern"] == c["slot"] \
+                    and (plays or not (g["riposo"] is not None or c.get("stessa"))):
+                self._born(t, was)
+            elif g["riposo"] is not None and plays:
+                # ... a track that rested plays again and not by the garden's doing (a hand, the hands' DROP - or the
+                # FM-1 itself, if a VIGORE that kept the rest never got there): its rest is
+                # over, what plays is the garden's voice for a life - at full voice (the FM-1 sees to that)
+                g["riposo"] = None
+                g["voice"] = self._adopt(t, new["pattern"])
+                self.say("T%d: woken by hand" % (t + 1))
             elif changed or (g["voice"] is not None and new["pattern"] != g["voice"]["slot"]):
                 # the hands brought another pattern (a launch, a scene, INDIETRO): that voice is no more, and a child
                 # that waited to take its place is let go - the last word is the player's (one asked for with a tap stays)
@@ -258,8 +364,8 @@ class Giardino:
                 if c is not None and not g["asked"]:
                     g["child"] = None
                     self.say("T%d: another pattern was brought in by hand: the garden's next one is let go" % (t + 1))
-            if g["voice"] is None and g["child"] is None and not g["asked"] and new["notes"]:
-                g["voice"] = self._adopt(new["pattern"])  # ... what plays there now is the garden's voice, for a life
+            if g["voice"] is None and g["child"] is None and not g["asked"] and new["notes"] and g["riposo"] is None:
+                g["voice"] = self._adopt(t, new["pattern"])              # ... what plays there now is the garden's voice, for a life
             if new["nopat"]:
                 self._leave(t, "a TAPE or BREAK track now")
         if first:
@@ -280,6 +386,8 @@ class Giardino:
             return
         if r < 12:
             if r in self.orto:
+                if self.orto[r]["riposo"] is not None and self.tracce is not None:   # 0.45: (it rests: given back as it was, playing)
+                    self.out.append(("mossa", MV_IN, r, self.tracce["tracks"][r]["pattern"]))
                 self._leave(r, "left by the player")
                 return
             if self.old_fm1:
@@ -288,7 +396,7 @@ class Giardino:
             if self.tracce is not None and self.tracce["tracks"][r]["nopat"]:
                 self.say("T%d is a TAPE or BREAK track: no patterns to grow" % (r + 1))
                 return
-            self.orto[r] = {"voice": None, "child": None, "wait": None, "asked": True}
+            self.orto[r] = self._plot()
             self.say("T%d is the garden's" % (r + 1))
             if self.tracce is not None:
                 self._prepare(r)
@@ -297,14 +405,15 @@ class Giardino:
             if self.rules[R_FINE]:                        # again: a new garden
                 self.rules[R_FINE], self.finita = False, False
                 for g in self.orto.values():
-                    g.update(voice=None, child=None, wait=None, asked=True)
+                    g.update(self._plot())
                 self.say("a new garden")
                 if self.tracce is not None:
                     for t in list(self.orto):
                         self._prepare(t)
             else:
                 self.rules[R_FINE] = True
-                self.say("FINE: the garden withers, a track a phrase")
+                self.fine_left = self.cfg["fine_frasi"]
+                self.say("FINE: the garden withers in %d phrases - leads, percussion, hats, snare, bass, kick, the chords last" % self.fine_left)
             return
         self.rules[r] = not self.rules[r]
 
@@ -335,6 +444,12 @@ class Giardino:
                 old = self.mirror.get((self.gen, t, self.tv[t]["p"]))
                 if old is not None:
                     self._read(t, self.tv[t]["p"], ("riscritto", old))
+        for g in self.orto.values():                       # 0.45: (a PROPONI whose answer never came: asked again at the next phrase)
+            c = g["child"]
+            if c is not None and c["fase"] == "propongo":
+                c["bars"] += 1
+                if c["bars"] > 2:
+                    g["child"] = None
         if pbar == 0 and not started:
             self._phrase()
         if pbar == min(1, bars - 1):
@@ -350,19 +465,30 @@ class Giardino:
         """a new phrase began"""
         self.phrase_no += 1
         frozen = self.rules[R_GELA]
-        for t in sorted(self.orto):
+        for t in sorted(self.orto, key=lambda q: (self._step(q) or 0, q)):   # (0.45: the low steps of the ladder first)
             g = self.orto[t]
             v = g["voice"]
             if frozen or self.rules[R_FINE]:
                 continue
             if v is not None and self._heard(t):
                 v["age"] += 1
-            if g["child"] is None and (v is None or (self.rules[R_AUTOSEMINA] and v["age"] >= v["vita"] - 1)):
+            if g["riposo"] is not None:
+                g["riposo"]["frasi"] += 1                  # (0.45: a phrase of its rest has gone by)
+            if g["child"] is not None:
+                continue
+            if v is None:
+                self._prepare(t)                           # (nothing of the garden's there yet, or the voice rests: the next one)
+            elif self.rules[R_AUTOSEMINA] and not v["riposa"] and v["age"] >= v["vita"] - (2 if self._curve(t, v) else 1):
+                # a voice near its end that does not rest: its child, to take its place (0.45: one that withers first has
+                # it ready a phrase earlier - it withers only when what comes after it is sure). One that will rest has
+                # its next one made while it sleeps, from the humus of then
                 self._prepare(t)
 
     def _came_in(self):
         """the second bar of a phrase: a child that was queued and is not playing did not come in (cancelled, another
-        move in its place): it waits for the next boundary - three times, then it is let go"""
+        move in its place): it waits for the next boundary - three times, then it is let go. 0.45: a voice that was to
+        go out and rest and is still there (the hands took the move back) lives on"""
+        tr = self.tracce["tracks"]
         for t in sorted(self.orto):
             g = self.orto[t]
             c = g["child"]
@@ -372,41 +498,260 @@ class Giardino:
                 if c["tries"] >= 3:
                     g["child"] = None
                     self.say("T%d: P%d did not come in three times: let go (it stays where it is on the track)" % (t + 1, c["slot"] + 1))
+            if g["esce"]:
+                g["esce"] = False
+                if g["voice"] is not None and tr[t]["state"] != TS_OUT:
+                    self._live_on(g["voice"])
+
+    @staticmethod
+    def _live_on(v):
+        """0.45: a voice whose end did not come (its child was not there, its rest was refused or taken back): it blooms
+        again - the FM-1 brings a track nobody orders back to its full voice - and its end is looked at anew"""
+        v["fine"] = None
+        v["vita"] = v["age"] + 3
+
+    # ---------------------------------------------------------------------------------------------- 0.45: the life of a voice
+    def _habit(self, t, loop=None):
+        """what track t is in the band: terra, ossa, erba, fiori, aria (HABITS). A chord part of long notes is a pad"""
+        x = self.tracce["tracks"][t]
+        h = HABIT_OF.get(x["family"], "fiori")
+        if x["family"] == S.CHORD:
+            if loop is None:
+                m = self.mirror.get((self.gen, t, x["pattern"]))
+                loop = S.loop_of(m["data"], m["start"], m["length"], m["sz"]) if m else None
+            if loop is not None and S.durata(loop) >= LONG_NOTES:
+                h = "aria"
+        return h
+
+    def _shape(self, t, loop=None, small=False):
+        """the shape of a life for a voice on track t: (the phrases it grows for - 0: it comes in whole -, the phrases it
+        rests at its end). With an FM-1 before 0.45, or the climate saying so: none, as until 0.44"""
+        if not self.v4:
+            return 0, 0
+        (lo, hi), grow = HABITS[self._habit(t, loop)]
+        rest = int(round(self.rng.uniform(lo, hi) * 2.0 * self.cfg["riposo"])) if hi else 0
+        return (grow if small and self._depth() else 0), rest
+
+    def _depth(self):
+        """how far under the energy a voice is born and withers: 0 .. DEPTH, in fives (the FM-1's vigour)"""
+        return int(round(DEPTH * self.cfg["respiro"] / 5.0)) * 5 if self.v4 else 0
+
+    def _curve(self, t, v):
+        """does this voice wither before it goes? (the ground and the bones never do)"""
+        return bool(self._depth()) and HABITS[self._habit(t)][1] > 0
+
+    def _step(self, t):
+        """THE CANOPY: the energy at which track t's role comes in, on the ladder of the set's genre (None: not known)"""
+        lad = self.st.get("ladder") if self.st else None
+        fam = self.tracce["tracks"][t]["family"]
+        return lad[fam] if isinstance(lad, list) and fam < len(lad) else None
+
+    def _canopy(self, t, waited):
+        """may a voice sprout on track t now? Its role's step against the energy (STEP_EDGE over it is near enough); a
+        phrase waited is worth STEP_WAIT"""
+        step = self._step(t)
+        return step is None or int(self.st.get("energy", 50)) + STEP_EDGE + STEP_WAIT * max(0, waited) >= step
+
+    def _vig(self, target, start=None):
+        """a byte of the FM-1's VIGORE (sagga_viaggio.c): where the phrase to come takes the track (-40 .. +20, in fives),
+        where it starts it (None: from where it is; else in tens)"""
+        tg = int(round(min(20, max(-40, target)) / 5.0))
+        st = 0 if start is None else int(round(min(10, max(-40, start)) / 10.0)) + 5
+        return (st << 4) | (tg & 15)
+
+    def _hushed(self):
+        """0.45: some track that is in is kept silent - another's solo, a BREAK, a KILL: the player's doing. Nothing comes
+        in by itself meanwhile (on the FM-1 a track that comes in ends a solo): who rests rests on, what sprouts waits"""
+        return any(x["state"] == TS_IN and x["notes"] and x["silent"] and not x["nopat"] for x in self.tracce["tracks"])
 
     def _last_bar(self):
         """the phrase's last bar: what is ready goes into the journey's queue (it runs at the boundary, with MOVES AT
-        the phrase or the bar)"""
+        the phrase or the bar) - who comes in, who goes out to rest (0.45), and how much of the energy each voice of the
+        garden's has in the phrase to come: small when it is born, less before it goes (0.45: VIGORE)"""
+        # 0.45: who rests is told to rest on, phrase by phrase, whatever else happens (VIG_REST)
+        rest = set(t for t, g in self.orto.items() if g["riposo"] is not None)
         if self.rules[R_GELA]:
+            self._breath({}, rest)
             return
         tr = self.tracce["tracks"]
+        depth = self._depth()
+        vig = {}                                           # the orders of VIGORE: track -> its byte
         if self.rules[R_FINE]:
+            for t in sorted(rest):                         # 0.45: a voice that rests when the garden ends is out for good -
+                self.out.append(("mossa", MV_OUT, t, 0))   # an OUT for a track that rests: nobody wakes it (not the FM-1 either)
+                self.orto[t]["riposo"] = None
             if not self.finita:
                 alive = [t for t in sorted(self.orto) if tr[t]["state"] == TS_IN and tr[t]["notes"]]
                 if alive:
-                    t = max(alive, key=lambda k: (self.orto[k]["voice"] or {}).get("age", 0))
-                    self.out.append(("mossa", MV_OUT, t, 0))
-                    self.say("FINE: T%d goes out" % (t + 1))
-                    if len(alive) == 1:
+                    # 0.45p: by role (the longest notes of the chords last of all), as many a phrase as the phrases left ask
+                    left = max(1, self.fine_left)
+                    k = -(-len(alive) // left)
+                    alive.sort(key=lambda q: (FINE_ORDER.get(tr[q]["family"], 3), self._long(q), q))
+                    for t in alive[:k]:
+                        self.out.append(("mossa", MV_OUT, t, 0))
+                        self.say("FINE: T%d goes out" % (t + 1))
+                    if depth and left > 1:                 # 0.45: the ones that go next wither in the phrase to come
+                        for t in alive[k:k + -(-(len(alive) - k) // (left - 1))]:
+                            if HABITS[self._habit(t)][1]:
+                                vig[t] = self._vig(-depth)
+                    self.fine_left -= 1
+                    if len(alive) <= k:
                         self.finita = True
                 else:
                     self.finita = True
+            self._breath(vig)
             return
+        nxt = self.phrase_no + 1                           # the phrase to come
+        auto = self.rules[R_AUTOSEMINA]
+        hushed = self._hushed()
+        # ---- who comes in: (its turn, the track, the move)
+        ready, leaving = [], []
         for t in sorted(self.orto):
             g = self.orto[t]
-            c = g["child"]
+            c, v, rp = g["child"], g["voice"], g["riposo"]
+            x = tr[t]
+            if rp is not None:
+                # 0.45: a voice that rests - its rest over, the canopy lets it sprout: its next one comes in (none could be
+                # made, or AUTOSEMINA is off: it wakes as it was). The pilot's section may still say no (ESITO 1): it waits
+                waited = rp["frasi"] + 1 - rp["per"]
+                if waited < 0 or x["state"] != TS_OUT or not self._canopy(t, waited):
+                    continue
+                if hushed:                                 # (a solo, a BREAK: it sleeps on until the player is done)
+                    g["wait"] = "solo"
+                    continue
+                if g["wait"] == "solo":
+                    g["wait"] = None
+                if c is None or (not auto and not c.get("stessa")):
+                    c = self._wake_same(t)
+                if c is not None and c["fase"] == "pronto":
+                    ready.append(((2, -waited), t, MV_IN))
+                continue
             if c is None or c["fase"] != "pronto":
                 continue
-            if not g["asked"]:
-                v = g["voice"]
-                if not self._heard(t):
-                    continue                              # (nothing is born by itself where it is not heard)
-                if not self.rules[R_AUTOSEMINA] and v is not None:
-                    continue                              # (AUTOSEMINA off: a voice stays until the player asks)
-                if v is not None and v["age"] < v["vita"] - 1:
-                    continue                              # (the voice has phrases to live yet)
+            sprout = not x["notes"] and x["state"] in (TS_EMPTY, TS_PROPOSED)
+            if sprout:
+                # 0.45: a track with nothing yet - what grows there first comes in by the canopy, the low steps of the
+                # ladder first (a tap asked for it: it still waits its turn - a band comes in a voice or two at a time)
+                if not self._canopy(t, g["attesa"]):
+                    g["attesa"] += 1
+                    g["wait"] = "energia"
+                    continue
+                if hushed:
+                    g["wait"] = "solo"
+                    continue
+                g["wait"] = None
+                step = self._step(t)
+                ready.append(((4, 0 if step is None else step), t, MV_IN))
+                continue
+            if g["asked"]:
+                ready.append(((0, 0), t, MV_SWAP if x["state"] in (TS_IN, TS_OUT) else MV_IN))   # asked for with a tap: always
+                continue
+            if not self._heard(t):
+                continue                                  # (nothing is born by itself where it is not heard)
+            if not auto and v is not None:
+                continue                                  # (AUTOSEMINA off: a voice stays until the player asks)
+            if v is not None and v["riposa"]:
+                continue                                  # (it goes out to rest first: below)
+            if v is not None and v["age"] < v["vita"] - 1:
+                continue                                  # (the voice has phrases to live yet)
+            late = (v["age"] - (v["vita"] - 1)) if v is not None else 0
+            booked = v is not None and v.get("fine") is not None and self.phrase_no >= v["fine"]
+            ready.append(((1 if booked else 3, -late), t, MV_SWAP if x["state"] in (TS_IN, TS_OUT) else MV_IN))
+        # 0.45p: the ones asked for with a tap, then the voices most overdue - "insieme" at a boundary, and of the kick and
+        # the basses one: the ground does not move twice at once. The others wait for the next boundary. (0.45: first of
+        # all the voices that withered for this boundary, then the ones that wake, then the rest, then what sprouts)
+        came, ground, entering = 0, False, set()
+        for turn, t, move in sorted(ready):
             x = tr[t]
-            self.out.append(("mossa", MV_SWAP if x["state"] in (TS_IN, TS_OUT) else MV_IN, t, c["slot"]))
+            if turn[0]:
+                if came >= self.cfg["insieme"] or (x["family"] in FOUNDATION and ground):
+                    continue
+                came += 1
+            ground = ground or x["family"] in FOUNDATION
+            c = self.orto[t]["child"]
+            self.out.append(("mossa", move, t, c["slot"]))
             c["fase"] = "coda"
+            entering.add(t)
+            if depth:                                      # 0.45: it comes in small, and grows (one that wakes as it was, too)
+                grow = HABITS[self._habit(t, self._child_loop(t, c))][1]
+                if grow:
+                    c["piccola"] = True
+                    vig[t] = self._vig(-depth * (grow - 1) / float(grow), start=-depth)
+        # ---- 0.45: who goes out to rest - a voice at the end of its life whose habit is to rest (it withered in this
+        # phrase, if it withers). "insieme" at a boundary with the ones that come in (not everything moves at once: what
+        # finds no room blooms a little longer), and never the last track that is heard - nor the last of its group (the
+        # drums, the basses, the melodic parts): a section of the pilot's, the player's ear always find somebody there
+        heard = Counter(tr[q]["group"] for q in range(12) if self._heard(q) or q in entering)
+        went = 0
+        for t in sorted(self.orto):
+            g = self.orto[t]
+            v = g["voice"]
+            if v is None or not v["riposa"] or g["riposo"] is not None or g["asked"] or not auto or not self._heard(t) or t in entering:
+                continue
+            ends = (v.get("fine") is not None and self.phrase_no >= v["fine"]) if self._curve(t, v) else v["age"] >= v["vita"] - 1
+            if not ends:
+                continue
+            if came + went >= self.cfg["insieme"] or heard[tr[t]["group"]] <= 1:
+                self._live_on(v)                           # (not now: it blooms a little longer)
+                continue
+            went += 1
+            heard[tr[t]["group"]] -= 1
+            leaving.append(t)
+            g["esce"] = True
+            self.out.append(("mossa", MV_RIPOSO, t, 0))
+        # ---- 0.45: the vigour of the phrase to come. A voice that grows: a step nearer its full voice. A voice that
+        # withers before it goes: only when its end is sure - it will rest, or its child is ready - and "insieme" ends a
+        # boundary. What nobody orders the FM-1 brings back to its full voice by itself
+        booked = Counter(v["fine"] for v in (g["voice"] for g in self.orto.values()) if v is not None and v.get("fine") is not None)
+        for t in sorted(self.orto):
+            g = self.orto[t]
+            v = g["voice"]
+            if v is None or t in entering or t in leaving or not self._heard(t) or not depth:
+                continue
+            age = v["age"] + 1                             # (its age in the phrase to come)
+            if v.get("piccola") and v["cresce"] and age < v["cresce"]:
+                vig[t] = self._vig(-depth * (v["cresce"] - 1 - age) / float(v["cresce"]))
+            if not auto or g["asked"] or not self._curve(t, v) or v.get("fine") is not None or v["age"] < v["vita"] - 2:
+                continue
+            c = g["child"]
+            if (v["riposa"] or (c is not None and c["fase"] == "pronto")) and booked[nxt] < self.cfg["insieme"]:
+                v["fine"] = nxt                            # its last phrase: it withers in it
+                booked[nxt] += 1
+            else:
+                v["vita"] += 1                             # (not yet: nothing to take its place, or too many go together)
+        for t in sorted(self.orto):
+            v = self.orto[t]["voice"]
+            if v is not None and v.get("fine") == nxt and t not in entering and t not in leaving and depth and self._heard(t):
+                vig[t] = self._vig(-depth)
+        self._breath(vig, rest)
+
+    def _breath(self, vig, rest=()):
+        """0.45: the orders of VIGORE for the phrase to come, if there are any (an FM-1 before 0.45 has no such thing).
+        rest: the tracks that rest - each told to rest on (VIG_REST), a phrase at a time: the FM-1 keeps a rest only as
+        long as it is told to, so a garden that goes away, a track the garden leaves, leave nobody out. One that may wake
+        at this boundary is told both - to rest on if its IN is not taken (a section of the pilot's keeps its group
+        out), and how small it comes in if it is: two frames, the rest first"""
+        if not self.v4:
+            return
+        both = [t for t in rest if t in vig]
+        if both:
+            self.out.append(("vigore", [VIG_REST if t in both else 127 for t in range(12)]))
+        if vig or rest:
+            self.out.append(("vigore", [vig.get(t, VIG_REST if t in rest else 127) for t in range(12)]))
+
+    def _child_loop(self, t, c):
+        m = self.mirror.get((self.gen, t, c["slot"])) if c.get("slot") is not None else None
+        return S.loop_of(m["data"], m["start"], m["length"], m["sz"]) if m else None
+
+    def _wake_same(self, t):
+        """0.45: the voice that rests on track t wakes as it was: its own pattern comes in again (no child could be made)"""
+        g = self.orto[t]
+        p = self.tracce["tracks"][t]["pattern"]
+        m = self.mirror.get((self.gen, t, p))
+        g["child"] = {"fase": "pronto", "slot": p, "firma": m["firma"] if m else None, "parents": list(m["parents"]) if m else [],
+                      "gen": m["gen"] if m else 0, "how": "ritorno", "tries": 0, "ritorno": True, "stessa": True}
+        g["wait"] = None
+        return g["child"]
 
     # ---------------------------------------------------------------------------------------------- what ends
     def _read(self, t, p, why):
@@ -415,15 +760,20 @@ class Giardino:
         self.reads.append((t, p, why))
         self.out.append(("leggi", t, p))
 
-    def _entry(self, t, data, start, length, div, sz, parents=(), gen=0):
+    def _entry(self, t, data, start, length, div, sz, parents=(), gen=0, h0=None):
         x = self.tracce["tracks"][t]
         loop = S.loop_of(data, start, length, sz)
         return {"data": bytes(data), "start": start, "length": length, "div": div, "sz": sz, "group": x["group"], "family": x["family"],
-                "firma": S.firma(loop), "parents": list(parents), "gen": gen}
+                "firma": S.firma(loop), "parents": list(parents), "gen": gen, "h0": int(h0 or len(S.hits(loop)))}
+
+    def _long(self, t):
+        """0.45p: how long the notes of what track t plays are (FINE: the pad leaves after the stabs)"""
+        m = self.mirror.get((self.gen, t, self.tracce["tracks"][t]["pattern"]))
+        return S.durata(S.loop_of(m["data"], m["start"], m["length"], m["sz"])) if m else 0.0
 
     def _compost(self, t, m, why, kept=False):
         sid = self.humus.add(m["data"], m["start"], m["length"], m["div"], m["sz"], t, m["group"], m["family"], why, self.clock(),
-                             parents=m["parents"], gen=m["gen"], kept=kept)
+                             parents=m["parents"], gen=m["gen"], kept=kept, h0=m.get("h0"))
         if sid is not None:
             self.say("T%d: a seed (%s) - the humus has %d" % (t + 1, why, len(self.humus)))
         return sid
@@ -463,7 +813,7 @@ class Giardino:
             return
         known = self.mirror.get(key)
         if known is not None and known["firma"] == m["firma"]:
-            m["parents"], m["gen"] = known["parents"], known["gen"]   # (the garden's own, read back: its lineage stays)
+            m["parents"], m["gen"], m["h0"] = known["parents"], known["gen"], known.get("h0", m["h0"])   # (the garden's own, read back: its lineage stays)
         self.mirror[key] = m
         if why[0] == "compost":
             self._compost(t, m, why[1])
@@ -473,12 +823,18 @@ class Giardino:
             self._prepare(t)
 
     # ---------------------------------------------------------------------------------------------- what is born
-    def _life(self):
-        """the phrases a voice lives: two .. eight by the water, a little more or less each"""
-        return max(2, int(round((2.0 + 6.0 * self.cfg["acqua"]) * self.rng.uniform(0.7, 1.3))))
+    def _life(self, family=None):
+        """the phrases a voice lives: two .. eight by the water, a little more or less each - 0.45p: times its role's
+        (a kick and a bass are the ground: they live long; hats and percussion are grass)"""
+        return max(2, int(round((2.0 + 6.0 * self.cfg["acqua"]) * ROLE_LIFE.get(family, 1.0) * self.rng.uniform(0.7, 1.3))))
 
-    def _adopt(self, slot):
-        return {"slot": slot, "firma": None, "age": 0, "vita": self._life(), "parents": [], "gen": 0, "how": "quello che suonava"}
+    def _adopt(self, t, slot):
+        """what plays on track t is the garden's voice for a life (0.45: it plays already - it does not grow; at its end
+        it withers and rests as its habit is)"""
+        vita = self._life(self.tracce["tracks"][t]["family"])
+        _, rest = self._shape(t)
+        return {"slot": slot, "firma": None, "age": 0, "vita": vita, "parents": [], "gen": 0, "how": "quello che suonava",
+                "prima": None, "cresce": 0, "riposa": rest, "fine": None, "piccola": False}
 
     def _leave(self, t, why):
         if self.orto.pop(t, None) is not None:
@@ -502,10 +858,32 @@ class Giardino:
         target = {"length": x["length"], "div": x["div"], "group": x["group"], "family": x["family"]}
         vento = self.cfg["vento"] if self.rules[R_VENTO] else 0.0
         now = self.clock()
-        pool = [(w, ("s", s)) for w, s in self.humus.candidates(target, now, t) if living is None or s["id"] != living["firma"]]
+        # 0.45p: the line the track has (what it plays, or its own last seed): seeds of other tracks only if they do its job
+        ref = S.loop_of(living["data"], living["start"], living["length"], living["sz"]) if living is not None else None
+        if ref is None:
+            own = [sd for sd in self.humus.to_list() if sd["track"] == t and sd["group"] == x["group"]]
+            ref = self.humus.loop(own[-1]["id"]) if own else None
+        pool = [(w, ("s", s)) for w, s in self.humus.candidates(target, now, t, ref=ref, innesto=self.cfg["innesto"])
+                if (living is None or s["id"] != living["firma"]) and s["id"] not in self.rifiutati]
         if living is not None and vento > 0:
             pool.append((4.0, ("l", living)))              # (its own line goes on - with the wind: a copy of itself is no birth)
         if not pool:
+            if self.v4 and living is None and not x["notes"] and x["state"] in (TS_EMPTY, TS_PROPOSED):
+                # 0.45: nothing on the track and nothing in the humus for it - the journey's own proposal for its role is
+                # asked for (PROPONI): the genre's part, as a tap on the track in the MOSSE makes one. By the canopy -
+                # the low steps of the ladder first -, two asked at a time (the FM-1 answers a few moves a bar)
+                if not self._canopy(t, g["attesa"]):
+                    g["attesa"] += 1
+                    g["wait"] = "energia"
+                    return
+                if sum(1 for q in self.orto.values() if q["child"] is not None and q["child"]["fase"] == "propongo") >= 2:
+                    g["wait"] = "turno"
+                    return
+                g["child"] = {"fase": "propongo", "slot": None, "firma": None, "parents": [], "gen": 0, "how": "proposta di SAGGA",
+                              "tries": 0, "proposta": True, "bars": 0}
+                g["wait"] = None
+                self.out.append(("mossa", MV_PROPONI, t, 0))
+                return
             g["wait"] = "humus"                            # nothing to be born from yet: it waits for something to end
             return
         # where the track plays: what a parent from another track is moved to (a drum: the track's own note)
@@ -522,38 +900,56 @@ class Giardino:
                 return S.loop_of(m["data"], m["start"], m["length"], m["sz"])
             lp = self.humus.loop(m["id"])
             return lp if m["track"] == t else S.localize(lp, x["group"], pen=x["pen"], median=median)
-        child = how = first = second = None
-        for _ in range(4):
+        # 0.45: A BIRTH IS HEARD. What the track holds, as the garden knows it: a child the ear would take for one of
+        # those is not written - the wind blows harder at each try, and if nothing far enough is born the nearest of the
+        # track's own comes back in its place (the one playing, one sent back: no). A track's eight are not spent on copies.
+        held = [(k[2], S.loop_of(m["data"], m["start"], m["length"], m["sz"]), m["firma"]) for k, m in sorted(self.mirror.items())
+                if k[0] == self.gen and k[1] == t]
+        child = how = first = second = back = None
+        for k in range(TRIES):
             first = S.pick(self.rng, pool)
             rest = [q for q in pool if q[1] is not first]
             second = S.pick(self.rng, rest) if (vento > 0 and rest and self.rng.random() < self.cfg["incrocio"]) else None
-            child, how = S.nasci(self.rng, target, loop_of(first), loop_of(second) if second else None, vento=vento)
-            if living is None or S.firma(child) != living["firma"]:
+            m0 = first[1]                                  # 0.45p: the hits of the pattern the line began from, at this track's length
+            target["h0"] = max(1, int(round(m0.get("h0", 0) * x["length"] / float(max(1, m0["length"]))))) if m0.get("h0") else None
+            child, how = S.nasci(self.rng, target, loop_of(first), loop_of(second) if second else None,
+                                 vento=min(1.0, vento * (1.0 + 0.5 * k)))
+            if S.firma(child) in self.rifiutati:
+                child = None
+                continue
+            near = sorted((S.scarto(child, lp), p, fm) for p, lp, fm in held if not S.udibile(child, lp))
+            if not near:
                 break
             child = None
+            for d, p, fm in near:
+                if p != x["pattern"] and fm not in self.rifiutati and fm not in self.non_tornano and (back is None or (d, p) < back):
+                    back = (d, p)
+            if back is not None and back[0] == 0:          # the track holds that very pattern: it comes back, nothing is written
+                break
         if child is None:
-            g["wait"] = "humus"
+            if back is not None:
+                self._come_back(t, back[1])
+            elif living is not None and g["voice"] is None and g["riposo"] is None:
+                # 0.45: nothing the ear would tell from what plays can be born of it (a pad of two long chords: every hit
+                # is its backbone, no room for another) - what plays is the garden's voice, and its life is the shape of
+                # one: it withers, rests and comes back as its habit is
+                g["voice"] = self._adopt(t, x["pattern"])
+                g["asked"], g["wait"] = False, None
+                self.say("T%d: nothing new can be born of what plays yet: it is the garden's voice as it is" % (t + 1))
+            else:
+                g["wait"] = "humus"
+                v = g["voice"]
+                if v is not None and self.v4 and not v["riposa"]:
+                    v["riposa"] = self._shape(t)[1]        # (... and a voice with no child to come: it may rest instead)
             return
         parents = [q[1]["id"] if q[0] == "s" else q[1]["firma"] for q in (first, second) if q]
         gen_n = 1 + max(q[1]["gen"] for q in (first, second) if q)
         fm = S.firma(child)
-        has = self._track_has(t, fm)
-        if has is not None:                                # the track holds that very pattern: it comes back, nothing is written
-            self._come_back(t, has)
-            return
         data = S.build(child, x["start"])
         g["child"] = {"fase": "semino", "data": data, "start": x["start"], "length": x["length"], "div": x["div"], "firma": fm,
-                      "parents": parents, "gen": gen_n, "how": how, "tries": 0, "slot": None}
+                      "parents": parents, "gen": gen_n, "how": how, "tries": 0, "slot": None, "h0": target.get("h0")}
         g["wait"] = None
         self.out.append(("semina", t, S.b64(data), x["start"], x["length"], S.STEP_SIZE, self.cfg["ricicla"]))
-
-    def _track_has(self, t, fm):
-        """the pattern of track t (not the one playing) that is `fm`, as far as the garden knows; None"""
-        cur = self.tracce["tracks"][t]["pattern"]
-        for (gn, tt, p), m in sorted(self.mirror.items(), key=lambda kv: kv[0][2]):
-            if gn == self.gen and tt == t and p != cur and m["firma"] == fm:
-                return p
-        return None
 
     def _come_back(self, t, p):
         """pattern p of the track, which it already has, is the garden's next voice: a SWAP to it at the boundary"""
@@ -568,7 +964,9 @@ class Giardino:
         """no pattern of the track is free: one it has comes back - of those that sounded longest ago"""
         g = self.orto[t]
         cur = self.tracce["tracks"][t]["pattern"]
-        cands = sorted((self.heard_at.get(k, -1), k[2]) for k in self.mirror if k[0] == self.gen and k[1] == t and k[2] != cur)
+        cands = sorted((self.heard_at.get(k, -1), k[2]) for k, m in self.mirror.items()
+                       if k[0] == self.gen and k[1] == t and k[2] != cur
+                       and m["firma"] not in self.rifiutati and m["firma"] not in self.non_tornano)   # (0.45p: not what was sent back)
         if not cands:
             g["wait"] = "posto"
             self.say("T%d: no pattern of the track is free, and it has no other the garden knows: it waits" % (t + 1))
@@ -587,7 +985,8 @@ class Giardino:
         c = g["child"]
         if code == 0 and isinstance(p, int) and 0 <= p < 8:
             c["fase"], c["slot"] = "pronto", p
-            self.mirror[(self.gen, t, p)] = self._entry(t, c["data"], c["start"], c["length"], c["div"], S.STEP_SIZE, c["parents"], c["gen"])
+            self.mirror[(self.gen, t, p)] = self._entry(t, c["data"], c["start"], c["length"], c["div"], S.STEP_SIZE, c["parents"], c["gen"],
+                                                        h0=c.get("h0"))
             self.say("T%d: a new pattern is ready in P%d (%s)" % (t + 1, p + 1, c["how"]))
             return
         g["child"] = None
@@ -595,12 +994,20 @@ class Giardino:
         if code == 6:                                      # no place for a new pattern: one the track has comes back
             self._return(t)
 
-    def _born(self, t):
+    def _born(self, t, prima=None):
+        """prima (0.45p): the pattern it took the place of - back there in its first phrases, by the player's hand: sent back"""
         g = self.orto[t]
         c = g["child"]
-        g["voice"] = {"slot": c["slot"], "firma": c["firma"], "age": 0, "vita": self._life(), "parents": c["parents"], "gen": c["gen"], "how": c["how"]}
-        g["child"], g["wait"], g["asked"] = None, None, False
-        if c.get("ritorno"):
+        fam = self.tracce["tracks"][t]["family"]
+        vita = self._life(fam)
+        grow, rest = self._shape(t, self._child_loop(t, c), small=bool(c.get("piccola")))   # 0.45: the shape of its life
+        g["voice"] = {"slot": c["slot"], "firma": c["firma"], "age": 0, "vita": vita, "parents": c["parents"], "gen": c["gen"],
+                      "how": c["how"], "prima": prima if prima != c["slot"] else None,
+                      "cresce": grow, "riposa": rest, "fine": None, "piccola": grow > 0}
+        g["child"], g["wait"], g["asked"], g["riposo"], g["esce"], g["attesa"] = None, None, False, None, False, 0
+        if c.get("proposta"):
+            self.say("T%d: SAGGA's proposal for its role is in, P%d (it lives %d phrases)" % (t + 1, c["slot"] + 1, vita))
+        elif c.get("ritorno"):
             self.say("T%d: P%d is back (it lives %d phrases)" % (t + 1, c["slot"] + 1, g["voice"]["vita"]))
         else:
             self.say("T%d: born in P%d (generation %d; it lives %d phrases)" % (t + 1, c["slot"] + 1, c["gen"], g["voice"]["vita"]))
@@ -612,6 +1019,23 @@ class Giardino:
             return
         t = x.get("a")
         g = self.orto.get(t)
+        if x.get("kind") == MV_PROPONI:                    # 0.45: the proposal asked for - 64 + the pattern it went to, else none made
+            c = g["child"] if g is not None else None
+            if c is None or c["fase"] != "propongo":
+                return
+            code = x.get("code")
+            if isinstance(code, int) and 64 <= code < 72:
+                c["fase"], c["slot"] = "pronto", code & 7
+                self.say("T%d: SAGGA's proposal for its role is ready in P%d" % (t + 1, c["slot"] + 1))
+            else:
+                g["child"], g["wait"] = None, "proposta"   # (no part of the genre for that role, no empty pattern)
+            return
+        if x.get("kind") == MV_RIPOSO:                     # 0.45: the rest refused (the queue is full): it lives on
+            if g is not None and g["esce"]:
+                g["esce"] = False
+                if g["voice"] is not None:
+                    self._live_on(g["voice"])
+            return
         if x.get("kind") in (MV_SWAP, MV_IN) and g is not None and g["child"] is not None and g["child"]["fase"] == "coda":
             if x.get("code") == 2:
                 self.mirror.pop((self.gen, t, g["child"]["slot"]), None)
@@ -644,6 +1068,12 @@ class Giardino:
                 s["kept"] = bool(x.get("on", True))
         elif cmd == "elimina":
             self.humus.semi.pop(str(x.get("seme")), None)
+        elif cmd == "clima":                               # 0.45p: the climate played from the page: {"acqua": 0..1, "vento": .., ...} (CLIMATE)
+            for k in CLIMATE:
+                v = x.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    self.cfg[k] = min(1.0, max(0.0, float(v)))
+            self.say("climate: " + " ".join("%s %.2f" % (k, self.cfg[k]) for k in CLIMATE))
         elif cmd == "ricicla":                             # the page's choice (it keeps it in giardino.json too)
             self.cfg["ricicla"] = 1 if x.get("on") else 0
             self.say("ricicla: on - a full track: the garden writes over the oldest of its own" if self.cfg["ricicla"]
@@ -652,4 +1082,5 @@ class Giardino:
             self.humus.new_set()
             now = self.clock()
             self.set = {"inizio": now, "ultimo": now}
+            self.rifiutati, self.non_tornano = set(), set()
             self.say("a new set: the humus keeps %d seeds" % len(self.humus))

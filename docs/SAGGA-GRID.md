@@ -251,7 +251,7 @@ the FM-1 is turned off: it forgets a regista only then).
 
 On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
 
-### 1.1g The garden (0.43; 0.44: the humus of the set)
+### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice)
 
 **What ends in your set feeds what is born in it.** The garden (`tools/sagga_giardino.py` and `tools/giardino/`,
 installed next to the bridge) keeps a **humus**: every pattern that sounded for a few bars (four: `minimo_battute`)
@@ -261,6 +261,71 @@ pattern is born** from those seeds and from what the track plays: a parent's ste
 crossed with a second parent's, moved a little by the wind. Kicks are born of kicks, snares of snares, the rest of
 its own family first and its group after; a seed of another track is moved onto the track's own note or register.
 Nothing comes from outside: everything the garden grows is yours.
+
+**Its manners (0.45).** The wind keeps **the backbone**: a hit that carries the pattern - played full (as loud as
+THEORY's MUTATE counts full, or nearly as loud as the pattern's loudest), on a beat or an "and" -, a kick on the beat
+and a step with STEP LOCK are never moved, dropped or made softer; the wind works on the light hits, and the hits it
+adds are ghosts. A turn of the pattern or a swap of its halves passes only if every hit of the backbone finds the same
+hit. A born pattern keeps between 60 and 150 % of the hits its line began with, whatever the generation. Every track
+keeps **a line of its own**: where the track has one (what it plays, or what it played last), a seed of another track
+comes in only if it is of the same family and does the same job - about as busy, notes about as long: a pad is not a
+stab, an open hat is not the closed one's sixteenths - and weighs `innesto` (a quarter) of one of its own; an empty
+track asked with a tap takes what the humus has, as in 0.44. **A birth is heard**: a child the ear would take for a
+pattern the track already holds - less than a hit's worth of difference, or than an eighth of its hits - is not
+written; the wind blows harder six times, and if nothing far enough is born that pattern **comes back** instead. A
+part nothing audible can be born of (a pad of two long chords: every hit its backbone, no room for another) stays as
+it is, and its life is rests and returns. **INDIETRO teaches**: a child of the garden's taken away in its first two
+phrases, the pattern it replaced back by your hand, is no seed and never comes again (one of your own patterns the
+garden had brought back: it is not brought back again in that set, and stays the seed it was). **Not everything at
+once**: at most `insieme` (two) of the garden's tracks come in, change or go out at a boundary, the most overdue
+first, and of the kick and the basses one; the ones you ask for with a tap always do. A voice lives by its role: the
+phrases of `acqua` times 2.5 for a kick, 2 for a bass, 1.6 for a snare and for chords, 1 for hats and leads, 0.8 for
+percussion.
+
+**The life of a voice (0.45, with the FM-1 of 0.45).** A voice of the garden's has a life with a shape. It comes in
+**small** - the FM-1 gives the track less of the journey's energy: its backbone, soft, dark (the track's *vigour*,
+[SAGGA-SEQ.md](SAGGA-SEQ.md), the journey) - and **grows** to its full voice; it **blooms**; in its last phrase it
+**withers** (only when its end is sure: it will rest, or its child is ready); it goes out and **rests** for some
+phrases - a RIPOSO: an OUT that the pilot's DROP and sections do not undo -, and its next one, made while it sleeps,
+comes in small in its turn. How, by what the track is in the band - its *habit*:
+
+| | | rests | grows |
+|---|---|---|---|
+| terra (ground) | the kick, the basses | never: the child takes the place at once, whole | - |
+| ossa (bones) | the snare, the clap | never | - |
+| erba (grass) | hats, percussion | no phrase, or one | a phrase |
+| fiori (flowers) | leads, arpeggios, voices, stabs | one to four phrases: they are the ones that are born and die | a phrase |
+| aria (air) | pads: a chord part of long notes | none to two | two phrases |
+
+`riposo` (0-1, the page's slider) is how long they rest: 0 never - as until 0.44 -, 0.5 the phrases above, 1 twice;
+`respiro` how small a voice is born and how far it withers: 0 whole, 1 forty under the journey's energy (0.75: thirty).
+**The last voice of a group** (the drums, the basses, the melodic parts) that is heard never goes to rest: the ear,
+and a section of the pilot's, always find somebody there. **The canopy**: a voice whose role comes in high on the
+genre's ladder (GLO 3: the energy at which a role enters) sleeps longer when the energy is low - a phrase for every
+15 it lacks beyond 20 - and never for ever; at the usual 50 only the very top of a ladder waits. A voice that rests
+is woken by the garden, or by you: bring the track in (a tap in the MOSSE, your own DROP, its mute taken off) and
+what plays is the garden's voice again, at full voice; tap its pad on row 2 and the garden leaves the track - and
+gives it back playing. While a section of the pilot's keeps a group out, the garden's voices of that group wait
+(the FM-1 refuses to bring them in), and come in with the section that brings the group back. While **a solo** of
+yours is on (or a BREAK: some track that is in is kept silent) the garden brings nothing in by itself - on the FM-1 a
+track that comes in ends a solo -: who rests rests on, and the page says it waits for the solo. The FM-1 holds to it
+too: a move of the garden's that was already in the queue when you set the solo does not end it (a track that is out
+stays out and the screen says `T3 WAITS: A SOLO IS ON`; one that is in changes its pattern under the solo).
+
+**Nothing is left hanging.** What the garden does to a track holds only as long as the garden goes on saying so, a
+phrase at a time. A small voice: the FM-1 brings it back to its full voice within a phrase. A rest: in the last bar
+of every phrase the garden tells the FM-1 which tracks rest on (VIGORE's 126); a track that rests and is not told so
+comes back in at the next boundary, as it was, and the FM-1's screen says `T3 BACK: ITS REST IS OVER`. So the
+garden switched off, the grid started again, the Pi unplugged, a track the garden leaves because you wrote on it:
+within a phrase nobody is small and nobody is out. **FINE** is the one case where a voice that rests stays out: the
+garden tells the FM-1 it is out for good, with the others.
+
+**From nothing (0.45).** A track with nothing on it, and nothing in the humus for it: the garden asks the journey for
+**its own proposal** for that track's role (PROPONI: the genre's part, as a tap on the track in the MOSSE makes one)
+and brings it in with a life. So on an empty project, the transport running in silence: give the garden its tracks
+and the piece is born - a voice or two a boundary, from the bottom of the genre's ladder up (the kick and a hat, the
+bass and the snare, ...), the kick and the bass never together, each role when the energy has reached its step.
+Everything is still SAGGA's and the project's: no material from outside.
 
 **It is born the journey's way.** The child goes to the FM-1 as a **proposal** in a free pattern of the track - the
 FM-1 chooses which; never a pattern you wrote or changed - and comes in with a **SWAP** (an IN on an empty track)
@@ -290,13 +355,18 @@ the set, loses nothing. Not touched for six hours, the next time is **a new set*
 starts a new set at once. 0.43's humus (HUMUS's own seeds) is left behind.
 
 It is off unless the hub's page says so (IL GIARDINO: Acceso writes `giardino.txt` with the projects and starts the
-bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there: `acqua` (0-1: how
-long a voice lives), `vento` (0-1: how much a child is moved), `incrocio` (0-1: how often it has two parents),
-`minimo_battute`, `semi` (how many the humus holds: 256), `ricicla` (0 / 1). It runs in a process of its own (another
+bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there: **the climate** -
+`acqua` (0-1: how long a voice lives), `vento` (0-1: how much a child is moved), `incrocio` (0-1: how often it has two
+parents), `innesto` (0-1: how much a seed of another track that does the same job weighs; 0 never), `riposo` and
+`respiro` (0.45, above) - which the page's six sliders play while the garden runs (taken at once, and written
+there) -, and `insieme` (2), `fine_frasi` (4: FINE is over in that many phrases), `minimo_battute`, `semi` (how many
+the humus holds: 256), `ricicla` (0 / 1). It runs in a process of its own (another
 core of the Pi 4, nice 5): the bridge's timing never waits for it, and a garden that ends or hangs never stops the
 bridge - it is off, and the page says so. It needs **the FM-1 of 0.44** (protocol 3: what the tracks play, a pattern
 read while it plays, a pattern taken as a proposal, a move queued); with an older FM-1 it takes no track and the page
-says to update it. HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden and the pilot stay
+says to update it. The life of a voice and the proposals from nothing need **the FM-1 of 0.45** (protocol 4: RIPOSO,
+PROPONI, VIGORE): with one of 0.44 the garden has its manners and nothing else - nobody rests, every voice comes in
+whole, an empty track waits for the humus - and the page says so. HUMUS REGISTA 1.0 installed (it puts its own regista in the bridge): the garden and the pilot stay
 off - its `disinstalla.sh` takes it away.
 
 On the grid: the **REGIA** view, **row 2**:
@@ -307,7 +377,7 @@ On the grid: the **REGIA** view, **row 2**:
 | 13 | AUTOSEMINA: a voice that has lived its phrases gives way to its child. Off: a voice stays until you ask (leave the track and give it again: one birth) |
 | 14 | VENTO: a child is moved from its parents. Off: what ended comes back as it was |
 | 15 | GELA: nothing is born, nothing comes in - what plays stays |
-| 16 | FINE: the garden's tracks go out, one a phrase (red while they go, lit when all are out); a tap again: a new garden |
+| 16 | FINE: the garden's tracks go out within four phrases (`fine_frasi`), by role - leads and arpeggios, percussion, hats, the snare, the basses, the kick, and the chords last, the longest notes at the very end; 0.45: the ones that go next wither first (red while they go, lit when all are out); a tap again: a new garden |
 
 ### 1.2 What to set in RaspiMIDIHub
 

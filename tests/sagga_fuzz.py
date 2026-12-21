@@ -14,6 +14,7 @@ After every run the MIDI the firmware sent is checked:
     USB PORTS 2), one in eight starts from a project image with bytes changed at random
   * 0.44: a quarter of the seeds with a regista that speaks protocol 3 all along: LEGGI, every MOSSA, patterns of the
     garden's (the FM-1 chooses where), under the same hands
+  * 0.45: ... and protocol 4: RIPOSO, PROPONI, VIGORE (whole frames, short ones, any byte)
   * odd seeds run with the screen's SPI time charged to the clock (the script verb "lcdcost"): no clock recovery and
     no pass of the main loop over 20 ms, whatever was pressed (a pass that erases the flash, ~45 ms, is counted
     apart: the store erases only while stopped, and never while playing)
@@ -85,8 +86,11 @@ def make_script(seed, length_ms=60000):
         t += rnd.choice([5, 10, 20, 40, 80, 150, 400])
         if regista and rnd.random() < 0.05:
             q = rnd.random()
-            if q < 0.25:
+            if q < 0.2:
                 body = [0x7D, 0x53, 0x47, 0x57, rnd.randrange(13), rnd.choice([rnd.randrange(9), 127])]
+            elif q < 0.3:                                         # 0.45: VIGORE - every track's vigour for the phrase to come
+                body = [0x7D, 0x53, 0x47, 0x5B] + [rnd.choice([127, 127, 126, rnd.randrange(128), ((rnd.randrange(7)) << 4) | rnd.randrange(16)])   # (126: it rests on)
+                                                   for _ in range(rnd.choice([12, 12, 12, 5, 16]))]
             elif q < 0.45:                                        # a whole pattern of the garden's: six pieces, 12 ms apart
                 tk, pp = rnd.randrange(12), rnd.choice([126, 126, 127])
                 for i in range(6):
@@ -97,7 +101,8 @@ def make_script(seed, length_ms=60000):
             elif q < 0.55:                                        # ... one piece alone (a sending that stops)
                 body = garden_piece(rnd.randrange(12), rnd.choice([126, 127]), rnd.choice([0, 0, 1, 5]), [rnd.randrange(128) for _ in range(293)])
             else:
-                kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x40, 0x41, 0x42, 0x43, 0x43, 0x44, rnd.randrange(128)])
+                kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x40, 0x41, 0x42, 0x43, 0x43, 0x44, 0x45, 0x45, 0x46, 0x46,
+                                   rnd.randrange(128)])               # (0.45: RIPOSO, PROPONI)
                 body = [0x7D, 0x53, 0x47, 0x59, kind, rnd.choice([rnd.randrange(12), rnd.randrange(8), 127, rnd.randrange(128)]),
                         rnd.choice([rnd.randrange(8), 127, rnd.randrange(128)])]
             s.raw(t, "sx " + " ".join("%02X" % b for b in body))
@@ -198,9 +203,11 @@ def make_script(seed, length_ms=60000):
                 elif q < 0.45:
                     body = [0x7D, 0x53, 0x47, 0x57, rnd.randrange(14), rnd.choice([rnd.randrange(9), 127])]
                 else:
-                    kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x41, 0x42, 0x43, 0x44, rnd.randrange(128)])
+                    kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, rnd.randrange(128)])
                     body = [0x7D, 0x53, 0x47, 0x59, kind, rnd.choice([rnd.randrange(14), rnd.randrange(8), 127, rnd.randrange(128)]),
                             rnd.choice([rnd.randrange(9), 127, rnd.randrange(128)])]
+                    if rnd.random() < 0.2:                        # 0.45: VIGORE
+                        body = [0x7D, 0x53, 0x47, 0x5B] + [rnd.randrange(128) for _ in range(rnd.choice([12, 12, 3, 20]))]
             else:
                 body = [rnd.choice([0x7D, 0x00, 0x7E])] + [rnd.randrange(128) for _ in range(rnd.randrange(12))]
             s.raw(t, "sx " + " ".join("%02X" % b for b in body))

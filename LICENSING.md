@@ -21,6 +21,7 @@ complete source under the same licence too.
 | The idea of one grid made of two Launchpads, and what it knows about the Launchpad Mini MK3 (`tools/sagga_grid_bridge.py`) | from [midigrid](https://github.com/jaggednz/midigrid), GPL-3.0 | no code copied |
 | The plugins in `tools/raspimidihub/` run inside [RaspiMIDIHub](https://github.com/wamdam/raspimidihub) and use its plugin API | RaspiMIDIHub is GPL | not included here |
 | The garden (`tools/giardino/`, 0.44): the idea of a humus - what dies feeds what is born - is HUMUS's; the code is SAGGA's own (0.43 carried HUMUS's engine and the mind of HUMUS REGISTA 1.0 here: removed in 0.44) | from HUMUS, GPL-3.0-only | no code copied |
+| The garden's manners (0.45: the lines marked `0.45p` in `tools/giardino/semi.py` and `giardino.py` - the backbone the wind keeps, a line a track, lives and FINE by role, what INDIETRO sends back, the climate's command) and the ideas of the life of a voice (rest, growth and withering by role, the canopy, RIPOSO, PROPONI, a vigour a track) | a proposal from HUMUS's author written over 0.44's files, GPL-3.0 ("come i file di SAGGA da cui parte") | the patch taken in as it came and corrected here; the firmware and the rest of the garden's life written here |
 
 ## Trademarks
 
