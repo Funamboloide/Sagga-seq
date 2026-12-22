@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.46.0"
+#define SQ_VERSION "0.46.1"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -512,6 +512,7 @@ static void vg_profile_boot(void);
 static void regia_sysex_in(uint8_t cmd, const uint8_t *p, uint32_t n);
 static void regia_bar(void);
 static void regia_transport_start(void);
+static void regia_transport_stop(void);              /* 0.46.1 */
 static void regia_service(void);
 static void regia_touched(uint8_t t);
 static void regia_key_send(uint8_t rule);
@@ -529,7 +530,13 @@ static void rg_rest_boundary(void);
 static uint16_t rg_sez_out;                                /* 0.44: the tracks a SEZIONE took out and that have stayed out since: the ones a
                                                             * SEZIONE brings back (a track the hands took out stays out through the pilot's sections) */
 static uint16_t rg_sez_pend;                               /* ... its OUTs that still wait in the queue */
+static uint16_t rg_sez_in;                                 /* 0.46.1: ... and the tracks whose IN in the queue is a SEZIONE's: each comes in with the
+                                                            * pattern it has at the boundary (an INDIETRO, a scene before it in the queue: not the one
+                                                            * it had when the section was asked for) */
+static uint8_t rg_energy_own = 255u;                       /* 0.46.1: THE ENERGY IS LENT - the energy the player had when the regista first set it,
+                                                            * and what the hands have set since (255: the regista has not set it, or gave it back) */
 static void rg_dropped(void);
+static void rg_sez_sync(void);                            /* (0.46.1: a save asks which tracks the regista holds out - store_image) */
 static uint8_t rg_slot_for(uint32_t t, uint8_t recycle, uint8_t keep, uint8_t *cut);   /* 0.46: keep, cut - the journey's memory */
 static uint8_t rg_garden_begin(uint8_t t, uint8_t pat, uint8_t cut);
 static uint8_t rg_trail_len(void);
@@ -2752,6 +2759,7 @@ static void transport_stop_x(uint8_t send_fc)     /* the master's STOP, and the 
     metre_bar_tick();                            /* 0.25: the bar that waited for a bar (playing is 0: no track begins again) */
     length_bar_tick();                           /* 0.11: the lengths that waited for a bar */
     vg_transport_stop();
+    regia_transport_stop();                      /* 0.46.1: the Pi is told that the music stopped (a STATO) */
     brk_roll_clear(); rep_clear();               /* 0.12: a ROLL held through the stop ends here (0.13: a REPEAT too) */
     panic_all();
     if (send_fc && project.clock_mode == SQ_CLOCK_MASTER) midi_send(0xFCu, 0u, 0u);

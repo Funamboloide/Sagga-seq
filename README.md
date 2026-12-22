@@ -1,6 +1,25 @@
-# SAGGA SEQ 0.46.0
+# SAGGA SEQ 0.46.1
 
-(0.46.0, the FM-1 and the Pi: **the journey's memory**. A project holds eight patterns a track, and a garden that
+(0.46.1, the FM-1 and the Pi: **corrections to the pilot and the garden**, found while the sheet of the hand tests
+was written and tried in the simulator. An INDIETRO brings the whole phrase back even when the garden had its next
+pattern in the queue for that boundary (the way back wins over the Pi's own moves that come after it). The pilot
+gives the energy back: the FM-1 keeps the one the player had before the pilot's sections set it, and returns it when
+the pilot has done - it stayed at 0 after a FINE. A bridge that is started again (the page's "Riavvia il grid", a
+Launchpad's cable) asks the FM-1 for its STATO and its TRACCE, and the garden takes its tracks and its rules up
+again: until now the second bridge was told nothing until a track changed, and its garden stood still. On a full
+track the old patterns are left to grow old, so the journey's memory does give their places up with a low water or
+a long memory too (a hat alone, the water at 0, twelve half-hour evenings measured: the longest wait with nothing
+new was 13 minutes at the median and 24 at worst in 0.46.0, and is under 3 minutes now). The FM-1 says when the
+music stops. A project saved while the pilot or the garden holds tracks out and has the energy is written as the
+player has it - their energy, those tracks in: it used to come back, another day, with tracks out that nobody
+brought back. The humus stays until the player ends the set (the page's Set nuovo): the six hours after which a new
+set began by itself could not be measured by a Pi with no clock of its own - on one whose clock starts again at
+every power-on each power-on was a new set - and the seeds' times now move back with such a clock, so that this
+evening's seeds are the newest. One FINE when the pilot leads: the garden's FINE pad asks for the pilot's FINE (its
+own FINE was undone by the pilot's next sections and its DROP), and the garden holds still while the piece ends.
+The regista's protocol 6. Tried in the simulator with the real firmware and the Pi's real programs,
+not on the real FM-1, Pi and grid: `sagga-0.46.1.fwsc` and `sagga-hub-0.46.1.zip`.
+0.46.0, the FM-1 and the Pi: **the journey's memory**. A project holds eight patterns a track, and a garden that
 wrote only where nothing of the evening was stopped inventing at its seventh birth on a track - twenty minutes into
 an evening, five with phrases of four bars - and brought back what the track had. Now a full track goes on being
 written: the new pattern takes the place of one the garden made - never the player's, never one that plays or waits
@@ -10,8 +29,7 @@ and SALVA VIAGGIO go on meaning what was heard (0.44's RICICLA, which this repla
 patterns in its older phrases). Measured over simulated evenings: new patterns to the end of the hour on every track
 (the last one came at minute 16 to 43), a trail of 33 phrases or more. The regista's protocol 5: a sowing says how
 many phrases stay whole, STATO how many the trail holds. Tried in the simulator with the real firmware - a track
-that fills and goes on, the trail true phrase by phrase, SALVA VIAGGIO - and not on the real FM-1, Pi and grid:
-`sagga-0.46.0.fwsc` and `sagga-hub-0.46.0.zip`.
+that fills and goes on, the trail true phrase by phrase, SALVA VIAGGIO - and not on the real FM-1, Pi and grid.
 0.45.1, the Pi alone - the FM-1 stayed at 0.45.0: **the end that is heard coming happens**. In 0.45.0, with many
 tracks given to the garden, a voice withered along a phrase and then did not go: at the boundary the ones that came
 in were counted first and the two moves were taken; it came up again, and withered again - 37 in 100 with eleven
@@ -127,7 +145,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.46.0.md](RELEASE-NOTES-0.46.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE JOURNEY'S MEMORY. Eight patterns a track: the garden used to stop inventing when a track was full. Now the new pattern takes the place of the garden's own heard longest ago - never the player's, never one a scene plays, never one of the last phrases (the page's Memoria slider) - and the trail forgets the phrases that had it: what INDIETRO and SALVA VIAGGIO give back is what was heard. The regista's protocol 5. Tested in the simulator with the real firmware; not tried on the real FM-1, Pi and grid.
+* [RELEASE-NOTES-0.46.1.md](RELEASE-NOTES-0.46.1.md): what changed in this version (Italian) - **the FM-1 and the Pi**: corrections to the pilot and the garden. INDIETRO brings the whole phrase back with the garden on; the pilot gives the energy back; a bridge started again is told the FM-1's tracks and the garden keeps its own; a full track goes on being written with a low water; the stop is said to the Pi; a save keeps the journey as the player has it, not as the Pi holds it; the humus stays until Set nuovo; one FINE when the pilot leads. The regista's protocol 6.
+* [docs/storia/RELEASE-NOTES-0.46.0.md](docs/storia/RELEASE-NOTES-0.46.0.md): 0.46.0 (Italian) - **the FM-1 and the Pi**: THE JOURNEY'S MEMORY. Eight patterns a track: the garden used to stop inventing when a track was full. Now the new pattern takes the place of the garden's own heard longest ago - never the player's, never one a scene plays, never one of the last phrases (the page's Memoria slider) - and the trail forgets the phrases that had it: what INDIETRO and SALVA VIAGGIO give back is what was heard. The regista's protocol 5. Tested in the simulator with the real firmware; not tried on the real FM-1, Pi and grid.
 * [docs/storia/RELEASE-NOTES-0.45.1.md](docs/storia/RELEASE-NOTES-0.45.1.md): 0.45.1 (Italian) - **the Pi alone** (the FM-1 stayed at 0.45.0): THE END THAT IS HEARD COMING HAPPENS. A correction from HUMUS's author, measured on 0.45.0: with many tracks in the garden a voice withered along a phrase and did not go (37 in 100 with eleven tracks) - at a boundary the ones that came in were counted first. Now an end is booked a phrase ahead, only where the boundary has room, and the booked ends go first. Checked here with a bench of our own (the numbers agree), taken in and completed: under a section of the pilot's the voices the FM-1 refuses take nobody's place, with `respiro` at 0 a voice that rests is booked as well, a booked end is never turned away, a voice back from where it was not heard blooms again. A new co-simulation with the real firmware reads it on the FM-1's own trail (seven tracks, twenty phrases: 10 of 23 in vain with 0.45.0's mind, none of 14 now). Not tried on the real FM-1, Pi and grid.
 * [docs/storia/RELEASE-NOTES-0.45.0.md](docs/storia/RELEASE-NOTES-0.45.0.md): 0.45.0 (Italian) - **the FM-1 and the Pi**: THE GARDEN'S MANNERS AND THE LIFE OF A VOICE. A proposal from HUMUS's author in answer to 0.44, with its measures (the wind broke the backbone, tracks swapped jobs, everything changed together, INDIETRO taught nothing, FINE was long and random), checked here with a harness of our own and taken in: its first step as a patch (the backbone, a line a track, lives by role, FINE by role, the climate's command), corrected where it made the children near-copies (a birth is heard: `semi.udibile`) and where INDIETRO was too hard on the player's own patterns; its second and third steps written here - the firmware's protocol 4 (the vigour of a track: `vg_vig_*`, SysEx 5B, in the trail; RIPOSO; PROPONI; the genre's ladder in STATO) and the garden's life of a voice (habits by role, rests, the canopy, growth and withering, proposals on an empty project), the climate's six sliders on the hub's page. Tried in the simulator (six co-simulations with the real firmware), not on the real FM-1.
 * [docs/storia/RELEASE-NOTES-0.44.0.md](docs/storia/RELEASE-NOTES-0.44.0.md): 0.44.0 (Italian) - **the FM-1 and the Pi**: THE HUMUS OF THE SET. A review of the union of HUMUS and SAGGA: 0.43's garden grew HUMUS's own material, wrote it over the pattern that played and stayed outside UNDO and the journey's trail. Made over: the seeds are the player's own patterns that ended in the set, a new pattern is born from them as a proposal of the journey (`tools/giardino/`: `semi.py`, `giardino.py`; HUMUS's engine is gone from the tree) and comes in by a SWAP in the queue; nothing is written over what the player wrote or over what played, and a full track gets its own patterns back. The pilot on the journey's moves. The FM-1: the regista's protocol 3 (SysEx 56-5A, 33 with P 126 / 127). Two fixes to the Pi's patterns (0.41, 0.36). What was tried and what was not.

@@ -338,6 +338,8 @@ static int vg_queue(uint8_t kind, uint8_t a, uint8_t b)
     }
     if (sq_queue_push(&vg_q, kind, a, b) < 0) { status_msg("QUEUE FULL (16)"); ui_dirty = grid_dirty = 1u; return -1; }
     if (pis) rg_qpat[a] = 0u;
+    if ((kind == SQ_MV_IN || kind == SQ_MV_OUT) && a < SQ_TRACKS) rg_sez_in &= (uint16_t)~(1u << a);   /* 0.46.1: (an IN asked again is the
+                                                          * asker's, with the pattern it names; a SEZIONE marks its own after this) */
     if ((kind == SQ_MV_FILL || kind == SQ_MV_DROP) && playing && vg_bar + 1u >= vg_bars()) vg_fill = 1u;   /* asked in the last bar: now */
     ui_dirty = grid_dirty = 1u;
     return 0;
@@ -844,6 +846,7 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
     uint32_t i, t;
     uint16_t was_in = 0u;
     uint8_t had_break = vg_break_left ? 1u : 0u, had_moves = vg_q.n ? 1u : 0u;
+    uint8_t went_back = 0u;                                  /* 0.46.1: an INDIETRO of this queue has brought a phrase back */
     vg_states_from_project();                                /* 0.17: the states as the hands left them (PERF, scenes, patterns) */
     for (t = 0; t < SQ_TRACKS; t++) if (vg_track_in(t)) was_in |= (uint16_t)(1u << t);
     for (i = 0; i < vg_q.n; i++) {
@@ -851,6 +854,20 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
         switch (m->kind) {
         case SQ_MV_IN: case SQ_MV_SWAP:
             if (m->kind == SQ_MV_SWAP && !(vg_track_in(m->a) || vg_state(m->a) == SQ_TS_OUT)) break;
+            /* 0.46.1: THE WAY BACK IS THE PLAYER'S. An INDIETRO before it in this queue has brought a phrase back: the
+             * Pi's own move for the track (the garden's next pattern, queued in the phrase's last bar) is not run on
+             * top of it - the phrase comes back as it was heard, and the Pi, whose pattern did not come in, asks again
+             * at the next boundary. (One before the INDIETRO in the queue has run and is undone by it; the same move
+             * asked again by hand is the hand's - vg_queue - and runs.) Until 0.46.0 the garden's pattern took the
+             * place of the one called back, on that track */
+            if (went_back && m->a < SQ_TRACKS && rg_qpat[m->a] && m->b == (uint8_t)(rg_qpat[m->a] - 1u)) break;
+            if (m->kind == SQ_MV_IN && m->a < SQ_TRACKS && (rg_sez_in & (1u << m->a))) {
+                /* 0.46.1: a SEZIONE's IN - the track comes back in as it is now: with the pattern an INDIETRO or a
+                 * scene before it in the queue gave it, not the one it had when the section was asked for */
+                rg_sez_in &= (uint16_t)~(1u << m->a);
+                vg_enter(m->a, tr[m->a].pattern);
+                break;
+            }
             if (solo_mask && m->a < SQ_TRACKS && rg_qpat[m->a] && m->b == (uint8_t)(rg_qpat[m->a] - 1u)) {
                 /* 0.45: the Pi's own, while a solo is on - the solo is the player's and nothing of the regista's ends it
                  * (as ever, a track that comes in by hand does). A track that is in changes its pattern under the solo; one
@@ -862,6 +879,11 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
             vg_enter(m->a, m->b);
             break;
         case SQ_MV_OUT:
+            if (went_back && m->a < SQ_TRACKS && (rg_rest_pend & (1u << m->a))) {   /* 0.46.1: (... nor the rest the Pi asked for
+                                                                                   * that track: the voice lives on - the Pi sees it) */
+                rg_rest_pend &= (uint16_t)~(1u << m->a);
+                break;
+            }
             vg_leave(m->a);
             if (m->a < SQ_TRACKS && (rg_rest_pend & (1u << m->a))) {   /* 0.45: a RIPOSO's: it rests from here (a DROP after it in this
                                                                         * same queue finds it resting) */
@@ -884,6 +906,8 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
                 vg_enter((uint8_t)t, 255u); back++;
             }
             rg_dropped();
+            if (m->b && rg_energy_own == 255u) rg_energy_own = project.viaggio.energy;   /* 0.46.1: (the regista's DROP sets the energy:
+                                                                                            * the player's is kept - rg_mossa_in, ENERGIA) */
             if (project.viaggio.energy < 85u) project.viaggio.energy = 85u;
             vg_energy_from = project.viaggio.energy;
             { char *p = msg_buf; p = put_s(p, "DROP: "); p = put_u(p, back); p = put_s(p, back == 1u ? " TRACK BACK, ENERGY " : " TRACKS BACK, ENERGY ");
@@ -913,7 +937,7 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
                                                           * ended is index 0 of the trail; before one it is not there yet */
             uint32_t n = (m->a ? m->a : 1u) - (boundary ? 0u : 1u);
             const sq_phrase_t *ph = sq_trail_get(&vg_trail, vg_ring, n);
-            if (ph) { sq_phrase_t keep = *ph; sq_trail_drop(&vg_trail, n); vg_phrase_restore(&keep); }
+            if (ph) { sq_phrase_t keep = *ph; sq_trail_drop(&vg_trail, n); vg_phrase_restore(&keep); went_back = 1u; }
             break;
         }
         default: break;
@@ -1234,6 +1258,7 @@ static void vg_energy_say(void)
 static void vg_energy_turn(int32_t d)                       /* K1 on HOME page 0: the target */
 {
     project.viaggio.energy = (uint8_t)clamp_i32((int32_t)project.viaggio.energy + d, 0, 100);
+    if (rg_energy_own != 255u) rg_energy_own = project.viaggio.energy;   /* 0.46.1: (set by hand while the regista has it: this comes back) */
     if (!playing) { vg_energy_from = project.viaggio.energy; vg_energy_apply(project.viaggio.energy); }
     vg_energy_say();
     ui_dirty = grid_dirty = 1u;
@@ -1241,6 +1266,7 @@ static void vg_energy_turn(int32_t d)                       /* K1 on HOME page 0
 static void vg_energy_set(uint8_t e)                       /* the remote, the grid: glides from here */
 {
     project.viaggio.energy = e > 100u ? 100u : e;
+    if (rg_energy_own != 255u) rg_energy_own = project.viaggio.energy;   /* 0.46.1: (as the knob: the regista's ENERGIA puts its own back) */
     if (!playing) { vg_energy_from = project.viaggio.energy; vg_energy_apply(project.viaggio.energy); }
     ui_dirty = grid_dirty = 1u;
 }
@@ -1482,7 +1508,19 @@ static void vg_host_dump(void)
  *                           (P - 64) * 2 phrases of the trail heard: the one heard longest ago - and the trail forgets
  *                           the phrases up to the last that heard it. P 127: the same with 32 phrases (a Pi of 0.44 or
  *                           0.45 that asks to recycle). P 126: as ever, never over what played. Code 6: no room
- *   50 STATO                one byte more after the ladder: the phrases the trail holds (0-127) */
+ *   50 STATO                one byte more after the ladder: the phrases the trail holds (0-127)
+ *
+ * 0.46.1, protocol 6 - THE ENERGY IS LENT, SAY IT AGAIN, THE STOP IS SAID, THE WAY BACK IS THE PLAYER'S:
+ *   59 MOSSA                68 ENERGIA with A 127: the energy the player had before the regista first set it (an ENERGIA,
+ *                           an ENERGY, the regista's own DROP) - and what the hands set meanwhile - comes back, from now.
+ *                           Nothing kept (the regista never set it, another project came): nothing is done. CODE 0
+ *                           71 DIMMI: say it again - a STATO and a TRACCE now, playing or stopped, whatever was sent
+ *                           last (a bridge that starts again under an FM-1 that already talks to a regista). CODE 0
+ *   50 STATO                also when the transport stops (PLAY 0): until 0.46.0 the Pi was not told
+ *   the queue               an INDIETRO in the queue: the Pi's own IN or SWAP for a track, and the OUT of a RIPOSO, that
+ *                           come after it are not run at that boundary (vg_run_queue) - the phrase comes back as it was
+ *                           heard; the Pi sees that its pattern did not come in, and asks again. A SEZIONE's IN brings
+ *                           the track in with the pattern it has at the boundary */
 enum { SX_STATO = 0x50, SX_FRASE = 0x51, SX_RISPOSTA = 0x52, SX_TOCCATA = 0x53, SX_REGIA_LED = 0x54, SX_REGIA_KEY = 0x55,
        SX_TRACCE = 0x56, SX_LEGGI = 0x57, SX_PATTERN = 0x58, SX_MOSSA = 0x59, SX_ESITO = 0x5A, SX_VIGORE = 0x5B };
 static uint8_t rg_active;                   /* the Pi has spoken as the regista (a FRASE or a REGIA LED came): we talk */
@@ -1490,7 +1528,7 @@ static uint8_t rg_stato_due;                /* a STATO waits to go */
 static uint8_t rg_last_scene = 255u, rg_last_snap = 255u, rg_last_chord = 255u;
 static uint16_t rg_touched;                 /* TOCCATA to send, bit per track */
 static uint16_t rg_bar;                     /* bars since PLAY */
-#define RG_VERSION   5u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5) */
+#define RG_VERSION   6u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6) */
 #define RG_MV_SEZIONE 0x40u                 /* 0.44: MOSSA's own kinds */
 #define RG_MV_STOP    0x41u
 #define RG_MV_TIENI   0x42u
@@ -1498,6 +1536,7 @@ static uint16_t rg_bar;                     /* bars since PLAY */
 #define RG_MV_ENERGIA 0x44u
 #define RG_MV_RIPOSO  0x45u                 /* 0.45 */
 #define RG_MV_PROPONI 0x46u
+#define RG_MV_DIMMI   0x47u                 /* 0.46.1 */
 #define RD_PIECE 66u                        /* 0.44: three steps a piece of a PATTERN: a frame of 91 bytes, 31 USB-MIDI packets (the ring: 64) */
 #define RD_GAP_MS 5u
 static uint8_t rg_gen;                      /* 0.44: TRACCE's GEN - the projects loaded */
@@ -1764,7 +1803,8 @@ static void rg_project_new(void)                         /* vg_reset: another pr
     memset(rg_made, 0, sizeof rg_made);
     memset(rg_fresh, 0, sizeof rg_fresh);
     memset(rg_qpat, 0, sizeof rg_qpat);
-    rg_sez_out = rg_sez_pend = 0u;
+    rg_sez_out = rg_sez_pend = rg_sez_in = 0u;
+    rg_energy_own = 255u;                                /* 0.46.1: (another project: its own energy) */
     rg_rest = rg_rest_pend = rg_rest_keep = 0u;          /* 0.45 */
     rgr_on = 0u;
     rg_tracce_due = 1u;
@@ -2019,7 +2059,12 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
         /* (0.45: the regista's DROP and SWELL say so - B 1: they leave a voice that rests asleep) */
         code = vg_queue(kind, 0u, (uint8_t)(kind == SQ_MV_DROP || kind == SQ_MV_SWELL ? 1u : 0u)) ? 1u : 0u;
         break;
-    case SQ_MV_ENERGY: if (a <= 100u) code = vg_queue(kind, a, 0u) ? 1u : 0u; break;
+    case SQ_MV_ENERGY:
+        if (a <= 100u) {
+            code = vg_queue(kind, a, 0u) ? 1u : 0u;
+            if (!code && rg_energy_own == 255u) rg_energy_own = project.viaggio.energy;   /* 0.46.1: (ENERGIA, below) */
+        }
+        break;
     case RG_MV_SEZIONE:                                  /* the groups of A play: the others' tracks out, and the tracks of these
                                                           * that a SEZIONE had taken out back in - not the ones the hands took out */
         if (a >= 1u && a <= 7u) {
@@ -2041,6 +2086,8 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
                 for (k = 0; k < 2u && rg_will_play((uint8_t)t) != plays; k++) {
                     if (vg_queue(plays ? SQ_MV_IN : SQ_MV_OUT, (uint8_t)t, plays ? tr[t].pattern : 0u)) { code = 1u; break; }
                     if (!plays && sq_queue_find(&vg_q, SQ_MV_OUT, (uint8_t)t) >= 0) rg_sez_pend |= bit;
+                    if (plays && sq_queue_find(&vg_q, SQ_MV_IN, (uint8_t)t) >= 0) rg_sez_in |= bit;   /* 0.46.1: (its own IN: the track
+                                                                  * comes in as it is at the boundary - vg_run_queue) */
                 }
                 if (plays) rg_sez_pend &= (uint16_t)~bit;    /* (its own OUT that waited is out of the queue) */
             }
@@ -2071,7 +2118,17 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
         rg_sez_sync();                                   /* (stopped: the queue has run) */
         break;
     case RG_MV_ENERGIA:                                  /* the energy from now, as the remote's and the grid's (the move ENERGY: at the boundary) */
-        if (a <= 100u) { code = 0u; vg_energy_set(a); }
+        /* 0.46.1, protocol 6: THE ENERGY IS LENT. The first time the regista sets the energy (this, its ENERGY, its own DROP)
+         * the FM-1 keeps the one the player had - and, while the regista has it, whatever the hands set since (the knob, the
+         * grid, the remote); A 127 GIVES IT BACK, from now (nothing kept: nothing done). Until 0.46.0 a piece the pilot had
+         * ended left the energy where its last section had put it: at 0 after a FINE */
+        if (a <= 100u) {
+            uint8_t own = rg_energy_own != 255u ? rg_energy_own : project.viaggio.energy;
+            code = 0u; vg_energy_set(a); rg_energy_own = own;
+        } else if (a == 127u) {
+            code = 0u;
+            if (rg_energy_own != 255u) { uint8_t own = rg_energy_own; rg_energy_own = 255u; vg_energy_set(own); }
+        }
         break;
     case RG_MV_RIPOSO:                                   /* 0.45: the track goes out and RESTS (out already: it rests from now) */
         if (a < SQ_TRACKS) {
@@ -2085,6 +2142,15 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
             } else code = 1u;                            /* (nothing plays there) */
             if (!code) rg_rest_keep |= bit;              /* (it rests through the boundary to come: after it, as long as 5B says so) */
         }
+        break;
+    case RG_MV_DIMMI:                                    /* 0.46.1: SAY IT AGAIN - a bridge that has just started (the page's "Riavvia il
+                                                          * grid", a Launchpad's cable) knows nothing: STATO and TRACCE go once more,
+                                                          * playing or stopped, whatever was sent last. Until 0.46.0 only the first
+                                                          * regista after the FM-1 was switched on was told; the next one heard a STATO
+                                                          * at the next bar line and the tracks only when one of them changed - its
+                                                          * garden stood still until then */
+        code = 0u;
+        rg_stato_due = 1u; rg_tracce_due = 1u; rg_tracce_sum = 1u;
         break;
     case RG_MV_PROPONI:                                  /* 0.45: the journey's own proposal for the track's role - into an empty pattern only */
         if (a < SQ_TRACKS) {
@@ -2140,9 +2206,15 @@ static void regia_bar(void)
     rg_tracce_due = 1u;                                  /* 0.44 */
     for (t = 0; t < SQ_TRACKS; t++)                      /* (a MOSSA's SWAP or IN that is not in the queue any more: it ran, or was cancelled) */
         if (rg_qpat[t] && sq_queue_find(&vg_q, SQ_MV_SWAP, t) < 0 && sq_queue_find(&vg_q, SQ_MV_IN, t) < 0) rg_qpat[t] = 0u;
+    for (t = 0; rg_sez_in && t < SQ_TRACKS; t++)         /* 0.46.1: (... and a SEZIONE's IN) */
+        if ((rg_sez_in & (1u << t)) && sq_queue_find(&vg_q, SQ_MV_IN, t) < 0) rg_sez_in &= (uint16_t)~(1u << t);
     rg_sez_sync();
 }
 static void regia_transport_start(void) { rg_bar = 0u; rg_stato_due = 1u; rg_tracce_due = 1u; }
+/* 0.46.1: THE STOP IS SAID. Until 0.46.0 no STATO came when the transport stopped (the next one came with the next PLAY,
+ * or a scene): the Pi's garden went on believing the music played - its page said so, and its humus was not written
+ * "when the music stops" - and the pilot found out by the silence, two bars and a half later */
+static void regia_transport_stop(void) { rg_stato_due = 1u; rg_tracce_due = 1u; }
 
 /* every pass: what waits to go out, one frame a pass */
 static void regia_service(void)

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import math
 
 STEPS = 64
 STEP_SIZE = 22                    # sizeof (sq_step_t), firmware/src/sagga_seq_core.h: the layout below
@@ -615,6 +616,16 @@ class Humus:
         s = self.semi[sid]
         return loop_of(unb64(s["data"]), s["start"], s["length"], s["sz"])
 
+    def newest(self):
+        """the time of the newest seed (None: there is none)"""
+        return max((s["born"] for s in self.semi.values()), default=None)
+
+    def shift(self, seconds):
+        """every seed's time moved by as many seconds: the clock they were stamped with has started again from another
+        time (Giardino.load). Their order and the ages they have among themselves stay"""
+        for s in self.semi.values():
+            s["born"] += seconds
+
     def new_set(self):
         """another set begins: what was not kept goes; what was kept is of a set before"""
         self.semi = {k: s for k, s in self.semi.items() if s["kept"]}
@@ -665,13 +676,23 @@ class Humus:
                     continue
                 d = dict(id=str(s["id"]), data=str(s["data"]), start=int(s["start"]), length=int(s["length"]), div=int(s["div"]), sz=int(s["sz"]),
                          track=int(s["track"]), group=int(s["group"]), family=int(s["family"]), origin=str(s.get("origin", "finito")),
-                         born=float(s.get("born", 0.0)), deaths=int(s.get("deaths", 1)), kept=bool(s.get("kept")),
+                         born=_time(s.get("born")), deaths=int(s.get("deaths", 1)), kept=bool(s.get("kept")),
                          parents=[str(x) for x in (s.get("parents") or [])][:2], gen=int(s.get("gen", 0)), old=bool(s.get("old")),
                          h0=int(s.get("h0") or len(hits(loop_of(unb64(s["data"]), int(s["start"]), int(s["length"]), int(s["sz"]))))))
             except (KeyError, ValueError, TypeError):
                 continue
             self.semi[d["id"]] = d
         self._trim()
+
+
+def _time(x):
+    """a seed's time as the card kept it: a number, or 0 (long ago) for anything else - a time that is no number would
+    put the seed before or after every other for ever"""
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return 0.0
+    return x if math.isfinite(x) else 0.0
 
 
 def pick(rng, weighted):

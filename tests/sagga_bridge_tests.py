@@ -18,6 +18,7 @@ import sagga_grid_bridge as B   # noqa: E402
 import tempfile                 # noqa: E402
 # 0.33: nothing of the machine the tests run on - the bridge's state file is /run's on a Pi, the USB sockets are sysfs's
 os.environ["SAGGA_GRID_STATE"] = os.path.join(tempfile.mkdtemp(), "sagga-grid.json")
+os.environ["SAGGA_GIARDINO_STATE"] = os.path.join(tempfile.mkdtemp(), "sagga-giardino.json")   # (0.46.1: not the Pi's own in /run)
 REAL_SOCKET = B.usb_socket
 B.usb_socket = lambda client, sysfs=None: None
 
@@ -1674,11 +1675,13 @@ def t_regista_firmware():
         check(log.dumps[2]["on"].startswith("..x.") and len(risp) >= 2 and risp[1][1] == [1, 0] and 2300 <= risp[1][0] <= 2500,
               "... and gets it at the bar line, with RISPOSTA 0 (%s, %s)" % (log.dumps[2]["on"], risp))
         lad = [0, 50, 20, 45, 35, 60, 75]                                   # (0.45: TECHNO's ladder, after the protocol)
-        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 5] + lad + [0]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 5] + lad + [0])],
+        check(stato[:2] == [(100, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 6] + lad + [0]), (500, [0, 0, 0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 1, 6] + lad + [0])],
               "STATO when the Pi first speaks and at PLAY: bar 0, scene 1, no snapshot, phrase 0/16, energy 50, TECHNO (0.10: the project's genre); "
-              "the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5), the genre's ladder and (0.46) the trail's length (%s)" % stato[:2])
-        bars = [(t, B.get7(b[0:2]), b[8]) for t, b in stato if t > 600]
-        check(bars == [(2375, 1, 0)], "... then at every bar line: bar 1 (the phrase bar stays 0: the journey is off) (%s)" % bars)
+              "the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6), the genre's ladder and (0.46) the trail's length (%s)" % stato[:2])
+        bars = [(t, B.get7(b[0:2]), b[8], b[14]) for t, b in stato if t > 600]
+        check(bars == [(2375, 1, 0, 1), (4200, 1, 0, 0)],
+              "... then at every bar line: bar 1 (the phrase bar stays 0: the journey is off) - and, 0.46.1, when the transport stops: "
+              "a STATO that says stopped (%s)" % bars)
         tocc = [(t, b) for t, c, b in sx if c == 0x53]
         check(tocc and tocc[0][1] == [0] and 2600 <= tocc[0][0] <= 2700, "TOCCATA: track 1 touched by hand (%s)" % tocc)
         check([b for t, b in risp if t >= 2700][:1] == [[0, 3]], "a FRASE of 9 bars: broken (3) (%s)" % risp)
@@ -2299,7 +2302,8 @@ def t042_pilota():
     stopped = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 3, 0xF7]   # (0.44: the protocol, 3)
     stopped_old = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 2, 0xF7]   # an FM-1 of 0.43
     tap1 = B.SX_HEAD + [0x55, 0, 0xF7]                               # pad 1 of the REGIA view's row 1
-    mossa = lambda fm1: [m[5:8] for m in fm1 if m[:5] == B.SX_HEAD + [B.SX_MOSSA]]   # the pilot's moves (SysEx 59)
+    mossa = lambda fm1: [m[5:8] for m in fm1 if m[:5] == B.SX_HEAD + [B.SX_MOSSA] and m[5] != B.MV_DIMMI]   # the pilot's moves (SysEx 59)
+    dimmi = lambda fm1: [k for k, m in enumerate(fm1) if m[:6] == B.SX_HEAD + [B.SX_MOSSA, B.MV_DIMMI]]   # 0.46.1: the bridge asks
     midi = lambda fm1: [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)]              # (the remote's CCs of 0.42-0.43: none any more)
 
     def run(dump, args=(), first=(), stop_at=6.0):
@@ -2361,6 +2365,9 @@ def t042_pilota():
     check(rc == 0 and hello and fm1[hello[0]] == B.SX_HEAD + [0x54] + [0, 0, 0, 0, 1] + [0] * 11 + [0xF7] and "pilot: ready" in out,
           "pilota.txt acceso: the pilot's hello, its LEDs (20 minutes) (%s %r)" % (rc, err))
     cmds = mossa(fm1)
+    check(dimmi(fm1) and dimmi(fm1)[0] > hello[0] and len(dimmi(fm1)) <= B.DIMMI_BLIND,
+          "0.46.1: after its hello the bridge asks the FM-1 to say its STATO and its TRACCE again - an FM-1 of 0.44 cannot: asked "
+          "a few times, no more (%s)" % dimmi(fm1))
     check(cmds == [[B.MV_ENERGIA, 35, 0], [B.MV_SEZIONE, 3, 0], [B.MV_ADESSO, 0, 0]] and not midi(fm1),
           "the FM-1 stopped, pad 1 tapped: ESSENZIALE at once - 0.44, the journey's moves: energy 35, the drums and the bass play, "
           "the queue now; nothing on the remote's channels (%s %s)" % (cmds, midi(fm1)))
@@ -2400,6 +2407,12 @@ def t042_pilota():
           and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]]
           and "come back" in out and not os.path.exists(os.path.join(d, "pilota-state.json")),
           "no pilot, its state left in ESSENZIALE: every group plays again, once, the REGIA view's row 1 dark, the file gone (%s)" % mossa(fm1))
+    check(not dimmi(fm1), "... and with no pilot and no garden the bridge asks the FM-1 nothing (%s)" % dimmi(fm1))
+    with open(os.path.join(d, "pilota-state.json"), "w") as f:   # 0.46.1: ... and it had set the energy: the player's is asked back
+        json.dump(dict(t=1.0, on=True, groups=3, section="ESSENZIALE", lent=True), f)
+    rc, fm1, states, out, err = run(d, first=[stopped])
+    check(rc == 0 and mossa(fm1) == [[B.MV_SEZIONE, 7, 0], [B.MV_ADESSO, 0, 0], [B.MV_ENERGIA, 127, 0]],
+          "0.46.1: ... the pilot had set the energy: the tracks back, and the energy the player had asked back (ENERGIA 127) (%s)" % mossa(fm1))
     rc, fm1, states, out, err = run(d, first=[stopped])
     check(rc == 0 and not mossa(fm1) and not midi(fm1) and not any(regia_led(m) for m in fm1),
           "... and the next start nothing (the player's own tracks out are left alone, no regista)")
@@ -2531,6 +2544,64 @@ def t044_regista_humus():
     r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 3, 0, 2, 0xF7])
     check(got[-1] == ("esito", 3, 0, 2) and logged and "empty" in logged[-1], "ESITO 2: handed on and said - that pattern is empty (%s)" % logged[-1:])
 
+def t0461_regista_dimmi():
+    """0.46.1: SAY IT AGAIN - a bridge that starts asks the FM-1 for its STATO and its TRACCE (MOSSA DIMMI), and asks again
+    while no TRACCE has come: three times blind, then only an FM-1 that can answer (protocol 6); what an FM-1 before
+    0.46.1 answers is said in words; the pilot's leftover says whether the energy is to be given back"""
+    sent, logs = [], []
+    r = B.Regista(sent.append, log=logs.append)
+    r.join(object(), 1)
+    ask = B.mossa_frame(B.MV_DIMMI, 0, 0)
+    r.tick(10.0)
+    check(sent == [], "nobody asked yet: tick() asks nothing (%s)" % sent)
+    r.dimmi(10.0)
+    check(sent == [ask] and ask == B.SX_HEAD + [B.SX_MOSSA, 0x47, 0, 0, 0xF7], "dimmi(): MOSSA 71 (%s)" % sent)
+    r.tick(10.5)
+    check(len(sent) == 1, "half a second later: not yet again")
+    for k in range(8):
+        r.tick(11.0 + k)
+    check(sent == [ask] * 3, "no STATO, no TRACCE: asked three times in all, a second apart, then no more (%d)" % len(sent))
+    # an FM-1 that speaks protocol 6 and has said its STATO but not its tracks: asked on
+    stato6 = B.SX_HEAD + [B.SX_STATO, 3, 0, 0, 127, 0, 0, 64, 0, 0, 0, 4, 50, 0, 0, 0, 6] + [0, 30, 15, 50, 25, 40, 70] + [9, 0xF7]
+    check(r.fm1_sysex(stato6, 20.0) and r.version == 6, "STATO of an FM-1 of 0.46.1: protocol 6 (%d)" % r.version)
+    r.tick(20.1)
+    check(len(sent) == 4, "an FM-1 that can answer and has not said its tracks: asked again (%d)" % len(sent))
+    rows = []
+    for t in range(12):
+        rows += [0 | (2 << 3), (0 if t < 5 else 1 if t == 5 else 2) | ((t % 7) << 2) | 32, 15, 0, 9, 36 + t]
+    check(r.fm1_sysex(B.SX_HEAD + [B.SX_TRACCE, 1] + rows + [0xF7], 20.2) and r.tracce is not None, "the TRACCE comes")
+    for k in range(5):
+        r.tick(21.5 + k)
+    check(len(sent) == 4, "... and nothing more is asked (%d)" % len(sent))
+    # an FM-1 before 0.46.1: its STATO says 5 - not asked again; what it answers to the two new things, in words
+    sent2, logs2 = [], []
+    r2 = B.Regista(sent2.append, log=logs2.append)
+    r2.join(object(), 1)
+    r2.dimmi(0.0)
+    stato5 = B.SX_HEAD + [B.SX_STATO, 3, 0, 0, 127, 0, 0, 64, 0, 0, 0, 4, 50, 0, 0, 0, 5] + [0, 30, 15, 50, 25, 40, 70] + [9, 0xF7]
+    r2.fm1_sysex(stato5, 0.3)
+    for k in range(6):
+        r2.tick(1.5 + k)
+    check(len(sent2) == 1, "an FM-1 of 0.46.0 (protocol 5): asked once at the start, not again (%d)" % len(sent2))
+    r2.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 0x47, 0, 3, 0xF7], 2.0)
+    r2.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 0x44, 127, 3, 0xF7], 2.0)
+    check(any("before 0.46.1: it says its tracks again only when they change" in x for x in logs2)
+          and any("before 0.46.1: it kept no energy to give back" in x for x in logs2), "what an older FM-1 answers is said in words (%s)" % logs2)
+    check(B.esito_text(0x44, 3, 50) == B.ESITO_TEXT[3] and B.esito_text(0x47, 0) == B.ESITO_TEXT.get(0, "code 0"), "... the other answers as ever")
+    # the pilot's leftover (the bridge starts without the pilot after it ran): the energy lent
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, "p.json")
+    check(B.pilot_leftover(path) == (False, False, False), "no file: the pilot did not run")
+    for body, want in (('{"on": true, "section": "RESPIRO", "groups": 4, "lent": true}', (True, True, True)),
+                       ('{"on": false, "section": null, "groups": 7, "lent": true}', (True, False, True)),
+                       ('{"on": false, "section": null, "groups": 7}', (True, False, False)),
+                       ('[1, 2]', (True, False, False))):
+        with open(path, "w") as f:
+            f.write(body)
+        got = B.pilot_leftover(path)
+        check(got == want and not os.path.exists(path), "the pilot's leftover %s -> (ran, tracks out, energy lent) %s, the file gone" % (body, got))
+
+
 def t045_regista_vita():
     """0.45, the regista's protocol 4 on the Pi's side: STATO's ladder, TRACCE's rest, the frames of VIGORE (sent only to an
     FM-1 that knows it), what PROPONI answers"""
@@ -2588,7 +2659,8 @@ TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_o
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
-         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota, t044_regista_humus, t045_regista_vita]
+         t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota, t044_regista_humus, t045_regista_vita,
+         t0461_regista_dimmi]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)

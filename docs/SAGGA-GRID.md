@@ -204,7 +204,7 @@ FM-1 writes at the next bar, `led(list16)` lights the REGIA view's rules; `on_st
 costs nothing). `--regista` prints the STATO frames and starts the conversation with the 16 rules off: a regista
 script that imports the bridge does the rest.
 
-### 1.1f The pilot (0.42; 0.44: with the journey's moves)
+### 1.1f The pilot (0.42; 0.44: with the journey's moves; 0.46.1: the energy given back)
 
 The first regista that comes with SAGGA: **the pilot** (`tools/sagga_pilota.py`, installed next to the bridge) leads
 the form of a piece by itself, phrase after phrase, for the minutes chosen. It is off unless the hub's page says so
@@ -242,6 +242,20 @@ had taken out: a track you took out yourself stays out through the sections (onl
 back, as the DROP of the MOSSE always does); a track you bring in plays until a section rests its group. A move of
 yours, the energy's knob, a pattern you launch: they stay until the pilot's next change of section.
 
+**0.46.1: the energy is given back.** The sections set the journey's energy (35, 85, 40, 60, and 0 in FINE), and until
+0.46.0 it stayed where the last one had put it: at 0 after a FINE, and the next thing you played sounded thin and soft.
+Now the FM-1 keeps the energy you had before the pilot first set it - and, if you turn the knob (or the grid's row, or
+the tablet's slider) while the pilot leads, the one you set - and the pilot asks for it back when it has done: at once
+when you turn it off, four bars after the stop at the end of a FINE (the last notes ring out as FINE left them; PLAY
+before that: with the PLAY). It needs the FM-1 of 0.46.1 (the regista's protocol 6); with an older one the energy stays,
+and the bridge's log says so. And **INDIETRO with the pilot on** brings the phrase back with its patterns: a section
+that brings a group back in at that boundary brings each track in with the pattern of the phrase called back.
+
+**0.46.1: a SAVE in the middle.** A project saved while a section holds tracks out (or the garden rests a voice)
+used to keep them out and to keep the section's energy: loaded another day, with nobody to bring them back, it came
+up with tracks missing. The FM-1 of 0.46.1 writes the journey as you have it - your energy, those tracks in; a
+track you took out yourself is saved out - in a slot and in an EXPORT (the grid's SAVE). What plays is not touched.
+
 The bridge can be started again under it (a Launchpad's cable, the hub's page): the pilot keeps its state in
 `/run/sagga-pilota.json` and takes it up where the FM-1 is, the phrases that went by counted and its section said
 again. A mistake of the pilot's does not end the bridge: it is printed, the tracks its section had taken out come
@@ -251,7 +265,7 @@ the FM-1 is turned off: it forgets a regista only then).
 
 On the grid: the **REGIA** view (button 5: PERF, SONG, MOSSE, REGIA), row 1 - see the REGIA view below.
 
-### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice; 0.45.1: the end that is heard coming happens; 0.46: the journey's memory)
+### 1.1g The garden (0.43; 0.44: the humus of the set; 0.45: its manners, the life of a voice; 0.45.1: the end that is heard coming happens; 0.46: the journey's memory; 0.46.1: corrections)
 
 **What ends in your set feeds what is born in it.** The garden (`tools/sagga_giardino.py` and `tools/giardino/`,
 installed next to the bridge) keeps a **humus**: every pattern that sounded for a few bars (four: `minimo_battute`)
@@ -374,7 +388,19 @@ phrase with a newer pattern in it. (0.44's `ricicla`, which this replaces, took 
 left the trail as it was: its older phrases found the newer pattern.) What gives its place is not lost to the
 garden: it ended, so it is a seed in the humus. With eleven tracks in the garden the trail keeps about the last 35
 to 45 phrases; the hub's page says how many it holds. When no pattern may give its place - the memory holds them
-all, the scenes do - nothing is written and a pattern the track has comes back, as before. **`memoria` at its top**
+all, the scenes do - nothing is written and a pattern the track has comes back, as before.
+
+**0.46.1: the old ones are left to age.** A place is given up only by a pattern that none of the last *N* phrases
+heard. 0.46.0, when there was no place, brought back one of the two patterns heard longest ago - the very ones
+that were about to be old enough: with voices that live a few phrases (`acqua` low, or `memoria` long) the track's
+seven went round for ever, and nothing new was written (a hat alone, `acqua` 0, `memoria` 32 phrases, phrases of 4
+bars: 2 to 11 new patterns in 200 phrases; now 24 to 30). Now what comes back while the memory can give places up
+is one of **your own** patterns on the track, or one of the garden's **two heard most recently**; the others are
+left alone until the FM-1 writes over them - and when there is nothing to bring back the voice that plays lives on
+until a place is given up. The mind knows as the garden's own only what it sowed itself since the project came; one
+of those that has been silent for longer than the memory and still is not given up is held by something it cannot
+see (a scene of a saved set, your hand): from then it comes back as yours do, so after SAVE THE SET the track's
+patterns all go round again. **`memoria` at its top**
 (1): nothing that played is ever written over, and the whole evening stays in the project - the garden of 0.45. And
 a child that would be the same as a pattern the track holds is that pattern coming back. With VENTO off nothing is
 invented at all: what ended comes back as it was.
@@ -385,11 +411,60 @@ COOK, a recording) and the garden leaves that track: it is yours. RACCOGLI on th
 plays: a kept seed, and a pattern of the garden's becomes yours (it never writes there again). Births happen by
 themselves only where the track is heard; a tap on a track's pad sows even on a silent or an empty one.
 
-**The humus is the set's.** It is kept on the SD card (`humus.json.gz` with the projects: when the music stops, every
-ten minutes while it plays, at the end), so a bridge started again, or the Pi turned off between a sound check and
-the set, loses nothing. Not touched for six hours, the next time is **a new set**: only the seeds you kept remain
-(marked as an older set's). The hub's page shows the humus; a seed can be kept, left, thrown away; **Set nuovo**
-starts a new set at once. 0.43's humus (HUMUS's own seeds) is left behind.
+**0.46.1: the way back is yours.** An INDIETRO in a phrase at whose end the garden brings its next pattern in (or
+sends a voice to rest): the FM-1 does not run the garden's move on top of it - the phrase comes back as it was
+heard, the garden sees that its pattern did not come in and goes on from there. Until 0.46.0 that track played the
+garden's new pattern instead of the one called back.
+
+**0.46.1: a bridge started again.** The page's *Riavvia il grid*, a Launchpad's cable, the pilot turned on or off: the
+bridge starts again, and the garden with it. It now **keeps its tracks and its rules** (AUTOSEMINA, VENTO, GELA, FINE)
+in `/run/sagga-giardino.json` and takes them up again if it starts within a quarter of an hour: the rules at once, each
+track when the FM-1 says what its tracks are, if it is still what it was (its group, its role, with notes or without -
+on an FM-1 that came back empty, or with another project, a track that is not what it was is not given to the garden
+behind your back). What plays on a track taken up again is the garden's voice for a life; a voice that rested comes back
+in by itself at the end of the phrase. Turned off on the hub's page, the garden forgets them. And the bridge now **asks
+the FM-1 to say its STATO and its TRACCE again** when it starts (MOSSA DIMMI, the FM-1 of 0.46.1): until 0.46.0 an FM-1
+that had already talked to a bridge told the next one nothing until a track changed - stopped, or in a quiet set, a
+track given to the garden again stayed red and nothing was born. The FM-1 also says **when the music stops** (the page
+said the garden was growing while nothing played, and the humus was not written then).
+
+**The humus is the set's, and the set lasts until the player ends it (0.46.1).** The humus is kept on the SD card
+(`humus.json.gz` with the projects) until **Set nuovo** on the hub's page: a bridge started again, a Pi turned off for
+an hour or a week find it as it was. *Set nuovo* leaves only the seeds that were kept (marked as an older set's). It
+does not grow for ever: it holds `semi` seeds (256), the oldest that was not kept gives its place to the new one, and
+a fresh seed weighs more than an old one (half as fresh every twenty minutes, never under 0.4). The hub's page shows
+the humus; a seed can be kept, left, thrown away. 0.43's humus (HUMUS's own seeds) is left behind.
+
+Until 0.46.0 a humus not touched for six hours was another set the next time the program started, and so was one last
+touched *after* "now" - a clock that went back. But a Pi has no clock of its own, and RaspiMIDIHub's (the system mounted
+read-only, no network) seems to start again from the same time at every power-on - the files of the bench runs made from
+November to December all carry the date of October 26: there every power-on was a new set, between a sound check and the
+concert too, and on a Pi that keeps its clock at a clean shutdown the humus stayed for days. Now the time the Pi is off
+counts for nothing: when the humus is taken up and anything in it is after "now", all its times move back by as much -
+the seeds keep their order and the ages they had, and what ends from now on is newer than all of them (the oldest seed
+is the one a full humus lets go: with yesterday's seeds in the future, this evening's would go first). A clock that went
+on is believed.
+
+It is written when the music stops, every ten minutes while it plays, at the end; and, 0.46.1, within two seconds of
+a change while nothing plays (*Set nuovo*, a seed kept or thrown away, the seeds of a project that was changed): a
+Pi on a battery is turned off by its cable, and the end is never reached.
+
+**0.46.1: one FINE when the pilot leads.** The REGIA view has two pads called FINE. The pilot's (row 1, pad 13)
+closes the piece: a phrase of the melodic tracks alone, the energy at 0, and the transport stops; then every track is
+back. The garden's (row 2, pad 16) takes the garden's tracks out one by one, and the music goes on. Each works
+alone. Together they did not: with the pilot leading, the tracks the garden's FINE had taken out came back with the
+pilot's next sections - a track that leaves at the same boundary as a section's group is that section's to bring
+back, and PIENO's DROP brings every track in - while the pad said "all out" and the garden did nothing more (seen in
+the co-simulation: all four back in four phrases). So **while the pilot is on there is one FINE, its own**: a tap on
+pad 16 is not handed to the garden - the bridge asks the pilot for its FINE, as pad 13 does - and the pad shows the
+pilot's FINE (red while it comes, lit while it plays). And **the garden holds still** from the moment the FINE is
+coming with the next phrase until the piece is over, as with GELA: nothing is born, nothing comes in or goes to rest
+in the phrase that ends the piece, no voice grows older - whether the FINE was asked from either pad, comes as the
+plan's own last phrase, or is tapped on row 1 with the pilot off; the page says so, and when the piece is over the
+garden goes on from where it was. A FINE of the garden's own that is on when the pilot is turned on is over (a new
+garden, as a second tap: the piece that begins has its voices). With the pilot off pad 16 is the garden's own FINE,
+as ever. The Pi's side alone: `sagga_grid_bridge.py` links the two when both are in it (`pilot_ending`,
+`GardenSeat.link_pilot`); the garden's worker is told what the pilot is at (a line `pilota`: guida, fine).
 
 It is off unless the hub's page says so (IL GIARDINO: Acceso writes `giardino.txt` with the projects and starts the
 bridge again; `--giardino` from the command line). Its settings, if any, are `giardino.json` there: **the climate** -
@@ -418,7 +493,7 @@ On the grid: the **REGIA** view, **row 2**:
 | 13 | AUTOSEMINA: a voice that has lived its phrases gives way to its child. Off: a voice stays until you ask (leave the track and give it again: one birth) |
 | 14 | VENTO: a child is moved from its parents. Off: what ended comes back as it was |
 | 15 | GELA: nothing is born, nothing comes in - what plays stays |
-| 16 | FINE: the garden's tracks go out within four phrases (`fine_frasi`), by role - leads and arpeggios, percussion, hats, the snare, the basses, the kick, and the chords last, the longest notes at the very end; 0.45: the ones that go next wither first (red while they go, lit when all are out); a tap again: a new garden |
+| 16 | FINE: the garden's tracks go out within four phrases (`fine_frasi`), by role - leads and arpeggios, percussion, hats, the snare, the basses, the kick, and the chords last, the longest notes at the very end; 0.45: the ones that go next wither first (red while they go, lit when all are out); a tap again: a new garden. **0.46.1: while the pilot is on it is the pilot's FINE** (red: it comes; lit: it plays) |
 
 ### 1.2 What to set in RaspiMIDIHub
 
@@ -736,7 +811,7 @@ the garden (1.1g).
 | 1 | the pilot on / off. Red (passing): on and waiting - for PLAY, or for the phrase it starts at. Off: the tracks its section had taken out come back at the next bar |
 | 2-7 | how long: 5, 10, 15, 20 (the default), 30, 60 minutes - lit, the one chosen. Tapped while the pilot runs: from now |
 | 8 | nothing |
-| 9-13 | ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: lit, the section playing; red, the one coming. A tap: that section at the next phrase (in the phrase's last bar it is prepared already: at the one after), then the plan goes on (a TENSIONE goes into PIENO, a FINE ends the piece). With the pilot off a section stays until another is tapped |
+| 9-13 | ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: lit, the section playing; red, the one coming. A tap: that section at the next phrase (in the phrase's last bar it is prepared already: at the one after), then the plan goes on (a TENSIONE goes into PIENO, a FINE ends the piece). With the pilot off a section stays until another is tapped. 0.46.1: with the pilot on, pad 16 of row 2 (the garden's FINE) asks for this FINE too |
 | 14-16 | where the arc is: the intro, the body, the end |
 
 Started with the FM-1 stopped, the first section is set at once and the piece starts at PLAY; started while it plays,

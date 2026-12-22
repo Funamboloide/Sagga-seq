@@ -28,6 +28,7 @@ ROOT = os.path.dirname(HERE)
 # 0.33: the bridge writes what it is doing for the hub's page (/run/sagga-grid.json): here in a folder of its own, never
 # on the computer the tests run on (the programs started below get this environment too)
 os.environ["SAGGA_GRID_STATE"] = os.path.join(tempfile.mkdtemp(), "sagga-grid.json")
+os.environ["SAGGA_GIARDINO_STATE"] = os.path.join(tempfile.mkdtemp(), "sagga-giardino.json")   # (0.46.1: not the Pi's own in /run)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "hub"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "hwtest"))

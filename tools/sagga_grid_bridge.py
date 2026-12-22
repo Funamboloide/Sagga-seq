@@ -1303,20 +1303,24 @@ def pilot_leftover(path):
     section had taken tracks out). The FM-1 keeps them out (the music would go on with half of the tracks for no
     reason one can see) and the LEDs of the REGIA view's row 1 (until it is turned off: it forgets a regista only
     then): the bridge brings the tracks back (0.44: a MOSSA SEZIONE for every group, at the next bar; until 0.43
-    they were solos) and darkens the row. The file is removed: it says so once."""
+    they were solos) and darkens the row. The file is removed: it says so once.
+    0.46.1: -> (it ran, its section had taken tracks out, it had set the energy): the energy the player had before
+    the pilot is asked back too (ENERGIA 127: the FM-1 of 0.46.1 kept it; an older one answers that it cannot)."""
     try:
         with open(path) as f:
             d = json.load(f)
     except (OSError, ValueError):
-        return False, False
+        return False, False, False
     try:
         os.remove(path)
     except OSError:
         pass
-    return True, isinstance(d, dict) and bool(d.get("on") or d.get("section") or d.get("groups") not in (None, 7))
+    ok = isinstance(d, dict)
+    return True, ok and bool(d.get("on") or d.get("section") or d.get("groups") not in (None, 7)), ok and bool(d.get("lent"))
 
 
 GARDEN_FILE = "giardino.txt"                      # 0.43: the garden wanted (the hub's page writes it), with the projects
+GARDEN_STATE = "/run/sagga-giardino.json"         # 0.46.1: (sagga_giardino.STATE_FILE: what the garden keeps for a restart of the bridge)
 
 
 def garden_wanted(folder):
@@ -1386,6 +1390,8 @@ class PilotGuard:
             try:
                 self.mossa(MV_SEZIONE, 7, 0)              # (every group plays: what it took out comes back ...)
                 self.mossa(MV_ADESSO, 0, 0)               # (... at the next bar)
+                if getattr(self.pilot, "lent", False):
+                    self.mossa(MV_ENERGIA, 127, 0)        # (0.46.1: ... and the energy the player had before the pilot)
             except OSError:
                 raise
             except Exception:
@@ -1402,6 +1408,17 @@ class PilotGuard:
         idle = IDLE_S if idle is None else idle
         w = self.call("wait", now)
         return idle if w is None else min(idle, max(0.0005, w))
+
+
+PILOT_FINE_KEY = 12                               # 0.46.1: the pilot's row, pad 13: FINE (sagga_pilota: 8 + SECTIONS.index(FINE))
+
+
+def pilot_ending(st):
+    """0.46.1, ONE FINE WHEN THE PILOT LEADS (sagga_giardino.py, giardino.py: on_pilota): what the garden is told of
+    the pilot, from its status (PilotGuard.status) -> (it leads, its FINE: 0 no, 1 it comes with the next phrase, 2 it
+    plays). A pilot that failed leads nothing"""
+    st = st if isinstance(st, dict) else {}
+    return (bool(st.get("on")), 2 if st.get("section") == "FINE" else 1 if st.get("coming") == "FINE" else 0)
 
 
 def _patterns_module():
@@ -2118,6 +2135,11 @@ SX_TRACCE, SX_LEGGI, SX_PATTERN, SX_MOSSA, SX_ESITO, SX_VIGORE = 0x56, 0x57, 0x5
 MV_IN, MV_OUT, MV_SWAP, MV_FILL, MV_BREAK, MV_RISER, MV_DROP, MV_THIN, MV_SWELL, MV_ENERGY = 1, 2, 3, 4, 5, 6, 7, 13, 14, 17
 MV_SEZIONE, MV_STOP, MV_TIENI, MV_ADESSO, MV_ENERGIA = 0x40, 0x41, 0x42, 0x43, 0x44     # the regista's own kinds
 MV_RIPOSO, MV_PROPONI = 0x45, 0x46                # 0.45
+MV_DIMMI = 0x47                                   # 0.46.1 (protocol 6): say it again - STATO and TRACCE, now (Regista.dimmi)
+REGISTA_V_DIMMI = 6                               # ... the FM-1 of 0.46.1 answers it; ENERGIA 127 gives the player's energy back
+DIMMI_EVERY_S = 1.0                               # ... asked again this often while no TRACCE has come
+DIMMI_BLIND = 3                                   # ... this many times before any STATO has said which FM-1 it is
+DIMMI_TRIES = 10                                  # ... and this many in all
 REGISTA_V_VITA = 4                                # the protocol RIPOSO, PROPONI and VIGORE came with (the FM-1 of 0.45)
 VIG_MIN, VIG_MAX, VIG_KEEP, VIG_REST = -40, 20, 127, 126     # (VIG_KEEP: no order; VIG_REST: it rests on)
 VIG_START_MAX = 10                                # (where a track may be told to start: the byte's top code is VIG_REST's and VIG_KEEP's)
@@ -2127,10 +2149,14 @@ TS_EMPTY, TS_PROPOSED, TS_IN, TS_OUT = 0, 1, 2, 3
 ESITO_TEXT = {0: "done", 1: "refused", 2: "that pattern is empty", 3: "the frame is broken"}
 
 
-def esito_text(kind, code):
+def esito_text(kind, code, a=None):
     """what an ESITO says (0.45: PROPONI's code is 64 + the pattern the proposal went to)"""
     if kind == MV_PROPONI and 64 <= code < 72:
         return "a proposal in P%d" % ((code & 7) + 1)
+    if code == 3 and kind == MV_DIMMI:                    # 0.46.1: what an FM-1 before it makes of the two new things
+        return "the FM-1 is before 0.46.1: it says its tracks again only when they change"
+    if code == 3 and kind == MV_ENERGIA and a == 127:
+        return "the FM-1 is before 0.46.1: it kept no energy to give back"
     return ESITO_TEXT.get(code, "code %d" % code)
 
 
@@ -2360,6 +2386,7 @@ class Regista:
         self.reader = PatternReader(send_fm1)             # ... a pattern read (LEGGI), one at a time
         self.sower = GardenSender(send_fm1)               # ... a pattern of the garden's sown (33 with P 126 / 127)
         self.now = 0.0                                    # (the bridge's clock, as the last message or tick had it)
+        self.asked, self.asked_at = 0, None               # 0.46.1: DIMMI - how many times asked, and when last
 
     @property
     def version(self):
@@ -2421,6 +2448,17 @@ class Regista:
         """a move into the journey's queue (MV_*): ESITO comes to the players' on_esito(kind, a, code)"""
         self.send(mossa_frame(kind, a, b))
 
+    def dimmi(self, now=None):
+        """0.46.1: SAY IT AGAIN. The FM-1 tells a regista its STATO and its TRACCE when the first one speaks after it
+        was switched on; a bridge that starts again later (the page's "Riavvia il grid", a Launchpad's cable) heard a
+        STATO at the next bar line and the tracks only when one of them changed - stopped, or with nothing changing,
+        its garden knew nothing and did nothing. The bridge asks when it starts (MOSSA DIMMI: the FM-1 of 0.46.1), and
+        tick() asks again while no TRACCE has come: a few times blind, then only an FM-1 that can answer (an older one
+        is not asked: it says its tracks when they change, as it did)"""
+        self.asked += 1
+        self.asked_at = self.now if now is None else now
+        self.send(mossa_frame(MV_DIMMI, 0, 0))
+
     def vigore(self, vig):
         """0.45: every track's vigour for the phrase to come (twelve vig_byte; VIG_REST: the track rests on; None: no
         order) - no answer; an FM-1 before 0.45 is not sent it"""
@@ -2431,6 +2469,9 @@ class Regista:
         self.now = now
         self.reader.tick(now)
         self.sower.tick(now)
+        if self.asked_at is not None and self.tracce is None and now - self.asked_at >= DIMMI_EVERY_S:   # 0.46.1: (dimmi)
+            if (self.asked < DIMMI_BLIND) if self.stato is None else (self.version >= REGISTA_V_DIMMI and self.asked < DIMMI_TRIES):
+                self.dimmi(now)
 
     def fm1_sysex(self, msg, now=None):
         """a SysEx from the FM-1: True if it was the regista's"""
@@ -2457,7 +2498,7 @@ class Regista:
         if cmd == SX_ESITO:
             if len(body) >= 3:
                 if body[2] or self.verbose:               # (done: only with --regista)
-                    self.log("regista: move %d (%d): %s" % (body[0], body[1], esito_text(body[0], body[2])))
+                    self.log("regista: move %d (%d): %s" % (body[0], body[1], esito_text(body[0], body[2], body[1])))
                 self._players("on_esito", body[0], body[1], body[2])
             return True
         if cmd == SX_STATO:
@@ -2974,7 +3015,7 @@ def main(argv=None, leave=None):
         print("snapshot patches: %s (ports open: %s)" % (", ".join(sy["name"] for sy in synths), ", ".join(here) or "none"))
     regista = Regista(send_fm1, verbose=a.regista)                 # 0.9: STATO / RISPOSTA / TOCCATA / REGIA TASTO in
     foreign = type(regista) is not OWN_REGISTA                     # 0.43: another program's regista in the bridge (HUMUS REGISTA)
-    pilot, pilot_gone = None, (False, False)
+    pilot, pilot_gone = None, (False, False, False)
     refused = {}                                                   # 0.43: why the pilot or the garden, wanted, is off (the hub's page says it)
     pilot_state = os.environ.get("SAGGA_PILOTA_STATE") or PILOT_STATE
     if not a.identify and (a.pilota or pilot_wanted(dump_dir)):    # 0.42: the pilot leads the regista's REGIA view
@@ -2996,6 +3037,12 @@ def main(argv=None, leave=None):
     elif not a.identify:
         pilot_gone = pilot_leftover(pilot_state)
     garden = None
+    garden_state = os.environ.get("SAGGA_GIARDINO_STATE") or GARDEN_STATE
+    if not a.identify and not (a.giardino or garden_wanted(dump_dir)):
+        try:                                                        # 0.46.1: the garden is off: what it was doing is not kept for
+            os.remove(garden_state)                                 # the next time it is turned on (its tracks are given anew)
+        except OSError:
+            pass
     if not a.identify and (a.giardino or garden_wanted(dump_dir)):  # 0.43: the garden, row 2
         try:
             G = _giardino_module()
@@ -3008,12 +3055,17 @@ def main(argv=None, leave=None):
                 refused["giardino"] = "regista"
             else:
                 try:
-                    garden = G.GardenSeat(regista, dump_dir, CONTROL_DIR, log=lambda text: print(text, file=sys.stderr if "garden: the" in text else sys.stdout))
+                    garden = G.GardenSeat(regista, dump_dir, CONTROL_DIR, log=lambda text: print(text, file=sys.stderr if "garden: the" in text else sys.stdout),
+                                          state_path=garden_state)  # (0.46.1: its tracks and rules, across a restart of the bridge)
                     print("garden: ready - the grid's REGIA view, row 2: the tracks it grows on (1-12)")
                 except (OSError, ValueError) as e:
                     print("garden: it does not start (%s: %s): the garden off" % (type(e).__name__, e), file=sys.stderr)
                     garden = None
                     refused["giardino"] = "%s: %s" % (type(e).__name__, e)
+    if pilot is not None and garden is not None and hasattr(garden, "link_pilot"):
+        # 0.46.1: ONE FINE WHEN THE PILOT LEADS - the garden's pad 16 asks the pilot for its FINE, and the garden holds
+        # still while that FINE comes and plays (with both leading, the garden's own FINE was undone by the pilot's DROP)
+        garden.link_pilot(lambda: pilot_ending(pilot.status()), lambda: pilot.call("on_key", PILOT_FINE_KEY, time.monotonic()))
     try:                                                           # 0.11: the patterns of the genres
         patterns = PatternLib(os.path.join(dump_dir, "patterns"), send_fm1, writer=BootWriter(os.path.join(dump_dir, "patterns")),
                               log=lambda text: print(text, file=sys.stderr if "could not" in text else sys.stdout))
@@ -3055,11 +3107,16 @@ def main(argv=None, leave=None):
             if pilot_gone[1]:
                 regista.mossa(MV_SEZIONE, 7, 0)        # (0.44: every group plays - the tracks its section took out come back ...)
                 regista.mossa(MV_ADESSO, 0, 0)         # (... at the next bar; stopped: at once)
+            if pilot_gone[2]:
+                regista.mossa(MV_ENERGIA, 127, 0)      # (0.46.1: ... and the energy the player had before the pilot set it)
             print("pilot: off%s" % (" - the tracks its section had taken out come back" if pilot_gone[1] else ""))
         if garden is not None:
             garden.hello()                             # 0.43: its LEDs on row 2 (the worker answers) - the FM-1 talks
             if pilot is None and not pilot_gone[0]:
                 regista.led_row(0, [0] * 16)           # (the regista speaks at once, row 1 dark, while the worker starts)
+        if (pilot is not None or garden is not None) and hasattr(regista, "dimmi"):
+            regista.dimmi(t_start)                     # 0.46.1: the FM-1 says its STATO and its TRACCE again (a bridge that
+                                                       # starts again under an FM-1 that already talked to one was told nothing)
         print("bridge running (Ctrl-C to stop)")
         def handle(item):
             kind, idx, port, raw = item

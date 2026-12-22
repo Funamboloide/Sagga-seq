@@ -101,8 +101,8 @@ def make_script(seed, length_ms=60000):
             elif q < 0.55:                                        # ... one piece alone (a sending that stops)
                 body = garden_piece(rnd.randrange(12), rnd.choice([126, 127, 64, 80, rnd.randrange(64, 128)]), rnd.choice([0, 0, 1, 5]), [rnd.randrange(128) for _ in range(293)])
             else:
-                kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x40, 0x41, 0x42, 0x43, 0x43, 0x44, 0x45, 0x45, 0x46, 0x46,
-                                   rnd.randrange(128)])               # (0.45: RIPOSO, PROPONI)
+                kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x40, 0x41, 0x42, 0x43, 0x43, 0x44, 0x44, 0x45, 0x45, 0x46, 0x46,
+                                   0x47, rnd.randrange(128)])         # (0.45: RIPOSO, PROPONI; 0.46.1: DIMMI, and ENERGIA's 127 - A below)
                 body = [0x7D, 0x53, 0x47, 0x59, kind, rnd.choice([rnd.randrange(12), rnd.randrange(8), 127, rnd.randrange(128)]),
                         rnd.choice([rnd.randrange(8), 127, rnd.randrange(128)])]
             s.raw(t, "sx " + " ".join("%02X" % b for b in body))
@@ -203,7 +203,7 @@ def make_script(seed, length_ms=60000):
                 elif q < 0.45:
                     body = [0x7D, 0x53, 0x47, 0x57, rnd.randrange(14), rnd.choice([rnd.randrange(9), 127])]
                 else:
-                    kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, rnd.randrange(128)])
+                    kind = rnd.choice([1, 2, 3, 4, 5, 6, 7, 13, 14, 17, 0x40, 0x40, 0x41, 0x42, 0x43, 0x44, 0x44, 0x45, 0x46, 0x47, rnd.randrange(128)])
                     body = [0x7D, 0x53, 0x47, 0x59, kind, rnd.choice([rnd.randrange(14), rnd.randrange(8), 127, rnd.randrange(128)]),
                             rnd.choice([rnd.randrange(9), 127, rnd.randrange(128)])]
                     if rnd.random() < 0.2:                        # 0.45: VIGORE

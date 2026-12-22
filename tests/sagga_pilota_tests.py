@@ -88,7 +88,7 @@ def names(msgs):
         elif kind == P.MV_ADESSO:
             out.append("NOW")
         elif kind == P.MV_ENERGIA:
-            out.append("E%d" % a)
+            out.append("E-BACK" if a == P.ENERGY_BACK else "E%d" % a)
         elif kind == P.MV_STOP:
             out.append("STOP")
         else:
@@ -322,6 +322,148 @@ def t_stop_and_restart():
           "an FM-1 before 0.44: nothing sent, the pilot off, said (%s)" % r6.logs[-1:])
 
 
+def t_energy_back():
+    """0.46.1: THE ENERGY IS GIVEN BACK - the pilot asks the FM-1 of 0.46.1 (protocol 6) for the energy the player had
+    before it: a couple of bars after the end of FINE, at once when it is turned off; an older FM-1 is not asked"""
+    r = Rig(minutes=5)
+    r.version = 6
+    r.stato(playing=False)
+    r.p.on_key(0, r.t)
+    check(r.p.lent and names(r.sent) == ["E35", "G-DB", "NOW"], "on while stopped: the first section sets the energy - it is lent (%s)" % names(r.sent))
+    for _ in range(9):
+        r.cross()
+    while r.bar % 16 != 15:
+        r.play_bars(1)
+    last = r.t
+    r.stato()                                             # FINE's last bar
+    r.run_to(r.t + r.bar_s + 0.5)                         # the FM-1 stops; the piece is over
+    check(names(r.since(last)) == ["STOP", "G-ALL", "NOW"] and r.p.lent,
+          "the piece is over: the tracks back at once - the energy not yet, what rings would open up (%s)" % names(r.since(last)))
+    r.run_to(r.t + P.ENERGY_BACK_BARS * r.bar_s - 0.6)
+    check("E-BACK" not in names(r.since(last)), "... three bars and a half later: not yet (%s)" % names(r.since(last)))
+    r.run_to(r.t + 0.7)
+    got = r.since(last)
+    check(P.ENERGY_BACK_BARS == 4.0 and names(got)[-1] == "E-BACK" and names(got).count("E-BACK") == 1 and not r.p.lent
+          and abs(got[-1][0] - (last + r.bar_s + 0.3 + 4 * r.bar_s)) < 0.02,
+          "four bars after the end: the energy the player had is asked back, once (%s, %.2f s after the last bar began)" % (names(got), got[-1][0] - last))
+    check(any("the energy is the player's again" in ln for ln in r.logs), "... and the log says so")
+    # the pilot on again before the energy came back: nothing is given back in the middle of the new piece
+    r = Rig(minutes=5)
+    r.version = 6
+    r.stato(playing=False)
+    r.p.on_key(0, r.t)
+    r.p.on_key(12, r.t)                                   # FINE asked for: the next phrase
+    r.cross()
+    while r.bar % 16 != 15:
+        r.play_bars(1)
+    r.stato()
+    r.run_to(r.t + 2.7 * r.bar_s)                         # over, and the silence was heard; the energy is due four bars from the end
+    check(not r.p.on and not r.p.playing and r.p.lent and any(d[1] == "energy" for d in r.p.due),
+          "FINE asked for, the piece over: the energy is due (%s)" % r.p.due)
+    t0 = r.t
+    r.p.on_key(0, r.t)                                    # ... and the pilot is turned on again before it came
+    r.run_to(r.t + 6 * r.bar_s)
+    check("E-BACK" not in names(r.since(t0)) and r.p.lent and names(r.since(t0))[:1] == ["E35"],
+          "the pilot on again before that: its section's energy, and nothing given back meanwhile (%s)" % names(r.since(t0)))
+    # PLAY before the energy came back after a FINE (the pilot off): it comes back with the first bar
+    r5 = Rig(minutes=5)
+    r5.version = 6
+    r5.stato(playing=False)
+    r5.p.on_key(0, r5.t)
+    r5.p.on_key(12, r5.t)                                 # FINE
+    r5.cross()
+    while r5.bar % 16 != 15:
+        r5.play_bars(1)
+    r5.stato()
+    r5.run_to(r5.t + r5.bar_s + 0.2)
+    r5.stato(playing=False)                               # (the FM-1 of 0.46.1 says the stop)
+    check(not r5.p.on and r5.p.lent and "E-BACK" not in names(r5.sent), "FINE, the stop said: the energy waits its four bars (%s)" % names(r5.sent)[-4:])
+    r5.t += 1.0
+    t0 = r5.t
+    r5.bar = 0
+    r5.stato()                                            # PLAY, a second later
+    check(names(r5.since(t0)) == ["E-BACK"] and not r5.p.lent and not any(d[1] == "energy" for d in r5.p.due),
+          "PLAY before that: the energy is asked back at once, with the first bar (%s)" % names(r5.since(t0)))
+    # turned off while it leads: at once, with the tracks
+    t0 = r.t
+    r.p.on_key(0, r.t)
+    check(names(r.since(t0)) == ["G-ALL", "NOW", "E-BACK"] and not r.p.lent, "turned off: the tracks back at the next bar, the energy from now (%s)" % names(r.since(t0)))
+    r.t += 0.5
+    t0 = r.t
+    r.p.on_key(0, r.t); r.p.on_key(0, r.t)
+    check(names(r.since(t0)).count("E-BACK") == 1, "on and off again: asked back once more (%s)" % names(r.since(t0)))
+    # a section tapped with the pilot off sets the energy too; PIENO comes with the DROP's
+    r = Rig(minutes=5)
+    r.version = 6
+    r.stato(playing=False)
+    r.p.on_key(9, r.t)                                    # PIENO, the pilot off, stopped
+    check(not r.p.lent or names(r.sent) != [], "a pad's PIENO while stopped (%s)" % names(r.sent))
+    r.p.on_key(10, r.t)                                   # RESPIRO: energy 40
+    check(r.p.lent and "E40" in names(r.sent), "a pad's section with the pilot off sets the energy: lent (%s)" % names(r.sent))
+    # an FM-1 before 0.46.1 keeps nothing: not asked, said once
+    r = Rig(minutes=5)                                    # (version 3)
+    r.stato(playing=False)
+    r.p.on_key(0, r.t)
+    r.t += 0.5
+    t0 = r.t
+    r.p.on_key(0, r.t)
+    check(names(r.since(t0)) == ["G-ALL", "NOW"] and not r.p.lent and any("before 0.46.1" in ln for ln in r.logs),
+          "an FM-1 before 0.46.1: nothing asked back, and the log says why (%s)" % names(r.since(t0)))
+    # across a restart of the bridge: lent is kept; a piece that was over gives it back once the FM-1 has spoken
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "pilota.json")
+        r = Rig(minutes=5, state=path)
+        r.version = 6
+        r.stato(playing=False)
+        r.p.on_key(0, r.t)
+        r.play_bars(3)
+        r2 = Rig(minutes=5)
+        r2.t = r.t + 1.0
+        r2.p = P.Pilota(r2.send, r2.leds.append, log=r2.logs.append, state_path=path, clock=lambda: r2.t, wall=lambda: 1000.0 + r2.t)
+        check(r2.p.on and r2.p.lent, "the bridge started again while the pilot leads: the energy is still lent")
+        r.p.on_key(12, r.t)                               # FINE
+        r.cross()
+        while r.bar % 16 != 15:
+            r.play_bars(1)
+        r.stato()
+        r.run_to(r.t + r.bar_s + 0.5)                     # over: the energy due in two bars - and the bridge goes now
+        check(json.load(open(path)).get("lent") is True and not json.load(open(path)).get("on"), "the piece over, the energy not given back yet: the file says so")
+        r3 = Rig(minutes=5)
+        r3.t = r.t + 0.2
+        r3.version = 6
+        r3.p = P.Pilota(r3.send, r3.leds.append, log=r3.logs.append, state_path=path, clock=lambda: r3.t, wall=lambda: 1000.0 + r3.t)
+        r3.p.tick(r3.t)
+        check(r3.p.lent and names(r3.sent) == [], "started again: nothing is asked before the FM-1 has said which it is (%s)" % names(r3.sent))
+        r3.stato(playing=False)
+        r3.run_to(r3.t + 1.5)
+        check(names(r3.sent) == ["E-BACK"] and not r3.p.lent, "... then the energy is asked back (%s)" % names(r3.sent))
+
+
+def t_mid_bar():
+    """0.46.1: a bridge that starts again asks the FM-1 for its STATO (DIMMI): the first one the pilot hears comes in the
+    middle of a bar - the bar's length is not measured from it (it was: one short bar, and a tempo off by half)"""
+    r = Rig(minutes=5)
+    r.bar = 37
+    r.t = 500.0
+    r.stato()                                             # the answer to DIMMI: bar 37, somewhere in it
+    r.t += 0.4
+    r.bar = 38
+    r.stato()                                             # the line of bar 38, 0.4 s later
+    check(r.p.bar_s is None, "a STATO in the middle of a bar, then the next line: no bar is measured from that (%s)" % r.p.bar_s)
+    r.t += 1.875
+    r.bar = 39
+    r.stato()
+    check(r.p.bar_s is not None and abs(r.p.bar_s - 1.875) < 1e-6, "from a line to the next: the bar as it is (%s)" % r.p.bar_s)
+    r2 = Rig(minutes=5)
+    r2.stato(playing=False)
+    r2.bar = 0
+    r2.stato()                                            # PLAY: its STATO is at the start
+    r2.t += 1.875
+    r2.bar = 1
+    r2.stato()
+    check(r2.p.bar_s is not None and abs(r2.p.bar_s - 1.875) < 1e-6, "PLAY's own STATO is at the bar's line: the first bar is measured (%s)" % r2.p.bar_s)
+
+
 def t_simulator():
     """the real firmware: STATO from the FM-1 in the simulator, the pilot's commands back to it at their milliseconds"""
     sys.path.insert(0, os.path.join(ROOT, "tests"))
@@ -340,7 +482,7 @@ def t_simulator():
         # pass 1: the FM-1's STATO with no pilot
         s, t0 = setup()
         s.tap_btn(t0, S.PLAY)
-        end = t0 + 7 * 4 * BAR + 300
+        end = t0 + 7 * 4 * BAR + 2 * BAR + 300                # (0.46.1: two bars more - the energy comes back four bars after the end)
         log = S.run(s, end)
         stato = [(tm, m) for tm, m in log.sysex if m[4] == 0x50]
         check(len(stato) >= 20, "the FM-1 sends STATO at every bar (%d)" % len(stato))
@@ -386,6 +528,8 @@ def t_simulator():
             s.at(t0b + ph * 4 * BAR + 2 * BAR, "dump", 0)
             s.at(t0b + ph * 4 * BAR + 300, "dump", 0)                 # (what the screen says after the boundary)
         s.at(t0b + 3 * 4 * BAR + 2 * BAR + 300, "dump", 0)            # (... and when TENSIONE's RISER starts)
+        s.at(t0b + 6 * 4 * BAR + 3 * BAR, "dump", 0)                  # (0.46.1: three bars after the end, and five bars after it)
+        s.at(t0b + 6 * 4 * BAR + 5 * BAR, "dump", 0)
         log2 = S.run(s, end)
         stato2 = [tm for tm, m in log2.sysex if m[4] == 0x50]
         drift = [abs(a - b) for a, (b, _) in zip(stato2, stato)]
@@ -411,6 +555,14 @@ def t_simulator():
         check(en[:6] == [35, 85, 40, 60, 85, 0], "the energy each phrase aims at: 35, 85 (DROP), 40, 60, 85, 0 (%s)" % en)
         after = [tm for tm, st, d1, d2 in log2.msgs if (st & 0xF0) == 0x90 and d2 and tm > t0b + 6 * 4 * BAR + 50]
         check(not after, "the transport stopped at the end of FINE: no note after it (%s)" % after[:3])
+        # 0.46.1: THE ENERGY IS GIVEN BACK - three bars after the end it is still FINE's 0 (what rings is left alone), four
+        # bars after the end the FM-1 has given back the one the player had before the pilot
+        mine = parse(stato[0][1])["energy"]
+        e1 = [x["target"] for x in log2.viaggio if abs(x["t"] - (t0b + 6 * 4 * BAR + 3 * BAR)) < 20]
+        e3 = [x for x in log2.viaggio if abs(x["t"] - (t0b + 6 * 4 * BAR + 5 * BAR)) < 20]
+        check(mine not in (0, 85) and e1 == [0] and e3 and e3[0]["target"] == mine and e3[0]["energy"] == mine,
+              "the piece over: three bars later the energy is still FINE's 0, five bars later it is the player's own again (%s, %s; it was %d)"
+              % (e1, [(x["energy"], x["target"]) for x in e3], mine))
         snare = sorted(tm for tm, st, d1, d2 in log2.msgs if st == 0x94 and d2 and t0b + 3 * 4 * BAR + 2 * BAR - 5 <= tm < t0b + 4 * 4 * BAR - 5)
         check(len(snare) >= 20, "TENSIONE's last two bars: the RISER's roll on the snare (%d hits)" % len(snare))
         said = [x["rawmsg"] for x in log2.states]
@@ -433,6 +585,8 @@ def main():
     t_pads()
     t_pads_off()
     t_stop_and_restart()
+    t_energy_back()
+    t_mid_bar()
     if os.environ.get("SIM", "1") != "0":
         t_simulator()
     print("pilota: %d checks, %s" % (N[0], "all pass" if not FAILS else "%d FAIL" % len(FAILS)))

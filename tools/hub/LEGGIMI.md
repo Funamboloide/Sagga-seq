@@ -157,7 +157,7 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
-## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio)
+## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio; 0.46.1: ti restituisce l'energia)
 
 Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli.
 
@@ -180,7 +180,9 @@ del pilota, la seconda del giardino, le altre sono quelle delle MOSSE:
   sua sezione aveva tolto rientrano alla battuta dopo.
 * **2-7** quanto dura: 5, 10, 15, 20 (di partenza), 30, 60 minuti. Toccato mentre guida: da adesso.
 * **9-13** ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: acceso quello che suona, rosso quello che arriva. Un tocco: quella
-  sezione alla frase dopo, poi il piano va avanti (TENSIONE porta sempre a PIENO, FINE chiude il brano).
+  sezione alla frase dopo, poi il piano va avanti (TENSIONE porta sempre a PIENO, FINE chiude il brano). Dalla 0.46.1,
+  con il pilota acceso, anche il **pad 16 della seconda riga** (il FINE del giardino) chiede questo FINE, e il giardino
+  resta fermo finché il brano è finito.
 * **14-16** dove è l'arco: l'inizio, il corpo, la fine.
 
 Le sezioni: **ESSENZIALE** batteria e basso, energia 35 (l'inizio e la fine); **PIENO** tutto, con un DROP; **RESPIRO**
@@ -196,6 +198,21 @@ rientrare tutte le tracce, come fa sempre il DROP delle MOSSE). Una traccia che 
 sezione non manda a riposo il suo gruppo. Una mossa tua, la manopola dell'energia, un pattern che lanci: restano fino
 al prossimo cambio di sezione.
 
+**L'energia torna tua (0.46.1).** Le sezioni spostano l'energia: 35, 85, 40, 60, e 0 nel FINE. Fino alla 0.46.0, finito
+il brano, l'energia restava a 0 e la prima cosa che suonavi era vuota e piano. Adesso l'FM-1 ricorda l'energia che avevi
+prima del pilota (e, se la cambi tu mentre il pilota guida, quella che hai messo tu) e il pilota la chiede indietro
+quando ha finito: subito se lo spegni, quattro battute dopo lo stop alla fine del FINE (le ultime note stanno ancora
+suonando; se premi PLAY prima, torna con il PLAY). Serve l'**FM-1 0.46.1**; con uno più vecchio l'energia resta dov'è.
+
+**INDIETRO con il pilota.** La frase torna con i suoi pattern, e il pilota va avanti con la sua forma: le tracce che
+la sezione fa rientrare a quel confine rientrano con il pattern della frase richiamata (0.46.1).
+
+**SAVE con il pilota o il giardino (0.46.1).** Fino alla 0.46.0, se salvavi mentre una sezione teneva fuori delle
+tracce o il giardino faceva riposare una voce, il progetto le salvava fuori, con l'energia della sezione: ricaricato
+un altro giorno gli mancavano delle tracce, e nessuno le riportava dentro. Con l'**FM-1 0.46.1** il SAVE (negli slot
+e sul Pi) scrive il viaggio come lo hai tu: la tua energia, e dentro le tracce che il Pi sta tenendo fuori. Una
+traccia che hai tolto tu resta tolta. Quello che suona non cambia.
+
 Il riquadro dice cosa fa: **pronto** (spento sul grid), **aspetta PLAY**, **parte alla prossima frase**, **guida** con
 la sezione e la frase (per esempio `frase 4 di 40 · PIENO → RESPIRO`). Se il bridge riparte sotto di lui (un cavo,
 questa pagina) il pilota riprende dove è l'FM-1. Se dice **fermo per un errore**: Riavvia il grid (il pilota si è
@@ -203,7 +220,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
-## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero; 0.46: la memoria del viaggio)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero; 0.46: la memoria del viaggio; 0.46.1: correzioni)
 
 **Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
 suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo
@@ -299,7 +316,15 @@ KEEPS 37`). Così INDIETRO e SALVA VIAGGIO ti ridanno sempre quello che hai sent
 pattern più nuovo. Quello che lascia il posto non è perso: era finito, quindi è un seme dell'humus. Con undici tracce
 al giardino la scia tiene più o meno le ultime 35-45 frasi; il riquadro dice quante ne ricorda. Se nessun pattern può
 lasciare il posto (la Memoria li protegge tutti, o le scene) il giardino non scrive niente e fa tornare un pattern
-che la traccia ha, come prima. **Memoria al massimo**: il giardino non scrive mai sopra un pattern che ha suonato, e
+che la traccia ha, come prima.
+
+**Chi torna, quando non c'è posto (0.46.1).** Un pattern lascia il posto solo quando non si sente da tante frasi
+quante dice la Memoria. La 0.46.0 faceva tornare proprio i più vecchi, cioè quelli che stavano per liberarsi: con
+l'Acqua bassa o la Memoria lunga nessuno invecchiava abbastanza e non arrivava più niente di nuovo. Adesso tornano i
+**tuoi** pattern della traccia e **i due più recenti** del giardino; gli altri restano fermi finché l'FM-1 ci scrive
+sopra il pattern nuovo. Se non c'è niente da far tornare, la voce che suona resta finché si libera un posto (il
+riquadro lo dice). Dopo un SALVA VIAGGIO le scene tengono i pattern del giardino: lui se ne accorge e li fa girare
+tutti, come prima. **Memoria al massimo**: il giardino non scrive mai sopra un pattern che ha suonato, e
 tutta la serata resta nel progetto, come nella 0.45. Con il VENTO spento non inventa niente: quello che è finito
 torna com'era.
 
@@ -308,11 +333,39 @@ che aspettava in coda si fa da parte: l'ultima parola è tua). Se cambi a mano u
 BEAT, il dado, COOK, una registrazione) il giardino se ne va da lì: è tua. Da solo il giardino fa nascere solo dove
 la traccia si sente; un tocco sul tasto della traccia semina anche su una traccia zitta o vuota.
 
-**L'humus è del set.** Resta sulla scheda (`humus.json.gz` nella cartella `sagga`, con i progetti): si salva quando
-fermi la musica, ogni dieci minuti mentre suona e quando il bridge si ferma. Se riavvii il grid, o spegni il Pi tra
-la prova e il set, non perdi niente. Se non lo tocchi per **sei ore**, la volta dopo è **un set nuovo**: restano solo i
-semi che hai conservato. **Set nuovo** nel riquadro lo fa subito. L'humus della 0.43 (i semi di HUMUS) viene lasciato
-da parte.
+**INDIETRO è tuo (0.46.1).** Se fai INDIETRO in una frase alla cui fine il giardino aveva già in coda il suo pattern
+nuovo (o un riposo), la mossa del giardino a quel confine non parte: la frase torna com'era, e il giardino riprova
+dopo. Fino alla 0.46.0 su quella traccia sentivi il pattern nuovo al posto di quello richiamato. Serve l'FM-1 0.46.1.
+
+**Se il grid riparte (0.46.1).** Riavvia il grid, un Launchpad staccato, il pilota acceso o spento da questa pagina: il
+programma del grid riparte, e il giardino con lui. Adesso **ritrova da solo le sue tracce e le sue regole** (AUTOSEMINA,
+VENTO, GELA, FINE): le tiene in un file che dura finché il Pi è acceso, e le riprende se riparte entro un quarto d'ora.
+Riprende solo le tracce che sono ancora quelle di prima (stesso ruolo, con le note o senza): se nel frattempo l'FM-1 è
+ripartito vuoto, o hai aperto un progetto diverso, non si prende tracce che non riconosce. Quello che suona su quelle
+tracce è la sua voce e ricomincia una vita; una voce che riposava rientra da sola a fine frase. Se lo spegni qui
+(**Spento**) e lo riaccendi, riparte senza tracce. E il programma che riparte adesso **chiede all'FM-1 di ridirgli le
+tracce**: fino alla 0.46.0 l'FM-1 le diceva solo al primo programma dopo l'accensione, e a quello ripartito solo quando
+una traccia cambiava. Da fermo, o in un set tranquillo, ridavi una traccia al giardino e non nasceva niente. Serve
+l'FM-1 0.46.1. Con la 0.46.1 l'FM-1 dice anche **quando fermi la musica**: il riquadro dice `aspetta PLAY` e l'humus
+viene scritto sulla scheda.
+
+**L'humus è del set, e il set finisce quando lo dici tu (0.46.1).** L'humus resta sulla scheda (`humus.json.gz` nella
+cartella `sagga`, con i progetti) **finché non premi Set nuovo** nel riquadro: se riavvii il grid, se spegni il Pi per
+un'ora o per una settimana, lo ritrovi com'era. Con **Set nuovo** restano solo i semi che hai conservato. Non cresce
+per sempre: tiene al massimo 256 semi (`semi` in `giardino.json`), e quando è pieno il seme più vecchio non conservato
+lascia il posto al nuovo. Un seme pesa di più quando è fresco: quello che è finito da poco conta più di quello di ieri.
+L'humus della 0.43 (i semi di HUMUS) viene lasciato da parte.
+
+Fino alla 0.46.0 c'era una regola a tempo: se non lo toccavi per sei ore, la volta dopo cominciava un set nuovo da solo.
+Ma il Pi non ha un orologio suo (più sotto: «L'orologio del Pi»), e quello di RaspiMIDIHub sembra ripartire a ogni
+accensione dalla stessa ora (i file delle prove fatte da novembre a dicembre portano tutti la data del 26 ottobre): lì
+il set nuovo cominciava **ogni volta che spegnevi il Pi**, anche tra la prova e il concerto. Adesso il tempo in cui il
+Pi è spento non conta: i semi ripartono con l'età che avevano, e quello che finisce stasera è sempre più nuovo di quello
+di ieri.
+
+**Quando viene scritto.** Quando fermi la musica, ogni dieci minuti mentre suona, quando il bridge si ferma. Dalla
+0.46.1 anche **da fermo, entro un paio di secondi** da quando cambia: Set nuovo, un seme conservato o tolto. Così, se
+premi Set nuovo e poi stacchi la corrente, il set nuovo resta. Aspetta qualche secondo prima di staccare.
 
 **Si accende qui**: riquadro **IL GIARDINO**, tasto **Acceso**. Il Pi scrive la scelta (`giardino.txt` nella cartella
 `sagga`) e fa ripartire il bridge del grid: il grid si spegne un paio di secondi e torna. **Spento** (così arriva) il
@@ -334,7 +387,25 @@ Per **la memoria del viaggio** serve l'**FM-1 0.46**: con uno più vecchio una t
 * **15** GELA: non nasce niente e non entra niente; resta quello che suona.
 * **16** FINE: le tracce del giardino escono in quattro frasi, per ruolo: lead e arpeggi, percussioni, hat, rullante,
   bassi, cassa, e gli accordi per ultimi (rosso mentre escono, acceso quando sono tutte fuori). Dalla 0.45 quelle che
-  stanno per uscire prima appassiscono. Un altro tocco: un giardino nuovo.
+  stanno per uscire prima appassiscono. Un altro tocco: un giardino nuovo. **Con il pilota acceso è il FINE del
+  pilota** (0.46.1, qui sotto).
+
+**Un FINE solo quando il pilota guida (0.46.1).** Nella vista REGIA ci sono due FINE. Quello del pilota (riga 1, pad
+13) chiude il brano: una frase con le sole melodiche, l'energia a 0, e la musica si ferma. Quello del giardino (riga
+2, pad 16) fa uscire le sue tracce una alla volta e la musica continua. Da soli funzionano tutti e due. Insieme no:
+con il pilota che guidava, le tracce tolte dal FINE del giardino rientravano con le sezioni dopo (al PIENO il DROP
+riporta dentro tutto), e il pad 16 diceva ancora «tutte fuori». Adesso, **mentre il pilota è acceso**:
+
+* il **pad 16 chiede il FINE del pilota**, come il pad 13. Si accende come lui: rosso mentre il FINE arriva, acceso
+  mentre suona;
+* **il giardino resta fermo** da quando il FINE è chiesto a quando il brano è finito: non nasce niente, non entra e
+  non va a riposare nessuno, le voci non invecchiano (come con GELA). Vale anche per il FINE che arriva da solo alla
+  fine del piano, e per il FINE chiesto dalla riga 1 a pilota spento. Il riquadro dice **fermo**, `il FINE del pilota
+  arriva` (o `suona`). Finito il brano il giardino riprende da dov'era;
+* se il FINE del giardino era acceso quando accendi il pilota, **si spegne**: è un giardino nuovo, come con un secondo
+  tocco sul pad 16. Il brano che comincia ha le sue voci.
+
+Con il **pilota spento** il pad 16 è il FINE del giardino, come prima. Non serve un FM-1 nuovo: è tutto nel Pi.
 
 **Il riquadro** dice cosa fa: **cresce** o **aspetta PLAY**, su quali tracce, e le regole (senza vento, gelato,
 FINE). Sotto ci sono i sette cursori del **clima**: **Acqua** (quanto vive una voce), **Vento** (quanto un

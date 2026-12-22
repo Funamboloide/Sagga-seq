@@ -148,9 +148,12 @@ Vale quella delle note della 0.45.0 (`docs/storia/RELEASE-NOTES-0.45.0.md`), con
 
 1. Lo schermo dell'FM-1 dice `SAGGA SEQ 0.46.0`, la pagina del Pi `SAGGA HUB 0.46.0`. Nel riquadro del giardino c'è il
    cursore **Memoria** e non c'è più il tasto Ricicla.
-2. **La traccia piena.** Frasi di 4 battute, Acqua a zero. Dai al giardino l'hat e lascialo andare una decina di
-   minuti. Dopo la settima nascita devono continuare ad arrivare pattern nuovi, e lo schermo ogni tanto dice
-   `GARDEN: T3 P4 SOWN, THE TRAIL KEEPS ...`. I tuoi pattern su quella traccia devono restare come li hai scritti.
+2. **La traccia piena.** Frasi di 4 battute, Acqua a zero e **Memoria al 25 %**. Dai al giardino l'hat e lascialo
+   andare una decina di minuti. Dopo la settima nascita devono continuare ad arrivare pattern nuovi, e lo schermo
+   ogni tanto dice `GARDEN: T3 P4 SOWN, THE TRAIL KEEPS ...`. I tuoi pattern su quella traccia devono restare come li
+   hai scritti. *(Corretto il 22 dicembre. Prima qui c'era scritto di lasciare la Memoria com'è, a 32 frasi: con
+   l'Acqua a zero i posti si liberano di rado, e potevi aspettare venti minuti senza vedere niente. È un difetto della
+   0.46.0, corretto nella 0.46.1: lì la prova riesce anche con la Memoria a 32 frasi.)*
 3. **La scia è vera.** Dopo quei dieci minuti fai INDIETRO di qualche frase: devi risentire quello che c'era. Poi
    SALVA VIAGGIO, e suona la canzone: è quello che hai sentito nelle ultime frasi?
 4. **Quello che salvi resta.** Dopo SALVA VIAGGIO lascia andare il giardino ancora qualche minuto e risuona la

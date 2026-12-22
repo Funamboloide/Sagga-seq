@@ -26,6 +26,12 @@ grid's REGIA view has the pilot on its row 1. The sections, made of the FM-1's o
               energy climbs in the last 4 bars) - and then PIENO, always
   FINE        only the melodic tracks, the energy down to 0; the transport stops at the end of the phrase
 
+0.46.1: THE ENERGY IS GIVEN BACK (the FM-1 of 0.46.1, protocol 6). The sections set the journey's energy; the FM-1
+keeps the one the player had before the pilot first set it - and what the hands set meanwhile - and the pilot asks for
+it back (ENERGIA 127) when it has done leading: at once when it is turned off; after a FINE four bars after the stop
+(the last notes ring out as FINE left them) - or at the next PLAY, if that comes first. Until 0.46.0 the energy stayed where the last section had put it - at 0
+after a FINE, and the next thing played sounded thin. (An FM-1 before 0.46.1: as it was.)
+
 When: everything goes at the start of the phrase's last bar, into the queue: it runs at the boundary whatever MOVES AT
 says (the phrase, or every bar), and a DROP or a FILL still fills that bar. The energy moves from then (ENERGIA).
 What the hands do stays until the next change of section: a track brought in or taken out is the journey's, as the
@@ -71,6 +77,9 @@ ALL = DRUMS | BASS | MELODIC
 MV_FILL, MV_RISER, MV_DROP = 4, 6, 7
 MV_SEZIONE, MV_STOP, MV_ADESSO, MV_ENERGIA = 0x40, 0x41, 0x43, 0x44
 MIN_PROTOCOL = 3                                      # the FM-1 of 0.44 (STATO's version): MOSSA came with it
+V_ENERGIA = 6                                         # 0.46.1: the FM-1 keeps the player's energy and gives it back (ENERGIA 127)
+ENERGY_BACK = 127                                     # ... ENERGIA's A for it
+ENERGY_BACK_BARS = 4.0                                # ... after FINE's end it comes back this many bars later (or at PLAY)
 
 DEFAULT_BAR_S = 60.0 * 4 / 128                        # a bar before one was heard: 128 BPM
 SILENT_BARS = 2.5                                     # no bar line for this many bars: the transport stopped
@@ -163,9 +172,11 @@ class Pilota:
         self.playing = False
         self.bar_s = None               # a bar, as heard
         self.bar_at = None              # (the bar since PLAY, when its STATO came)
+        self.on_line = False            # 0.46.1: ... and that STATO came at the bar's line (not one asked for in its middle)
         self.phrase_bar0 = None         # the bar since PLAY where the phrase playing began
         self.due = []                   # [(when, kind, what)]: "finish" the piece
         self.stop_sent = False          # FINE: the stop at the end of the bar is asked
+        self.lent = False               # 0.46.1: the pilot has set the energy: the player's is to be given back
         self.shown = None               # the LEDs sent last
         self.part = 0                   # for the LEDs: 0 the intro, 1 the body, 2 the end
         self._load()
@@ -213,6 +224,9 @@ class Pilota:
                 for _, kind, what in go:
                     if kind == "finish":
                         self._finish()
+                    elif kind == "energy":
+                        self._energy_back()
+                        self._save()
         if self.playing and self.bar_at is not None and now - self.bar_at[1] > SILENT_BARS * (self.bar_s or DEFAULT_BAR_S):
             self._stopped()                               # (the FM-1 sends no STATO when it stops: no bar line came)
 
@@ -243,7 +257,34 @@ class Pilota:
 
     def _energy(self, sec):
         if sec in ENERGY:
+            self._energy_mine()
             self.mossa(MV_ENERGIA, ENERGY[sec], 0)
+
+    def _energy_mine(self):
+        """0.46.1: the pilot is about to set the energy (a section's, a DROP's 85): the FM-1 keeps the player's own, to
+        be given back when the pilot has done - and one that waited to be given back does not come any more"""
+        self.due = [d for d in self.due if d[1] != "energy"]
+        self.lent = True
+
+    def _energy_back(self, after=None):
+        """0.46.1: the pilot has done leading - the energy the player had before it comes back (after: in so many
+        seconds - the end of FINE: the last notes ring out first). The FM-1 of 0.46.1 kept it; an older one has
+        nothing to give back"""
+        if not self.lent:
+            return
+        self.due = [d for d in self.due if d[1] != "energy"]
+        if after is not None:
+            self.due.append((self.clock() + after, "energy", None))
+            return
+        if self.st is None:                               # (the bridge has just started: which FM-1 it is, is not known yet)
+            self.due.append((self.clock() + 1.0, "energy", None))
+            return
+        self.lent = False
+        if int(self.st.get("version", 1)) >= V_ENERGIA:
+            self.mossa(MV_ENERGIA, ENERGY_BACK, 0)
+            self.log("pilot: the energy is the player's again")
+        else:
+            self.log("pilot: the FM-1 is before 0.46.1 - the energy stays where the last section left it")
 
     def _prepare(self, prev, nxt, t_b, now):
         """the phrase's last bar began: what the boundary at t_b brings, from section prev to nxt"""
@@ -258,6 +299,7 @@ class Pilota:
                 self.log("pilot: FINE - the transport stops at the end of the phrase")
             return
         if nxt == PIENO and prev != PIENO:
+            self._energy_mine()                           # (0.46.1: the DROP's 85)
             self.mossa(MV_DROP, 0, 0)                     # (the DROP brings every track that is out back in: no SEZIONE)
             self.groups = ALL
         else:
@@ -273,6 +315,7 @@ class Pilota:
         prev = self.section
         if late and sec is not None:
             if sec == PIENO and prev != PIENO:            # (a DROP now would wait for the end of this phrase: its energy)
+                self._energy_mine()
                 self.mossa(MV_ENERGIA, 85, 0)
             elif sec != prev:
                 self._energy(sec)
@@ -311,11 +354,16 @@ class Pilota:
             return                                        # (a STATO for a scene, a snapshot, a chord: not a bar line)
         if not started and self.bar_at is not None and bar == self.bar_at[0] + 1:
             d = now - self.bar_at[1]
-            if 0.25 < d < 8.0:
-                self.bar_s = d if self.bar_s is None else 0.5 * self.bar_s + 0.5 * d
+            if self.on_line and 0.25 < d < 8.0:           # (0.46.1: a bar is measured from a line to the next: the first STATO a
+                self.bar_s = d if self.bar_s is None else 0.5 * self.bar_s + 0.5 * d   # bridge that starts again hears is the one
+            self.on_line = True                           # it asked for - DIMMI -, in the middle of a bar)
+        elif started:
+            self.on_line = bar == 0 and pbar == 0         # (PLAY: its STATO comes at the start; taken up again: wherever)
         self.bar_at = (bar, now)
         self.playing = True
         bar0 = bar - pbar
+        if started and not (self.on or self.section) and any(d[1] == "energy" for d in self.due):
+            self._energy_back()                           # (0.46.1: PLAY before the energy came back after a FINE: now)
         if started:
             gone = (bar0 - self.phrase_bar0) // bars if (self.phrase_bar0 is not None and bar > 0) else 0
             self.phrase_bar0 = bar0
@@ -374,7 +422,7 @@ class Pilota:
         """the transport stopped: at the end of FINE the piece is over; otherwise the pilot waits for PLAY (the phrase
         that was playing begins again)"""
         self.playing = False
-        self.due = [d for d in self.due if d[1] == "finish"]
+        self.due = [d for d in self.due if d[1] in ("finish", "energy")]
         if self.section == FINE and self.stop_sent:
             self._finish()
             return
@@ -387,6 +435,7 @@ class Pilota:
         if not (self.on or self.section is not None or self.groups != ALL):
             return
         self.log("pilot: the piece is over")
+        ended = self.stop_sent                            # (FINE's stop was asked: the transport stops, the last notes ring out)
         self.on = self.armed = False
         self.section = self.coming = self.request = None
         self.prepared = self.stop_sent = False
@@ -394,6 +443,9 @@ class Pilota:
         self.plan = []
         self.due = []
         self._set_groups(PIENO, now=True)                 # (every track it took out comes back)
+        # 0.46.1: ... and the energy the player had before the pilot: after FINE not at once - FINE left it at 0, and
+        # what still rings would open up with it
+        self._energy_back(after=ENERGY_BACK_BARS * (self.bar_s or DEFAULT_BAR_S) if ended else None)
         self.show()
         self._save()
 
@@ -471,6 +523,7 @@ class Pilota:
         self.stop_sent = False
         self.section = None
         self._set_groups(PIENO, now=True)                 # the tracks its section took out come back, at the next bar
+        self._energy_back()                               # 0.46.1: ... and the energy the player had, from now
         self.show()
 
     def set_minutes(self, m):
@@ -524,7 +577,7 @@ class Pilota:
             return
         d = dict(t=self.wall(), on=self.on, armed=self.armed, minutes=self.minutes, plan=self.plan, pos=self.pos,
                  section=self.section, groups=self.groups, phrase_bar0=self.phrase_bar0, stop_sent=self.stop_sent,
-                 bar_s=self.bar_s, request=self.request)
+                 bar_s=self.bar_s, request=self.request, lent=self.lent)
         try:
             with open(self.state_path + ".part", "w") as f:
                 f.write(json.dumps(d))
@@ -553,10 +606,14 @@ class Pilota:
             self.stop_sent = bool(d.get("stop_sent"))
             self.bar_s = float(d["bar_s"]) if isinstance(d.get("bar_s"), (int, float)) else None
             self.request = d.get("request") if d.get("request") in SECTIONS else None
+            self.lent = bool(d.get("lent"))               # 0.46.1
         except (TypeError, ValueError):
             self.on = self.armed = False
             self.plan, self.section, self.groups = [], None, ALL
+            self.lent = False
             return
+        if self.lent and not (self.on or self.section):
+            self._energy_back(after=0.0)                  # (0.46.1: it had done leading and the energy was still to give back)
         if self.on or self.section:
             self.log("pilot: taken up again - %s" % (("%s, phrase %d of %d" % (self.section, self.pos + 1, len(self.plan)))
                                                      if self.on else "%s (the pilot off)" % self.section))

@@ -16490,8 +16490,8 @@ def t043_frames():
     risp = [(tr, c) for _, tr, c in t043_risp(log)]
     check(risp == [(1, 3), (2, 3), (3, 3), (4, 0)], "broken, broken, broken, written (%s)" % risp)
     st = [m for _, m in log.sysex if m[4] == 0x50]
-    check(st and len(st[0]) == 5 + 16 + 7 + 1 + 1 and st[0][20] == 5,
-          "STATO has 16 bytes, the last the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5), since 0.45 the seven of the genre's ladder and "
+    check(st and len(st[0]) == 5 + 16 + 7 + 1 + 1 and st[0][20] == 6,
+          "STATO has 16 bytes, the last the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6), since 0.45 the seven of the genre's ladder and "
           "since 0.46 the trail's length (%s)" % (st[0] if st else None))
 
 
@@ -16606,7 +16606,7 @@ def t044_tracks_read():
     s.at(t_play + BAR_MS + 100, "sx", "7D 53 47 35 01 20 00")              # P2 on T6 at the QUANTISE (an empty pattern)
     log = run(s, t_play + 4 * BAR_MS, std=True)
     st = [m for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 30 and m[20] == 5 for m in st), "STATO says the protocol: 5 (0.46; a bridge of 0.44 reads it as 3 or more) (%s)" % (st[0][20] if st else None))
+    check(st and all(len(m) == 30 and m[20] == 6 for m in st), "STATO says the protocol: 6 (0.46.1; a bridge of 0.44 reads it as 3 or more) (%s)" % (st[0][20] if st else None))
     tr = t044_tracce(log)
     check(tr and tr[0][0] < 400, "the regista spoke: a TRACCE came (%s)" % ([x[0] for x in tr][:3],))
     last_stopped = [x for x in tr if x[0] < t_play][-1][2]                    # (stopped: the tracks are looked at twice a second)
@@ -17050,7 +17050,7 @@ def t045_ladder_vigour():
     s.at(t_stop + 300, "dump", 0)                                           # [8]
     log = run(s, t_stop + 600, std=True)
     st = [m for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 30 and m[20] >= 4 for m in st), "STATO says protocol 4 or more (0.46: 5, and a byte more) (%s)" % (st[0][20] if st else None))
+    check(st and all(len(m) == 30 and m[20] >= 4 for m in st), "STATO says protocol 4 or more (0.46: 5, and a byte more; 0.46.1: 6) (%s)" % (st[0][20] if st else None))
     lad = st[0][21:28] if st else None
     check(lad is not None and all(0 <= x <= 100 for x in lad) and lad[0] <= 15 and max(lad) >= 50 and len(set(lad)) >= 5,
           "... and the ladder of the set's genre: the energy at which KICK SNARE HAT PERC BASS CHORD ARP come in (%s)" % lad)
@@ -17437,7 +17437,7 @@ def t046_memoria():
     ans = t036_answers(log)
     v, pr = log.viaggio, probes(log)
     st = [(tm, m) for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 30 and m[20] == 5 for _, m in st), "STATO says protocol 5 and ends with the trail's length (%s)" % (st[0][1][20:] if st else None))
+    check(st and all(len(m) == 30 and m[20] >= 5 for _, m in st), "STATO says protocol 5 or more (0.46.1: 6) and ends with the trail's length (%s)" % (st[0][1][20:] if st else None))
     T1 = lambda tm: [x["patterns"][0] for x in log.vtrail if x["t"] == tm]
     first = [a for tm, a in ans if tm < at(7, 0)]
     check(len(first) == 42 and [a[2] for a in first[5::6]] == [65, 66, 67, 68, 69, 70, 71] and v[0]["trail"] == 7 and T1(v[0]["t"]) == [1, 2, 3, 4, 5, 6, 7],
@@ -17470,6 +17470,334 @@ def t046_memoria():
           "phrase 10, the new P3 plays: every other pattern of the garden's is in a scene of the song - no room, what was saved "
           "stays what it was (%s; T1 plays P%s)" % (held, v[5]["patterns"][0]))
 
+
+
+def t0461_back_wins():
+    group("0.46.1 THE WAY BACK IS THE PLAYER'S: an INDIETRO in the queue and, after it, the Pi's own move for a track (the "
+          "garden's next pattern, its rest) - the phrase comes back as it was heard, the Pi's move is not run on top of it "
+          "and the Pi may ask again; the Pi's move before the INDIETRO is undone by it; the same move asked again by hand "
+          "is the hand's, and runs")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40                  # T1 the kick
+    s.at(t, "sx", t044_frase(2, range(2, 32, 4))); t += 40                  # T3 the hat, P1: the offbeats
+    t = vg_bars4(s, t + 100)
+    t = vg_on(s, t + 100)
+    t_play = t + 200
+    s.tap_btn(t_play, PLAY)
+    PH = 4 * BAR_MS
+    at = lambda ph, bar, ms=300: int(t_play + ph * PH + bar * BAR_MS + ms)
+
+    def sow(tm, steps):
+        for k, f in enumerate(t044_garden(2, t036_pattern(steps, note=62), l0=32, p=126)):
+            s.at(tm + 12 * k, "sx", f)
+    hat = lambda log, ph: sorted({int((tm - at(ph, 0, 0)) / STEP_MS + 0.25) % 32 for tm, n, v in log.notes(ch=4, after=at(ph, 0, -5), before=at(ph + 1, 0, -5))})
+    A, B = {1, 5, 9, 13, 17, 21, 25, 29}, {3, 7, 11, 15, 19, 23, 27, 31}
+    P1 = list(range(2, 32, 4))
+    sow(at(0, 0), A)                                                        # the garden's first child: P2
+    s.at(at(0, 3), "sx", t044_mossa(3, 2, 127))                             # ... in at the boundary: phrase 1 plays it
+    sow(at(1, 0), B)                                                        # its second: P3
+    # phrase 2 (P2 still plays): the hands ask for the phrase two back (phrase 0: the hat's P1) ...
+    s.tap_key(at(2, 1), bk(8)); s.tap_key(at(2, 1, 200), bk(8))
+    s.at(at(2, 1, 400), "dump", 0)                                          # [0]
+    s.at(at(2, 3), "sx", t044_mossa(3, 2, 2))                               # ... and in the last bar the Pi queues its P3, after it
+    s.at(at(2, 3, 700), "dump", 0)                                          # [1]
+    s.at(at(3, 0), "dump", 0)                                               # [2] phrase 3: the phrase called back, whole
+    s.at(at(3, 2), "sx", t044_mossa(3, 2, 2))                               # the Pi asks again
+    s.at(at(4, 0), "dump", 0)                                               # [3] phrase 4: P3
+    # phrase 4: the Pi's move BEFORE the way back - to P2, then the hands' INDIETRO of one phrase (phrase 3: P1)
+    s.at(at(4, 1), "sx", t044_mossa(3, 2, 1))
+    s.tap_key(at(4, 2), bk(8))
+    s.at(at(4, 2, 700), "dump", 0)                                          # [4]
+    s.at(at(5, 0), "dump", 0)                                               # [5] phrase 5: P1 again
+    # phrase 5: a rest asked by the Pi after an INDIETRO (to phrase 4's ... the trail's last: P1 too) is not run
+    s.tap_key(at(5, 1), bk(8))
+    s.at(at(5, 2), "sx", t044_mossa(0x45, 2))
+    s.at(at(5, 2, 700), "dump", 0)                                          # [6]
+    s.at(at(6, 0), "dump", 0)                                               # [7] phrase 6: the hat is in, nobody rests
+    # phrase 6: the hat out by hand; phrase 7: INDIETRO, the Pi's IN after it - and the hands ask the same IN: it is theirs
+    vg_queue_track(s, at(6, 1), 2)
+    s.tap_key(at(7, 1), bk(8))                                              # (back to phrase 6: the hat in, P1)
+    s.at(at(7, 2), "sx", t044_mossa(1, 2, 1))                               # the Pi: the hat in with P2
+    vg_queue_track(s, at(7, 2, 400), 2)                                     # the hands: the hat in (their move now)
+    s.at(at(7, 3), "dump", 0)                                               # [8]
+    s.at(at(8, 0), "dump", 0)                                               # [9]
+    log = run(s, at(9, 0), std=True)
+    v, g = log.viaggio, log.vvig
+    es = t044_esiti(log)
+    check(len(v) == 10 and es == [(3, 2, 0), (3, 2, 0), (3, 2, 0), (3, 2, 0), (0x45, 2, 0), (1, 2, 0)], "every move of the Pi's was taken into the queue (%s)" % es)
+    check(hat(log, 0) == P1 and hat(log, 1) == sorted(A) and hat(log, 2) == sorted(A), "phrase 0 the hat's own pattern, phrases 1 and 2 the garden's first (%s, %s)" % (hat(log, 0), hat(log, 1)))
+    check(v[0]["queue"] == ["BACK/2/0"] and v[1]["queue"] == ["BACK/2/0", "SWAP/2/2"], "the way back two phrases, and the Pi's SWAP after it in the queue (%s)" % v[1]["queue"])
+    check(v[2]["patterns"][2] == "1" and v[2]["states"][2] == "I" and v[2]["queue"] == [] and hat(log, 3) == P1,
+          "at the boundary the phrase called back is whole: the hat plays the pattern it had then, not the garden's new one (P%s, %s)" % (v[2]["patterns"][2], hat(log, 3)))
+    check(v[3]["patterns"][2] == "3" and hat(log, 4) == sorted(B), "the Pi asks again: at the next boundary its pattern comes in (P%s, %s)" % (v[3]["patterns"][2], hat(log, 4)))
+    check(v[4]["queue"] == ["SWAP/2/1", "BACK/1/0"] and v[5]["patterns"][2] == "1" and hat(log, 5) == P1,
+          "the Pi's move before the way back in the queue: undone by it - the phrase called back is whole (%s; P%s)" % (v[4]["queue"], v[5]["patterns"][2]))
+    check(v[6]["queue"] == ["BACK/1/0", "OUT/2/0"] and g[6]["pend"] == 0x004 and v[7]["states"][2] == "I" and g[7]["rest"] == 0 and g[7]["pend"] == 0
+          and len(hat(log, 6)) == 8, "a rest the Pi asked for after the way back is not run: the hat stays in, nobody rests (%s; %s; rest %03X pend %03X)"
+          % (v[6]["queue"], v[7]["states"][2], g[7]["rest"], g[7]["pend"]))
+    check(len(hat(log, 7)) == 0 and len(v[8]["queue"]) == 2 and v[8]["queue"][0] == "BACK/1/0" and v[8]["queue"][1].startswith("IN/2/")
+          and v[9]["states"][2] == "I" and len(hat(log, 8)) == 8,
+          "the Pi's IN after the way back, asked again by hand: it is the hand's, and runs - the hat comes in (%s; %s, %d hits)"
+          % (v[8]["queue"], v[9]["states"][2], len(hat(log, 8))))
+
+
+def t0461_energy_lent():
+    group("0.46.1 THE ENERGY IS LENT (protocol 6): the first time the regista sets the energy - an ENERGIA, its own DROP - the "
+          "FM-1 keeps the one the player had; ENERGIA with A 127 gives it back, once; what the hands set meanwhile is what "
+          "comes back; the hands' own DROP lends nothing; STATO says protocol 6")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40                  # T1 the kick
+    s.at(t, "sx", t044_frase(2, range(2, 32, 4))); t += 40                  # T3 the hat
+    t = vg_bars4(s, t + 100)
+    t = vg_on(s, t + 100)
+    s.at(t, "dump", 0); t += 60                                             # [0] the player's energy
+    s.at(t, "sx", t044_mossa(0x44, 127)); t += 60                           # nothing lent yet: nothing done
+    s.at(t, "dump", 0); t += 60                                             # [1]
+    s.at(t, "sx", t044_mossa(0x44, 35)); t += 60                            # the regista: 35 ...
+    s.at(t, "sx", t044_mossa(0x44, 0)); t += 60                             # ... and 0 (a FINE)
+    s.at(t, "dump", 0); t += 60                                             # [2]
+    s.at(t, "sx", t044_mossa(0x44, 127)); t += 60                           # given back
+    s.at(t, "dump", 0); t += 60                                             # [3]
+    s.at(t, "sx", t044_mossa(0x44, 127)); t += 60                           # again: nothing to give back
+    s.at(t, "sx", t044_mossa(0x44, 60)); t += 60                            # the regista: 60 ...
+    t = viaggio_knobs(s, t, [(K1, 1), (K1, 1), (K1, 1)])                    # ... and the hands turn the energy meanwhile
+    t = vg_on(s, t + 100, remote=False)
+    s.at(t, "dump", 0); t += 60                                             # [4] what the hands set
+    s.at(t, "sx", t044_mossa(0x44, 20)); t += 60                            # the regista again
+    s.at(t, "dump", 0); t += 60                                             # [5]
+    s.at(t, "sx", t044_mossa(0x44, 127)); t += 60                           # given back: what the hands set
+    s.at(t, "dump", 0); t += 60                                             # [6]
+    t_play = t + 200
+    s.tap_btn(t_play, PLAY)
+    PH = 4 * BAR_MS
+    at = lambda ph, bar, ms=300: int(t_play + ph * PH + bar * BAR_MS + ms)
+    s.at(at(0, 1), "sx", t044_mossa(7, 0, 0))                               # the regista's DROP: 85 at the boundary
+    s.at(at(1, 1), "dump", 0)                                               # [7]
+    s.at(at(1, 2), "sx", t044_mossa(0x44, 127))                             # given back, while it plays: it glides there
+    s.at(at(2, 1), "dump", 0)                                               # [8]
+    vg_cc(s, at(2, 2), 20)                                                  # the hands' own DROP
+    s.at(at(3, 1), "dump", 0)                                               # [9] 85: theirs
+    s.at(at(3, 2), "sx", t044_mossa(0x44, 127))                             # nothing was lent: it stays
+    s.at(at(4, 1), "dump", 0)                                               # [10]
+    log = run(s, at(4, 2), std=True)
+    v = log.viaggio
+    es = [e for e in t044_esiti(log) if e[0] == 0x44]
+    st = [m for tm, m in log.sysex if m[4] == 0x50]
+    e0 = v[0]["target"] if v else None
+    check(len(v) == 11 and st and all(m[20] == 6 for m in st), "STATO says protocol 6 (%s)" % (st[0][20] if st else None))
+    check(len(es) == 10 and all(e[2] == 0 for e in es), "every ENERGIA is taken, the ones that give back too (%s)" % es)
+    check(v[1]["target"] == e0, "ENERGIA 127 before the regista ever set the energy: nothing is done (%d -> %d)" % (e0, v[1]["target"]))
+    check(v[2]["target"] == 0 and v[3]["target"] == e0 and v[3]["energy"] == e0,
+          "the regista sets 35, then 0; ENERGIA 127: the energy the player had is back, stopped at once (%d, then %d)" % (v[2]["target"], v[3]["target"]))
+    check(v[4]["target"] not in (e0, 60) and v[5]["target"] == 20 and v[6]["target"] == v[4]["target"],
+          "the regista sets 60, the hands turn the knob, the regista sets 20; given back: what the hands set (%d, %d, %d)" % (v[4]["target"], v[5]["target"], v[6]["target"]))
+    check(v[7]["target"] == 85 and v[8]["target"] == v[6]["target"],
+          "the regista's own DROP takes the energy to 85: given back, it is the player's again (%d, then %d)" % (v[7]["target"], v[8]["target"]))
+    check(v[9]["target"] == 85 and v[10]["target"] == 85, "the hands' own DROP is the player's: nothing was lent, ENERGIA 127 changes nothing (%d, %d)" % (v[9]["target"], v[10]["target"]))
+
+
+def t0461_dimmi():
+    group("0.46.1 DIMMI (MOSSA 71): a bridge that starts again under an FM-1 that already talks to a regista is told the "
+          "STATO and the TRACCE once more, stopped or playing, with nothing changed - its hello alone (the REGIA's LEDs) "
+          "brings nothing, as until 0.46.0")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40                  # T1 the kick
+    t += 1400                                                               # (stopped: the tracks are looked at twice a second)
+    t_hello = t
+    s.at(t, "sx", "7D 53 47 54 " + " ".join(["00"] * 32)); t += 1200        # another bridge says hello: its LEDs
+    t_ask = t
+    s.at(t, "sx", t044_mossa(0x47, 0, 0)); t += 1200                        # ... and asks
+    t_play = t
+    s.tap_btn(t_play, PLAY)
+    t_ask2 = int(t_play + 2 * BAR_MS + 600)
+    s.at(t_ask2, "sx", t044_mossa(0x47, 0, 0))                              # playing, in the middle of a bar
+    end = int(t_play + 3 * BAR_MS - 100)
+    log = run(s, end, std=True)
+    tr = [tm for tm, m in log.sysex if m[4] == 0x56]
+    st = [tm for tm, m in log.sysex if m[4] == 0x50]
+    es = t044_esiti(log)
+    n = lambda lst, a, b: len([x for x in lst if a <= x < b])
+    check(n(tr, 0, t_hello) >= 1 and n(st, 0, t_hello) >= 1, "the first regista is told: a STATO and the TRACCE (%d, %d)" % (n(st, 0, t_hello), n(tr, 0, t_hello)))
+    check(n(tr, t_hello, t_ask) == 0 and n(st, t_hello, t_ask) == 0,
+          "a second hello with nothing changed brings neither (stopped: %d STATO, %d TRACCE in 1.2 s)" % (n(st, t_hello, t_ask), n(tr, t_hello, t_ask)))
+    check(n(tr, t_ask, t_ask + 300) == 1 and n(st, t_ask, t_ask + 300) == 1 and (0x47, 0, 0) in es,
+          "DIMMI, stopped: one STATO and one TRACCE at once, and the answer says done (%d, %d, %s)" % (n(st, t_ask, t_ask + 300), n(tr, t_ask, t_ask + 300), es))
+    check(n(tr, t_ask2, t_ask2 + 300) == 1 and n(st, t_ask2, t_ask2 + 300) == 1,
+          "DIMMI while it plays, in the middle of a bar: again one of each (%d, %d)" % (n(st, t_ask2, t_ask2 + 300), n(tr, t_ask2, t_ask2 + 300)))
+    again = [m for tm, m in log.sysex if m[4] == 0x56 and t_ask <= tm < t_ask + 300]
+    first = [m for tm, m in log.sysex if m[4] == 0x56 and tm < t_hello]
+    check(again and first and again[0] == first[-1], "... the same TRACCE as the last one sent: nothing had changed")
+
+
+def t0461_stop_said():
+    group("0.46.1 THE STOP IS SAID: when the transport stops the FM-1 sends a STATO that says so (until 0.46.0 the Pi heard "
+          "nothing until the next PLAY: its garden believed the music played, the pilot found out by the silence); "
+          "PLAY again: a STATO, bar 0")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40
+    t_play = t + 300
+    s.tap_btn(t_play, PLAY)
+    t_stop = int(t_play + 2.5 * BAR_MS)
+    s.tap_btn(t_stop, PLAY)
+    t_again = t_stop + 3000
+    s.tap_btn(t_again, PLAY)
+    log = run(s, int(t_again + 1.5 * BAR_MS), std=True)
+    st = [(tm, m[19], m[5] | (m[6] << 7)) for tm, m in log.sysex if m[4] == 0x50]
+    at_stop = [x for x in st if t_stop <= x[0] < t_stop + 100]
+    silent = [x for x in st if t_stop + 100 <= x[0] < t_again]
+    back = [x for x in st if t_again <= x[0] < t_again + 100]
+    check([x[1:] for x in st if x[0] < t_stop][-3:] == [(1, 0), (1, 1), (1, 2)], "playing: a STATO at every bar line (%s)" % st[:5])
+    check(len(at_stop) == 1 and at_stop[0][1] == 0, "the stop: one STATO, and it says stopped (%s)" % at_stop)
+    check(not silent, "... then nothing while it is stopped (%s)" % silent)
+    check(len(back) == 1 and back[0][1:] == (1, 0), "PLAY again: a STATO, playing, bar 0 (%s)" % back)
+
+
+def t0461_save_own():
+    group("0.46.1 A SAVE KEEPS THE JOURNEY AS THE PLAYER HAS IT: saved while the regista has the energy and holds tracks "
+          "out - a pilot's section, a garden's rest - the project keeps the player's energy and those tracks in; a track "
+          "the hands took out is saved out, as ever; the journey that plays is not touched; an EXPORT keeps the same")
+    d = tempfile.mkdtemp(); flash = os.path.join(d, "flash.bin")
+    T = (0, 2, 8, 9)                                                         # T1 the kick, T3 the hat, T9 the chords, T10 the pad
+    st = lambda x: "".join(x["states"][t] for t in T)
+    def band(s):
+        t = t043_hello(s, 100)
+        s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40
+        s.at(t, "sx", t044_frase(2, range(2, 32, 4))); t += 40
+        s.at(t, "sx", t044_frase(8, (0, 8, 16, 24), note=72)); t += 40
+        s.at(t, "sx", t044_frase(9, (4, 20), note=76)); t += 40
+        t = vg_bars4(s, t + 100)
+        t = viaggio_knobs(s, t + 100, [(K1, 1), (K1, 1), (K1, 1)])          # the hands' own energy: not the one a project is born with
+        return vg_on(s, t + 100)
+    # --- playing: SAVE to a slot in the middle of a section and of a rest
+    s = Script()
+    t = band(s)
+    s.at(t, "dump", 0); t += 60                                              # [0] as the player has it
+    t_play = t + 200
+    s.tap_btn(t_play, PLAY)
+    PH = 4 * BAR_MS
+    at = lambda ph, bar, ms=300: int(t_play + ph * PH + bar * BAR_MS + ms)
+    vg_queue_track(s, at(0, 1, 200), 9)                                      # the hands: the pad out at the boundary
+    s.at(at(0, 1, 400), "sx", t044_mossa(0x44, 35))                          # the pilot: the energy 35 ...
+    s.at(at(0, 1, 500), "sx", t044_mossa(0x40, 3))                           # ... and the drums and the bass (the chords go)
+    s.at(at(0, 2), "sx", t044_mossa(0x45, 2))                                # the garden: the hat rests
+    s.at(at(1, 0), "dump", 0)                                                # [1] phrase 2: the section, the rest, the hands' OUT
+    te = at(1, 1)
+    s.press(te, SAVE); s.enc(te + 30, E_PRE, 2); s.release(te + 100, SAVE)   # SAVE, slot 3 ...
+    s.tap_btn(te + 350, SAVE)                                                # ... and again: saved
+    s.at(at(1, 2), "dump", 0)                                                # [2] after the save: what plays is as it was
+    s.at(at(1, 2, 400), "sx", t044_mossa(0x40, 7))                           # the pilot: all of them back ...
+    s.at(at(1, 2, 500), "sx", t044_mossa(0x44, 127))                         # ... and the energy given back
+    s.at(at(2, 1), "dump", 0)                                                # [3] phrase 3
+    log = run(s, at(2, 2), flash=flash, std=True)
+    v = log.viaggio
+    ok = len(v) == 4 and len(log.saves) == 1
+    check(ok, "four looks at the journey, one save (%d, %s)" % (len(v), log.saves))
+    if not ok:
+        return
+    e0 = v[0]["target"]
+    check(e0 not in (50, 35) and st(v[0]) == "IIII", "the player's own energy, the four tracks in (%d %s)" % (e0, st(v[0])))
+    check(st(v[1]) == "IOOO" and v[1]["target"] == 35, "phrase 2: the hat rests, the chords are out by the section, the pad by hand; the energy is the pilot's (%s %d)" % (st(v[1]), v[1]["target"]))
+    check(st(v[2]) == "IOOO" and v[2]["target"] == 35 and v[2]["energy"] == 35, "after the SAVE the journey that plays is as it was (%s %d)" % (st(v[2]), v[2]["target"]))
+    check(st(v[3]) == "IIIO" and v[3]["target"] == e0, "... and it goes on: the hat wakes, the section brings the chords back, the energy is given back (%s %d)" % (st(v[3]), v[3]["target"]))
+    s = Script()                                                             # the power cycle
+    s.at(300, "dump", 0)
+    s.tap_btn(500, PLAY)
+    log = run(s, 500 + int(2.2 * BAR_MS), flash=flash, std=True)
+    v = log.viaggio
+    n = [len(log.notes(ch=c, after=500)) for c in (0, 4, 8, 9)]
+    check(len(v) == 1 and v[0]["target"] == e0 and v[0]["energy"] == e0, "the project comes back with the player's energy, not the pilot's 35 (%s, the player's %d)" % (v[0]["target"] if v else None, e0))
+    check(len(v) == 1 and st(v[0]) == "IIIO", "... the hat and the chords in - the Pi held them out - and the pad out, as the hands left it (%s)" % (st(v[0]) if v else None))
+    check(n[0] >= 8 and n[1] >= 8 and n[2] >= 2 and n[3] == 0, "... and they play: the kick, the hat, the chords; not the pad (%s)" % n)
+    # --- stopped: the pilot's section waits, the hands' NOW runs it (no bar line since), then an EXPORT
+    s = Script()
+    t = band(s)
+    s.at(t, "sx", t044_mossa(0x44, 20)); t += 60
+    s.at(t, "sx", t044_mossa(0x40, 4)); t += 60
+    s.tap_key(t, bk(10)); t += 150                                           # the hands' NOW (black 11): RESPIRO's kick and hat are out
+    s.at(t, "dump", 0); t += 60                                              # [0]
+    s.raw(t, "sx 7D 53 47 01"); t += 900                                     # the EXPORT
+    s.at(t, "dump", 0); t += 60                                              # [1]
+    log = run(s, t + 300, std=True)
+    v = log.viaggio
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import sagga_grid_bridge as B
+    rx, img = B.DumpReceiver(), None
+    for _, m in log.sysex:
+        r = rx.feed(m)
+        if r and r[0] == "image":
+            img = r[1]
+    ok = len(v) == 2 and img is not None
+    check(ok and st(v[0]) == "OOII" and v[0]["target"] == 20 and st(v[1]) == "OOII" and v[1]["target"] == 20,
+          "stopped: the section's kick and hat are out at once, the energy 20 - before the EXPORT and after it (%s)" % [(st(x), x["target"]) for x in v])
+    if not ok:
+        return
+    js = sgq_read(img)
+    check(not (js["live"]["mute_lo"] & 5), "the exported project mutes neither the kick nor the hat (%s)" % js["live"]["mute_lo"])
+    s = Script()                                                             # the same project sent back in
+    t = sx_import(s, 300, img)
+    s.at(t + 300, "dump", 0)
+    s.tap_btn(t + 500, PLAY)
+    log = run(s, t + 500 + int(1.2 * BAR_MS), std=True)
+    v = log.viaggio
+    n = [len(log.notes(ch=c, after=t + 500)) for c in (0, 4)]
+    check(len(v) == 1 and st(v[0]) == "IIII" and v[0]["target"] == e0 and n[0] >= 4 and n[1] >= 4,
+          "sent back in: the kick and the hat are in and play, the energy is the player's (%s, %s notes)" % ([(st(x), x["target"]) for x in v], n))
+
+
+def t0461_section_as_it_is():
+    group("0.46.1 A SEZIONE'S IN BRINGS THE TRACK IN AS IT IS AT THE BOUNDARY: the pilot's section brings a group back and an "
+          "INDIETRO before it in the queue has given the track another pattern - the pattern of the phrase called back "
+          "plays, not the one the track had when the section was asked for; with no INDIETRO: as ever; an IN asked by "
+          "hand for that track is the hand's")
+    s = Script()
+    t = t043_hello(s, 100)
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40                  # T1 the kick
+    s.at(t, "sx", t044_frase(2, range(2, 32, 4))); t += 40                  # T3 the hat, P1
+    s.at(t, "sx", t044_frase(8, (0, 8, 16, 24), note=72)); t += 40          # T9 the chords
+    for k, f in enumerate(t036_frames(2, 1, t036_pattern({1, 5, 9, 13, 17, 21, 25, 29}, note=62), l0=32)):   # the hat's P2
+        s.at(t + 12 * k, "sx", f)
+    t += 120
+    t = vg_bars4(s, t + 100)
+    t = vg_on(s, t + 100)
+    t_play = t + 200
+    s.tap_btn(t_play, PLAY)
+    PH = 4 * BAR_MS
+    at = lambda ph, bar, ms=300: int(t_play + ph * PH + bar * BAR_MS + ms)
+    hat = lambda log, ph: sorted({int((tm - at(ph, 0, 0)) / STEP_MS + 0.25) % 32 for tm, n, v in log.notes(ch=4, after=at(ph, 0, -5), before=at(ph + 1, 0, -5))})
+    P1, P2 = list(range(2, 32, 4)), [1, 5, 9, 13, 17, 21, 25, 29]
+    s.at(at(0, 2), "sx", t044_mossa(3, 2, 1))                               # phrase 1: the hat plays P2
+    s.at(at(1, 3), "sx", t044_mossa(0x40, 4))                               # phrase 2: only the melodic tracks (the drums out)
+    s.tap_key(at(2, 1), bk(8)); s.tap_key(at(2, 1, 200), bk(8))             # the hands: two phrases back (phrase 0: the hat's P1) ...
+    s.at(at(2, 3), "sx", t044_mossa(0x40, 7))                               # ... and the section that brings the drums back, after it
+    s.at(at(2, 3, 700), "dump", 0)                                          # [0]
+    s.at(at(3, 0), "dump", 0)                                               # [1] phrase 3: phrase 0 again - the hat's P1
+    # no INDIETRO: the drums out and back, the hat with the pattern it has (P1 now)
+    s.at(at(3, 3), "sx", t044_mossa(0x40, 4))
+    s.at(at(4, 3), "sx", t044_mossa(0x40, 7))
+    s.at(at(5, 0), "dump", 0)                                               # [2] phrase 5: everybody, the hat's P1
+    # the section's IN, and then the hands ask the hat in themselves, with another pattern (a pad of the MOSSE's row 6: P2)
+    s.at(at(5, 3), "sx", t044_mossa(0x40, 4))
+    s.at(at(6, 2), "sx", t044_mossa(0x40, 7))
+    s.at(at(6, 2, 600), "sx", t044_mossa(1, 2, 1))                          # (the same move with a pattern named: MOSSA IN, P2)
+    s.at(at(6, 3), "dump", 0)                                               # [3]
+    s.at(at(7, 0), "dump", 0)                                               # [4] phrase 7: the hat with P2
+    log = run(s, at(8, 0), std=True)
+    v = log.viaggio
+    es = t044_esiti(log)
+    check(len(v) == 5 and all(e[2] == 0 for e in es) and len(es) == 8, "every move taken (%s)" % es)
+    check(hat(log, 0) == P1 and hat(log, 1) == P2 and hat(log, 2) == [], "the hat: P1, P2, then out with the drums (%s %s %s)" % (hat(log, 0), hat(log, 1), hat(log, 2)))
+    check(v[0]["queue"][0] == "BACK/2/0" and "IN/2/1" in v[0]["queue"] and "IN/0/0" in v[0]["queue"],
+          "the way back, then the section's INs - the hat's with the pattern it has now, P2 (%s)" % v[0]["queue"])
+    check(v[1]["patterns"][2] == "1" and v[1]["states"][:3] == "I.I".replace(".", v[1]["states"][1]) and v[1]["states"][2] == "I" and hat(log, 3) == P1,
+          "at the boundary the phrase called back plays: the hat comes in with the pattern of that phrase, P1 (P%s, %s)" % (v[1]["patterns"][2], hat(log, 3)))
+    check(hat(log, 4) == [] and v[2]["patterns"][2] == "1" and v[2]["states"][2] == "I" and hat(log, 5) == P1,
+          "with no way back a section's IN is as ever: out, and back with the pattern it has (P%s, %s)" % (v[2]["patterns"][2], hat(log, 5)))
+    check("IN/2/1" in v[3]["queue"] and v[4]["patterns"][2] == "2" and hat(log, 7) == P2,
+          "an IN that names a pattern, asked after the section's for the same track: that pattern comes in (%s; P%s)" % (v[3]["queue"], v[4]["patterns"][2]))
 
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
@@ -17506,7 +17834,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t044_mossa_moves, t044_sezione_hands,
     t044_pi_pattern_ends_wait,
     t045_ladder_vigour, t045_vigour_trail, t045_riposo, t045_riposo_section, t045_riposo_kept, t045_solo_stays, t045_proponi,
-    t046_memoria]
+    t046_memoria, t0461_back_wins, t0461_section_as_it_is, t0461_energy_lent, t0461_dimmi, t0461_stop_said, t0461_save_own]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

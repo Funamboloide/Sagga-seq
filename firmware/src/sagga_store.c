@@ -211,6 +211,36 @@ static void save_fail(const char *why)
     ui_dirty = 1u;
 }
 
+/* 0.46.1, A SAVE KEEPS THE JOURNEY AS THE PLAYER HAS IT. What the regista holds for a while is not the project's: the
+ * energy it borrowed (rg_energy_own: the player's waits there), the tracks a SEZIONE of the pilot's took out, the
+ * tracks that rest by the garden's RIPOSO. While the Pi is there they come back by themselves; in a project saved in
+ * the middle of it (with a garden on eleven tracks some voice always rests) and loaded another day nobody brings them
+ * back: tracks out that the player never took out, the energy at a section's 35 or a FINE's 0. So the image is written
+ * with the player's energy and without the mutes of those tracks - as a save has always kept the mutes as they are
+ * meant and not a BREAK's silence (project_prepare_save); a project that is loaded takes its tracks' states from its
+ * mutes (vg_reset), so they come back in. A track the hands took out is saved out, as ever. Of the journey that plays
+ * only the energy is lent to the image, for the length of sq_serialize (which only reads the project), and put back
+ * before anything else runs; live.mute is the save's own copy (project_prepare_save writes it).
+ * Returns the length of the image in store_img (0: too big for a slot) */
+static uint32_t store_image(void)
+{
+    uint8_t energy = project.viaggio.energy;
+    uint16_t held = 0u, m;
+    uint32_t t, len;
+    rl_img_used();
+    project_prepare_save();
+    rg_sez_sync();                                  /* (a section's OUTs that the hands' NOW has just run, stopped) */
+    for (t = 0; t < SQ_TRACKS; t++)
+        if (((rg_sez_out | rg_rest) & (1u << t)) && project.viaggio.state[t] == SQ_TS_OUT) held |= (uint16_t)(1u << t);
+    m = (uint16_t)(((uint16_t)project.live.mute_lo | (uint16_t)((uint16_t)project.live.mute_hi << 8)) & (uint16_t)~held);
+    project.live.mute_lo = (uint8_t)(m & 0xFFu);
+    project.live.mute_hi = (uint8_t)(m >> 8);
+    if (rg_energy_own <= 100u) project.viaggio.energy = rg_energy_own;
+    len = sq_serialize(&project, store_img, SQ_IMG_MAX);
+    project.viaggio.energy = energy;
+    return len;
+}
+
 static int save_begin(uint8_t s)
 {
     uint32_t len, a, free_a = SQ_AREAS;
@@ -218,9 +248,7 @@ static int save_begin(uint8_t s)
     if (save_state != ST_IDLE) { status_msg("SAVING, WAIT"); return -1; }
     if (imp_on) { status_msg("IMPORT IN PROGRESS"); return -1; }
     if (!flash_ok) { status_msg("NO FLASH"); return -2; }
-    rl_img_used();
-    project_prepare_save();
-    len = sq_serialize(&project, store_img, SQ_IMG_MAX);
+    len = store_image();                            /* (0.46.1: the journey as the player has it) */
     if (!len) { status_msg("TOO BIG FOR A SLOT"); return -3; }
     save_len = len;
     save_slot = s;
@@ -585,7 +613,7 @@ static int sx_export(int32_t slot)
         if (!slot_info[slot].ok) { sx_status(SXS_EMPTY, 0u); status_msg("SLOT EMPTY"); return -2; }
         if (slot_read((uint32_t)slot)) { sx_status(SXS_BADIMAGE, 0u); status_msg("SLOT DOES NOT READ BACK"); return -3; }
         len = slot_info[slot].len;
-    } else { rl_img_used(); project_prepare_save(); len = sq_serialize(&project, store_img, SQ_IMG_MAX); }
+    } else len = store_image();
     if (!len) { sx_status(SXS_BADPROJECT, 0u); status_msg("TOO BIG FOR A SLOT"); return -4; }
     crc = sq_crc32(store_img, len);
     cnt = (len + SX_CHUNK - 1u) / SX_CHUNK;

@@ -8,7 +8,7 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file hanno lo stesso numero: oggi la **0.46.0** (`sagga-0.46.0.fwsc` e `sagga-hub-0.46.0.zip`). (Non sempre: la
+I due file hanno lo stesso numero: oggi la **0.46.1** (`sagga-0.46.1.fwsc` e `sagga-hub-0.46.1.zip`). (Non sempre: la
 0.45.1 cambiava solo il Pi, con l'FM-1 alla 0.45.0; la 0.42.0 pure, con l'FM-1 alla 0.41.1; così la 0.37.2 e la
 0.34.2, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
@@ -76,8 +76,13 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.46.0 è dell'FM-1 e del Pi**: prima `sagga-hub-0.46.0.zip` (AGGIORNA IL PI), poi `sagga-0.46.0.fwsc` (FIRMWARE).
-È **la memoria del viaggio**: un progetto ha otto pattern per traccia, e fino alla 0.45 il giardino alla settima
+**La 0.46.1 è dell'FM-1 e del Pi**: prima `sagga-hub-0.46.1.zip` (AGGIORNA IL PI), poi `sagga-0.46.1.fwsc` (FIRMWARE).
+Sono correzioni al pilota e al giardino, niente di nuovo da imparare: INDIETRO ti ridà la frase intera anche con il
+giardino; il pilota ti restituisce l'energia quando ha finito (prima restava a 0 dopo il FINE); se il grid riparte
+il giardino ritrova da solo le sue tracce, e l'FM-1 gli ridice cosa suona (prima restava fermo finché una traccia
+non cambiava); una traccia piena continua a ricevere pattern nuovi anche con l'Acqua bassa; l'FM-1 dice al Pi quando
+fermi la musica. Mettili tutti e due: metà delle correzioni sta nell'FM-1 e metà nel Pi. I progetti non cambiano.
+**La 0.46.0** era **la memoria del viaggio**: un progetto ha otto pattern per traccia, e fino alla 0.45 il giardino alla settima
 nascita su una traccia smetteva di inventare (dopo una ventina di minuti; cinque con frasi di 4 battute). Adesso una
 traccia piena continua a ricevere pattern nuovi: il nuovo prende il posto di uno **del giardino** - mai uno tuo, mai
 uno che suona, mai uno che una scena usa, mai uno delle ultime frasi - quello che non si sente da più tempo, e la

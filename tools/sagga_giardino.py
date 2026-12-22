@@ -14,7 +14,11 @@ The mind is giardino/giardino.py, the seeds and how one is born giardino/semi.py
   * the WORKER: the garden runs in a process of its own (python3 sagga_giardino.py --worker --folder F), on another
     core of the Pi 4 and nice 5, so that the bridge's timing never waits for it. It reads what the FM-1 says as JSON
     lines on stdin and writes what it wants done as JSON lines on stdout; it keeps the humus in F/humus.json.gz (when
-    the music stops, every ten minutes while it plays, at the end).
+    the music stops, every ten minutes while it plays, at the end; 0.46.1: and within two seconds of a change while
+    nothing plays). 0.46.1: and what the garden is doing - its tracks,
+    its rules - in a small file that lives as long as the Pi is on (--state, /run/sagga-giardino.json): a worker that
+    starts within a quarter of an hour of the last one takes it up again, so a restart of the bridge (the page's
+    "Riavvia il grid", a Launchpad's cable) does not take the tracks away from the garden.
   * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the REGIA view (the pilot
     has row 1), hands the worker every STATO, TRACCE, TOCCATA, tap and answer, and does what the worker asks with the
     regista's protocol 3 (the FM-1 of 0.44): LEGGI a pattern, sow one (SysEx 33 with P 126 / 127), a MOSSA into the
@@ -50,9 +54,15 @@ SETTINGS_FILE = "giardino.json"                  # the garden's settings (option
 HUMUS_FILE = "humus.json.gz"                     # the humus of the set (and, of the sets before, what was kept)
 CMD_FILE = "giardino-cmd.json"                   # the hub's page asks (in CONTROL_DIR)
 SAVE_EVERY_S = 600.0                             # the humus written while the music plays, at most this often
+STOPPED_SAVE_S = 2.0                             # 0.46.1: ... and while nothing plays: what changed is written when two seconds
+                                                 # go by with nothing said, or this long after the last writing
 ROW = 1                                          # the REGIA view's row 2
+FINE_PAD = 15                                    # ... its pad 16: FINE (giardino.R_FINE)
 OUTBOX_MAX = 400                                 # lines for the worker that may wait (a worker that does not read)
 MIN_PROTOCOL = 3                                 # the regista's protocol the garden needs (the FM-1 of 0.44: STATO's version)
+STATE_FILE = "/run/sagga-giardino.json"          # 0.46.1: what the garden is doing, for a restart of the bridge (the bridge names it)
+STATE_FRESH_S = 900.0                            # ... a state older than this is not taken up again (as the pilot's)
+STATE_EVERY_S = 30.0                             # ... written when it changes, and this often while nothing does (it says "alive")
 
 
 # --------------------------------------------------------------------------------------------- the worker
@@ -80,6 +90,40 @@ def read_settings(path):
     except (OSError, ValueError) as e:
         return None, "%s: %s" % (type(e).__name__, e)
     return (d, None) if isinstance(d, dict) else (None, "it is not a list of settings")
+
+
+def read_state(path, wall):
+    """0.46.1: what the last worker left of the garden's doing (Giardino.vivo), if it is fresh: a dict, or None"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    try:
+        if not isinstance(d, dict) or not (0.0 <= wall - float(d.get("t", 0.0)) < STATE_FRESH_S):
+            return None
+    except (TypeError, ValueError):
+        return None
+    return d.get("vivo") if isinstance(d.get("vivo"), dict) else None
+
+
+def write_state(path, vivo, wall):
+    """... written whole, then put in its place (a reader never finds half a file)"""
+    try:
+        with open(path + ".part", "w", encoding="utf-8") as f:
+            f.write(json.dumps({"t": wall, "vivo": vivo}, separators=(",", ":")))
+        os.replace(path + ".part", path)
+        return True
+    except OSError:
+        return False
+
+
+def forget_state(path):
+    """0.46.1: the garden is turned off (the bridge starts without it): what it was doing is not kept for the next one"""
+    try:
+        os.remove(path)
+    except OSError:
+        pass
 
 
 def _boot_writer(folder):
@@ -121,7 +165,7 @@ def to_line(f):
 
 
 LINE_ARG = {"stato": "st", "tracce": "tr", "key": "r", "toccata": "t", "cmd": "cmd"}   # a line's argument (else: the line itself)
-LINE_KINDS = ("hello", "stato", "tracce", "key", "toccata", "cmd", "pattern", "seminato", "esito")
+LINE_KINDS = ("hello", "stato", "tracce", "key", "toccata", "cmd", "pattern", "seminato", "esito", "pilota")   # (0.46.1: pilota)
 
 
 def answer(core, msg):
@@ -133,8 +177,9 @@ def answer(core, msg):
     return [ln for ln in out if ln is not None]
 
 
-def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True, wall=time.time, seed=None):
-    """the garden's process: JSON lines in (stdin), JSON lines out (stdout), until "quit" or the end of stdin"""
+def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True, wall=time.time, seed=None, state_path=None):
+    """the garden's process: JSON lines in (stdin), JSON lines out (stdout), until "quit" or the end of stdin.
+    state_path (0.46.1): where what the garden is doing is kept for a restart of the bridge (None: it is not)"""
     rd = rd or sys.stdin
     wr = wr or sys.stdout
     if nice:
@@ -162,6 +207,25 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
         say("garden: the humus on the card is 0.43's (HUMUS's own seeds): left behind - this humus is made of your set")
     else:
         say("garden: the humus has %d seed%s" % (n, "" if n == 1 else "s"))
+    if kept and core.clock_back >= 60.0:         # 0.46.1: (a Pi with no clock of its own: it starts again from an earlier time)
+        say("garden: the Pi's clock is %d minutes behind the humus on the card: the set goes on, the seeds keep the ages they had"
+            % int(core.clock_back / 60.0))
+    alive = [None, clock()]                      # 0.46.1: what was written of the garden's doing, and when
+    if state_path:
+        was = read_state(state_path, wall())
+        if was is not None:
+            k = core.riprendi(was)
+            say("garden: taken up again where the bridge left it (%d track%s to come back, when the FM-1 says what its tracks are)"
+                % (k, "" if k == 1 else "s"))
+
+    def keep_alive(force=False):
+        if not state_path:
+            return
+        v = json.dumps(core.vivo(), sort_keys=True, separators=(",", ":"))
+        if force or v != alive[0] or clock() - alive[1] >= STATE_EVERY_S:
+            if write_state(state_path, json.loads(v), wall()):
+                alive[0] = v
+            alive[1] = clock()
 
     def mark():
         return json.dumps(core.dump()["semi"], sort_keys=True, separators=(",", ":"))
@@ -191,6 +255,7 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
         inbox.put(None)
     threading.Thread(target=reader, name="giardino-stdin", daemon=True).start()
     was_playing = False
+    due = False                                  # 0.46.1: something was said while nothing plays: the humus may have changed
     while True:
         try:
             line = inbox.get(timeout=2.0)
@@ -208,11 +273,24 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
                 break
             for ln in answer(core, msg):
                 emit(ln)
+            if not core.playing:
+                due = True
+        # 0.46.1: while nothing plays what changes the humus - the page's Set nuovo, a seed kept or thrown away, the seeds
+        # of a project that was changed - is on the card within a couple of seconds, not at the next stop: the set lasts
+        # until the player ends it, and a Pi on a battery is turned off by its cable ("the end" below is never reached)
         if was_playing and not core.playing:
             save("the music stopped")
-        elif core.playing and clock() - saved[1] >= SAVE_EVERY_S:
-            save("while it plays")
+            due = False
+        elif core.playing:
+            due = False
+            if clock() - saved[1] >= SAVE_EVERY_S:
+                save("while it plays")
+        elif due and (not line or clock() - saved[1] >= STOPPED_SAVE_S):
+            save("while it is stopped")
+            due = False
         was_playing = core.playing
+        keep_alive()
+    keep_alive(force=True)
     save("the end")
 
 
@@ -220,7 +298,7 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
 class GardenSeat:
     """the garden in the bridge: a player of its Regista on row 2 of the REGIA view, the worker behind it"""
 
-    def __init__(self, regista, folder, control_dir, log=print, popen=None, clock=time.monotonic):
+    def __init__(self, regista, folder, control_dir, log=print, popen=None, clock=time.monotonic, state_path=None):
         self.regista, self.folder, self.control, self.log, self.clock = regista, folder, control_dir, log, clock
         self.led = regista.join(self, ROW)
         self.error = None
@@ -230,8 +308,11 @@ class GardenSeat:
         self.lines = queue.Queue()
         self.outbox = queue.Queue(maxsize=OUTBOX_MAX)
         self.cmd_at = 0.0
+        self.pilot = None                        # 0.46.1: the pilot is in the bridge too (link_pilot): (what it is at, ask its FINE)
+        self.pilot_said = None                   # ... what the worker was told of it last: (it leads, its FINE)
         popen = popen or subprocess.Popen
-        self.proc = popen([sys.executable, "-u", os.path.abspath(__file__), "--worker", "--folder", folder],
+        self.proc = popen([sys.executable, "-u", os.path.abspath(__file__), "--worker", "--folder", folder]
+                          + (["--state", state_path] if state_path else []),   # 0.46.1: (what it is doing, kept for a restart)
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=self._reader, name="giardino-in", daemon=True).start()
         threading.Thread(target=self._writer, name="giardino-out", daemon=True).start()
@@ -264,18 +345,48 @@ class GardenSeat:
         except queue.Full:
             self._dead("the garden does not answer (a worker that hangs)")
 
+    # 0.46.1, ONE FINE WHEN THE PILOT LEADS (giardino.py: on_pilota has the why). The bridge links the two when both
+    # are there: state() -> (the pilot leads, its FINE: 0 no, 1 it comes with the next phrase, 2 it plays), fine() asks
+    # the pilot for its FINE as its own pad does. The worker is told what the pilot is at whenever it changes - before
+    # the STATO that may be the phrase's last bar, so that the mind holds still for the boundary it is about to fill
+    def link_pilot(self, state, fine):
+        self.pilot = (state, fine)
+        self._pilot_sync()
+
+    def _pilot_sync(self):
+        """the worker told what the pilot is at, if it changed -> (it leads, its FINE)"""
+        if self.pilot is None:
+            return (False, 0)
+        try:
+            leads, fine = self.pilot[0]()
+            cur = (bool(leads), fine if fine in (1, 2) else 0)
+        except OSError:
+            raise
+        except Exception:                        # (a mistake there is the pilot's guard's to say: the garden's own FINE again)
+            cur = (False, 0)
+        if cur != self.pilot_said:
+            self.pilot_said = cur
+            self._send({"k": "pilota", "guida": 1 if cur[0] else 0, "fine": cur[1]})
+        return cur
+
     # what the regista hands its players
     def on_stato(self, st):
         self.old_fm1 = st.get("version", 1) < MIN_PROTOCOL
         if self.old_fm1 and not self.version_said:
             self.version_said = True
             self.log("garden: the FM-1 is before 0.44 - it cannot say what its tracks play nor take a proposal: update it")
+        self._pilot_sync()                       # (0.46.1: the pilot heard this STATO first - row 1 - and may have moved on)
         self._send({"k": "stato", "st": st})
 
     def on_tracce(self, tr):
         self._send({"k": "tracce", "tr": tr})
 
     def on_key(self, r):
+        if r == FINE_PAD and self._pilot_sync()[0]:   # 0.46.1: the pilot leads - one FINE, its own: the pad asks for it
+            self.log("garden: FINE with the pilot leading: the pilot's FINE is asked for")
+            self.pilot[1]()
+            self._pilot_sync()
+            return
         self._send({"k": "key", "r": r})
 
     def on_toccata(self, t):
@@ -319,6 +430,7 @@ class GardenSeat:
             except ValueError:
                 continue
             self._do(msg)
+        self._pilot_sync()                       # 0.46.1: (the pilot turned on or off, its FINE asked from its own row)
         if self.control and now - self.cmd_at >= 0.5:
             self.cmd_at = now
             self._hub_cmd()
@@ -399,10 +511,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="the garden's worker (the grid's bridge starts it)")
     ap.add_argument("--worker", action="store_true")
     ap.add_argument("--folder", default="/boot/firmware/sagga")
+    ap.add_argument("--state", default=None, help="0.46.1: the file that keeps what the garden is doing for a restart of the bridge")
     a = ap.parse_args(argv)
     if not a.worker:
         ap.error("this runs inside the grid's bridge (giardino.txt says acceso): --worker")
-    worker(a.folder)
+    worker(a.folder, state_path=a.state)
     return 0
 
 

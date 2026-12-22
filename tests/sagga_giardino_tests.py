@@ -1345,31 +1345,516 @@ def t_memoria():
           "the slider: memoria 0.25 - 16 phrases; 0.44's \"non riciclare\": all of it; \"ricicla\": the usual 32 (%s %s %s)" % (a, b, c2))
 
 
+def t_invecchiano():
+    """0.46.1, THE OLD ONES ARE LEFT TO AGE. The memory gives a place up only for a pattern that none of its last phrases
+    heard. 0.46.0, when the FM-1 had no place to give, brought back one of the two patterns heard longest ago - the very
+    ones that were about to be old enough: a track whose voices live a few phrases (the water low, or the memory long)
+    went round its seven for ever and got next to nothing new. Now what comes back is one that cannot give its place
+    anyway (the player's own, one a scene holds) or one of the garden's two heard most recently; the older ones age,
+    and the garden goes on inventing"""
+    P = 4
+
+    def evening(acqua, memoria, seed, phrases=200, old=False, scenes_at=None):
+        """a hat alone in the garden for so many phrases -> what happened on it"""
+        real = M.Giardino._may_return
+        if old:
+            M.Giardino._may_return = lambda self, t, cands, keep: cands   # (0.46.0: whatever the track has, longest ago first)
+        try:
+            core, fm = band11(seed, P=P, only=[2], acqua=acqua, memoria=memoria)
+            full, heard, true = None, [], True
+            for ph in range(phrases):
+                fm.run(P)
+                true = true and fm.true_trail()
+                heard.append(fm.pat[2] if fm.state[2] == M.TS_IN else None)
+                if full is None and len(fm.slots[2]) == 8:
+                    full = ph
+                if scenes_at is not None and ph == scenes_at:
+                    fm.scenes |= {(2, q) for q in fm.made[2]}   # (SALVA VIAGGIO: the scenes hold what the garden made)
+            sown = [b // P for t, q, b in fm.sown if t == 2]
+            return dict(core=core, fm=fm, full=full, heard=heard, true=true, sown=sown,
+                        after=[x for x in sown if full is not None and x > full])
+        finally:
+            M.Giardino._may_return = real
+    was = [evening(0.0, 0.5, seed, old=True) for seed in (1, 2)]
+    now = [evening(0.0, 0.5, seed) for seed in (1, 2, 3)]
+    check(all(len(e["after"]) <= 6 for e in was),
+          "0.46.0, the water at 0 and the memory at 32 phrases: a hat that is full gets next to nothing new in 200 phrases (%s)" % [len(e["after"]) for e in was])
+    check(all(len(e["after"]) >= 18 for e in now),
+          "0.46.1: it goes on being written - a new pattern every eight phrases or so (%s in 200 phrases)" % [len(e["after"]) for e in now])
+    check(all(e["true"] for e in now) and all(max(e["sown"]) >= 180 for e in now),
+          "... to the end of the evening (the last one at phrase %s), and every phrase of the trail is still what was heard" % [max(e["sown"]) for e in now])
+    check(all(e["fm"].wrote[2].get(0, 0) == 0 and 0 in e["heard"][e["full"]:] for e in now),
+          "the player's own pattern is never written over, and it is one of those that come back (%s)" % [e["heard"][e["full"]:].count(0) for e in now])
+    check(all(len(set(e["heard"][-40:]) - {None}) >= 6 for e in now),
+          "... and the hat does not go round two patterns: six or more in its last forty phrases (%s)" % [len(set(e["heard"][-40:]) - {None}) for e in now])
+    long_was = evening(0.0, 0.75, 1, old=True)
+    long_now = [evening(0.0, 0.75, seed) for seed in (1, 2)]
+    check(len(long_was["after"]) <= 2 and all(len(e["after"]) >= 10 for e in long_now) and all(e["true"] for e in long_now),
+          "the memory at 48 phrases: 0.46.0 %d new patterns in 200 phrases, 0.46.1 %s - and the trail true" % (len(long_was["after"]), [len(e["after"]) for e in long_now]))
+    same_was, same_now = evening(0.5, 0.5, 2, old=True), evening(0.5, 0.5, 2)
+    check(len(same_now["after"]) >= 18 and len(same_was["after"]) >= 18,
+          "the water as it comes: it worked, and it does (%d, %d)" % (len(same_was["after"]), len(same_now["after"])))
+    all_now = evening(0.0, 1.0, 1)
+    check(len(all_now["after"]) <= 1 and len(set(all_now["heard"][-40:]) - {None}) == 8,
+          "the memory at \"all\": nothing is written over, and what the track has comes back in turn, all eight (%d; %d)"
+          % (len(all_now["after"]), len(set(all_now["heard"][-40:]) - {None})))
+    # the scenes of a saved set hold the garden's patterns: no place is ever given up - the mind sees it (a pattern long
+    # silent and still not given up is held) and lets them all come back again
+    held = evening(0.0, 0.5, 2, scenes_at=60)
+    check(not [x for x in held["sown"] if x > 62] and len(held["core"].fissi) == 7,
+          "a set saved at phrase 60 (its scenes hold what the garden made): nothing new is written after it, and the mind knows the "
+          "seven are held (%s)" % len(held["core"].fissi))
+    check(len(set(held["heard"][-40:]) - {None}) >= 7 and held["true"],
+          "... so all of them come back in turn again (%d in the last forty phrases)" % len(set(held["heard"][-40:]) - {None}))
+    # ---- the choice itself
+    core = new_core(seed=4, memoria=0.5)
+    core.gen, core.phrase_no = 1, 100
+    key = lambda q: (1, 2, q)
+    core.miei = {key(q) for q in (1, 2, 3, 4, 5, 6)}
+    cands = [(70, 1), (75, 2), (80, 3), (85, 4), (90, 0), (95, 5), (99, 6)]          # (P1, index 0, is the player's)
+    check(core._may_return(2, cands, 32) == [(90, 0), (99, 6)] and not core.fissi,
+          "the player's own and the garden's most recent may come back; the older five are left to age (%s)" % core._may_return(2, cands, 32))
+    check(core._may_return(2, [c for c in cands if c[1]], 32) == [(95, 5), (99, 6)], "none of the player's: the garden's two most recent")
+    check(core._may_return(2, [(95, 5)], 32) == [] and core._may_return(2, [(90, 0), (95, 5)], 32) == [(90, 0)],
+          "the last one that could grow old never comes back: alone, nothing does (the voice lives on); with one of the player's, that one")
+    got = core._may_return(2, [(60, 1), (90, 0), (95, 5), (99, 6)], 32)
+    check(key(1) in core.fissi and got == [(60, 1), (90, 0)],
+          "one of the garden's silent for 40 phrases with a memory of 32, and the FM-1 gave no place: it is held - it comes back as the player's do (%s)" % got)
+    core.fissi.clear()
+    check(core._may_return(2, [(66, 1), (90, 0), (95, 5), (99, 6)], 32) == [(90, 0), (99, 6)] and not core.fissi,
+          "... silent for 34: not yet (the FM-1 counts the trail's phrases, the mind its own - two of margin)")
+    core2, fm2 = band11(7, only=[2], acqua=0.0, memoria=0.5)
+    fm2.run(P * 60)
+    said = [x for x in fm2.log if "T3:" in x and "waits for a place" in x]
+    turns = [x for x in fm2.log if "T3:" in x and ("born in" in x or "is back" in x)]
+    check(len(said) <= len(turns) + 1, "a voice that waits for a place says so once, not at every phrase (%d times, %d voices)" % (len(said), len(turns)))
+    # what a hand changes, what the player keeps (TIENI) is the player's on the FM-1: not the garden's own any more
+    core3, fm3 = band11(8, only=[2], acqua=0.0, memoria=0.5)
+    fm3.run(P * 12)
+    mine = sorted(q for g_, t, q in core3.miei if t == 2)
+    check(mine and all(q in fm3.made[2] for q in mine), "the mind knows which patterns of the track it sowed (%s; the FM-1: %s)" % (mine, sorted(fm3.made[2])))
+    for _ in range(40):                                         # (on to a phrase in which a voice the garden sowed plays)
+        g3 = core3.orto[2]
+        if g3["voice"] is not None and g3["voice"]["slot"] == fm3.pat[2] and (core3.gen, 2, fm3.pat[2]) in core3.miei and fm3.state[2] == M.TS_IN:
+            break
+        fm3.run(P)
+    cur = fm3.pat[2]
+    was_mine = (core3.gen, 2, cur) in core3.miei
+    fm3.feed("cmd", dict(cmd="raccogli", traccia=3))
+    check(was_mine and (core3.gen, 2, cur) not in core3.miei and cur not in fm3.made[2],
+          "RACCOGLI on a voice of the garden's: its place is the player's from now, for the mind as for the FM-1 (P%d)" % (cur + 1))
+    core3.miei.add((core3.gen, 2, fm3.pat[2]))
+    fm3.feed("toccata", 2)
+    check((core3.gen, 2, fm3.pat[2]) not in core3.miei, "a hand changed what plays: that pattern is the player's too")
+    fm3.gen = 2
+    fm3.sent_tracce = None
+    fm3.run(1)
+    check(not core3.miei and not core3.fissi, "another project: nothing the mind sowed is there any more")
+
+
+def t_ripresa():
+    """0.46.1, KEPT ACROSS A RESTART. The bridge is started again under the garden (the page's "Riavvia il grid", a
+    Launchpad's cable): until 0.46.0 the garden came back with no tracks and its rules as they come. Now the worker keeps
+    what it is doing in a file that lives as long as the Pi is on, and a worker that starts within a quarter of an hour
+    takes it up again: the rules at once, each track when the FM-1 says what its tracks are, if it is what it was"""
+    P = 4
+    core, fm = band11(5, only=[2, 7, 8])
+    fm.feed("key", M.R_VENTO)                                   # the wind off
+    fm.run(P * 6)
+    core.rifiutati.add("abcdef0123")
+    v = json.loads(json.dumps(core.vivo()))                     # (as the worker writes it)
+    check(sorted(v["tracce"]) == ["2", "7", "8"] and v["tracce"]["2"] == [0, S.HAT, 1] and v["regole"] == [M.R_AUTOSEMINA] and not v["finita"],
+          "what a restart should find: the garden's tracks, each with what it is, and its rules (%s, %s)" % (v["tracce"], v["regole"]))
+    born = len(fm.sown)
+    # the bridge starts again: another mind, the same FM-1 - which says its tracks again when asked (DIMMI)
+    core2 = new_core(seed=6)
+    core2.load(json.loads(json.dumps(core.dump())))             # (the humus, as the worker reads it from the card)
+    n = core2.riprendi(v)
+    check(n == 3 and core2.rules[M.R_VENTO] is False and core2.rules[M.R_AUTOSEMINA] is True and not core2.orto and "abcdef0123" in core2.rifiutati,
+          "taken up again: the rules at once (the wind still off), what was sent back still known; the tracks wait for the FM-1's TRACCE")
+    check(sorted(core2.vivo()["tracce"]) == ["2", "7", "8"], "... and they are still due if the bridge is started once more before it comes")
+    fm.core, fm.sent_tracce, fm.log = core2, None, []
+    core2.handle("hello")
+    fm.run(1)
+    check(sorted(core2.orto) == [2, 7, 8] and all(not core2.orto[t]["asked"] for t in core2.orto) and any("taken up again after a restart: T3 T8 T9" in x for x in fm.log),
+          "the FM-1 says its tracks: the garden's three are its own again, with no tap (%s)" % sorted(core2.orto))
+    check(all(core2.orto[t]["voice"] is not None and core2.orto[t]["voice"]["how"] == "quello che suonava" for t in (2, 7, 8) if fm.state[t] == M.TS_IN),
+          "... what plays there is its voice for a life (nothing changes at the restart)")
+    leds = core2.leds()
+    check(all(leds[t] in (1, 2) for t in (2, 7, 8)) and leds[M.R_VENTO] == 0 and sum(1 for x in leds[:12] if x) == 3, "its pads are lit again (%s)" % leds)
+    fm.run(P * 14)
+    check(len(fm.sown) > born and fm.true_trail(), "and the garden goes on: new patterns are born on them (%d more)" % (len(fm.sown) - born))
+    # a track that is not what it was is not given to the garden behind the player's back
+    core3 = new_core(seed=7)
+    core3.riprendi(v)
+    fm3 = FakeFM1(core3, P=P, version=5)
+    fm3.write(2, 0, raw_pattern({2, 6, 10, 14}, note=42), play=True)   # the hat is there; T8 and T9 are empty now (another project)
+    core3.handle("hello")
+    fm3.run(1)
+    check(sorted(core3.orto) == [2] and core3._ripresa is None, "an FM-1 whose other two tracks are empty now: only the one that is what it was (%s)" % sorted(core3.orto))
+    core4 = new_core(seed=8)
+    core4.riprendi(dict(v, tracce={"2": [0, S.HAT, 1], "5": None, "x": [0, 0, 1], "40": [0, 0, 1], "3": "boh", "4": [1, 2]}))
+    check(sorted(core4._ripresa) == [2, 5], "tracks that are no tracks are left out; one whose shape was not known yet is taken as it is (%s)" % sorted(core4._ripresa or {}))
+    check(new_core(seed=9).riprendi(None) == 0 and new_core(seed=9).riprendi({"tracce": "no"}) == 0, "nothing to take up: nothing")
+    core5 = new_core(seed=9)
+    core5.rules[M.R_VENTO] = False
+    core5.riprendi({"tracce": {}})
+    check(core5.rules[M.R_VENTO] is False and core5.rules[M.R_AUTOSEMINA] is True, "a state that says nothing of the rules leaves them")
+    # FINE and GELA come back as they stood
+    core6, fm6 = band11(9, only=[2, 7])
+    fm6.feed("key", M.R_FINE)
+    fm6.run(P * 6)
+    v6 = json.loads(json.dumps(core6.vivo()))
+    core7 = new_core(seed=10)
+    core7.riprendi(v6)
+    check(core6.finita and v6["finita"] and M.R_FINE in v6["regole"] and core7.rules[M.R_FINE] and core7.finita and core7.leds()[M.R_FINE] == 1,
+          "a garden whose FINE is over: started again it is still over (its pad lit, nothing moves)")
+    core8 = new_core(seed=11)
+    core8.riprendi(dict(v6, regole=[M.R_AUTOSEMINA, M.R_VENTO, M.R_GELA], finita=True))
+    check(core8.rules[M.R_GELA] and not core8.rules[M.R_FINE] and not core8.finita, "GELA comes back; \"over\" means nothing without FINE")
+    # ---- the worker's file
+    d = tempfile.mkdtemp()
+    sp = os.path.join(d, "stato.json")
+    check(G.read_state(sp, 1000.0) is None, "no file: nothing to take up")
+    check(G.write_state(sp, v, 1000.0) and G.read_state(sp, 1000.0 + 60) == v and not os.path.exists(sp + ".part"), "written whole, read back a minute later")
+    check(G.read_state(sp, 1000.0 + G.STATE_FRESH_S + 1) is None and G.read_state(sp, 990.0) is None,
+          "older than a quarter of an hour, or from the future (the clock was set): not taken up")
+    with open(sp, "w") as f:
+        f.write("{not json")
+    check(G.read_state(sp, 1000.0) is None, "a damaged file: nothing")
+    with open(sp, "w") as f:
+        f.write('{"t": "ieri", "vivo": {}}')
+    check(G.read_state(sp, 1000.0) is None, "a file with no time: nothing")
+    G.forget_state(sp)
+    G.forget_state(sp)
+    check(not os.path.exists(sp), "the garden turned off: its state is forgotten (and forgetting twice is nothing)")
+    check(not G.write_state(os.path.join(d, "no", "such", "folder.json"), v, 1.0), "a file that cannot be written: said, the garden goes on")
+    # ---- the real worker, twice, with the bridge's seat: the second finds the first one's tracks
+    ctl = tempfile.mkdtemp()
+    r, logs = FakeRegista(), []
+    r.patterns[(0, 0)] = raw_pattern({0, 4, 8, 12}, note=36)
+    r.patterns[(2, 0)] = raw_pattern({2, 6, 10, 14}, note=42)
+
+    def tracce(notes):
+        tr = []
+        for t in range(12):
+            tr.append(dict(pattern=0, state=M.TS_IN if t in notes else M.TS_EMPTY, silent=False, nopat=False,
+                           group=FAM_GROUP[STD_FAM[t]], family=STD_FAM[t], notes=t in notes, length=16, start=0, div=9, pen=36))
+        return dict(gen=1, tracks=tr)
+
+    def pump(seat, until, s=8.0):
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < s:
+            seat.tick(time.monotonic())
+            if until():
+                return True
+            time.sleep(0.01)
+        return False
+    seat = G.GardenSeat(r, d, ctl, log=logs.append, state_path=sp)
+    seat.hello()
+    seat.on_stato(stato(0, playing=0, version=6))
+    seat.on_tracce(tracce({0, 2}))
+    seat.on_key(2)                                              # the hat is the garden's
+    seat.on_key(M.R_VENTO)                                      # the wind off
+    check(pump(seat, lambda: [x.get("t") for x in (seat.status().get("tracks") or [])] == [2] and M.R_VENTO not in (seat.status().get("rules") or [M.R_VENTO])),
+          "the garden has the hat, the wind off (%s)" % seat.status().get("rules"))
+    check(pump(seat, lambda: os.path.exists(sp) and "2" in (json.load(open(sp)).get("vivo") or {}).get("tracce", {})),
+          "the worker keeps what it is doing in its file (%s)" % (open(sp).read()[:120] if os.path.exists(sp) else None))
+    seat.stop(wait_s=3.0)
+    r2, logs2 = FakeRegista(), []
+    seat2 = G.GardenSeat(r2, d, ctl, log=logs2.append, state_path=sp)
+    seat2.hello()
+    check(pump(seat2, lambda: r2.leds) and pump(seat2, lambda: any("taken up again where the bridge left it (1 track" in x for x in logs2)),
+          "the bridge started again: the worker takes it up (%s)" % [x for x in logs2 if "taken up" in x])
+    check(pump(seat2, lambda: r2.leds and r2.leds[-1][M.R_VENTO] == 0) and r2.leds[-1][:12] == [0] * 12, "the wind is off at once; the tracks wait for the FM-1 (%s)" % (r2.leds[-1] if r2.leds else None))
+    seat2.on_stato(stato(0, playing=0, version=6))
+    seat2.on_tracce(tracce({0, 2}))
+    check(pump(seat2, lambda: [x.get("t") for x in (seat2.status().get("tracks") or [])] == [2]) and pump(seat2, lambda: r2.leds[-1][2] in (1, 2)),
+          "the FM-1 says its tracks: the hat is the garden's again, its pad lit, and nobody tapped (%s)" % seat2.status().get("tracks"))
+    seat2.stop(wait_s=3.0)
+    with open(sp) as f:
+        left = json.load(f)
+    left["t"] -= G.STATE_FRESH_S + 5                            # ... half an hour later
+    with open(sp, "w") as f:
+        json.dump(left, f)
+    r3, logs3 = FakeRegista(), []
+    seat3 = G.GardenSeat(r3, d, ctl, log=logs3.append, state_path=sp)
+    seat3.hello()
+    seat3.on_stato(stato(0, playing=0, version=6))
+    seat3.on_tracce(tracce({0, 2}))
+    check(pump(seat3, lambda: r3.leds) and not pump(seat3, lambda: bool(seat3.status().get("tracks")), s=1.0) and not any("taken up" in x for x in logs3),
+          "a quarter of an hour and more later: a garden with no tracks, as one that is turned on (%s)" % seat3.status().get("tracks"))
+    seat3.stop(wait_s=3.0)
+    r4, logs4 = FakeRegista(), []
+    seat4 = G.GardenSeat(r4, d, ctl, log=logs4.append)              # (no state path: the tests' seats, 0.46.0's way)
+    seat4.hello()
+    check(pump(seat4, lambda: r4.leds), "a seat that names no file keeps nothing and takes nothing up")
+    seat4.stop(wait_s=3.0)
+
+
 def t_set():
-    """the humus is the set's: kept on the card it is taken up again the same evening; a day after, only what the
-    player kept is left"""
+    """0.46.1: the humus is the set's, and the set lasts until the player ends it - half an hour later, the day after, with
+    a clock that went back: the same seeds; Set nuovo: only what was kept. A clock that starts again from an earlier
+    time (a Pi has none of its own) leaves no seed in a time to come: what ends now is the newest, and it is not the one
+    a full humus lets go"""
     now = [10000.0]
     core = new_core(clock=lambda: now[0])
     fm = FakeFM1(core)
     core.handle("hello")
+    now[0] += 600.0                                             # ten minutes into the set
+    fm.write(2, 0, raw_pattern({2, 6, 10, 14}, note=42), play=True)
+    fm.write(0, 0, raw_pattern({0, 4, 8, 12}, note=36), play=True)
+    fm.run(5)
+    fm.write(2, 1, raw_pattern({1, 5}, note=42), play=True)
+    now[0] += 60.0                                              # (the kick ends a minute after the hat)
+    fm.run(1)
+    fm.write(0, 1, raw_pattern({0, 8}, note=36), play=True)
+    fm.run(2)
+    check(len(core.humus) == 2, "two patterns ended: two seeds")
+    kick = [s for s in core.humus.to_list() if s["track"] == 0][0]["id"]
+    hat = [s for s in core.humus.to_list() if s["track"] == 2][0]["id"]
+    core.handle("cmd", {"cmd": "proteggi", "seme": kick})
+    saved = json.loads(json.dumps(core.dump()))
+    born0 = {x["id"]: x["born"] for x in saved["semi"]}
+    t_saved = now[0]
+    now[0] = t_saved + 1800.0                                   # half an hour later: the bridge started again
+    again = new_core(clock=lambda: now[0])
+    check(again.load(saved) == 2 and not any(s["old"] for s in again.humus.to_list()) and again.clock_back == 0.0,
+          "half an hour later: the same set, its two seeds")
+    check({k: x["born"] for k, x in again.humus.semi.items()} == born0, "... as old as the clock says: their times are not touched")
+    now[0] = t_saved + 30 * 3600.0                              # the day after, on a Pi that knows the time
+    later = new_core(clock=lambda: now[0])
+    n = later.load(saved)
+    check(n == 2 and not any(s["old"] for s in later.humus.to_list()) and later.clock_back == 0.0,
+          "the day after: still the same set, its two seeds - it lasts until the player ends it (%d)" % n)
+    check({k: x["born"] for k, x in later.humus.semi.items()} == born0, "... a day older, as the clock says")
+    cands = later.humus.candidates({"group": later.humus.semi[hat]["group"], "family": later.humus.semi[hat]["family"]}, now[0], 2)
+    w_old = [w for w, x in cands if x["id"] == hat]
+    check(w_old and abs(w_old[0] - 4.0 * 0.4) < 0.01, "... and it weighs as a seed of the set's past does (%s)" % w_old)
+    # the Pi turned off and on: its clock starts again from a time before the humus was written
+    now[0] = 4000.0
+    back = new_core(clock=lambda: now[0])
+    n = back.load(json.loads(json.dumps(saved)))
+    gap = t_saved - 4000.0
+    check(n == 2 and not any(s["old"] for s in back.humus.to_list()), "a clock that went back: the same set, its two seeds (%d)" % n)
+    check(abs(back.clock_back - gap) < 1.0 and all(abs(x["born"] - (born0[k] - gap)) < 1.0 for k, x in back.humus.semi.items()),
+          "... their times moved back with the clock: none is of a time to come (%.0f s; %s)" % (back.clock_back, sorted(x["born"] for x in back.humus.semi.values())))
+    check(back.humus.newest() <= now[0] and back.set["ultimo"] == now[0] and abs(back.set["inizio"] - (saved["set"]["inizio"] - gap)) < 1.0,
+          "... the newest is not after now, and the set began as long before its seeds as it did (%.0f)" % back.set["inizio"])
+    order0 = [x["id"] for x in sorted(saved["semi"], key=lambda x: x["born"])]
+    check([x["id"] for x in back.humus.to_list()] == order0, "... in the order they had")
+    fmb = FakeFM1(back)
+    back.handle("hello")
+    fmb.write(2, 0, raw_pattern({3, 7, 11}, note=42), play=True)
+    fmb.run(5)
+    fmb.write(2, 1, raw_pattern({1, 9}, note=42), play=True)   # the hat of this evening ends: a seed
+    fmb.run(2)
+    new_ids = [x["id"] for x in back.humus.to_list() if x["id"] not in born0]
+    check(len(new_ids) == 1 and back.humus.to_list()[-1]["id"] == new_ids[0], "a pattern that ends now is the humus's newest seed (%s)" % [x["id"][:6] for x in back.humus.to_list()])
+    back.humus.cap = 2                                          # a full humus: one more seed, and the oldest that were not kept go
+    fmb.run(4)                                                  # (the second hat of this evening sounds its bars ...)
+    fmb.write(2, 2, raw_pattern({0, 6, 12}, note=42), play=True)   # (... and ends: one more seed)
+    fmb.run(2)
+    ids = set(back.humus.semi)
+    check(len(ids) == 2 and kick in ids and hat not in ids and not (ids - {kick}) & set(new_ids),
+          "a full humus: the newest seed stays, the kept one stays; the older ones give their places up, yesterday's first (%s)" % sorted(i[:6] for i in ids))
+    # without the times moved back (as the card has them) the evening's own seed is the first to go
+    raw = new_core(clock=lambda: now[0])
+    raw.humus.load(json.loads(json.dumps(saved))["semi"])
+    raw.humus.cap = 2
+    sid = raw.humus.add(raw_pattern({3, 7, 11}, note=42), 0, 16, 9, 22, 2, raw.humus.semi[hat]["group"], raw.humus.semi[hat]["family"], "finito", now[0])
+    check(sid not in raw.humus.semi, "(the times as the card has them: the seed of this evening is the one that goes - what the move back is for)")
+    # the saved clock of a clean shutdown a little behind, garbage in the file
+    odd = json.loads(json.dumps(saved))
+    odd["set"] = {"inizio": "x", "ultimo": None}
+    odd["semi"][0]["born"] = "soon"
+    now[0] = t_saved + 5.0
+    o = new_core(clock=lambda: now[0])
+    check(o.load(odd) == 2 and o.clock_back == 0.0 and o.set["inizio"] == now[0] and min(x["born"] for x in o.humus.semi.values()) == 0.0,
+          "times that are no numbers in the file: the set begins now, that seed is of long ago, nothing breaks")
+    # only the player ends the set
+    later.handle("cmd", {"cmd": "set_nuovo"})
+    check(list(later.humus.semi) == [kick] and later.humus.semi[kick]["old"], "Set nuovo: another set - only the seed that was kept, of a set before")
+    check(new_core().load({"versione": 1, "semi": [{"genoma": 1}]}) == 0, "0.43's humus (HUMUS's own seeds) is not this one: left behind")
+
+
+def t_un_fine():
+    """0.46.1, ONE FINE WHEN THE PILOT LEADS. The mind: told that the pilot's FINE comes or plays it holds still as with
+    GELA - no move, no sowing, no voice older - and goes on when the piece is over; while the pilot leads pad 16 shows
+    the pilot's FINE and a tap that reaches the mind does not begin the garden's own; a FINE of the garden's own that is
+    on when the pilot begins to lead is over (a new garden); with the pilot off pad 16 is the garden's own FINE, as
+    ever. The seat: with the pilot leading a tap on pad 16 asks the pilot for its FINE and is not handed to the garden"""
+    P = 4
+    GM = (M.MV_IN, M.MV_SWAP, M.MV_OUT, M.MV_RIPOSO, M.MV_PROPONI)
+
+    def run(tell):
+        core, fm = band11(5, only=[2, 7, 8], acqua=0.0)
+        fm.run(P)                                               # (the three voices are in their first phrase)
+        if tell:
+            fm.feed("pilota", tell)
+        n0, s0 = len(fm.moves), len(fm.sown)
+        ages = {t: g["voice"]["age"] for t, g in core.orto.items() if g["voice"] is not None}
+        fm.run(P * 4)
+        return core, fm, [m for m in fm.moves[n0:] if m[1] in GM], fm.sown[s0:], ages
+    core, fm, mv, sown, _ = run(None)
+    check(len(mv) >= 2, "left alone, with voices that live two phrases, the garden moves at the boundaries (%s)" % mv)
+    core, fm, mv, sown, ages = run({"guida": 1, "fine": 1})
+    check(not mv and not sown, "told that the pilot's FINE comes it holds still: no move and no sowing in four phrases (%s, %s)" % (mv, sown))
+    now = {t: g["voice"]["age"] for t, g in core.orto.items() if g["voice"] is not None}
+    check(ages and now == ages, "... and no voice grows older meanwhile, as with GELA (%s -> %s)" % (ages, now))
+    st = core.status()
+    check(core.leds()[M.R_FINE] == 2 and st["guida"] is True and st["chiusura"] == 1 and any("holds still" in x for x in fm.log),
+          "pad 16 is red - the pilot's FINE comes - and the page is told (%s)" % core.leds()[12:])
+    fm.feed("pilota", {"guida": 1, "fine": 2})
+    check(core.leds()[M.R_FINE] == 1 and core.status()["chiusura"] == 2, "... lit while it plays (%s)" % core.leds()[12:])
+    fm.feed("key", M.R_FINE)
+    check(not core.rules[M.R_FINE] and any("FINE is the pilot's" in x for x in fm.log), "a tap on pad 16 that reaches the mind while the pilot leads: the garden's own FINE does not begin")
+    fm.feed("pilota", {"guida": 0, "fine": 0})
+    n0 = len(fm.moves)
+    fm.run(P * 4)
+    check(any(m[1] in GM for m in fm.moves[n0:]) and core.leds()[M.R_FINE] == 0 and core.status()["chiusura"] == 0 and any("goes on" in x for x in fm.log),
+          "the piece is over: the garden goes on (%s)" % [m for m in fm.moves[n0:] if m[1] in GM][:3])
+    fm.feed("pilota", {"guida": "x", "fine": 9})              # (what is no such thing)
+    fm.feed("pilota", None)
+    check(core.guida is True and core.chiusura == 0, "a FINE that is neither coming nor playing is none; a line that is not one changes nothing")
+    fm.feed("pilota", {"guida": 0, "fine": 0})
+    # the pilot off: pad 16 is the garden's own FINE, as ever
+    fm.feed("key", M.R_FINE)
+    check(core.rules[M.R_FINE] and core.leds()[M.R_FINE] == 2, "with the pilot off pad 16 is the garden's own FINE: its tracks go out (%s)" % core.leds()[12:])
+    fm.run(P * 6)
+    check(core.finita and core.leds()[M.R_FINE] == 1 and all(fm.state[t] == M.TS_OUT for t in (2, 7, 8)), "... all out in its phrases (%s)" % [fm.state[t] for t in (2, 7, 8)])
+    # a FINE of row 1 with the pilot off (a section tapped by hand): the garden holds still too; its pad is its own
+    fm.feed("pilota", {"guida": 0, "fine": 1})
+    check(core.chiusura == 1 and core.leds()[M.R_FINE] == 1, "row 1's FINE with the pilot off: the garden holds still, pad 16 shows its own FINE (%s)" % core.leds()[12:])
+    fm.feed("pilota", {"guida": 0, "fine": 0})
+    # the pilot begins to lead: the garden's own FINE is over - a new garden
+    fm.log = []
+    fm.feed("pilota", {"guida": 1, "fine": 0})
+    check(not core.rules[M.R_FINE] and not core.finita and core.leds()[M.R_FINE] == 0 and any("a new garden" in x for x in fm.log),
+          "the pilot begins to lead: the garden's own FINE is over, a new garden (%s)" % fm.log[:1])
+    fm.run(P)
+    check(all(fm.state[t] == M.TS_IN for t in (2, 7, 8)), "... its tracks play again at the next phrase (%s)" % [fm.state[t] for t in (2, 7, 8)])
+    # the bridge's word for what the pilot is at
+    check(B.pilot_ending({"on": True, "section": "PIENO", "coming": "FINE"}) == (True, 1) and B.pilot_ending({"on": True, "section": "FINE", "coming": None}) == (True, 2)
+          and B.pilot_ending({"on": False, "section": None, "coming": "FINE"}) == (False, 1) and B.pilot_ending({"on": True, "section": "RESPIRO", "coming": "TENSIONE"}) == (True, 0)
+          and B.pilot_ending({"on": False, "error": "x"}) == (False, 0) and B.pilot_ending(None) == (False, 0),
+          "the bridge says of the pilot: it leads or not; its FINE comes, plays, or neither; a pilot that failed leads nothing")
+    # the seat: the tap goes to the pilot
+    core2, fm2 = band11(6, only=[2, 7])
+    seat = G.GardenSeat.__new__(G.GardenSeat)
+    r = FakeRegista()
+    logs = []
+    seat.regista, seat.log, seat.error, seat.state, seat.version_said, seat.old_fm1 = r, logs.append, None, None, False, False
+    seat.pilot, seat.pilot_said = None, None
+    seat.led = r.join(seat, G.ROW)
+    seat._send = lambda obj: [seat._do(ln) for ln in G.answer(core2, obj)]
+    pst, asked = {"on": False, "section": None, "coming": None}, []
+
+    def ask():
+        asked.append(1)
+        pst["coming"] = "FINE"
+    seat.link_pilot(lambda: B.pilot_ending(pst), ask)
+    seat.on_key(M.R_FINE)
+    check(core2.rules[M.R_FINE] and not asked, "the seat, the pilot off: a tap on pad 16 is the garden's (its own FINE begins)")
+    seat.on_key(M.R_FINE)
+    check(not core2.rules[M.R_FINE], "... and again: a new garden")
+    pst["on"] = True
+    seat.on_stato(stato(3))
+    check(core2.guida is True, "the pilot turned on: the mind is told before the STATO")
+    seat.on_key(M.R_FINE)
+    check(asked == [1] and not core2.rules[M.R_FINE] and core2.chiusura == 1 and r.leds and r.leds[-1][M.R_FINE] == 2
+          and any("the pilot's FINE is asked for" in x for x in logs),
+          "the seat, the pilot leading: a tap on pad 16 asks the pilot for its FINE; the garden's own does not begin; the pad is red (%s)" % (r.leds[-1][12:] if r.leds else None))
+    pst.update(on=False, coming=None)
+    seat.tick(0.0) if hasattr(seat, "lines") else seat._pilot_sync()
+    check(core2.guida is False and core2.chiusura == 0, "the piece over, the pilot off: the mind is told")
+
+    def broken():
+        raise ValueError("no")
+    seat.link_pilot(broken, ask)
+    seat.on_key(M.R_FINE)
+    check(core2.rules[M.R_FINE] and asked == [1], "a pilot that cannot say what it is at leads nothing: the tap is the garden's")
+
+
+def t_orologio():
+    """0.46.1: the worker itself on a Pi whose clock started again from an earlier time - the humus on the card is of
+    a time to come: it is taken up whole, the log says so, and what the page asks while nothing plays (a seed kept) is
+    on the card within a couple of seconds, its seeds none after now"""
+    import queue as Q
+    import threading
+    now = [10000.0]
+    core = new_core(clock=lambda: now[0])
+    fm = FakeFM1(core)
+    core.handle("hello")
+    now[0] += 6600.0                                            # the evening before: almost two hours of it
     fm.write(2, 0, raw_pattern({2, 6, 10, 14}, note=42), play=True)
     fm.write(0, 0, raw_pattern({0, 4, 8, 12}, note=36), play=True)
     fm.run(5)
     fm.write(2, 1, raw_pattern({1, 5}, note=42), play=True)
     fm.write(0, 1, raw_pattern({0, 8}, note=36), play=True)
     fm.run(2)
-    check(len(core.humus) == 2, "two patterns ended: two seeds")
-    kick = [s for s in core.humus.to_list() if s["track"] == 0][0]["id"]
-    core.handle("cmd", {"cmd": "proteggi", "seme": kick})
-    saved = json.loads(json.dumps(core.dump()))
-    now[0] += 1800.0                                            # half an hour later: the bridge started again
-    again = new_core(clock=lambda: now[0])
-    check(again.load(saved) == 2 and not any(s["old"] for s in again.humus.to_list()), "half an hour later: the same set, its two seeds")
-    now[0] += 30 * 3600.0                                       # the day after
-    later = new_core(clock=lambda: now[0])
-    n = later.load(saved)
-    check(n == 1 and list(later.humus.semi) == [kick] and later.humus.semi[kick]["old"], "the day after: another set - only the seed that was kept (%d)" % n)
-    check(new_core().load({"versione": 1, "semi": [{"genoma": 1}]}) == 0, "0.43's humus (HUMUS's own seeds) is not this one: left behind")
+    hat = [x for x in core.humus.to_list() if x["track"] == 2][0]["id"]
+    d = tempfile.mkdtemp()
+    hp = os.path.join(d, G.HUMUS_FILE)
+    with open(hp, "wb") as f:
+        f.write(G.humus_bytes(core.dump()))
+    t_card = now[0]
+
+    class Lines:                                                 # the worker's stdin: lines as they are put, until None
+        def __init__(self): self.q = Q.Queue()
+        def __iter__(self):
+            while True:
+                ln = self.q.get()
+                if ln is None:
+                    return
+                yield ln
+
+    class Out:
+        def __init__(self): self.lines = []
+        def write(self, text): self.lines.append(text)
+        def flush(self): pass
+    rd, wr = Lines(), Out()
+    t0 = time.monotonic()
+    wall = lambda: 10040.0 + (time.monotonic() - t0)            # the Pi turned on again: its clock is where it was at the last power-on
+    th = threading.Thread(target=G.worker, args=(d,), kwargs=dict(rd=rd, wr=wr, nice=False, wall=wall), daemon=True)
+    th.start()
+
+    def logs():
+        out = []
+        for ln in list(wr.lines):
+            try:
+                m = json.loads(ln)
+            except ValueError:
+                continue
+            if isinstance(m, dict) and m.get("k") == "log":
+                out.append(m.get("text", ""))
+        return out
+
+    def wait(until, s=8.0):
+        t1 = time.monotonic()
+        while time.monotonic() - t1 < s:
+            if until():
+                return True
+            time.sleep(0.05)
+        return False
+    check(wait(lambda: any("the humus has 2 seeds" in x for x in logs())), "a Pi whose clock went back: the humus on the card is taken up whole (%s)" % logs()[:3])
+    behind = [x for x in logs() if "minutes behind the humus on the card" in x]
+    check(len(behind) == 1 and "109 minutes" in behind[0], "... and the log says how far behind the clock is (%s)" % behind)
+    rd.q.put(json.dumps({"k": "cmd", "cmd": {"cmd": "proteggi", "seme": hat}}) + "\n")
+
+    def on_card():
+        k = G.read_humus(hp)
+        return bool(k) and any(x["id"] == hat and x["kept"] for x in k["semi"])
+    check(wait(on_card, s=7.0), "a seed kept from the page while nothing plays: on the card within a couple of seconds (%s)" % [x for x in logs() if "written" in x][-1:])
+    k = G.read_humus(hp) or {"semi": [], "set": {}}
+    check(len(k["semi"]) == 2 and all(x["born"] <= wall() for x in k["semi"]) and k["set"].get("ultimo", 1e18) <= wall()
+          and max(x["born"] for x in k["semi"]) > 10040.0 - 600.0,
+          "... the set's two seeds, none of a time to come, as old as they were (%s)" % sorted(round(x["born"]) for x in k["semi"]))
+    check(max(x["born"] for x in k["semi"]) < t_card, "(on the card they were %d seconds ahead of this clock)" % (t_card - 10040))
+    rd.q.put(json.dumps({"k": "quit"}) + "\n")
+    th.join(5.0)
+    check(not th.is_alive(), "the worker ends when it is told to")
+    rd.q.put(None)
 
 
 class FakeRegista:
@@ -1486,6 +1971,17 @@ def t_seat():
             time.sleep(0.01)
         return False
     check(pump2(lambda: (seat2.status().get("humus") or {}).get("count") == 2), "the bridge started again: the garden has its humus back (%s)" % logs2[:2])
+    # 0.46.1: the set lasts until the player ends it - and what the page asks while nothing plays is on the card within a
+    # couple of seconds (a Pi on a battery is turned off by its cable: there is no "end" to write it at)
+    seat2.on_stato(stato(0, playing=0))
+    with open(os.path.join(ctl, G.CMD_FILE), "w") as f:
+        json.dump({"cmd": "set_nuovo"}, f)
+    check(pump2(lambda: (seat2.status().get("humus") or {}).get("count") == 1), "the hub's Set nuovo reaches the garden: only the kept seed (%s)" % seat2.status().get("humus"))
+
+    def on_card():
+        k = G.read_humus(hp)
+        return bool(k) and len(k["semi"]) == 1 and k["semi"][0]["kept"] and k["semi"][0]["old"]
+    check(pump2(on_card, s=6.0), "... and it is on the card while nothing plays: one seed, kept, of a set before (%s)" % [x for x in logs2 if "humus" in x][-1:])
     seat2.proc.kill()
     check(pump2(lambda: seat2.error is not None) and seat2.status()["on"] is False and "ended" in seat2.status()["error"],
           "a worker that dies: the garden off, said (%s)" % seat2.status().get("error"))
@@ -1516,12 +2012,18 @@ def t_bridge():
     made = []
 
     class FakeSeat:
-        def __init__(self, regista, folder, control, log=print):
-            self.regista, self.calls = regista, []
+        def __init__(self, regista, folder, control, log=print, state_path=None):
+            self.regista, self.calls, self.state_path = regista, [], state_path
             self.led = regista.join(self, 1)
             made.append(self)
         def hello(self): self.calls.append("hello"); self.led([1] * 16)
-        def tick(self, now): self.calls.append("tick")
+        def link_pilot(self, state, fine): self.linked, self.seen = (state, fine), []   # 0.46.1
+        def tick(self, now):
+            self.calls.append("tick")
+            if getattr(self, "linked", None) is not None and len(self.seen) < 2:      # (what the pilot is at; then its FINE asked)
+                if self.seen:
+                    self.linked[1]()
+                self.seen.append(self.linked[0]())
         def status(self): return {"on": True, "rules": [6]}
         def stop(self): self.calls.append("stop")
         def on_stato(self, st): self.calls.append("stato")
@@ -1553,6 +2055,7 @@ def t_bridge():
         if foreign:
             B.Regista = FakeFM1Regista
         os.environ["SAGGA_PILOTA_STATE"] = os.path.join(dump, "p.json")
+        os.environ["SAGGA_GIARDINO_STATE"] = os.path.join(dump, "g.json")
         out, err = io.StringIO(), io.StringIO()
         try:
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -1561,11 +2064,15 @@ def t_bridge():
             real_time.monotonic, B.alsa_clients, B.write_state, B._giardino_module, B.Regista = real, rc_, rs, rg, rr
             del sys.modules["mido"]
             del os.environ["SAGGA_PILOTA_STATE"]
+            del os.environ["SAGGA_GIARDINO_STATE"]
         return rc, [m for p, m in log if p == fm], states, out.getvalue(), err.getvalue()
 
     d = tempfile.mkdtemp()
+    with open(os.path.join(d, "g.json"), "w") as f:      # (0.46.1: what a garden left of its doing, a moment ago)
+        f.write("{}")
     rc, fm1, states, out, err = run(d)
     check(rc == 0 and not made and "giardino" not in states[-1], "no giardino.txt: no garden")
+    check(not os.path.exists(os.path.join(d, "g.json")), "0.46.1: the bridge starts without the garden: what the garden was doing is not kept for the next one")
     with open(os.path.join(d, B.GARDEN_FILE), "w") as f:
         f.write("acceso\n")
     check(B.garden_wanted(d), "giardino.txt acceso: wanted")
@@ -1573,10 +2080,21 @@ def t_bridge():
     seat = made[-1] if made else None
     check(rc == 0 and seat is not None and seat.calls[:1] == ["hello"] and "tick" in seat.calls and seat.calls[-1] == "stop",
           "the garden made, hellod, ticked, stopped at the end (%s)" % (seat.calls[:3] + seat.calls[-2:] if seat else None))
+    check(seat is not None and seat.state_path == os.path.join(d, "g.json"),
+          "0.46.1: the garden is told where to keep what it is doing for a restart of the bridge (%s)" % (seat.state_path if seat else None))
     leds = [m for m in fm1 if m[:5] == B.SX_HEAD + [0x54]]
     check(leds and len(leds[-1]) == 5 + 32 + 1 and leds[-1][5:21] == [0] * 16 and leds[-1][21:37] == [1] * 16,
           "its LEDs on row 2, row 1 dark (no pilot) (%s)" % (leds[-1] if leds else None))
     check((states[-1].get("giardino") or {}).get("rules") == [6], "the page sees what it does (%s)" % states[-1].get("giardino"))
+    check(seat is not None and getattr(seat, "linked", None) is None, "0.46.1: no pilot in the bridge: the garden is linked to none (pad 16 is its own FINE)")
+    made.clear()
+    rc, fm1, states, out, err = run(d, args=("--pilota",))      # 0.46.1: ONE FINE WHEN THE PILOT LEADS - both in the bridge
+    seat = made[-1] if made else None
+    seen = getattr(seat, "seen", None)
+    sez = [m for m in fm1 if m[:5] == B.SX_HEAD + [0x59] and m[5] == 0x40]
+    check(rc == 0 and seen == [(False, 0), (False, 2)] and sez and sez[-1][6] == 4,
+          "0.46.1: the pilot and the garden both in the bridge: linked - the garden hears what the pilot is at, and its FINE asked "
+          "through the link is the pilot's own (the melodic tracks alone: SEZIONE %s; %s)" % (sez[-1][6] if sez else None, seen))
     made.clear()
     rc, fm1, states, out, err = run(d, foreign=True)
     check(rc == 0 and not made and "another regista" in err, "another program's regista in the bridge: the garden stays off (%r)" % err[-120:])
@@ -1592,23 +2110,32 @@ def _sim():
     return X
 
 
-def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None):
+def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None, restarts=()):
     """THE REAL FIRMWARE AND THE PI'S SIDE TOGETHER, in the simulator (a co-simulation): the bridge's own Regista, the
     garden's seat and the mind talk to the FM-1 in its own time. The simulator runs a script to its end, so the run is
     made again with what the Pi's side answered - what is sure, and the first new message - until both agree.
     setup(s) writes the hands' part and returns the time of PLAY; taps: [(ms after PLAY, pad of the REGIA view 16-31)];
-    pilot: a plan of sections - the pilot too, on row 1, started just before PLAY (as the bridge seats the two)
-    -> (log, pi, frames, runs, t_play)"""
+    pilot: a plan of sections - the pilot too, on row 1, started just before PLAY (as the bridge seats the two);
+    restarts (0.46.1): [ms after PLAY] - the bridge is started again there: another regista (it asks the FM-1 to say
+    its STATO and TRACCE again, as the bridge does when it starts), another mind with the humus and the state the
+    worker keeps -> (log, pi, frames, runs, t_play)"""
     hexs = lambda frame: " ".join("%02X" % b for b in frame)
 
     class Pi:
         """the Pi's side: its clock is the simulator's; the worker's lines without its pipes"""
-        def __init__(self):
-            self.out, self.now_ms, self.logs = [], 0, []
+        def __init__(self, was=None, ms=0):
+            self.out, self.now_ms, self.logs = [], ms, []
+            if was is not None:
+                self.out, self.logs = was.out, was.logs
             self.regista = B.Regista(self.send, log=self.logs.append)
-            self.core = M.Giardino(cfg, clock=lambda: 5000.0 + self.now_ms / 1000.0, seed=seed)
+            self.core = M.Giardino(cfg if was is None else {k: was.core.cfg[k] for k in M.DEFAULTS}, clock=lambda: 5000.0 + self.now_ms / 1000.0,
+                                   seed=seed + (0 if was is None else 1))
+            if was is not None:                              # (the worker's two files, as it reads them when it starts)
+                self.core.load(json.loads(json.dumps(was.core.dump())))
+                self.core.riprendi(json.loads(json.dumps(was.core.vivo())))
             seat = G.GardenSeat.__new__(G.GardenSeat)
             seat.regista, seat.log, seat.error, seat.state, seat.version_said, seat.old_fm1 = self.regista, self.logs.append, None, None, False, False
+            seat.pilot, seat.pilot_said = None, None
             seat.led = self.regista.join(seat, G.ROW)
             seat._send = lambda obj: [seat._do(ln) for ln in G.answer(self.core, obj)]
             self.seat = seat
@@ -1622,6 +2149,8 @@ def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None):
                     def on_key(self, r): pi_.pil.on_key(r, pi_.now_ms / 1000.0)
                 self.pil = PL.Pilota(self.regista.mossa, self.regista.join(PilotPlayer(), 0), log=self.logs.append, minutes=5,
                                      clock=lambda: self.now_ms / 1000.0)
+                # 0.46.1: ONE FINE WHEN THE PILOT LEADS - linked as the bridge's main links the two
+                seat.link_pilot(lambda: B.pilot_ending(self.pil.status()), lambda: self.pil.on_key(B.PILOT_FINE_KEY, self.now_ms / 1000.0))
 
         def send(self, msg):
             self.out.append((self.now_ms + 3, hexs(list(msg)[1:-1])))
@@ -1652,13 +2181,18 @@ def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None):
         pi.seat.hello()
         # (a tap on the REGIA view is the FM-1's own message to the Pi: fed here at its time)
         ev = sorted([(tm, 1, m) for tm, m in log.sysex] + [(int(t_play + dt), 0, B.SX_HEAD + [0x55, r, 0xF7]) for dt, r in taps]
-                    + ([(int(t_play - 50), 0, None)] if pilot is not None else []), key=lambda e: (e[0], e[1]))
+                    + ([(int(t_play - 50), 0, None)] if pilot is not None else [])
+                    + [(int(t_play + dt), 0, "restart") for dt in restarts], key=lambda e: (e[0], e[1]))
         prev = 0
         for tm, _, m in ev:
             for tk in range(prev + 10, tm, 10):
                 pi.at(tk)
             if m is None:
                 pi.start_pilot(tm)
+            elif isinstance(m, str):                         # 0.46.1: the bridge started again
+                pi = Pi(was=pi, ms=tm)
+                pi.regista.dimmi(tm / 1000.0)
+                pi.seat.hello()
             else:
                 pi.feed(tm, m)
             prev = tm
@@ -1891,12 +2425,111 @@ def t_memoria_sim():
     check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time all along (%s)" % sorted(set(late))[:6])
 
 
+def t_ripresa_sim():
+    """0.46.1, with the real firmware: the bridge is started again while the music plays and nothing changes on the FM-1.
+    It asks (DIMMI), the FM-1 says its STATO and its TRACCE again at once, the garden has its track back with no tap,
+    and goes on: its next pattern is born. (Until 0.46.0 the FM-1 said nothing to a second bridge until a track
+    changed, and the garden had no tracks.)"""
+    X = _sim()
+    BAR = X.BAR_MS
+
+    def setup(s):
+        t = 100
+        s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick
+        s.at(t, "sx", X.t044_frase(5, (0, 6, 12, 16, 22, 28), note=36)); t += 40  # T6 the bass
+        s.at(t, "sx", X.t044_frase(2, range(2, 32, 4), note=60)); t += 40        # T3 the hat
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 200
+        s.tap_btn(t_play, X.PLAY)
+        return t_play
+    again = 13 * BAR + 700                                   # the fourteenth bar, in its middle: the bridge starts again
+    log, pi, frames, runs, t0 = cosim(X, setup, 52, [(4 * BAR + 300, 18)], cfg={"acqua": 0.25}, restarts=[again])
+    t_again = int(t0 + again)
+    asks = [tm for tm, hx in frames if hx.startswith("7D 53 47 59 47")]
+    tr = [(tm, m) for tm, m in log.sysex if m[4] == 0x56]
+    st = [tm for tm, m in log.sysex if m[4] == 0x50]
+    before = [m for tm, m in tr if tm < t_again]
+    after = [(tm, m) for tm, m in tr if tm >= t_again]
+    check(len(asks) == 1 and abs(asks[0] - t_again) <= 5, "the bridge that starts again asks the FM-1 once (%s)" % [a - t_again for a in asks])
+    check(after and after[0][0] - t_again < 150 and before and after[0][1] == before[-1] and any(t_again <= x < t_again + 150 for x in st),
+          "the FM-1 says its TRACCE again at once - the same as the last: nothing had changed - and a STATO, in the middle of a bar (%s ms after)"
+          % (after[0][0] - t_again if after else None))
+    check(any("taken up again after a restart: T3" in x for x in pi.logs) and sorted(pi.core.orto) == [2],
+          "the garden has the hat back, and nobody tapped (%s)" % [x for x in pi.logs if "taken up" in x])
+    moves = [(tm, [int(x, 16) for x in hx.split()[4:7]]) for tm, hx in frames if hx.startswith("7D 53 47 59")]
+    born_before = [tm for tm, m in moves if m[0] in (1, 3) and m[1] == 2 and tm < t_again]
+    born_after = [tm for tm, m in moves if m[0] in (1, 3) and m[1] == 2 and tm > t_again]
+    check(born_before and born_after, "... and it goes on: a pattern of the garden's came in before the restart, and one after it (bars %s and %s)"
+          % ([int((tm - t0) // BAR) + 1 for tm in born_before], [int((tm - t0) // BAR) + 1 for tm in born_after]))
+    es = [m[5:8] for tm, m in log.sysex if m[4] == 0x5A]
+    check(es and all(e[2] == 0 for e in es) and [0x47, 0, 0] in es, "every move taken, the asking too (%s)" % es[:6])
+    kick = [tm for tm, n, v in log.notes(ch=0, after=t0 - 5)]
+    check(len(kick) >= 4 * 50 and max(abs((b - a) - 4 * X.STEP_MS) for a, b in zip(kick, kick[1:])) <= 2,
+          "the kick keeps its time through the restart (%d hits)" % len(kick))
+
+
+def t_indietro_sim():
+    """0.46.1, with the real firmware: THE WAY BACK IS THE PLAYER'S. The garden has the hat and the water is low (a move
+    of its own at nearly every boundary); the hands ask for the phrase two back in a phrase at whose end the garden
+    brings its next pattern in. The phrase called back plays whole - the hat as it was then -, the garden sees its
+    pattern did not come in, and goes on from there. (0.46.0: the garden's pattern played instead of the one called
+    back.)"""
+    X = _sim()
+    BAR, STEP = X.BAR_MS, X.STEP_MS
+
+    def setup_with(back_bar):
+        def setup(s):
+            t = 100
+            s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick
+            s.at(t, "sx", X.t044_frase(5, (0, 6, 12, 16, 22, 28), note=36)); t += 40  # T6 the bass
+            s.at(t, "sx", X.t044_frase(2, range(2, 32, 4), note=60)); t += 40        # T3 the hat
+            t = X.vg_bars4(s, t + 100)
+            t = X.vg_on(s, t + 100)                                                # the MOSSE: black 9 is INDIETRO
+            t_play = t + 200
+            s.tap_btn(t_play, X.PLAY)
+            if back_bar is not None:
+                s.tap_key(int(t_play + back_bar * BAR + 300), X.bk(8))               # INDIETRO ...
+                s.tap_key(int(t_play + back_bar * BAR + 500), X.bk(8))               # ... two phrases
+            for b in range(0, 60):
+                s.at(int(t_play + b * BAR + 200), "dump", 0)
+            return t_play
+        return setup
+    cfg = {"acqua": 0.0, "riposo": 0.0}
+    taps = [(4 * BAR + 300, 18)]
+    log, pi, frames, runs, t0 = cosim(X, setup_with(None), 56, taps, cfg=cfg)
+    moves = [(tm, [int(x, 16) for x in hx.split()[4:7]]) for tm, hx in frames if hx.startswith("7D 53 47 59")]
+    swaps = [int((tm - t0) // BAR) for tm, m in moves if m[0] == 3 and m[1] == 2]
+    pat = lambda lg, ph: lg.viaggio[4 * ph + 1]["patterns"][2] if 4 * ph + 1 < len(lg.viaggio) else None
+    # a boundary at which the garden's SWAP brings a pattern the hat did not play two phrases before
+    pick = next((b for b in swaps if b >= 27 and pat(log, b // 4 + 1) != pat(log, b // 4 - 2)), None)
+    check(pick is not None and pick % 4 == 3, "the garden moves the hat at many boundaries (the water at 0): its SWAPs queued at bars %s" % [b + 1 for b in swaps])
+    if pick is None:
+        return
+    ph = pick // 4                                           # the phrase in whose last bar the garden's move is queued
+    hat = lambda lg, k: sorted({int((tm - (t0 + 4 * k * BAR)) / STEP + 0.25) % 32 for tm, n, v in lg.notes(ch=4, after=int(t0 + 4 * k * BAR - 5), before=int(t0 + 4 * (k + 1) * BAR - 5))})
+    log2, pi2, frames2, runs2, t0b = cosim(X, setup_with(4 * ph + 1), 56, taps, cfg=cfg)
+    check(t0b == t0 and [f for f in frames2 if f[0] < t0 + (4 * ph + 3) * BAR] == [f for f in frames if f[0] < t0 + (4 * ph + 3) * BAR],
+          "the same evening with an INDIETRO of two phrases asked in phrase %d: the same up to its last bar" % (ph + 1))
+    q = log2.viaggio[4 * ph + 3]["queue"]
+    check(q[:1] == ["BACK/2/0"] and any(x.startswith("SWAP/2/") for x in q[1:]), "in its last bar the queue has the way back, and after it the garden's SWAP (%s)" % q)
+    check(pat(log2, ph + 1) == pat(log2, ph - 2) and hat(log2, ph + 1) == hat(log2, ph - 2) and pat(log, ph + 1) != pat(log, ph - 2),
+          "at the boundary the phrase called back plays whole: the hat's pattern and its hits are those of two phrases before (P%s, %d hits) - "
+          "not the garden's new one (without the INDIETRO: P%s)" % (pat(log2, ph + 1), len(hat(log2, ph + 1)), pat(log, ph + 1)))
+    later = [tm for tm, hx in frames2 if hx.startswith("7D 53 47 59 03 02") and tm > t0 + (4 * ph + 4) * BAR]
+    check(later and len({pat(log2, k) for k in range(ph + 2, 13)}) >= 2 and all(e[2] == 0 for e in [m[5:8] for tm, m in log2.sysex if m[4] == 0x5A]),
+          "... and the garden goes on from there: its patterns come in again at the boundaries after (%d more moves)" % len(later))
+    tv = [x for x in log2.vtrail if x["t"] == log2.viaggio[-1]["t"]]
+    check(log2.viaggio[4 * ph + 5]["trail"] < log.viaggio[4 * ph + 5]["trail"] and len(tv) == log2.viaggio[-1]["trail"],
+          "the trail forgot the phrases after the one called back (%d phrases, %d without the INDIETRO)" % (log2.viaggio[4 * ph + 5]["trail"], log.viaggio[4 * ph + 5]["trail"]))
+
+
 def t_together():
     """THE PILOT AND THE GARDEN TOGETHER, with the real firmware: both in the journey's queue. The pilot leads ESSENZIALE,
     PIENO, RESPIRO, TENSIONE, PIENO, FINE; the garden is given the hat (drums) and the chords (melodic) during PIENO.
     The sections sound as the pilot means them - the garden never brings back a track a section rests: its SWAP for the
     hat, asked just as RESPIRO takes the drums out, is refused and comes in when the drums are back; the chords' child
-    comes in at once"""
+    comes in at once. 0.46.1: when the pilot's FINE comes the garden holds still - it asks for nothing in the last bar
+    before it"""
     X = _sim()
     BAR, STEP = X.BAR_MS, X.STEP_MS
     PLAN = ["ESSENZIALE", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "FINE"]
@@ -1926,9 +2559,10 @@ def t_together():
           "RESPIRO the chords alone, TENSIONE the drums and the chords, PIENO all, FINE (the channels heard a phrase: %s)" % heard)
     es = [(tm, m[5:8]) for tm, m in log.sysex if m[4] == 0x5A]
     refused = [(round((tm - t0) / BAR, 1), e) for tm, e in es if e[2]]
-    check([e for _, e in refused] == [[3, 2, 1], [3, 2, 1]] and [int(b) for b, _ in refused] == [7, 19],
-          "two MOSSE refused in all, both the garden's SWAP for the hat while an OUT waited for it: in bar 8 (RESPIRO takes the drums "
-          "out) and in bar 20 (FINE does) - %s" % refused)
+    check([e for _, e in refused] == [[3, 2, 1]] and [int(b) for b, _ in refused] == [7],
+          "one MOSSA refused in all, the garden's SWAP for the hat while an OUT waited for it: in bar 8 (RESPIRO takes the drums out). "
+          "0.46.1: none in bar 20 - the pilot's FINE comes and the garden holds still (until 0.46.0 it asked there too, and was "
+          "refused: FINE takes the drums out) - %s" % refused)
     swaps = [(int((tm - t0) // BAR), [int(x, 16) for x in hx.split()[4:7]]) for tm, hx in frames if hx.startswith("7D 53 47 59 03")]
     check([b for b, m in swaps if m[1] == 8][:1] == [7] and [b for b, m in swaps if m[1] == 2][:2] == [7, 11],
           "the chords' child is queued in bar 8 and comes in with RESPIRO; the hat's is asked again in bar 12, when TENSIONE brings the drums back (%s)" % swaps)
@@ -2167,11 +2801,71 @@ def t_vita_pilota_sim():
           "the garden kept every rest through the pilot's sections: the FM-1 never ended one by itself, and nobody's hand did")
 
 
+def t_un_fine_sim():
+    """0.46.1, ONE FINE WHEN THE PILOT LEADS, with the real firmware, the real pilot and the garden: the pilot leads, the
+    hat and the chords are the garden's and live short lives; a tap on the garden's pad 16 in a PIENO - the pilot's
+    FINE is asked: the next phrase is the melodic tracks alone and the transport stops at its end (until 0.46.0 the
+    garden's own FINE began, and the pilot's next sections and its DROP brought back what it took out). From the tap on
+    the garden sends no move of its own; both FINE pads are red, then lit, then dark; the tracks the pilot took out
+    are back, the energy is the player's again"""
+    X = _sim()
+    BAR = X.BAR_MS
+    PLAN = ["ESSENZIALE", "PIENO", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "PIENO", "PIENO", "RESPIRO", "PIENO", "FINE"]
+    TAP, STOP = 21, 28                                          # the tap in phrase 6 (a PIENO); FINE is phrase 7: bars 25-28
+
+    def setup(s):
+        t = 100
+        s.at(t, "sx", X.t044_frase(0, range(0, 32, 4), note=60)); t += 40        # T1 the kick (channel 1)
+        s.at(t, "sx", X.t044_frase(2, range(2, 32, 4), note=60)); t += 40        # T3 the hat (channel 5)
+        s.at(t, "sx", X.t044_frase(5, (0, 6, 16, 22), note=36)); t += 40         # T6 the bass (channel 2)
+        s.at(t, "sx", X.t044_frase(8, (0, 3, 8, 11, 16, 19, 24, 27), note=72)); t += 60   # T9 the chords (channel 9)
+        s.at(t, "sx", X.t044_frase(9, (4, 20), note=76)); t += 40                # T10 a pad, the player's (channel 10)
+        t = X.vg_bars4(s, t + 100)
+        t_play = t + 400
+        s.tap_btn(t_play, X.PLAY)
+        s.at(int(t_play + (STOP + 1) * BAR + 300), "dump", 0)                    # [0] a bar after the stop
+        s.at(int(t_play + (STOP + 5) * BAR + 300), "dump", 0)                    # [1] five bars after it
+        return t_play
+    log, pi, frames, runs, t0 = cosim(X, setup, STOP + 6, [(5 * BAR + 300, 18), (5 * BAR + 400, 24), (TAP * BAR + 300, 31)],
+                                     cfg={"acqua": 0.0}, seed=9, pilot=PLAN)
+    at = lambda bar, ms=0: t0 + bar * BAR + ms
+    said = lambda text: [x for x in pi.logs if text in x]
+    check(said("garden: FINE with the pilot leading: the pilot's FINE is asked for") and said("pilot: FINE asked for")
+          and not pi.core.rules[M.R_FINE] and not said("the garden withers"),
+          "the garden's pad 16 with the pilot leading: the pilot's FINE is asked for, the garden's own does not begin (%s)" % said("FINE asked for")[:1])
+
+    def chans(a, b):
+        return {(st & 15) + 1 for tm, st, d1, d2 in log.msgs if (st & 0xF0) == 0x90 and d2 and at(a, 10) <= tm < at(b, -20)}
+    fine, after = chans(STOP - 4, STOP), {(st & 15) + 1 for tm, st, d1, d2 in log.msgs if (st & 0xF0) == 0x90 and d2 and tm >= at(STOP, 30)}
+    check(10 in fine and not ({1, 2, 5} & fine) and {1, 2} <= chans(STOP - 8, STOP - 4),
+          "the phrase after it is the pilot's FINE: the melodic tracks alone - no kick, no bass, no hat (%s after %s)" % (sorted(fine), sorted(chans(STOP - 8, STOP - 4))))
+    check(not after and said("pilot: the piece is over"), "... and the transport stops at its end: nothing plays after it (%s)" % sorted(after))
+    GM = (M.MV_IN, M.MV_SWAP, M.MV_OUT, M.MV_RIPOSO, M.MV_PROPONI)
+    own = [(round((tm - t0) / BAR, 2), int(hx.split()[4], 16)) for tm, hx in frames if hx.startswith("7D 53 47 59") and int(hx.split()[4], 16) in GM]
+    sown = [round((tm - t0) / BAR, 2) for tm, hx in frames if hx.startswith("7D 53 47 33")]
+    check(len([1 for b, k in own if b < TAP]) >= 2 and not [1 for b, k in own if b >= TAP] and not [1 for b in sown if b >= TAP],
+          "the garden was at work (%d moves of its own before the tap) and holds still from the tap to the end: none, and no sowing (%s)"
+          % (len([1 for b, k in own if b < TAP]), [x for x in own if x[0] >= TAP]))
+    check(said("holds still until the piece is over") and said("the garden goes on"), "... and says so; when the piece is over it goes on (%s)" % said("goes on")[:1])
+    leds = [(tm, [int(x, 16) for x in hx.split()[4:36]]) for tm, hx in pi.out if hx.startswith("7D 53 47 54") and len(hx.split()) >= 36]
+    def pads(bar, ms):                                          # (the pilot's pad 13, the garden's pad 16) as the grid has them then
+        v = [x for tm, x in leds if tm <= at(bar, ms)]
+        return (v[-1][12], v[-1][31]) if v else None
+    check(pads(TAP, 250) == (0, 0) and pads(TAP + 1, 0) == (2, 2) and pads(STOP - 2, 0) == (1, 1) and pads(STOP + 2, 0) == (0, 0),
+          "both FINE pads: dark before the tap, red while the FINE comes, lit while it plays, dark when the piece is over (%s %s %s %s)"
+          % (pads(TAP, 250), pads(TAP + 1, 0), pads(STOP - 2, 0), pads(STOP + 2, 0)))
+    v = log.viaggio
+    ok = len(v) == 2
+    check(ok and all(v[0]["states"][t] == "I" for t in (0, 5, 9)), "a bar after the stop the tracks the pilot's FINE took out are back (%s)" % (v[0]["states"] if ok else len(v)))
+    check(ok and v[0]["target"] == 0 and v[1]["target"] == 50, "... and four bars after it the energy is the player's again (%s)" % ([x["target"] for x in v]))
+
+
 def main():
-    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_memoria, t_set, t_seat, t_bridge]
+    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_memoria, t_invecchiano, t_ripresa, t_set, t_orologio, t_un_fine, t_seat, t_bridge]
     only = os.environ.get("GIARDINO_ONLY")                    # GIARDINO_ONLY=t_vita_sim: that test alone
     if os.environ.get("SIM", "1") != "0":
-        tests += [t_simulator, t_song, t_memoria_sim, t_together, t_vita_sim, t_fine_sentita_sim, t_da_zero_sim, t_vita_pilota_sim]
+        tests += [t_simulator, t_song, t_memoria_sim, t_ripresa_sim, t_indietro_sim, t_together, t_vita_sim, t_fine_sentita_sim, t_da_zero_sim,
+                  t_vita_pilota_sim, t_un_fine_sim]
     for t in tests:
         if only and t.__name__ != only:
             continue
