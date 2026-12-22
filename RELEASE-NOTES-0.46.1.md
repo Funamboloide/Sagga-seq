@@ -262,4 +262,16 @@ Sta nel foglio delle prove («SAGGA SEQ — le prove»), sezione della 0.46.1. I
 
 ## I numeri della build
 
-NUMERI_DA_CI
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.46.0 | 0.46.1 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 524.400 byte | **526.628 byte** | 581.564 |
+| la RAM fissa | 92.496 byte | **92.496 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.884 byte | **342.884 byte** | 344.064 |
+
+* Il firmware cresce di 2.228 byte: la coda dopo un INDIETRO, l'energia prestata, il SAVE che tiene il viaggio come
+  lo hai tu, «dimmi di nuovo» e lo STOP detto al Pi.
+* La RAM fissa e il pool misurano come prima. Nel pool restano liberi 1.180 byte.
+* Il pacchetto è `sagga-0.46.1.fwsc`, 610.272 byte, identità `FM-1_996` (la stessa della 0.46.0). L'ho aperto: dentro
+  c'è la scritta `SAGGA SEQ 0.46.1`.
