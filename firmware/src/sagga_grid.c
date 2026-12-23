@@ -1624,7 +1624,7 @@ static void gr_pad_viaggio(uint8_t x, uint8_t y, uint8_t down)
     case 7u: {
         uint32_t back = 15u - x;                          /* pad 16 = the phrase playing, 15 = one back ... */
         if (!back) { status_msg("THIS PHRASE"); break; }
-        if (back > vg_trail.n) { status_msg("THE TRAIL IS SHORTER"); break; }
+        if (back > vg_back_max()) { status_msg("THE TRAIL IS SHORTER"); break; }
         if (!vg_queue(SQ_MV_BACK, (uint8_t)back, 0u)) { char *p = msg_buf; p = put_s(p, "QUEUED: BACK "); p = put_u(p, back); finish(p); status_msg(msg_buf); }
         break;
     }
@@ -2006,7 +2006,7 @@ static void gr_render_viaggio(void)
                              || (kind == SQ_MV_DOUBLE && sq_queue_find(&vg_q, SQ_MV_LONGER, 0u) >= 0)) ? GL_PEND : vg_allows_move(kind) ? GL_DIM : GL_OFF;
         else if (x == 10u) role = vg_now ? GL_PEND : vg_q.n ? GL_CYAN : GL_FAINT;
         else if (x < 14u) role = vg_bars() == (x == 11u ? 4u : x == 12u ? 8u : 16u) ? GL_WHITE : GL_BLUE;   /* 0.32: the phrase */
-        else if (x == 14u) role = vg_trail.n ? GL_VIOLET : GL_FAINT;
+        else if (x == 14u) role = vg_back_max() ? GL_VIOLET : GL_FAINT;
         else if (x == 15u) role = vg_q.n ? GL_ORANGE : GL_FAINT;
         gr_put(x, 3, role);
     }
@@ -2043,7 +2043,7 @@ static void gr_render_viaggio(void)
     for (x = 0; x < 16u; x++) {                            /* row 8: the trail, the phrase playing on the right */
         uint32_t back = 15u - x;
         int q = sq_queue_find(&vg_q, SQ_MV_BACK, 0u);
-        uint8_t role = !back ? GL_PLAY : back <= vg_trail.n ? GL_DIM : GL_OFF;
+        uint8_t role = !back ? GL_PLAY : back <= vg_back_max() ? GL_DIM : GL_OFF;
         if (q >= 0 && back == vg_q.m[q].a) role = GL_PEND;
         gr_put(x, 7, role);
     }

@@ -204,7 +204,7 @@ FM-1 writes at the next bar, `led(list16)` lights the REGIA view's rules; `on_st
 costs nothing). `--regista` prints the STATO frames and starts the conversation with the 16 rules off: a regista
 script that imports the bridge does the rest.
 
-### 1.1f The pilot (0.42; 0.44: with the journey's moves; 0.46.1: the energy given back)
+### 1.1f The pilot (0.42; 0.44: with the journey's moves; 0.46.1: the energy given back; 0.46.3: the FINE in the song)
 
 The first regista that comes with SAGGA: **the pilot** (`tools/sagga_pilota.py`, installed next to the bridge) leads
 the form of a piece by itself, phrase after phrase, for the minutes chosen. It is off unless the hub's page says so
@@ -255,6 +255,13 @@ that brings a group back in at that boundary brings each track in with the patte
 used to keep them out and to keep the section's energy: loaded another day, with nobody to bring them back, it came
 up with tracks missing. The FM-1 of 0.46.1 writes the journey as you have it - your energy, those tracks in; a
 track you took out yourself is saved out - in a slot and in an EXPORT (the grid's SAVE). What plays is not touched.
+
+**0.46.3: the FINE is in the song.** FINE stops the FM-1 at the end of its phrase (STOP AT THE END OF THE BAR), and
+until 0.46.2 the FM-1 stopped on that line before it wrote the phrase in the trail: SAVE + white 16 after a piloted
+piece made a song that ended on the phrase before the FINE. The FM-1 of 0.46.3 writes the phrase the stop ends: one
+scene more, and the song's last section is the FINE's - the melodic tracks alone, with the energy you have (a scene
+keeps who plays, not the energy). After a PLAY, an INDIETRO at the end of the first phrase brings the FINE's phrase
+back. Nothing of the pilot changed.
 
 The bridge can be started again under it (a Launchpad's cable, the hub's page): the pilot keeps its state in
 `/run/sagga-pilota.json` and takes it up where the FM-1 is, the phrases that went by counted and its section said

@@ -17799,6 +17799,117 @@ def t0461_section_as_it_is():
     check("IN/2/1" in v[3]["queue"] and v[4]["patterns"][2] == "2" and hat(log, 7) == P2,
           "an IN that names a pattern, asked after the section's for the same track: that pattern comes in (%s; P%s)" % (v[3]["queue"], v[4]["patterns"][2]))
 
+def t0463_stop_line():
+    group("0.46.3 THE PHRASE THAT ENDED AT THE STOP IS IN THE TRAIL: STOP AT THE END OF THE BAR on a phrase's line - the "
+          "hand's (the remote's CC 87, FX + black 10), the Pi's (MOSSA STOP: the pilot's FINE) - pushes the phrase that was "
+          "heard whole, and SAVE + white 16 has it as the song's last scene (until 0.46.2 the piece was saved without its "
+          "last phrase); a stop at the end of a bar INSIDE a phrase is as it was; INDIETRO while stopped there is what it "
+          "was (the phrase before, and no further than the trail goes); a CONTINUE does not push the phrase twice; a PLAY "
+          "begins a phrase that is not in the trail")
+    def play(stop_bar, how, after=None):
+        s = Script()
+        t = t043_hello(s, 100) if how == "pi" else 100
+        if after == "grid":                                     # the grid, on its VIAGGIO view (the trail is its row 8)
+            s.raw(t, "attach"); t += 100
+            for k in range(3):
+                t = view(s, t, GC_VPERF)
+        t = vg_on(s, t)
+        t = vg_track_in_now(s, t, 0)
+        t = vg_bars4(s, t)
+        s.tap_btn(t, PLAY); t0 = t
+        vg_queue_track(s, t0 + 200, 1)                          # the second phrase: track 2 in too
+        ts = int(t0 + stop_bar * BAR_MS + 300)                  # in the bar `stop_bar`: stop at its end
+        if how == "pi":
+            s.at(ts, "sx", t044_mossa(0x41, 1))
+        else:
+            remote(s, ts, 87)                                   # the remote's STOP AT THE END OF THE BAR (as FX + black 10)
+        s.at(ts + 200, "dump", 0)
+        te = int(t0 + (stop_bar + 1) * BAR_MS + 200)            # after that line
+        s.at(te, "dump", 0)
+        t = te + 100
+        if after == "back":                                     # INDIETRO, then NOW: stopped, the queue runs at once
+            s.tap_key(t, bk(8)); s.tap_key(t + 150, bk(10)); t += 300
+            s.at(t, "dump", 0); t += 100
+        if after == "back2":                                    # INDIETRO twice: further than the trail goes
+            s.tap_key(t, bk(8)); s.tap_key(t + 150, bk(8)); t += 300
+            s.at(t, "dump", 0); t += 100
+            s.tap_key(t, bk(9)); t += 150                       # (cancelled)
+        if after == "grid":                                     # row 8, two phrases back: there is one
+            s.pad(t, 13, 7); t += 150
+            s.at(t, "dump", 0); t += 100
+        if after in ("play", "cont"):                           # PLAY again, or CONTINUE (the remote's): a bar and a half ...
+            if after == "play":
+                s.tap_btn(t, PLAY)
+                s.tap_key(t + 300, bk(8))                       # ... INDIETRO queued: at the boundary
+            else:
+                remote(s, t, 21)
+            s.at(int(t + 1.5 * BAR_MS), "dump", 0)
+            s.at(int(t + 4 * BAR_MS + 200), "dump", 0)          # ... and past the next boundary
+            t = int(t + 4 * BAR_MS + 300)
+            s.tap_btn(t, PLAY); t += 200
+        s.press(t, SAVE); s.tap_key(t + 30, wk(15)); s.release(t + 100, SAVE)   # SAVE + white 16: the set as scenes and the song
+        s.at(t + 200, "dump", 0)
+        if after == "grid":                                     # (the grid says it is there: silent for 3.5 s, it is lost)
+            for k in range(3000, t, 3000):
+                s.raw(k, "attach")
+        log = run(s, t + 400, std=(how == "pi"))
+        song = [(x["bars"], x["mute"] & 3) for x in log.vsong if x["t"] == log.viaggio[-1]["t"]]
+        return log, log.viaggio, song, te
+    for how in ("hand", "pi"):
+        log, v, song, te = play(7, how)                         # asked in the second phrase's last bar
+        tr = [x["mute"] & 3 for x in log.vtrail if x["t"] == v[1]["t"]]
+        late = log.notes(after=te - 150)
+        check(v[0]["trail"] == 1 and v[0]["states"][:2] == "II" and v[0]["bar"] == 3, "%s: the second phrase's last bar, both tracks in, one phrase in "
+              "the trail (%s %s bar %d)" % (how, v[0]["trail"], v[0]["states"][:2], v[0]["bar"]))
+        check(not late and v[1]["trail"] == 2 and tr == [2, 0],
+              "%s: stopped on the phrase's line - nothing sounds after it - and the phrase that ended is in the trail: track 2 out, "
+              "then both in (trail %d, %s; %d notes after)" % (how, v[1]["trail"], tr, len(late)))
+        check(log.states[2]["msg"].startswith("SET SAVED: 2 SCENES") and song == [(4, 2), (4, 0)],
+              "%s: SAVE + white 16 - two scenes, and the song ends with the phrase the stop ended (%r %s)" % (how, log.states[2]["msg"], song))
+    log, v, song, te = play(5, "hand")                          # asked in the second phrase's second bar: inside it
+    check(v[1]["trail"] == 1 and v[1]["bar"] == 1 and not log.notes(after=te - 150) and song == [(4, 2)],
+          "a stop at the end of a bar inside a phrase: that phrase was not heard whole, the trail and the song are as they were "
+          "(trail %d, %s)" % (v[1]["trail"], song))
+    log, v, song, te = play(7, "hand", after="back")
+    check(v[1]["trail"] == 2 and v[2]["trail"] == 1 and v[2]["states"][:2] == "IO" and log.states[2]["msg"] == "NOW: DONE" and song == [(4, 2)],
+          "INDIETRO and NOW while stopped on the line: the phrase BEFORE the one that ended is back (track 2 out), and the one "
+          "that ended is forgotten - what INDIETRO did there before (trail %d -> %d, %s, %r, the song %s)" % (
+              v[1]["trail"], v[2]["trail"], v[2]["states"][:2], log.states[2]["msg"], song))
+    log, v, song, te = play(5, "hand", after="back")            # ... and inside a phrase, as ever: the phrase before the one cut short
+    check(v[1]["trail"] == 1 and v[2]["trail"] == 1 and v[2]["states"][:2] == "IO",
+          "... stopped inside a phrase, INDIETRO is what it was: the phrase before, the trail as long (%d -> %d, %s)" % (
+              v[1]["trail"], v[2]["trail"], v[2]["states"][:2]))
+    log, v, song, te = play(7, "hand", after="back2")
+    check(v[2]["queue"] == ["BACK/1/0"] and log.states[2]["msg"] == "QUEUED: BACK 1 PHRASE",
+          "INDIETRO twice while stopped on the line: one phrase back and no further - the trail's head is the phrase that "
+          "stands (%s %r)" % (v[2]["queue"], log.states[2]["msg"]))
+    log, v, song, te = play(3, "hand", after="back2")           # the first phrase ended at the stop: nothing before it
+    check(v[1]["trail"] == 1 and v[1]["queue"] == ["IN/1/255"] and v[2]["queue"] == ["IN/1/255"] and log.states[2]["msg"] == "THE TRAIL IS EMPTY"
+          and song == [(4, 2)],
+          "the set's first phrase ended by the stop: it is in the trail and in the song - what was queued for the boundary still "
+          "waits (the next PLAY's) - and INDIETRO has nothing before it (trail %d, %s, %r, the song %s)" % (
+              v[1]["trail"], v[2]["queue"], log.states[2]["msg"], song))
+    log, v, song, te = play(7, "hand", after="grid")
+    pads, ctls = log.leds(until=te + 90)
+    row8 = [pads.get(7 * 16 + x) for x in (13, 14, 15)]
+    check(v[1]["trail"] == 2 and row8 == [GL_OFF, GL_DIM, GL_PLAY] and pads.get(3 * 16 + 14) == GL_VIOLET
+          and log.states[2]["msg"] == "THE TRAIL IS SHORTER" and not v[2]["queue"],
+          "the grid's trail while stopped on the line: this phrase and ONE to go back to, as before - the head is the phrase "
+          "that stands; two back: THE TRAIL IS SHORTER (row 8 %s, INDIETRO %s, %r)" % (row8, pads.get(3 * 16 + 14), log.states[2]["msg"]))
+    log, v, song, te = play(7, "hand", after="play")
+    check(v[1]["trail"] == 2 and v[2]["trail"] == 2 and v[2]["queue"] == ["BACK/1/0"] and v[2]["states"][:2] == "II" and v[2]["bar"] == 1,
+          "PLAY after it: a third phrase plays, not in the trail yet (trail %d, bar %d, the queue %s)" % (v[2]["trail"], v[2]["bar"], v[2]["queue"]))
+    check(v[3]["trail"] == 2 and v[3]["states"][:2] == "II" and not v[3]["queue"] and song == [(4, 2), (4, 0)],
+          "... and its INDIETRO at the boundary brings back the phrase the stop had ended - both in -, not the one before it: "
+          "that phrase is one of the journey's (trail %d, %s, the song %s)" % (v[3]["trail"], v[3]["states"][:2], song))
+    log, v, song, te = play(7, "hand", after="cont")
+    check(v[2]["trail"] == 2 and v[2]["bar"] == 1 and v[2]["states"][:2] == "II" and log.notes(after=te + 150, before=te + 150 + BAR_MS),
+          "CONTINUE after it: the line again, the next phrase begins - and the phrase the stop ended is in the trail once, not "
+          "twice (trail %d, bar %d)" % (v[2]["trail"], v[2]["bar"]))
+    check(v[3]["trail"] == 3 and song == [(4, 2), (8, 0)],
+          "... and at its boundary the phrase after it: three in the trail, the song is 4 bars and then 8 (trail %d, %s)" % (v[3]["trail"], song))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -17834,7 +17945,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t044_mossa_moves, t044_sezione_hands,
     t044_pi_pattern_ends_wait,
     t045_ladder_vigour, t045_vigour_trail, t045_riposo, t045_riposo_section, t045_riposo_kept, t045_solo_stays, t045_proponi,
-    t046_memoria, t0461_back_wins, t0461_section_as_it_is, t0461_energy_lent, t0461_dimmi, t0461_stop_said, t0461_save_own]
+    t046_memoria, t0461_back_wins, t0461_section_as_it_is, t0461_energy_lent, t0461_dimmi, t0461_stop_said, t0461_save_own,
+    t0463_stop_line]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

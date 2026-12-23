@@ -1792,7 +1792,7 @@ def p_p42a(pr):
     if pr.fa("0.42/3"):
         s.pad(t, 1, 0)                               # row 1, pad 2: 5 minutes
     t = pr.sonda(t + 300, "cinque") + LENTO
-    if pr.fa("0.42/3", "0.42/4", "0.42/5", "0.42/8", "0.42/9"):
+    if pr.fa("0.42/3", "0.42/4", "0.42/5", "0.42/8", "0.42/9", "0.46.3/1"):
         s.pad(t, 0, 0)                               # pad 1: the pilot on
     t = pr.sonda(t + 300, "acceso") + LENTO
     t = pr.sonda(t, "via")
@@ -1849,7 +1849,7 @@ def p_p42a(pr):
         ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "phrases", "op": "==", "v": 40, "dico": "di 40 (5 minuti a 128 BPM, frasi di 4)"}],
         ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "on", "op": "==", "v": True, "dico": "e che guida"}]])
     # FINE asked in the seventh phrase: the eighth is the end
-    if pr.fa("0.42/8", "0.42/9"):
+    if pr.fa("0.42/8", "0.42/9", "0.46.3/1"):
         s.pad(at(25, 0), 12, 0)                      # row 1, pad 13
     pr.sonda(at(28), "f7a")
     pr.sonda(at(31), "f7d")
@@ -1866,15 +1866,16 @@ def p_p42a(pr):
         ["regia", {"sonda": "fermato", "chi": "pilota", "campo": "on", "op": "==", "v": False, "dico": "il pilota ha finito"}],
         ["luci", {"sonda": "fermato", "pad": [0, 0], "op": "!=", "v": [VERDE, ROSSO], "dico": "e il pad 1 e' spento"}]])
     # SALVA VIAGGIO; the energy is the player's again four bars after the stop; the song
-    if pr.fa("0.42/9"):
+    if pr.fa("0.42/9", "0.46.3/1"):
         s.press(t, S.SAVE); s.tap_key(t + 40, S.wk(15)); s.release(t + 140, S.SAVE)
     t = pr.sonda(t + 300, "salvato")
     t = pr.sonda(int(stop + 4 * BAR + 1500), "energia")
-    if pr.fa("0.42/9"):
+    if pr.fa("0.42/9", "0.46.3/1"):
         s.press(t, S.HOME); s.tap_btn(t + 40, S.GLO); s.release(t + 140, S.HOME)       # HOME + GLO: the song
     t = pr.sonda(t + 300, "canzone")
     s.tap_btn(t + 20, S.PLAY); t1 = t + 20
-    t = pr.sonda(int(t1 + 12 * BAR + 300), "battuta")
+    pr.sonda(int(t1 + 12 * BAR + 300), "battuta")
+    t = pr.sonda(int(t1 + 32 * BAR + 300), "ultima")  # 0.46.3: the song to its end - its last section is FINE's phrase (bars 29-32)
     s.tap_btn(t + 20, S.PLAY); t += 300
     s.press(t, S.HOME); s.tap_btn(t + 40, S.GLO); s.release(t + 140, S.HOME); t += 300   # ... off again
     pr.riga("0.42/9", "SAVE + bianco 16: SET SAVED: n SCENES AND THE SONG. L'energia torna da sola quella che avevi, quattro "
@@ -1888,6 +1889,14 @@ def p_p42a(pr):
         _chi(F4("canzone", 2), tutti, [], "poi tutti"),
         ["stesso", {"tracce": [KICK, BASS, STAB], "a": F4("canzone", 2), "b": F4("via", 2), "dico": "come li avevi sentiti con il pilota"}]],
         orecchio="come suona la canzone salvata (i RISER, i DROP e l'energia non ci sono: e' cosi')")
+    pr.riga("0.46.3/1", "Il FINE e' nella canzone. Dopo un brano del pilota finito con FINE, SAVE + bianco 16 conta una scena in "
+            "piu' di prima (in questo brano SET SAVED: 6 SCENES AND THE SONG: fino alla 0.46.2 erano 5). HOME + GLO e PLAY, fino "
+            "in fondo: l'ultima frase della canzone e' quella del FINE, solo le melodiche", [
+        ["msg", {"sonda": "salvato", "ha": "SET SAVED: 6 SCENES AND THE SONG", "dico": "il set salvato: sei scene, con quella del FINE"}],
+        ["msg", {"sonda": "canzone", "re": "^SONG 1/6 SCENE 1", "dico": "HOME + GLO: la canzone, di sei pezzi"}],
+        _chi(F4("canzone", 6), tutti, [], "la settima frase della canzone: tutti (l'ultimo PIENO)"),
+        _chi(F4("canzone", 7), MEL_T, DRUMS_T + BASS_T, "e l'ottava, l'ultima, e' la frase del FINE: solo le melodiche")],
+        orecchio="come suona la fine della canzone (nella canzone il FINE ha l'energia che hai tu: non scende come con il pilota)")
     pr.riga("0.46.1/3", "L'energia. Segna l'energia che hai (MOSSE, K1). Fai fare al pilota un brano fino al FINE. Quattro battute "
             "dopo lo stop l'energia e' tornata quella", [
         ["campo", {"sonda": "mia", "campo": "en", "op": "==", "v": 70, "dico": "la tua energia: 70"}],
@@ -1898,6 +1907,91 @@ def p_p42a(pr):
     pr.riga("0.46.1/1", "Lo schermo dell'FM-1 dice SAGGA SEQ " + S.FW_VERSION, [
         ["versione", {"v": S.FW_VERSION, "o": ["test"], "dico": "la versione che l'FM-1 dice di se'"}]],
         orecchio="la pagina del Pi, che in alto dice SAGGA HUB e il numero del Pi", fisso=True)
+    _fine(pr, t + 100, playing=False)
+
+
+@prova("v463", "0.46.3: lo stop a fine battuta a meta' frase e sul confine di una frase; il set salvato; INDIETRO da fermo")
+def p_v463(pr):
+    """THE PHRASE THAT ENDED AT THE STOP IS IN THE JOURNEY (firmware 0.46.3: vg_stop_line), by hand - no Pi. Two stops
+    with FX + black 10: one asked inside a phrase (as ever: that phrase is not the journey's), one asked in a phrase's
+    last bar (the phrase is in the trail: SAVE + white 16 has it, the song ends with it)"""
+    s = pr.s
+    t = _band4(pr, 300)
+    t = E._mosse(s, t + 40)                          # the MOSSE: the white keys are the mutes
+    t = pr.sonda(t + 60, "via")
+    s.tap_btn(t + 20, S.PLAY); t0 = t + 20
+    at = lambda bar, step=5: int(t0 + bar * BAR + step * STEP)
+    tutti = DRUMS_T + BASS_T + MEL_T
+    senza_stab = [x for x in tutti if x != STAB]
+
+    def stop_a_fine_battuta(tm):
+        s.press(tm, S.FX); s.tap_key(tm + 40, S.bk(9)); s.release(tm + 140, S.FX)      # FX + black 10
+
+    def salva(tm):
+        s.press(tm, S.SAVE); s.tap_key(tm + 40, S.wk(15)); s.release(tm + 140, S.SAVE)  # SAVE + white 16
+
+    # ---- the first phrase whole; the stop asked in the SECOND bar of the second: inside the phrase
+    if pr.fa("0.46.3/2"):
+        stop_a_fine_battuta(at(5))
+    pr.sonda(at(5, 9), "chiesto1")
+    t = pr.sonda(int(t0 + 6 * BAR + 700), "fermato1") + LENTO
+    if pr.fa("0.46.3/2"):
+        salva(t)
+    t = pr.sonda(t + 300, "salvato1") + LENTO
+    pr.riga("0.46.3/2", "Uno stop a meta' frase e' come prima. MOSSE, frasi di 4. PLAY, lascia passare la prima frase; nella "
+            "seconda battuta della seconda frase FX + nero 10. L'FM-1 si ferma a fine battuta. SAVE + bianco 16: SET SAVED: 1 "
+            "SCENES AND THE SONG - la frase tagliata non c'e'", [
+        ["msg", {"sonda": "chiesto1", "ha": "STOP AT THE END OF THE BAR", "dico": "la scritta dello stop"}],
+        ["campo", {"sonda": "fermato1", "campo": "play", "op": "==", "v": 0, "dico": "a fine battuta l'FM-1 e' fermo"}],
+        ["note", {"traccia": KICK, "win": W("via", 5, 1, dopo=True), "op": ">", "n": 0, "dico": "la battuta dello stop suona fino in fondo"}],
+        ["msg", {"sonda": "salvato1", "ha": "SET SAVED: 1 SCENES AND THE SONG", "dico": "il set salvato ha una scena: la prima frase"}]])
+    # ---- PLAY again: a phrase whole; in the next the STAB out (white 9); the stop asked in its LAST bar: on the line
+    t = pr.sonda(t + 100, "riparte")
+    s.tap_btn(t + 20, S.PLAY); t1 = t + 20
+    at1 = lambda bar, step=5: int(t1 + bar * BAR + step * STEP)
+    if pr.fa("0.46.3/3", "0.46.3/4"):
+        s.tap_key(at1(4, 2), S.wk(STAB - 1))
+    pr.sonda(at1(4, 9), "fuori")
+    if pr.fa("0.46.3/3", "0.46.3/4"):
+        stop_a_fine_battuta(at1(7))
+    pr.sonda(at1(7, 9), "chiesto2")
+    t = pr.sonda(int(t1 + 8 * BAR + 700), "fermato2") + LENTO
+    if pr.fa("0.46.3/3"):
+        salva(t)
+    t = pr.sonda(t + 300, "salvato2") + LENTO
+    # ---- stopped there: INDIETRO (black 9) and NOW (black 11)
+    if pr.fa("0.46.3/4"):
+        s.tap_key(t, S.bk(MOSSA["INDIETRO"])); t += 200
+    t = pr.sonda(t + 100, "indietro") + LENTO
+    if pr.fa("0.46.3/4"):
+        s.tap_key(t, S.bk(MOSSA["ADESSO"])); t += 200
+    t = pr.sonda(t + 100, "tornata") + LENTO
+    # ---- the song: HOME + GLO, PLAY - twelve bars
+    if pr.fa("0.46.3/3"):
+        s.press(t, S.HOME); s.tap_btn(t + 40, S.GLO); s.release(t + 140, S.HOME)
+    t = pr.sonda(t + 300, "canzone")
+    s.tap_btn(t + 20, S.PLAY); t2 = t + 20
+    t = pr.sonda(int(t2 + 12 * BAR + 300), "ultima")
+    s.tap_btn(t + 20, S.PLAY); t += 300
+    s.press(t, S.HOME); s.tap_btn(t + 40, S.GLO); s.release(t + 140, S.HOME); t += 300   # ... off again
+    pr.riga("0.46.3/3", "Lo stop sul confine di una frase: la frase e' nel viaggio. PLAY di nuovo, lascia passare una frase; "
+            "nella frase dopo togli lo STAB (MOSSE, bianco 9), e nella sua ULTIMA battuta FX + nero 10. L'FM-1 si ferma a fine "
+            "frase. SAVE + bianco 16: SET SAVED: 2 SCENES AND THE SONG (fino alla 0.46.2: 1). HOME + GLO e PLAY: la canzone fa "
+            "due frasi con tutti e poi quella senza lo STAB", [
+        ["campo", {"sonda": "fuori", "campo": "mute", "op": "==", "v": "%04X" % (1 << (STAB - 1)), "dico": "lo STAB (traccia 9) e' fuori"}],
+        ["msg", {"sonda": "chiesto2", "ha": "STOP AT THE END OF THE BAR", "dico": "la scritta dello stop"}],
+        ["campo", {"sonda": "fermato2", "campo": "play", "op": "==", "v": 0, "dico": "a fine frase l'FM-1 e' fermo"}],
+        ["msg", {"sonda": "salvato2", "ha": "SET SAVED: 2 SCENES AND THE SONG", "dico": "il set salvato ha due scene: c'e' anche la frase finita con lo stop"}],
+        ["msg", {"sonda": "canzone", "re": "^SONG 1/2 SCENE 1", "dico": "HOME + GLO: la canzone, di due pezzi"}],
+        _chi(F4("canzone", 0, 2), tutti, [], "la canzone: due frasi con tutti"),
+        _chi(F4("canzone", 2), senza_stab, [STAB], "e la terza e' la frase finita con lo stop: senza lo STAB")],
+        orecchio="come suona la canzone salvata")
+    pr.riga("0.46.3/4", "INDIETRO da fermo, dopo quello stop, fa quello che faceva. MOSSE, nero 9: QUEUED: BACK 1 PHRASE. Nero "
+            "11: NOW: DONE, e torna la frase di prima - lo STAB c'e' di nuovo", [
+        ["campo", {"sonda": "fermato2", "campo": "mute", "op": "==", "v": "%04X" % (1 << (STAB - 1)), "dico": "da fermo lo STAB e' ancora fuori"}],
+        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 1 PHRASE", "dico": "la scritta di INDIETRO"}],
+        ["msg", {"sonda": "tornata", "ha": "NOW: DONE", "dico": "la scritta di NOW"}],
+        ["campo", {"sonda": "tornata", "campo": "mute", "op": "==", "v": "0000", "dico": "e' tornata la frase di prima: lo STAB c'e' di nuovo"}]])
     _fine(pr, t + 100, playing=False)
 
 

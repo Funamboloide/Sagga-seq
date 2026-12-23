@@ -60,6 +60,9 @@ static sq_queue_t vg_q;
 static sq_trail_t vg_trail;
 static sq_phrase_t vg_ring[SQ_TRAIL] __attribute__((section(".pool")));
 static uint8_t vg_bar;                      /* the bar of the phrase, 0..phrase_bars-1 */
+static uint8_t vg_ended;                    /* 0.46.3: stopped on a phrase's line: the phrase that ended is the trail's head (vg_stop_line) */
+/* the phrases INDIETRO can go back to: the trail's - but stopped on a phrase's line its head is the phrase that stands */
+static uint8_t vg_back_max(void) { return (uint8_t)(vg_trail.n - ((vg_ended && vg_trail.n) ? 1u : 0u)); }
 static uint8_t vg_now;                      /* NOW: the queue runs at the next bar */
 static uint8_t vg_energy_from;              /* the energy the phrase started from (it glides to project.viaggio.energy) */
 static uint8_t vg_energy_cur;               /* the energy applied now */
@@ -935,9 +938,10 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
         case SQ_MV_BACK: {                               /* the phrase n before the one playing: it plays again, and the
                                                           * dead ends after it are forgotten. At a boundary the phrase that
                                                           * ended is index 0 of the trail; before one it is not there yet */
-            uint32_t n = (m->a ? m->a : 1u) - (boundary ? 0u : 1u);
+            uint32_t n = (m->a ? m->a : 1u) - ((boundary || vg_ended) ? 0u : 1u);   /* (0.46.3: stopped on a phrase's line: as at one) */
             const sq_phrase_t *ph = sq_trail_get(&vg_trail, vg_ring, n);
             if (ph) { sq_phrase_t keep = *ph; sq_trail_drop(&vg_trail, n); vg_phrase_restore(&keep); went_back = 1u; }
+            vg_ended = 0u;                                 /* (what stands now is the phrase called back, or what the hands made) */
             break;
         }
         default: break;
@@ -987,22 +991,51 @@ static void vg_prepare_last_bars(void)
         }
 }
 
+/* 0.46.3: THE PHRASE THAT ENDED AT THE STOP IS IN THE TRAIL. STOP AT THE END OF THE BAR - the hand's (FX + black 10,
+ * the grid, the tablet) and the pilot's at the end of its FINE - stops the transport ON the bar line, before the line's
+ * own work (dinghy.c: seq_clock_tick). When that line is a phrase's boundary, the phrase that had just been heard whole
+ * was never pushed onto the trail: SAVE + white 16 after a pilot's FINE saved the piece WITHOUT ITS LAST PHRASE (the
+ * song ended on the phrase before the FINE), and the journey's memory did not know that phrase's patterns had been
+ * heard. It is pushed here, as the boundary pushes it - as it was heard: before the stop applies what was queued.
+ * Nothing else of the boundary happens: the queue stays as it is, for the next PLAY. A stop inside a phrase is as it
+ * was: that phrase was not heard whole, and is not in the trail.
+ * vg_ended: while it stands stopped there the trail's head is the phrase that ended, and everything else is as it was
+ * before 0.46.3 - an INDIETRO run while stopped (NOW) counts from it as a boundary does (BACK 1: the phrase before it,
+ * and it is forgotten: what it did when that phrase was not in the trail); there is one phrase less to go back to
+ * (vg_back_max: the grid's trail, THE TRAIL IS EMPTY); a CONTINUE, whose first tick is this line again, does not push
+ * it twice (vg_bar_tick). PLAY begins a phrase that is not in the trail: the flag is gone. */
+static void vg_stop_line(void)
+{
+    sq_phrase_t ph;
+    if (!vg_on() || (uint8_t)(vg_bar + 1u) < vg_bars()) return;      /* (not a phrase's line) */
+    if (vg_break_left == 1u) vg_break_end();               /* (a BREAK that ends on this line: over before the push, as at the boundary) */
+    vg_states_from_project();                              /* (the phrase as it was heard) */
+    vg_phrase_now(&ph);
+    sq_trail_push(&vg_trail, vg_ring, &ph);
+    project.viaggio.phrase_count = (uint8_t)((project.viaggio.phrase_count + 1u) % SQ_TRAIL);
+    vg_ended = 1u;
+}
+
 /* ---- every bar line (dinghy.c: seq_clock_tick), before the tracks move */
 static void vg_bar_tick(void)
 {
     uint8_t bars = vg_bars(), phrase_new = 0u;
+    uint8_t ended = vg_ended;                              /* 0.46.3: a CONTINUE after a stop on a phrase's line: this line again */
     if (!vg_on()) return;
+    vg_ended = 0u;
     if (vg_break_left && --vg_break_left == 0u) { vg_break_left = 1u; vg_break_end(); }
     vg_bar++;
     if (vg_bar >= bars || vg_now || (project.viaggio.quant != SQ_VQ_PHRASE && vg_q.n)) {   /* 0.10: QUANTISE BAR / BEAT: every bar too */
         uint8_t boundary = vg_bar >= bars ? 1u : 0u;
         vg_now = 0u;
         if (boundary) {
-            sq_phrase_t ph;
-            vg_states_from_project();                      /* 0.17: the phrase as it was heard */
-            vg_phrase_now(&ph);
-            sq_trail_push(&vg_trail, vg_ring, &ph);
-            project.viaggio.phrase_count = (uint8_t)((project.viaggio.phrase_count + 1u) % SQ_TRAIL);
+            if (!ended) {                                  /* (0.46.3: the phrase a stop on this line ended is in the trail already) */
+                sq_phrase_t ph;
+                vg_states_from_project();                  /* 0.17: the phrase as it was heard */
+                vg_phrase_now(&ph);
+                sq_trail_push(&vg_trail, vg_ring, &ph);
+                project.viaggio.phrase_count = (uint8_t)((project.viaggio.phrase_count + 1u) % SQ_TRAIL);
+            }
             if (vg_rec_t < SQ_TRACKS) vg_loop_close();
             if (vg_speed) vg_speed_set(0);                 /* HALF / DOUBLE last one phrase */
             vg_energy_from = vg_riser ? project.viaggio.energy : vg_energy_cur;   /* (a riser's peak is not where the next phrase starts) */
@@ -1075,6 +1108,7 @@ static void vg_bars_set(uint8_t b)                      /* 0.32: the grid's MOSS
 static void vg_transport_start(void)
 {
     vg_bar = 0u; vg_now = 0u;
+    vg_ended = 0u;                                         /* (0.46.3: a phrase begins: it is not in the trail yet) */
     vg_fill = 0u; vg_exit = 0u; vg_riser = 0u;
     vg_break_end();
     vg_speed = 0;
@@ -1111,7 +1145,7 @@ static void vg_reset(void)
     uint32_t t;
     sq_queue_clear(&vg_q);
     sq_trail_init(&vg_trail);
-    vg_bar = 0u; vg_now = 0u; vg_riser = 0u; vg_fill = 0u;
+    vg_bar = 0u; vg_now = 0u; vg_riser = 0u; vg_fill = 0u; vg_ended = 0u;
     vg_break_left = 0u; vg_speed = 0; vg_rec_t = 255u; vg_rec_arm = 255u; vg_exit = 0u;
     record_arm = 0u;
     for (t = 0; t < SQ_TRACKS; t++) { vg_prop[t] = 255u; vg_pcfg_has[t] = 0u; vg_loop_has[t] = 0u; vg_chain_on[t] = 0u; vg_chain[t] = 1u; vg_chain_base[t] = 0u; vg_tira_n[t] = 0u; }
@@ -1217,8 +1251,8 @@ static void vg_back(void)                                  /* OCT-: INDIETRO, in
 {
     int i = sq_queue_find(&vg_q, SQ_MV_BACK, 0u);
     uint8_t n = i >= 0 ? (uint8_t)(vg_q.m[i].a + 1u) : 1u;
-    if (!vg_trail.n) { status_msg("THE TRAIL IS EMPTY"); ui_dirty = 1u; return; }
-    if (n > vg_trail.n) n = vg_trail.n;
+    if (!vg_back_max()) { status_msg("THE TRAIL IS EMPTY"); ui_dirty = 1u; return; }
+    if (n > vg_back_max()) n = vg_back_max();
     if (!vg_queue(SQ_MV_BACK, n, 0u)) { char *p = msg_buf; p = put_s(p, "QUEUED: BACK "); p = put_u(p, n); p = put_s(p, n == 1u ? " PHRASE" : " PHRASES"); finish(p); status_msg(msg_buf); }
 }
 /* 0.17 the MOSSE's key lights: a move waiting in the queue lit (9: INDIETRO; 10: anything to cancel), NOW blinking

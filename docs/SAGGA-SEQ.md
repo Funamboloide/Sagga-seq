@@ -12,7 +12,7 @@ its pedal and wheels recorded, and **the journey**: every set is cut into phrase
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.46.1` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.46.3` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
@@ -20,7 +20,23 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.46
 
-**0.46.2** ([RELEASE-NOTES-0.46.2.md](../RELEASE-NOTES-0.46.2.md), Italian) is the Pi alone - the firmware is 0.46.1's,
+**0.46.3** ([RELEASE-NOTES-0.46.3.md](../RELEASE-NOTES-0.46.3.md), Italian), the FM-1 and the Pi: **the phrase that
+ends at the stop is in the journey**. STOP AT THE END OF THE BAR (FX + black 10, the grid, the remote's CC 87, the Pi's
+MOSSA STOP - the pilot's FINE) stops the transport on the bar line, before the line's own work: when that line is a
+phrase's boundary the phrase that was just heard whole used to be left out of the trail, so SAVE + white 16 after a
+piloted piece saved the song without its FINE, and the journey's memory did not count that phrase. Now it is written
+in the trail there, as it was heard (before the stop applies what was queued; a BREAK that ends on that line is over
+first, as at a boundary). Nothing else of the boundary happens: the queue waits for the next PLAY. A stop inside a
+phrase - STOP AT THE END OF THE BAR asked before the phrase's last bar, PLAY, another master's stop - is as it was:
+that phrase is not in the trail. While it stands stopped on the line the trail's head is the phrase that stands, and
+the rest is as before: INDIETRO run there (NOW) brings back the phrase before it and forgets it, there is one phrase
+less to go back to (the panel's THE TRAIL IS EMPTY, the grid's row 8), a CONTINUE - whose first tick is that line
+again - does not write it twice. A PLAY begins a phrase that is not in the trail; an INDIETRO at its end brings back
+the phrase the stop had ended (until 0.46.2: the one before it). Four rows of the sheet of the hand tests look at it,
+done by the machine: the pilot's FINE in the song, the hand's stop on a phrase's line and inside a phrase, INDIETRO
+after it. The regista's protocol is still 6.
+
+**0.46.2** ([RELEASE-NOTES-0.46.2.md](storia/RELEASE-NOTES-0.46.2.md), Italian) is the Pi alone - the firmware is 0.46.1's,
 unchanged: **the hand tests done by the machine**. 105 of the 142 rows of the sheet of the hand tests are written
 sessions in the two plans of the Pi's ESPLORATORE DEL BANCO ([SAGGA-ESPLORATORE.md](SAGGA-ESPLORATORE.md), "Le righe del
 foglio"): the row's gestures as the test's events, what must be seen as data in the plan, looked at on the Pi as each
@@ -1274,7 +1290,9 @@ the energy back).
 **The trail and SAVE THE SET** (SALVA VIAGGIO until 0.29). Every phrase is kept (the last 128), always (0.17). **SAVE +
 white 16** makes the set a song: the runs of equal phrases become scenes 1.. (at most 32 - 0.30, 16 until 0.29 -, the
 shortest runs left out), the song plays them for as many bars as they lasted (`SET SAVED: 5 SCENES AND THE SONG`).
-Then save the project as usual. **0.46, the journey's memory**: when a pattern of the garden's takes the place of an
+Then save the project as usual. **0.46.3**: a phrase that ends where STOP AT THE END OF THE BAR stops the music - the
+last phrase of a piloted piece, its FINE - is in the trail and in the saved song (until 0.46.2 the trail, and the
+song, ended with the phrase before it); a phrase the stop cut short is not. **0.46, the journey's memory**: when a pattern of the garden's takes the place of an
 older one of its own on a full track, the phrases up to the last one that heard the older pattern leave the trail
 (`GARDEN: T3 P4 SOWN, THE TRAIL KEEPS 37`): every phrase the trail has is one that can still be played as it was,
 and INDIETRO goes back no further. The patterns a scene of the project plays are never the ones that give their

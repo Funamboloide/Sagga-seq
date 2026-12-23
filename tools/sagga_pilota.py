@@ -26,6 +26,10 @@ grid's REGIA view has the pilot on its row 1. The sections, made of the FM-1's o
               energy climbs in the last 4 bars) - and then PIENO, always
   FINE        only the melodic tracks, the energy down to 0; the transport stops at the end of the phrase
 
+0.46.3 (the FM-1's): THE FINE IS IN THE SONG. The stop at the end of FINE's phrase is on the phrase's line, and the
+FM-1 stopped there before it wrote the phrase in the trail: SALVA VIAGGIO saved a piloted piece without its FINE.
+The FM-1 of 0.46.3 writes the phrase the stop ends; nothing changes here. (An FM-1 before 0.46.3: as it was.)
+
 0.46.1: THE ENERGY IS GIVEN BACK (the FM-1 of 0.46.1, protocol 6). The sections set the journey's energy; the FM-1
 keeps the one the player had before the pilot first set it - and what the hands set meanwhile - and the pilot asks for
 it back (ENERGIA 127) when it has done leading: at once when it is turned off; after a FINE four bars after the stop

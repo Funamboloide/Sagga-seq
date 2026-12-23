@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.46.1"
+#define SQ_VERSION "0.46.3"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -440,6 +440,7 @@ static void lib_transport_stopped(void);                   /* sagga_store.c: a l
 static void quant_set(uint8_t q);                          /* sagga_live.c */
 /* 0.9 sagga_viaggio.c */
 static void vg_bar_tick(void);
+static void vg_stop_line(void);            /* 0.46.3: STOP AT THE END OF THE BAR on a phrase's line */
 static void vg_beat_tick(void);            /* 0.10 */
 static int32_t vg_vel_adj(uint32_t t);
 static int32_t vg_filt_adj(uint32_t t);    /* (0.45: every track's own - its VIGOUR) */
@@ -2273,7 +2274,7 @@ static void seq_clock_tick(uint32_t now)
     if (realign_pend) { for (t = 0; t < SQ_TRACKS; t++) if (realign_pend & (1u << t)) track_realign(t); realign_pend = 0u; }
 
     if (bar_into() == 0u && global_clock) {           /* a bar line (0.25: of the metre's bar): STOP if asked, the song, EVOLVE */
-        if (stop_at_bar) { stop_at_bar = 0u; transport_stop(); return; }
+        if (stop_at_bar) { stop_at_bar = 0u; vg_stop_line(); transport_stop(); return; }   /* (0.46.3: a phrase that ends here is in the trail) */
         metre_bar_tick();                             /* 0.25: a bar that waited for this line begins on it */
         vg_bar_tick();                                /* 0.9: the phrase, the queue at its boundary, the energy */
         regia_bar();                                  /* 0.9: the Pi's phrase that waited, a STATO */

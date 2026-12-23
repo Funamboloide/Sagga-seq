@@ -170,7 +170,7 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
-## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio; 0.46.1: ti restituisce l'energia)
+## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio; 0.46.1: ti restituisce l'energia; 0.46.3: il FINE è nella canzone)
 
 Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli.
 
@@ -219,6 +219,12 @@ suonando; se premi PLAY prima, torna con il PLAY). Serve l'**FM-1 0.46.1**; con 
 
 **INDIETRO con il pilota.** La frase torna con i suoi pattern, e il pilota va avanti con la sua forma: le tracce che
 la sezione fa rientrare a quel confine rientrano con il pattern della frase richiamata (0.46.1).
+
+**Il FINE è nella canzone (0.46.3).** Il FINE ferma l'FM-1 a fine frase. Fino alla 0.46.2 quella frase restava fuori
+dalla scia: finito un brano del pilota, SAVE + bianco 16 salvava la canzone senza il FINE, e la canzone finiva con la
+frase prima. Con l'**FM-1 0.46.3** la frase del FINE è nella scia: SAVE + bianco 16 conta una scena in più, e la
+canzone finisce con le melodiche sole. Nella canzone il FINE suona con l'energia che hai tu: una scena tiene chi
+suona, non l'energia. Se dopo il brano riparti con PLAY e fai INDIETRO alla prima frase, torna la frase del FINE.
 
 **SAVE con il pilota o il giardino (0.46.1).** Fino alla 0.46.0, se salvavi mentre una sezione teneva fuori delle
 tracce o il giardino faceva riposare una voce, il progetto le salvava fuori, con l'energia della sezione: ricaricato
