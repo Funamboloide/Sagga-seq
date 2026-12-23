@@ -81,6 +81,26 @@ dice: `Il piano vuole SAGGA SEQ 0.46.3 sull'FM-1, che ha la 0.46.1: aggiorna l'F
 | **l'FM-1 completo** | 63 righe (erano 60) | un'ora scarsa (82 sessioni); le righe da sole 20 minuti (43 sessioni) |
 | **il banco** | 46 righe (erano 45) | un'ora (52 sessioni); le righe da sole 36 minuti (18 sessioni) |
 
+## Per tornare indietro
+
+`sagga-0.46.1.fwsc` sull'FM-1 e `sagga-hub-0.46.2.zip` (o `sagga-hub-0.46.1.zip`) sul Pi. I progetti non cambiano in
+nessuna direzione.
+
+## I numeri della build
+
+Sono quelli della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.46.1 | 0.46.3 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 526.628 byte | **526.868 byte** | 581.564 |
+| la RAM fissa | 92.496 byte | **92.496 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.884 byte | **342.884 byte** | 344.064 |
+
+* Il firmware cresce di 240 byte: la frase segnata allo stop.
+* La RAM fissa e il pool misurano come prima. Nel pool restano liberi 1.180 byte.
+* Il pacchetto è `sagga-0.46.3.fwsc`, 610.272 byte, identità `FM-1_996` (la stessa della 0.46.1). L'ho aperto: dentro
+  c'è la scritta `SAGGA SEQ 0.46.3`. Il controllo dell'installatore non trova danni.
+
 ## Per chi guarda il codice
 
 * `firmware/src/sagga_viaggio.c`: `vg_stop_line()` segna la frase quando lo stop a fine battuta cade sul suo confine;
