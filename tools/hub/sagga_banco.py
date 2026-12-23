@@ -29,6 +29,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -45,6 +46,10 @@ import sagga_hw_test as HT          # noqa: E402
 import sagga_hw_explore as X        # noqa: E402
 import sagga_grid_bridge as B       # noqa: E402
 import sagga_celle as K             # noqa: E402  (0.20.9: the FM-1's cells, RaspiMIDIHub's API, the USB)
+try:
+    import sagga_righe as R         # noqa: E402  (0.46.2: the rows of the sheet of the hand tests a written session does)
+except ImportError:                 # (a Pi that has the banco and not this file: the sessions run, the rows are not looked at)
+    R = None
 
 PAGES = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_break", "sagga_mod", "sagga_live")
 PAGE_NAMES = K.PAGE_NAMES
@@ -558,6 +563,241 @@ class Grid:
         if self.started:
             self.b.stop()
 
+    def again(self):
+        """0.46.2: the bridge started again (the page's "Riavvia il grid"): it lets the grid go, and a new one attaches"""
+        if self.started:
+            self.b.stop()
+            self.b = B.Bridge(self._lp, self._fm, model="mk3")
+            self.b.start(time.perf_counter())
+
+
+# ------------------------------------------------------------------------------------------------------ the regia
+GARDEN_CLIMATE = ("acqua", "vento", "incrocio", "innesto", "riposo", "respiro", "memoria")   # (the page's sliders: sagga_fw.py)
+
+
+class Regia:
+    """0.46.2: THE BRIDGE'S REGISTA IN THE BANCO, with its players as the bridge's own main() seats them: the PILOT on row
+    1 of the REGIA view, the GARDEN (its worker, a process of its own) on row 2. The rows of the sheet from 0.42 on are
+    theirs, and until 0.46.1 only a person with the FM-1 in front could do them.
+    What they send goes to the FM-1 on the test's port; what the FM-1 says to a regista (STATO, TRACCE, ESITO, a pattern
+    read) comes here from the session's loop. Their files - the pilot's state, the garden's humus, its settings, what
+    the page asks - live in a FOLDER MADE FOR THE ROUND and thrown away after it: never the library's (the player's
+    humus and settings are the bridge's own, and stay as they are).
+    want: {"pilota": bool, "giardino": bool, "clima": {...}} - what the page's two switches and sliders say at the start;
+    "dadi": n - the garden's dice begin from n (a written session must find the same garden every time it is played);
+    "pattern": true - THE PI'S PATTERNS too (the bridge's PatternLib: what BEAT, COOK and SEQ + ALG ask for after the
+    FM-1's own variations). The library is the stock one - the genres' patterns with the live's vocabulary first, as a
+    Pi just installed has them - read from where the hub keeps it; the player's own patterns, kept on the card, are not
+    read and nothing is written (the folder is the round's)"""
+
+    def __init__(self, send_fm1, want, folder, clock_ms=None, restart_grid=None):
+        self._out, self.want, self.folder = send_fm1, dict(want or {}), folder
+        self.clock_ms = clock_ms or (lambda: 0.0)
+        self.restart_grid = restart_grid
+        self.lib = os.path.join(folder, "libreria")          # (the garden's folder: humus.json.gz, giardino.json)
+        self.control = os.path.join(folder, "control")       # (the page's requests to the garden)
+        os.makedirs(self.lib, exist_ok=True)
+        os.makedirs(self.control, exist_ok=True)
+        self.pilot_state = os.path.join(folder, "pilota-stato.json")
+        self.garden_state = os.path.join(folder, "giardino-stato.json")
+        self.detti = []                                      # [ms, who, what]: what the regista, the pilot, the garden said
+        self.mandati = 0                                     # frames sent to the FM-1
+        self.sentiti = 0                                     # ... and the regista's frames the FM-1 sent
+        self.regista = self.pilot = self.garden = self.patterns = None
+        self.errore = None
+        self.ferma = False                                   # (a mistake of its own: it stands still, the session goes on)
+        if isinstance(self.want.get("clima"), dict):
+            self._settings(self.want["clima"])
+
+    # ---- the players' words, the frames
+    def _log(self, who, text):
+        self.detti.append([round(self.clock_ms(), 1), who, str(text)[:400]])
+
+    def _send(self, msg):
+        self.mandati += 1
+        self._out(bytes(msg))
+
+    def _settings(self, new):
+        path = os.path.join(self.lib, "giardino.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            if not isinstance(d, dict):
+                d = {}
+        except (OSError, ValueError):
+            d = {}
+        d.update(new)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(d, f, indent=1, sort_keys=True)
+
+    # ---- the start: the bridge's (sagga_grid_bridge.main), line by line
+    def start(self):
+        now = time.monotonic()
+        log = self._log
+        self.regista = B.Regista(self._send, log=lambda text: log("regista", text))
+        self.pilot = self.garden = None
+        gone = (False, False, False)
+        try:
+            if self.want.get("pilota"):
+                P = B._pilota_module()
+                seat = B.PilotSeat()
+                self.pilot = B.PilotGuard(P.Pilota(self.regista.mossa, self.regista.join(seat, 0), log=lambda text: log("pilota", text),
+                                                   state_path=self.pilot_state, clock=time.monotonic, wall=time.time),
+                                          self.regista.mossa, log=lambda text: log("pilota", text))
+                seat.guard = self.pilot
+            else:
+                gone = B.pilot_leftover(self.pilot_state)
+            if not self.want.get("giardino"):
+                try:
+                    os.remove(self.garden_state)
+                except OSError:
+                    pass
+            else:
+                G = B._giardino_module()
+                dice = {"seed": int(self.want["dadi"])} if self.want.get("dadi") is not None else {}   # (the round's dice: the same every time)
+                self.garden = G.GardenSeat(self.regista, self.lib, self.control, log=lambda text: log("giardino", text),
+                                           state_path=self.garden_state, **dice)
+            if self.pilot is not None and self.garden is not None and hasattr(self.garden, "link_pilot"):
+                self.garden.link_pilot(lambda: B.pilot_ending(self.pilot.status()),
+                                       lambda: self.pilot.call("on_key", B.PILOT_FINE_KEY, time.monotonic()))
+            self.patterns = None
+            if self.want.get("pattern"):
+                self.patterns = B.PatternLib(os.path.join(self.folder, "patterns"), self._send, writer=None,
+                                             log=lambda text: log("pattern", text))
+        except Exception as e:                               # (a file that is not there, a worker that does not start)
+            self.errore = "%s: %s" % (type(e).__name__, e)
+            log("regia", "non parte: " + self.errore)
+            return False
+        if self.pilot is not None:
+            self.pilot.call("show", True)
+        elif gone[0]:
+            self.regista.led_row(0, [0] * 16)
+            if gone[1]:
+                self.regista.mossa(B.MV_SEZIONE, 7, 0)
+                self.regista.mossa(B.MV_ADESSO, 0, 0)
+            if gone[2]:
+                self.regista.mossa(B.MV_ENERGIA, 127, 0)
+            log("pilota", "off%s" % (" - the tracks its section had taken out come back" if gone[1] else ""))
+        if self.garden is not None:
+            self.garden.hello()
+            if self.pilot is None and not gone[0]:
+                self.regista.led_row(0, [0] * 16)
+        if (self.pilot is not None or self.garden is not None) and hasattr(self.regista, "dimmi"):
+            self.regista.dimmi(now)
+        return True
+
+    def _end(self):
+        if self.garden is not None:
+            try:
+                self.garden.stop()                           # (the worker writes the humus - the round's - and ends)
+            except Exception:
+                pass
+        self.regista = self.pilot = self.garden = self.patterns = None
+
+    def stop(self):
+        self._end()
+
+    # ---- the session's loop
+    def sysex(self, raw):
+        """a SysEx of the FM-1's that is not the test's: the regista's?"""
+        if self.regista is None or self.ferma:
+            return False
+        try:
+            mine = self.regista.fm1_sysex(list(raw), time.monotonic())
+            if not mine and self.patterns is not None:       # (as the bridge: the regista first, then the Pi's patterns)
+                mine = self.patterns.fm1_sysex(list(raw), time.monotonic())
+        except Exception as e:
+            self._log("regia", "un messaggio dell'FM-1 non capito (%s: %s)" % (type(e).__name__, e))
+            return False
+        if mine:
+            self.sentiti += 1
+        return mine
+
+    def _rotta(self, where, e):
+        """a mistake of the regia's own (never the FM-1's port: that is the session's to see): said, and the regia
+        stands still for the rest of the session - the round goes on with the next one"""
+        self.errore = "%s: %s (%s)" % (type(e).__name__, e, where)
+        self.ferma = True
+        self._log("regia", "ERRORE, la regia si ferma per questa sessione: " + self.errore)
+
+    def tick(self):
+        if self.regista is None or self.ferma:
+            return
+        now = time.monotonic()
+        try:
+            if self.pilot is not None:
+                self.pilot.call("tick", now)
+            if self.garden is not None:
+                try:
+                    self.garden.tick(now)
+                except OSError:
+                    raise
+                except Exception as e:
+                    self.garden._dead("%s: %s" % (type(e).__name__, e))
+            self.regista.tick(now)
+        except OSError:
+            raise
+        except Exception as e:
+            self._rotta("tick", e)
+
+    # ---- what a person does on the Pi's page
+    def fai(self, what, arg=None):
+        """"pilota" / "giardino" / "pattern", "acceso" / "spento": the page's switch - the word, and the bridge starts again;
+        "riavvia": the page's "Riavvia il grid"; "chiedi", {...}: a request to the garden (raccogli, set_nuovo, clima ...)"""
+        self._log("pagina", "%s %s" % (what, "" if arg is None else json.dumps(arg, sort_keys=True) if isinstance(arg, dict) else arg))
+        if self.ferma:
+            return
+        try:
+            self._fai(what, arg)
+        except OSError:
+            raise
+        except Exception as e:
+            self._rotta("pagina: %s" % what, e)
+
+    def _fai(self, what, arg):
+        if what in ("pilota", "giardino", "pattern"):        # ("pattern" spento: the bridge is not there for the FM-1's patterns)
+            self.want[what] = arg in ("acceso", True, 1)
+            what = "riavvia"
+        if what == "riavvia":
+            self._end()
+            if self.restart_grid is not None:
+                self.restart_grid()
+            self.start()
+        elif what == "chiedi" and isinstance(arg, dict):
+            if arg.get("cmd") == "clima":                    # (kept in giardino.json too, as the page does)
+                self._settings({k: round(float(arg[k]), 2) for k in GARDEN_CLIMATE if k in arg})
+            elif arg.get("cmd") == "ricicla":
+                self._settings({"ricicla": 1 if arg.get("on") else 0})
+            tmp = os.path.join(self.control, "giardino-cmd.json.tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({k: arg[k] for k in ("cmd", "traccia", "seme", "on") + GARDEN_CLIMATE if k in arg}, f)
+            os.replace(tmp, os.path.join(self.control, "giardino-cmd.json"))
+
+    def stato(self):
+        """what the Pi's page would show now, and the regista's own view: for the rows' controls"""
+        out = {"led": [list(r) for r in self.regista.rows] if self.regista is not None else None,
+               "stato": dict(self.regista.stato) if (self.regista is not None and self.regista.stato) else None}
+        if self.pilot is not None:
+            out["pilota"] = self.pilot.status()
+        if self.garden is not None:
+            g = self.garden.status()
+            if isinstance(g.get("humus"), dict):
+                g["humus"] = {k: v for k, v in g["humus"].items() if k != "newest"}    # (the seeds' list: its counts are enough)
+            out["giardino"] = g
+        return out
+
+
+def regia_folder(base):
+    """a folder for a round's regia: on the Pi /run is in memory (the system is read-only), else the system's own"""
+    import tempfile
+    for d in (base, "/run", None):
+        try:
+            if d is None or os.path.isdir(d):
+                return tempfile.mkdtemp(prefix="sagga-regia-", dir=d)
+        except OSError:
+            continue
+    return tempfile.mkdtemp(prefix="sagga-regia-")
+
 
 # ------------------------------------------------------------------------------------------------------ a session
 # 0.20.6: four cells the FM-1 sends back on channel 12 CC 33-36 (their own CC is part of an RPN / NRPN in MIDI 2.0)
@@ -636,10 +876,12 @@ def take_tagged(hub):
     return out
 
 
-def run_session(hub, sess, pages, grid, say, clock_box, conti=None):
+def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
     """one session: the panel and the probes through the FM-1's test, the pages through the hub, the grid through the
     bridge -> its record (the Windows runner's, plus reali, luci, ponte). conti (0.23.1, an FM-1 that counts what it
-    sends): {"alsa": a function that reads the Pi's driver counts, or None} - the session's account goes in conti"""
+    sends): {"alsa": a function that reads the Pi's driver counts, or None} - the session's account goes in conti.
+    regia (0.46.2): a Regia - the bridge's regista with the pilot and the garden; it starts with the session, hears
+    what the FM-1 says to a regista, and does what the plan's "regia" lines ask of the Pi's page"""
     events = [tuple(e) for e in sess["eventi"]]
     reali = sorted((list(r) for r in sess.get("reali", [])), key=lambda r: r[1])
     probes_at = [i for i, e in enumerate(events) if e[1] == T.PROBE]
@@ -656,6 +898,8 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None):
     rec["go_ms"] = go
     t_go = time.perf_counter()
     clock_box[0] = t_go
+    if regia is not None:
+        rec["regia"] = {"stati": {}, "parte": bool(regia.start())}
     pacer, free, pending = T.Pacer(events), T.QUEUE, None
     pr = T.Probes()
     heard = T.Heard()
@@ -681,15 +925,23 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None):
                 pages.direct(bytes(r[2]))
                 with pages.lock:
                     pages.done.append([round(rel, 1), "diretto", list(r[2]), "", "", 0, 0])
+            elif r[0] == "regia" and regia is not None:
+                regia.fai(r[2], r[3] if len(r) > 3 else None)
         grid.tick()
+        if regia is not None:
+            regia.tick()
         while snaps and snaps[0][0] <= rel:
             t_s, i = snaps.pop(0)
             rec["luci"][str(i)] = {"t": round(rel, 1), "n": grid.fed, "ruoli": grid.roles()}
+            if regia is not None:
+                rec["regia"]["stati"][str(i)] = dict(regia.stato(), t=round(rel, 1))
         for t, d, remote in take_tagged(hub):
             last_rx = t
             if d[0] == 0xF0:
                 a = T.parse(d)
                 if not a:
+                    if regia is not None:
+                        regia.sysex(d)                   # (0.46.2: what the FM-1 says to a regista)
                     continue
                 k, v = a
                 if k == "ev" and pending is not None:
@@ -774,7 +1026,33 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None):
     rec["ponte"] = grid.wrong
     rec["feedback"] = feedback
     rec["feedback_t"] = feedback_t
+    if regia is not None:
+        rec["regia"].update(detti=regia.detti[:2000], mandati=regia.mandati, sentiti=regia.sentiti, errore=regia.errore)
     return rec
+
+
+def no_session(why):
+    """0.46.2: the record of a session that could not begin (its project did not go into the FM-1): what the rest of
+    the round reads of a record, and the reason"""
+    return {"go_ms": None, "presi": {}, "sonde": {}, "midi": [], "done": None, "abort": None, "errore": why, "rimandati": 0,
+            "di_nuovo": 0, "luci": {}, "feedback": {}, "feedback_t": {}, "sentiti": [], "reali_fatti": [], "ponte": []}
+
+
+def load_project(hub, sess, projects, say):
+    """0.46.2: a written session begins from a project (the set: a new project's image, in the plan) - the test's boot
+    has the blank one of 0.32 and no NEW PROJECT. Imported before GO, as the editor's "Manda all'FM-1" does (nothing is
+    saved: the slots are shut in the test) -> None, or why it did not go in"""
+    name = sess.get("progetto")
+    if not name:
+        return None
+    img = projects.get(name)
+    if not img:
+        return "il piano non ha il progetto '%s'" % name
+    try:
+        st = HT.import_image(hub.ctl, img)
+    except Exception as e:
+        return "il progetto '%s' non entra nell'FM-1 (%s)" % (name, e)
+    return None if st == "OK" else "il progetto '%s' non entra nell'FM-1 (%s)" % (name, st)
 
 
 def fb_keys(feedback):
@@ -948,7 +1226,7 @@ def wait_for_hub(api, timeout=20.0, need_pages=True):
 
 
 # ---------------------------------------------------------------------------------------------------------- the run
-def report_md(path, audit_f, facts, rows, out_json):
+def report_md(path, audit_f, facts, rows, out_json, righe=None):
     lines = ["# L'esploratore del banco" + ("" if facts.get("piano", "banco") == "banco" else ": l'FM-1 completo"), "", "%s. FM-1: %s. Hub: %s, RaspiMIDIHub %s." % (
         time.strftime("%Y-%m-%d %H:%M"), facts.get("fm1_version", "?"), facts.get("hub", "?"), facts.get("raspimidihub", "?")), ""]
     lines += ["## La matrice", ""]
@@ -958,6 +1236,8 @@ def report_md(path, audit_f, facts, rows, out_json):
         lines.append("Tutto a posto: le pagine vanno all'FM-1 e tornano, i Launchpad non hanno celle, la porta 2 non va ai synth.")
     if facts.get("bridge_ripartito"):                   # 0.32.2
         lines += ["", facts["bridge_ripartito"]]
+    if righe and R is not None:                         # 0.46.2: the rows of the sheet, each said at once
+        lines += [""] + R.righe_md(righe)
     lines += ["", "## Le sessioni", ""]
     if rows:
         lines += ["| sessione | sonde | per le pagine | per il grid | diretti | subito |", "| --- | --- | --- | --- | --- | --- |"]
@@ -978,6 +1258,8 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
     ap.add_argument("--piano", default=os.path.join(HERE, "banco_piano.json"), help="il piano: banco_piano.json (il banco), "
                     "fm1_piano.json (l'FM-1 completo: ogni situazione, come l'esploratore dal PC)")
     ap.add_argument("--sessioni", type=int, default=0, help="solo le prime N sessioni")
+    ap.add_argument("--foglio", action="store_true", help="0.46.2: solo le sessioni scritte, quelle che fanno le righe del "
+                    "foglio delle prove a mano (le prime del piano)")
     ap.add_argument("--out", default="/run/sagga-banco")
     ap.add_argument("--solo-matrice", action="store_true", help="solo il controllo della matrice (nessun test sull'FM-1)")
     ap.add_argument("--hub", default="http://127.0.0.1", help="l'indirizzo di RaspiMIDIHub")
@@ -1038,11 +1320,31 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
         return finish(1 if any(lv == "ERRORE" for lv, _ in audit_f) else 0)
     plan = T.load(a.piano)
     facts["piano"] = "banco" if plan.get("banco") else "fm1"            # (the whole FM-1's plan: no real roads, the PC's)
-    sessions = plan["sessioni"][:a.sessioni] if a.sessioni else plan["sessioni"]
+    import base64
+    projects = {}                                       # 0.46.2: the projects the written sessions begin from
+    for name, b64 in (plan.get("progetti") or {}).items():
+        try:
+            projects[name] = base64.b64decode(b64)
+        except (ValueError, TypeError):
+            pass
+    righe = []                                          # ... and the rows of the sheet they do: [(session, [results])]
+    sessions = plan["sessioni"]
+    if a.foglio:                                        # 0.46.2: the written sessions alone
+        sessions = [s for s in sessions if s.get("foglio")]
+        if not sessions:
+            say("")
+            say("Questo piano non ha le righe del foglio (aggiorna il Pi alla 0.46.2 o dopo): non c'e' niente da fare.")
+            return finish(1)
+    sessions = sessions[:a.sessioni] if a.sessioni else sessions
     minutes = (sum(s["eventi"][-1][0] for s in sessions) / 1000.0 + 10 * len(sessions)) / 60.0
+    written = [s for s in sessions if s.get("foglio")]
     say("")
     say("LE SESSIONI: %d, circa %.0f minuti (%s)" % (len(sessions), minutes + 1, "il banco: pagine, grid e pannello" if plan.get("banco")
                                                      else "l'FM-1 completo: ogni situazione, il pannello, il tablet e il grid come eventi del test"))
+    if written:
+        say("Le prime %d sono scritte: fanno %d righe del foglio delle prove a mano%s. Di ogni riga dico subito com'e' andata." % (
+            len(written), sum(len(s.get("righe") or []) for s in written),
+            " (con il regista del Pi: il pilota e il giardino)" if any(s.get("regia") for s in written) else ""))
     backend = backend or X.default_backend()
     bridge_was = (services_state(system).get("sagga-grid-bridge") or ("?",))[0] == "active"
     bridge_stopped = False                              # (only after the yes: stopped, the bridge lets the grid go and the
@@ -1050,6 +1352,8 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
     rc = 0
     out = {"versione": 1, "firmware": plan.get("firmware"), "seme": plan.get("seme"), "audit": audit_f, "fatti": facts,
            "quando": ts, "sessioni": []}
+    if plan.get("progetti"):
+        out["progetti"] = plan["progetti"]              # (0.46.2: the comparison imports them into the simulator too)
     backup, rebooted, rows = None, False, []
     cells, keep = [], []
     clock_box = [time.perf_counter()]
@@ -1137,7 +1441,18 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
             conti = None
             if X.vkey(hello.get("version")) >= (0, 23, 1):   # (0.23.1: the FM-1 counts what it sends)
                 conti = {"alsa": lambda: K.alsa_midi_counts(K.fm1_usb_path(sysfs), sysfs)}
-            rec = run_session(hub, sess, pages, grid, say, clock_box, conti)
+            why = load_project(hub, sess, projects, say)     # 0.46.2
+            regia, regia_dir = None, None
+            if why is None and sess.get("regia") is not None:    # 0.46.2: the bridge's regista, pilot and garden, in the banco
+                regia_dir = regia_folder(a.out)
+                regia = Regia(lambda m, h=hub: h.ctl.send(m), sess["regia"], regia_dir, clock_ms=clock, restart_grid=grid.again)
+            try:
+                rec = run_session(hub, sess, pages, grid, say, clock_box, conti, regia=regia) if why is None else no_session(why)
+            finally:
+                if regia is not None:
+                    regia.stop()
+                if regia_dir:
+                    shutil.rmtree(regia_dir, ignore_errors=True)
             rec["kernel"] = kernel_lines(system, t_wall, 12)  # (0.23.1: what the kernel said of the USB during the session)
             pages.stop()
             if not a.non_staccare:                      # (RaspiMIDIHub's own rescan may have put some back meanwhile)
@@ -1163,6 +1478,10 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
                 hub, h2 = X.connect(backend, None, say, timeout=30.0, quiet=True)
                 rec["hello_dopo"] = h2
                 hello = h2 or hello
+            fatte = R.valuta(sess, rec) if (R is not None and sess.get("righe")) else []   # 0.46.2: the sheet's rows, at once
+            if fatte:
+                rec["righe"] = fatte
+                righe.append((sess["nome"], fatte))
             s2 = dict(sess)
             s2["fm1"] = rec
             out["sessioni"].append(s2)
@@ -1186,6 +1505,10 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
             if rec.get("kernel"):
                 for ln in rec["kernel"]:
                     X.note("kernel %s: %s" % (sess["nome"], ln))
+            if fatte:
+                ok_r, bad_r, undone_r = R.riassunto(fatte)
+                if bad_r or undone_r:
+                    probs.append("RIGHE: %s" % ", ".join(x for x in ("%d NON a posto" % bad_r if bad_r else "", "%d non fatte" % undone_r if undone_r else "") if x))
             via = {}
             for r in rec["reali_fatti"]:
                 via[r[1]] = via.get(r[1], 0) + 1
@@ -1194,6 +1517,13 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
             say("%s  %-34s %2d/%2d sonde, pagine %3d, grid %3d, %4.0f s  %s" % (
                 sess["nome"], sess["situazione"][:34], got, want, via.get("pagina", 0), via.get("grid", 0),
                 time.perf_counter() - t0, "; ".join(probs) if probs else "ok"))
+            for r in fatte:                              # 0.46.2: each row of the sheet, said in the log the page shows
+                say("     riga %-9s %-12s %s%s" % (r["id"], r["esito"], r["testo"][:70],
+                                                   "" if r["esito"] == R.A_POSTO else "  [%s]" % "; ".join(r["visto"])[:300]))
+            if any(r.get("giardino") for r in fatte):    # (the garden threw its dice in another order than when the session was written)
+                rec["regia"]["impronta"] = R.impronta(rec)
+                say("     (%s%s)" % (fatte[0]["giardino"], ": se una riga qui sopra non e' a posto puo' essere per questo - rifai la prova, e se "
+                                     "succede ancora mandami la raccolta" if any(r["esito"] != R.A_POSTO for r in fatte) else ": le righe sono a posto lo stesso"))
             if rec.get("abort") is not None:
                 say("Fermato da una mano sull'FM-1: la prova finisce qui.")
                 break
@@ -1248,8 +1578,12 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
         if bridge_stopped:
             bridge_start(system, say)
         T.save(out_json, out)
-        report_md(out_md, audit_f, facts, rows, out_json)
+        report_md(out_md, audit_f, facts, rows, out_json, righe)
         say("")
+        if righe and R is not None:                     # 0.46.2
+            ok_r, bad_r, undone_r = R.riassunto([r for _, res in righe for r in res])
+            say("LE RIGHE DEL FOGLIO: %d a posto%s%s (nel rapporto, una per una)" % (
+                ok_r, ", %d NON a posto" % bad_r if bad_r else "", ", %d non fatte" % undone_r if undone_r else ""))
         say("Raccolta: %s (%d sessioni). Rapporto: %s" % (out_json, len(out["sessioni"]), out_md))
         if bridge_stopped:                              # 0.23.2: what the bridge says of its start (its ports, the FM-1's
             try:                                        # answer, the Launchpads) - last, after everything is saved

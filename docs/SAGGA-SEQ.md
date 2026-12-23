@@ -20,7 +20,17 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.46
 
-**0.46.1** ([RELEASE-NOTES-0.46.1.md](../RELEASE-NOTES-0.46.1.md), Italian) is the FM-1 and the Pi: corrections to the
+**0.46.2** ([RELEASE-NOTES-0.46.2.md](../RELEASE-NOTES-0.46.2.md), Italian) is the Pi alone - the firmware is 0.46.1's,
+unchanged: **the hand tests done by the machine**. 105 of the 142 rows of the sheet of the hand tests are written
+sessions in the two plans of the Pi's ESPLORATORE DEL BANCO ([SAGGA-ESPLORATORE.md](SAGGA-ESPLORATORE.md), "Le righe del
+foglio"): the row's gestures as the test's events, what must be seen as data in the plan, looked at on the Pi as each
+session ends - a posto, NON a posto, non fatta. The banco runs the bridge's regista with the pilot, the garden and the
+Pi's patterns inside the round, in a folder of its own. And a correction to the garden's mind: a pattern of its own
+that the player sends back (INDIETRO, or a launch of the pattern before it) is the player's doing even when the mind
+had just thought of returning that very pattern - it used to take it for its own return, about one time in seven,
+and what was refused became a seed.
+
+**0.46.1** ([storia/RELEASE-NOTES-0.46.1.md](storia/RELEASE-NOTES-0.46.1.md), Italian) is the FM-1 and the Pi: corrections to the
 pilot and the garden. In the firmware: **the way back is the player's** - an INDIETRO in the queue is not followed, at
 that boundary, by the Pi's own moves for a track (the garden's next pattern, its rest): the phrase comes back as it was
 heard, and the Pi asks again; a SEZIONE's IN brings the track in with the pattern it has at the boundary. **The energy

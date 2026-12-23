@@ -8,7 +8,8 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-I due file hanno lo stesso numero: oggi la **0.46.1** (`sagga-0.46.1.fwsc` e `sagga-hub-0.46.1.zip`). (Non sempre: la
+Oggi l'FM-1 è alla **0.46.1** (`sagga-0.46.1.fwsc`) e il Pi alla **0.46.2** (`sagga-hub-0.46.2.zip`): la 0.46.2 cambia
+solo il Pi. (Di solito i due file hanno lo stesso numero, non sempre: la
 0.45.1 cambiava solo il Pi, con l'FM-1 alla 0.45.0; la 0.42.0 pure, con l'FM-1 alla 0.41.1; così la 0.37.2 e la
 0.34.2, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
@@ -76,6 +77,13 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
+**La 0.46.2 è solo del Pi** (`sagga-hub-0.46.2.zip`, AGGIORNA IL PI; l'FM-1 resta alla 0.46.1): **le prove a mano le fa
+la macchina**. 105 righe su 142 del foglio delle prove sono dentro le due prove dell'ESPLORATORE DEL BANCO: quelle del
+pannello, del grid e del tablet nell'FM-1 completo, quelle del pilota, del giardino e dei pattern del Pi nel banco. Il
+log e il rapporto dicono riga per riga **a posto**, **NON a posto** o **non fatta**; nella tendina c'è **solo le righe
+del foglio** (18 minuti l'FM-1 completo, 36 il banco). Il giardino della prova lavora in una cartella a parte: il tuo
+humus e i tuoi cursori non vengono toccati. In più una correzione al giardino: un pattern che rimandi indietro con
+INDIETRO non finisce più, ogni tanto, nell'humus come seme.
 **La 0.46.1 è dell'FM-1 e del Pi**: prima `sagga-hub-0.46.1.zip` (AGGIORNA IL PI), poi `sagga-0.46.1.fwsc` (FIRMWARE).
 Sono correzioni al pilota e al giardino, niente di nuovo da imparare: INDIETRO ti ridà la frase intera anche con il
 giardino; il pilota ti restituisce l'energia quando ha finito (prima restava a 0 dopo il FINE); se il grid riparte

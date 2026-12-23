@@ -1452,6 +1452,60 @@ def t_invecchiano():
     check(not core3.miei and not core3.fissi, "another project: nothing the mind sowed is there any more")
 
 
+def t_ritorno_pensato():
+    """0.46.2, A RETURN ONLY THOUGHT OF IS NOT THE GARDEN'S DOING - the mind against a pretend FM-1 of 0.46. The hat given
+    to the garden with the water at 0: its child is born; a phrase later the player sends it back (INDIETRO: the pattern
+    before is back at the phrase's line - the STATO first, where the mind prepares the voice's next one, then the TRACCE).
+    Whatever the mind had just thought of - a new pattern, or the return of that very pattern - the voice was sent back
+    by the player: it is no seed and does not come again, and what plays is the garden's voice for a life. Until 0.46.1
+    the second case was the garden's own return: the pattern sent back became a seed, and was not remembered as refused"""
+    kinds = {"ritorno": 0, "nuovo": 0, "niente": 0}
+    bad = []
+    for seed in range(1, 81):
+        core = new_core(seed=seed, acqua=0.0)
+        fm = FakeFM1(core, P=4, version=5)
+        core.handle("hello")
+        fm.write(0, 0, raw_pattern({0, 4, 8, 12}, note=36), play=True)
+        fm.write(2, 0, raw_pattern({2, 6, 10, 14}, note=42), play=True)
+        fm.run(9)                                           # two phrases as written; bar 8: the third begins
+        fm.feed("key", 2)
+        if not fm.sown:                                     # (nothing the ear would tell from the hat can be born: it is the voice as it is)
+            kinds["niente"] += 1
+            continue
+        p_new = fm.sown[-1][1]
+        while fm.bar % 4 != 3:
+            fm.run(1)
+        fm.run(1)                                           # the boundary: the child plays
+        v = core.orto[2]["voice"]
+        if v is None or v["slot"] != p_new or fm.pat[2] != p_new:
+            bad.append((seed, "not born"))
+            continue
+        firma = v["firma"]
+        fm.run(3)                                           # its first phrase
+        n_log = len(fm.log)
+        n_seeds = len([x for x in core.humus.to_list() if x["track"] == 2 and x["origin"] == "giardino"])
+        fm.launch(2, 0)                                     # INDIETRO: at the line the hat's own pattern is back
+        fm.bar_line()
+        said = fm.log[n_log:]
+        kind = "ritorno" if any("P1 comes back" in ln for ln in said) else "nuovo"
+        kinds[kind] += 1
+        v2 = core.orto[2]["voice"]
+        seeds = len([x for x in core.humus.to_list() if x["track"] == 2 and x["origin"] == "giardino"])
+        if not (any("P%d was sent back by the player: it is no seed" % (p_new + 1) in ln for ln in said) and firma in core.rifiutati
+                and seeds == n_seeds and not any("is back" in ln for ln in said) and core.orto[2]["child"] is None
+                and v2 is not None and v2["slot"] == 0):
+            bad.append((seed, kind, said[-3:]))
+            continue
+        fm.run(4 * 6)                                       # six more phrases: what was sent back is never sown again
+        again = [x for x in fm.sown if x[0] == 2 and S.firma(S.loop_of(fm.slots[2][x[1]], 0, 16)) == firma and x[2] > 16]
+        if again:
+            bad.append((seed, kind, "sown again", again[:1]))
+    check(kinds["ritorno"] >= 3 and kinds["nuovo"] >= 20, "eighty gardens: in some the next one the mind thinks of at that line is the return of the "
+          "hat's own pattern, in most a new one (%s)" % kinds)
+    check(not bad, "in every one the voice was sent back by the player: said, remembered, no seed of the garden's, the return let go, "
+          "what plays adopted for a life, never sown again (%s)" % bad[:3])
+
+
 def t_ripresa():
     """0.46.1, KEPT ACROSS A RESTART. The bridge is started again under the garden (the page's "Riavvia il grid", a
     Launchpad's cable): until 0.46.0 the garden came back with no tracks and its rules as they come. Now the worker keeps
@@ -2861,7 +2915,7 @@ def t_un_fine_sim():
 
 
 def main():
-    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_memoria, t_invecchiano, t_ripresa, t_set, t_orologio, t_un_fine, t_seat, t_bridge]
+    tests = [t_semi, t_mind, t_vita, t_fine_sentita, t_memoria, t_invecchiano, t_ritorno_pensato, t_ripresa, t_set, t_orologio, t_un_fine, t_seat, t_bridge]
     only = os.environ.get("GIARDINO_ONLY")                    # GIARDINO_ONLY=t_vita_sim: that test alone
     if os.environ.get("SIM", "1") != "0":
         tests += [t_simulator, t_song, t_memoria_sim, t_ripresa_sim, t_indietro_sim, t_together, t_vita_sim, t_fine_sentita_sim, t_da_zero_sim,

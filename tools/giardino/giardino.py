@@ -514,6 +514,19 @@ class Giardino:
                 mine = g is not None and g["voice"] is not None and g["voice"]["slot"] == tv["p"]
                 c0 = g["child"] if g is not None else None
                 by_garden = c0 is not None and c0["fase"] in ("pronto", "coda") and new["pattern"] == c0["slot"]
+                # 0.46.2: A RETURN ONLY THOUGHT OF IS NOT THE GARDEN'S DOING. The STATO of a phrase's line comes before
+                # its TRACCE, and at that line the mind prepares a voice's next one. A young voice the player sends back
+                # at that very line (INDIETRO), or a bar or two later (a launch of the pattern before), while the next
+                # one the mind has thought of is the RETURN of the pattern that voice had replaced (a track with two
+                # patterns: the likely one - about one time in seven with a hat): until 0.46.1 the mind took the
+                # pattern's coming back for its own return - what was sent back became a seed of the garden's, and the
+                # mind did not remember that the player had refused it. A return is the garden's doing once it is in the
+                # journey's queue ("coda", the phrase's last bar); before that, the pattern a young voice replaced back
+                # in its place is the player's doing, and the return that was only thought of is let go.
+                if by_garden and mine and c0["fase"] == "pronto" and c0.get("ritorno") and g["voice"].get("firma") \
+                        and g["voice"].get("prima") == new["pattern"] and g["voice"]["age"] <= 2:
+                    by_garden = False
+                    g["child"] = None
                 # 0.45p: a voice of the garden's taken away in its first two phrases, the pattern it replaced back in its
                 # place and not by the garden's doing: the player sent it back (INDIETRO, a launch) - it is no seed
                 sent_back = mine and not by_garden and g["voice"].get("firma") and g["voice"].get("prima") == new["pattern"] \

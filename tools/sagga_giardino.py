@@ -298,7 +298,7 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
 class GardenSeat:
     """the garden in the bridge: a player of its Regista on row 2 of the REGIA view, the worker behind it"""
 
-    def __init__(self, regista, folder, control_dir, log=print, popen=None, clock=time.monotonic, state_path=None):
+    def __init__(self, regista, folder, control_dir, log=print, popen=None, clock=time.monotonic, state_path=None, seed=None):
         self.regista, self.folder, self.control, self.log, self.clock = regista, folder, control_dir, log, clock
         self.led = regista.join(self, ROW)
         self.error = None
@@ -312,7 +312,8 @@ class GardenSeat:
         self.pilot_said = None                   # ... what the worker was told of it last: (it leads, its FINE)
         popen = popen or subprocess.Popen
         self.proc = popen([sys.executable, "-u", os.path.abspath(__file__), "--worker", "--folder", folder]
-                          + (["--state", state_path] if state_path else []),   # 0.46.1: (what it is doing, kept for a restart)
+                          + (["--state", state_path] if state_path else [])    # 0.46.1: (what it is doing, kept for a restart)
+                          + (["--seed", str(int(seed))] if seed is not None else []),   # 0.46.2: (the banco's rounds: the same dice)
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=self._reader, name="giardino-in", daemon=True).start()
         threading.Thread(target=self._writer, name="giardino-out", daemon=True).start()
@@ -512,10 +513,12 @@ def main(argv=None):
     ap.add_argument("--worker", action="store_true")
     ap.add_argument("--folder", default="/boot/firmware/sagga")
     ap.add_argument("--state", default=None, help="0.46.1: the file that keeps what the garden is doing for a restart of the bridge")
+    ap.add_argument("--seed", type=int, default=None, help="0.46.2: the garden's dice begin from this number (the banco's rounds, "
+                    "that must be the same every time; the bridge never gives one: an evening's garden is its own)")
     a = ap.parse_args(argv)
     if not a.worker:
         ap.error("this runs inside the grid's bridge (giardino.txt says acceso): --worker")
-    worker(a.folder, state_path=a.state)
+    worker(a.folder, state_path=a.state, seed=a.seed)
     return 0
 
 

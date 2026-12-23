@@ -326,19 +326,15 @@ static uint32_t host_std;                   /* HOST_STD set: a new project is th
 static uint32_t host_nowav;                 /* HOST_NOWAV set: no sound rendered nor written, no screens unless asked */
 static const uint32_t SHOT[] = {1000, 3000};
 
-static void read_script(const char *path)
+/* a line of a script -> its event: 1; 2: "T end" (*out's t is T); 0: a comment, a line that says nothing */
+static int parse_line(const char *line, host_ev_t *out)
 {
-    static host_ev_t ev[65536];
-    static char line[8192];
     char what[16];
-    FILE *f = fopen(path, "r");
-    uint32_t n = 0;
-    if (!f) { perror(path); exit(1); }
-    while (fgets(line, sizeof line, f) && n < 65536u) {
+    {
         host_ev_t e = {0, 0, -1, 0, 0, 0};
         unsigned a = 0, b = 0, c = 0;
-        if (line[0] == '#' || sscanf(line, "%u %15s", &e.t, what) != 2) continue;
-        if (!strcmp(what, "end")) { end_ms = e.t; continue; }
+        if (line[0] == '#' || sscanf(line, "%u %15s", &e.t, what) != 2) return 0;
+        if (!strcmp(what, "end")) { *out = e; return 2; }
         if (!strcmp(what, "keys")) { sscanf(line, "%*u %*s %i", (int *)&e.keys); }
         else if (!strcmp(what, "btn")) { sscanf(line, "%*u %*s %d", &e.btn); }
         else if (!strcmp(what, "midi")) {                                                               /* "midi ST D1 D2 [PORT 1|2]" */
@@ -398,8 +394,24 @@ static void read_script(const char *path)
         else if (!strcmp(what, "sxdead")) { int v = 1; sscanf(line, "%*u %*s %d", &v); e.kind = 9; e.a = v; }
         else if (!strcmp(what, "attach")) { e.st = 0xBF; e.d1 = 118; e.d2 = 127; e.cab = 255u; }
         else if (!strcmp(what, "detach")) { e.st = 0xBF; e.d1 = 118; e.d2 = 0; e.cab = 255u; }
-        else continue;
-        ev[n++] = e;
+        else return 0;
+        *out = e;
+    }
+    return 1;
+}
+
+static void read_script(const char *path)
+{
+    static host_ev_t ev[65536];
+    static char line[8192];
+    FILE *f = fopen(path, "r");
+    uint32_t n = 0;
+    if (!f) { perror(path); exit(1); }
+    while (fgets(line, sizeof line, f) && n < 65536u) {
+        host_ev_t e;
+        int k = parse_line(line, &e);
+        if (k == 2) end_ms = e.t;
+        else if (k == 1) ev[n++] = e;
     }
     fclose(f);
     script = ev;
@@ -447,6 +459,72 @@ static void write_wav(void)
     printf("sound  -> %s (%u frames)\n", name, wav_n);
 }
 
+static void host_apply(const host_ev_t *e)      /* an event of the script (not a fork's: platform_poll plays those) */
+{
+    if (e->kind == 1) { fm1_in.buttons |= 1u << e->a; host_edges |= 1u << e->a; }
+    else if (e->kind == 2) fm1_in.buttons &= ~(1u << e->a);
+    else if (e->kind == 3) host_enc[e->a & 7] += e->b;
+    else if (e->kind == 4) fm1_knob = (uint32_t)e->a;
+    else if (e->kind == 5) host_tx_room = (uint32_t)e->a;
+    else if (e->kind == 20) { host_ring_cap = (uint32_t)e->a; host_ring_used = 0u; }
+    else if (e->kind == 6) write_ppm(fm1_ms);
+    else if (e->kind == 7) host_lcd_cost = 1;
+    else if (e->kind == 8) app_sysex(host_sx + e->a, (uint32_t)e->b);
+    else if (e->kind == 10) app_host_dump(e->a);
+    else if (e->kind == 17) app_host_probe();
+    else if (e->kind == 21) app_host_theory(e->a, e->b);
+    else if (e->kind == 22) app_host_scene(e->a, e->b);
+    else if (e->kind == 23) app_host_energy(e->a);
+    else if (e->kind == 24) app_host_thold();
+    else if (e->kind == 25) app_host_legacy(e->a);
+    else if (e->kind == 18) app_host_ui();
+    else if (e->kind == 19) host_leds_print();
+    else if (e->kind >= 13 && e->kind <= 16) { }   /* (a branch's marks outside a fork: nothing) */
+    else if (e->kind == 9) host_sx_dead = (uint32_t)e->a;
+    else if (e->kind == 11) sq_batt_raw = e->a;
+    else if (e->kind == 12) host_usb_power = (uint32_t)e->a;
+    else if (e->st) {
+        mq[mq_w % 64u][0] = e->st; mq[mq_w % 64u][1] = e->d1; mq[mq_w % 64u][2] = e->d2;
+        mq[mq_w % 64u][3] = e->cab == 255u ? (host_usb_ports > 1u ? 1u : 0u) : e->cab;
+        mq_w++;
+    } else if (e->btn >= 0)
+        host_edges |= 1u << e->btn;
+    else
+        fm1_in.notes = e->keys;
+}
+
+/* 0.46.2 LIVE (HOST_LIVE set): no script - the simulator is played from its standard input, a step at a time, by a
+ * program that answers what it says (tests/sagga_vivo.py: the Pi's banco with its regista, pilot and garden in front
+ * of it, as in front of the FM-1). A line "run N": N milliseconds of the machine, then "AT <ms>" on the output, and
+ * it waits for the next line; any other line is a script's line ("0 sx ..", "0 midi ..", "0 press ..": the time is
+ * not read) and happens now; "end", or the input closed: the run ends. What comes out is the script's output, as it
+ * comes */
+static uint32_t host_live, host_live_owed;
+static void host_live_wait(void)
+{
+    static char line[8192];
+    while (!host_live_owed) {
+        unsigned n = 0;
+        host_ev_t e;
+        int k;
+        printf("AT %u\n", fm1_ms);
+        fflush(stdout);
+        for (;;) {
+            if (!fgets(line, sizeof line, stdin)) { host_flash_save(); exit(0); }
+            if (sscanf(line, "run %u", &n) == 1) break;
+            k = parse_line(line, &e);
+            if (k == 2) { host_flash_save(); exit(0); }
+            if (k == 1 && e.kind != 13) {
+                uint32_t keep = e.kind == 8 ? (uint32_t)e.a : host_sx_n;
+                host_apply(&e);
+                host_sx_n = keep;                /* (a frame's bytes are the app's as it is applied: the room is given back) */
+            }
+        }
+        host_live_owed = n;
+    }
+    host_live_owed--;
+}
+
 static void platform_poll(void)                 /* one call = one millisecond */
 {
     static uint32_t step, shot, owed, frame;
@@ -456,6 +534,7 @@ static void platform_poll(void)                 /* one call = one millisecond */
     if (host_erase_pass) { if (dt > host_max_dt_erase) host_max_dt_erase = dt; }
     else if (dt > host_max_dt) host_max_dt = dt;
     host_erase_pass = 0u;
+    if (host_live) host_live_wait();
     fm1_ms += dt;
     host_tx_ev += host_ring_used < 32u * dt ? host_ring_used : 32u * dt;
     host_ring_used -= host_ring_used < 32u * dt ? host_ring_used : 32u * dt;   /* (the USB poll, while the loop was busy) */
@@ -492,36 +571,7 @@ static void platform_poll(void)                 /* one call = one millisecond */
             step = join < script_n ? join + 1u : join;          /* (the original: on after the join, as if nothing happened) */
             continue;
         }
-        if (e->kind == 1) { fm1_in.buttons |= 1u << e->a; host_edges |= 1u << e->a; }
-        else if (e->kind == 2) fm1_in.buttons &= ~(1u << e->a);
-        else if (e->kind == 3) host_enc[e->a & 7] += e->b;
-        else if (e->kind == 4) fm1_knob = (uint32_t)e->a;
-        else if (e->kind == 5) host_tx_room = (uint32_t)e->a;
-        else if (e->kind == 20) { host_ring_cap = (uint32_t)e->a; host_ring_used = 0u; }
-        else if (e->kind == 6) write_ppm(fm1_ms);
-        else if (e->kind == 7) host_lcd_cost = 1;
-        else if (e->kind == 8) app_sysex(host_sx + e->a, (uint32_t)e->b);
-        else if (e->kind == 10) app_host_dump(e->a);
-        else if (e->kind == 17) app_host_probe();
-        else if (e->kind == 21) app_host_theory(e->a, e->b);
-        else if (e->kind == 22) app_host_scene(e->a, e->b);
-        else if (e->kind == 23) app_host_energy(e->a);
-        else if (e->kind == 24) app_host_thold();
-        else if (e->kind == 25) app_host_legacy(e->a);
-        else if (e->kind == 18) app_host_ui();
-        else if (e->kind == 19) host_leds_print();
-        else if (e->kind >= 14 && e->kind <= 16) { }   /* (a branch's marks outside a fork: nothing) */
-        else if (e->kind == 9) host_sx_dead = (uint32_t)e->a;
-        else if (e->kind == 11) sq_batt_raw = e->a;
-        else if (e->kind == 12) host_usb_power = (uint32_t)e->a;
-        else if (e->st) {
-            mq[mq_w % 64u][0] = e->st; mq[mq_w % 64u][1] = e->d1; mq[mq_w % 64u][2] = e->d2;
-            mq[mq_w % 64u][3] = e->cab == 255u ? (host_usb_ports > 1u ? 1u : 0u) : e->cab;
-            mq_w++;
-        } else if (e->btn >= 0)
-            host_edges |= 1u << e->btn;
-        else
-            fm1_in.notes = e->keys;
+        host_apply(e);
         step++;
     }
     if (host_child && fm1_ms >= end_ms) { fflush(stdout); HOST_COV_DUMP(); _exit(0); }   /* (a branch ends here: nothing written) */
@@ -576,6 +626,8 @@ int main(int argc, char **argv)
     if (getenv("HOST_TESTBOOT")) { tst_noinit.magic = TST_MAGIC; tst_noinit.check = ~TST_MAGIC; tst_noinit.boots = (uint32_t)atoi(getenv("HOST_TESTBOOT")); }
     host_flash_load();
     if (argc > 1) host_out = argv[1];
+    if (getenv("HOST_LIVE")) { host_live = 1u; host_nowav = 1u; script_n = 0u; end_ms = 0xFFFFFFFFu; }   /* 0.46.2: played from the input */
+    else
     if (argc > 2) read_script(argv[2]);
     if (argc > 3) frame_fps = (uint32_t)atoi(argv[3]);
     app_main();

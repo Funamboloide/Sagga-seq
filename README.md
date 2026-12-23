@@ -1,6 +1,26 @@
-# SAGGA SEQ 0.46.1
+# SAGGA SEQ 0.46.2
 
-(0.46.1, the FM-1 and the Pi: **corrections to the pilot and the garden**, found while the sheet of the hand tests
+(0.46.2, the Pi only - the FM-1's firmware stays 0.46.1: **the hand tests done by the machine**. The sheet of the hand
+tests has 142 rows, and until now a person did each with the FM-1 in front. 105 of them are now WRITTEN SESSIONS in
+the two plans the Pi's page already runs (tests/sagga_foglio.py): the row's gestures as the test's events, and what
+must be seen afterwards as data in the plan - the screen's message, the FM-1's state, the notes laid on the FM-1's
+own clock, the grid's lights, what the Pi's page would show. tools/hwtest/sagga_righe.py looks at them on the Pi as
+each session ends, and the log and the report say every row: a posto, NON a posto with what was seen, non fatta. The
+rows of the panel, the grid and the tablet (0.33-0.41) are in "l'FM-1 completo"; those of the pilot, the garden and
+the Pi's patterns (0.42-0.46.1) in "il banco", which now runs the bridge's own regista with the pilot, the garden's
+worker and the pattern library inside the round - in a folder of its own: the player's humus and settings are never
+touched - and does what a person does on the Pi's page. The garden's dice begin from a number in the plan, so a
+session finds the same garden every time, and the plan carries that garden's print: a garden that went another way
+on the Pi is said beside its rows. Every row was tried twice in the simulator: with its gestures it is a posto, and
+without its own gesture it is not. The page has "solo le righe del foglio" and says each choice's minutes, read from
+the plan. To try the Pi's runner against the real firmware without an FM-1 the test simulator can be played live, a
+command at a time (tests/host.c HOST_LIVE, tests/sagga_vivo.py). And the rows found a defect: a pattern of the
+garden's that the player sent back with INDIETRO - or by launching the pattern before it - was, about one time in
+seven, taken for the garden's own return (the mind had just thought of bringing that very pattern back when it heard
+it was there): what was refused became a seed of the humus and was not remembered as refused. A return is the
+garden's doing once it is in the journey's queue. Tried in the simulator with the real firmware and the Pi's real
+programs, not on the real FM-1, Pi and grid: `sagga-hub-0.46.2.zip`.
+0.46.1, the FM-1 and the Pi: **corrections to the pilot and the garden**, found while the sheet of the hand tests
 was written and tried in the simulator. An INDIETRO brings the whole phrase back even when the garden had its next
 pattern in the queue for that boundary (the way back wins over the Pi's own moves that come after it). The pilot
 gives the energy back: the FM-1 keeps the one the player had before the pilot's sections set it, and returns it when
@@ -145,7 +165,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.46.1.md](RELEASE-NOTES-0.46.1.md): what changed in this version (Italian) - **the FM-1 and the Pi**: corrections to the pilot and the garden. INDIETRO brings the whole phrase back with the garden on; the pilot gives the energy back; a bridge started again is told the FM-1's tracks and the garden keeps its own; a full track goes on being written with a low water; the stop is said to the Pi; a save keeps the journey as the player has it, not as the Pi holds it; the humus stays until Set nuovo; one FINE when the pilot leads. The regista's protocol 6.
+* [RELEASE-NOTES-0.46.2.md](RELEASE-NOTES-0.46.2.md): what changed in this version (Italian) - **the Pi alone** (the FM-1 stays at 0.46.1): THE HAND TESTS DONE BY THE MACHINE. 105 of the sheet's 142 rows as written sessions in the two plans of the Pi's page, each said a posto, NON a posto or non fatta; the pilot, the garden and the Pi's patterns run inside the banco; a correction to the garden (a pattern sent back was sometimes taken for the garden's own return).
+* [docs/storia/RELEASE-NOTES-0.46.1.md](docs/storia/RELEASE-NOTES-0.46.1.md): 0.46.1 (Italian) - **the FM-1 and the Pi**: corrections to the pilot and the garden. INDIETRO brings the whole phrase back with the garden on; the pilot gives the energy back; a bridge started again is told the FM-1's tracks and the garden keeps its own; a full track goes on being written with a low water; the stop is said to the Pi; a save keeps the journey as the player has it, not as the Pi holds it; the humus stays until Set nuovo; one FINE when the pilot leads. The regista's protocol 6.
 * [docs/storia/RELEASE-NOTES-0.46.0.md](docs/storia/RELEASE-NOTES-0.46.0.md): 0.46.0 (Italian) - **the FM-1 and the Pi**: THE JOURNEY'S MEMORY. Eight patterns a track: the garden used to stop inventing when a track was full. Now the new pattern takes the place of the garden's own heard longest ago - never the player's, never one a scene plays, never one of the last phrases (the page's Memoria slider) - and the trail forgets the phrases that had it: what INDIETRO and SALVA VIAGGIO give back is what was heard. The regista's protocol 5. Tested in the simulator with the real firmware; not tried on the real FM-1, Pi and grid.
 * [docs/storia/RELEASE-NOTES-0.45.1.md](docs/storia/RELEASE-NOTES-0.45.1.md): 0.45.1 (Italian) - **the Pi alone** (the FM-1 stayed at 0.45.0): THE END THAT IS HEARD COMING HAPPENS. A correction from HUMUS's author, measured on 0.45.0: with many tracks in the garden a voice withered along a phrase and did not go (37 in 100 with eleven tracks) - at a boundary the ones that came in were counted first. Now an end is booked a phrase ahead, only where the boundary has room, and the booked ends go first. Checked here with a bench of our own (the numbers agree), taken in and completed: under a section of the pilot's the voices the FM-1 refuses take nobody's place, with `respiro` at 0 a voice that rests is booked as well, a booked end is never turned away, a voice back from where it was not heard blooms again. A new co-simulation with the real firmware reads it on the FM-1's own trail (seven tracks, twenty phrases: 10 of 23 in vain with 0.45.0's mind, none of 14 now). Not tried on the real FM-1, Pi and grid.
 * [docs/storia/RELEASE-NOTES-0.45.0.md](docs/storia/RELEASE-NOTES-0.45.0.md): 0.45.0 (Italian) - **the FM-1 and the Pi**: THE GARDEN'S MANNERS AND THE LIFE OF A VOICE. A proposal from HUMUS's author in answer to 0.44, with its measures (the wind broke the backbone, tracks swapped jobs, everything changed together, INDIETRO taught nothing, FINE was long and random), checked here with a harness of our own and taken in: its first step as a patch (the backbone, a line a track, lives by role, FINE by role, the climate's command), corrected where it made the children near-copies (a birth is heard: `semi.udibile`) and where INDIETRO was too hard on the player's own patterns; its second and third steps written here - the firmware's protocol 4 (the vigour of a track: `vg_vig_*`, SysEx 5B, in the trail; RIPOSO; PROPONI; the genre's ladder in STATO) and the garden's life of a voice (habits by role, rests, the canopy, growth and withering, proposals on an empty project), the climate's six sliders on the hub's page. Tried in the simulator (six co-simulations with the real firmware), not on the real FM-1.

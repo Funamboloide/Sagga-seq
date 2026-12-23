@@ -1805,18 +1805,39 @@ def main(argv):
     ap.add_argument("--banco", metavar="RACCOLTA", help="il banco: confronta la raccolta del Pi con il simulatore -> RAPPORTO-BANCO.md")
     ap.add_argument("--banco-prova", action="store_true", help="il banco con il simulatore al posto dell'FM-1 (deve dire tutto "
                     "uguale) e poi con i messaggi delle pagine persi per strada (deve trovarlo)")
+    ap.add_argument("--foglio", action="store_true", help="0.46.2, con --hw-piano e --banco-piano: prima delle sessioni a caso le "
+                    "RIGHE DEL FOGLIO delle prove a mano che una macchina puo' fare (tests/sagga_foglio.py), sessioni scritte")
     a = ap.parse_args(argv)
+
+    def foglio(plan, dove):
+        """0.46.2: the written sessions first (a short round does the sheet's rows), the projects they begin from, and
+        the FM-1 they are written for"""
+        import sagga_foglio as F
+        build()
+        try:
+            mine = F.prove(dove)
+            plan["sessioni"] = mine + plan["sessioni"]
+            plan["progetti"] = F.progetti_b64(mine)
+            plan["firmware"] = S.FW_VERSION
+        finally:
+            try:
+                os.unlink(BIN)
+            except OSError:
+                pass
+        return len(mine), sum(len(x["righe"]) for x in mine)
     if a.banco_piano or a.banco or a.banco_prova:
         import sagga_banco as BC
         if a.banco_piano:
             # (0.24: a session for every situation of the banco - 21 with the lengths' one; it was 20, and one more
             #  situation would have stayed out of the plan without a word)
             plan = BC.piano(a.sessioni if a.sessioni is not None else len(BC.banco_situazioni()), a.lunghe if a.lunghe != 60 else 40, a.seme)
+            mine = foglio(plan, "banco") if a.foglio else (0, 0)
             os.makedirs(os.path.dirname(os.path.abspath(a.banco_piano)), exist_ok=True)
             BC.T.save(a.banco_piano, plan)
             dur = sum(s["eventi"][-1][0] for s in plan["sessioni"]) / 1000.0
-            print("piano del banco: %d sessioni, %d gesti sulle pagine, circa %d minuti (con i riavvii) -> %s" % (
-                len(plan["sessioni"]), sum(1 for s in plan["sessioni"] for g in s["gesti"] if g.startswith("pagina")),
+            print("piano del banco: %d sessioni%s, %d gesti sulle pagine, circa %d minuti (con i riavvii) -> %s" % (
+                len(plan["sessioni"]), " (%d scritte: %d righe del foglio)" % mine if a.foglio else "",
+                sum(1 for s in plan["sessioni"] for g in s["gesti"] if g.startswith("pagina")),
                 (dur + 12 * len(plan["sessioni"])) / 60 + 1, a.banco_piano))
             return 0
         if not a.no_build:
@@ -1846,6 +1867,7 @@ def main(argv):
         import sagga_explore_hw as H
         if a.hw_piano:
             plan = H.piano(a.sessioni if a.sessioni is not None else H.situazioni_n(), a.lunghe, a.seme, tablet=a.hw_tablet)   # (0.24: every situation once; it was 20)
+            mine = foglio(plan, "fm1") if a.foglio else (0, 0)
             dest = a.hw_piano
             if not dest.endswith(".json"):                 # a folder: the plan and what Windows needs to run it
                 os.makedirs(dest, exist_ok=True)
@@ -1858,9 +1880,9 @@ def main(argv):
             H.T.save(dest, plan)
             a.hw_piano = dest
             dur = sum(s["eventi"][-1][0] for s in plan["sessioni"]) / 1000.0
-            print("piano: %d sessioni da %d gesti, %d eventi, circa %d minuti sull'FM-1 (con i riavvii) -> %s" % (
-                len(plan["sessioni"]), a.lunghe, sum(len(s["eventi"]) for s in plan["sessioni"]),
-                (dur + 8 * len(plan["sessioni"])) / 60 + 1, a.hw_piano))
+            print("piano: %d sessioni%s, quelle a caso da %d gesti, %d eventi, circa %d minuti sull'FM-1 (con i riavvii) -> %s" % (
+                len(plan["sessioni"]), " (%d scritte: %d righe del foglio)" % mine if a.foglio else "", a.lunghe,
+                sum(len(s["eventi"]) for s in plan["sessioni"]), (dur + 8 * len(plan["sessioni"])) / 60 + 1, a.hw_piano))
             return 0
         if not a.no_build:
             build()

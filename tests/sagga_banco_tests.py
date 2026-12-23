@@ -751,10 +751,89 @@ def t_backup_not_library():
               "... once: the next project the FM-1 gives by itself (EXPORT on its keys) is the library's, as always (%s)" % os.listdir(lib_dir))
 
 
+def t_foglio():
+    group("0.46.2: the rows of the sheet in a round - a session's project imported before GO, its rows judged at once (the log, "
+          "the report, the collection), a project the plan lacks, the regista with the pilot and the garden inside the banco")
+    import base64
+    import glob
+    img = bytes(range(256)) * 9                              # (a "project": the fake keeps what is imported)
+    plan = mini_plan(5)
+    plan["progetti"] = {"set": base64.b64encode(img).decode()}
+    s1, s2, s3, s4, s5 = plan["sessioni"]
+    play = ["campo", {"sonda": 0, "campo": "play", "v": 1}]
+    s1["progetto"] = "set"
+    s1["righe"] = [{"id": "9.1/1", "testo": "a row the fake FM-1 does", "controlli": [play, ["campo", {"sonda": 3, "chi": "T1", "campo": "step", "v": 3}]]},
+                   {"id": "9.1/2", "testo": "a row it does not", "controlli": [["msg", {"sonda": 3, "ha": "SAVED"}]], "orecchio": "it is heard"}]
+    s2["progetto"] = "altro"                                 # (not in the plan: the session is not played)
+    s2["righe"] = [{"id": "9.1/3", "testo": "a row never played", "controlli": [play]}]
+    s3["regia"] = {"pilota": True, "giardino": True, "clima": {"acqua": 0}}
+    s3["reali"] = s3["reali"] + [["regia", 1150, "chiedi", {"cmd": "clima", "vento": 0.5}], ["regia", 1700, "riavvia", None]]
+    s3["righe"] = [{"id": "9.1/4", "testo": "the pilot on the page, off; the garden there", "controlli": [
+                        ["regia", {"sonda": 0, "chi": "pilota", "campo": "on", "v": False}],
+                        ["regia", {"sonda": 4, "chi": "giardino", "campo": "clima.vento", "v": 0.5}],
+                        ["detto", {"chi": "pagina", "ha": "riavvia"}]]},
+                   {"id": "9.1/5", "testo": "a row that wants the regia said wrong", "controlli": [["regia", {"sonda": 0, "chi": "pilota", "campo": "on", "v": True}]]}]
+    s4["righe"] = [{"id": "9.1/6", "testo": "a row about a regia the session has not", "controlli": [["detto", {"ha": "x"}]]}]
+    # a mistake of the regia's own (the page asks for a climate that is no number): that session's regia stands still,
+    # the session and the round go on
+    s5["regia"] = {"pilota": True}
+    s5["reali"] = s5["reali"] + [["regia", 1150, "chiedi", {"cmd": "clima", "acqua": "non un numero"}], ["regia", 1300, "riavvia", None]]
+    s5["righe"] = [{"id": "9.1/7", "testo": "seen before the regia stopped", "controlli": [["regia", {"sonda": 0, "chi": "pilota", "campo": "on", "v": False}]]}]
+    dev = BancoFM1()
+    api, sysm = FakeAPI(dev), FakeSystem()
+    dev.sysm = sysm
+    tmp = tempfile.gettempdir()
+    before = set(glob.glob(os.path.join(tmp, "sagga-regia-*")))
+    workers = lambda: subprocess.run(["pgrep", "-f", "sagga_giardino.py --worker"], capture_output=True, text=True).stdout.split()   # noqa: E731
+    w0 = set(workers())
+    rc, data, report, log, status, left = run_main(dev, api, sysm, plan=plan)
+    check(data is not None and len(data["sessioni"]) == 5, "five sessions in the collection (%s)\n%s" % (rc, log[-1800:]))
+    if not data:
+        return
+    by = {s["nome"]: s["fm1"] for s in data["sessioni"]}
+    r1, r2, r3, r4 = (by["b%03d" % k] for k in (1, 2, 3, 4))
+    check(b"".join(dev.imported).startswith(img) and data.get("progetti") == plan["progetti"],
+          "the session's project went into the FM-1 before its GO; the plan's projects in the collection (%d bytes)" % len(b"".join(dev.imported)))
+    e1 = {r["id"]: r["esito"] for r in r1.get("righe", [])}
+    check(e1 == {"9.1/1": "a posto", "9.1/2": "NON a posto"}, "the first session's rows: one a posto, one not (%s)" % e1)
+    check(r2.get("errore") and "altro" in r2["errore"] and not r2["sonde"] and [r["esito"] for r in r2.get("righe", [])] == ["non fatta"],
+          "a project the plan has not: the session is not played, its row is 'non fatta' and the reason is said (%s)" % (r2.get("errore"),))
+    check(len(r3["sonde"]) == 3 and r4.get("done") and len(r4["sonde"]) == 3, "... and the round goes on: the next sessions whole")
+    rg = r3.get("regia") or {}
+    st = rg.get("stati") or {}
+    check(rg.get("parte") and not rg.get("errore") and sorted(st) == ["0", "3", "4"] and rg.get("mandati", 0) > 0,
+          "the regia started with the session, its state at each probe, its frames sent to the FM-1 (%s %s %s)" % (rg.get("errore"), sorted(st), rg.get("mandati")))
+    check(all(isinstance(x.get("pilota"), dict) and isinstance(x.get("giardino"), dict) and x.get("led") for x in st.values()),
+          "... the pilot's and the garden's own status in it, the row's lights")
+    e3 = {r["id"]: r["esito"] for r in r3.get("righe", [])}
+    check(e3 == {"9.1/4": "a posto", "9.1/5": "NON a posto"}, "the rows that read the regia: what the page was asked is there, a wrong one is said (%s %s)" % (
+        e3, [r["visto"] for r in r3.get("righe", [])]))
+    said = [d[2] for d in rg.get("detti", []) if d[1] == "pagina"]
+    check(len(said) == 2 and "chiedi" in said[0] and "riavvia" in said[1], "what the page was asked, in the regia's words (%s)" % said)
+    check("regia" not in r1 and "regia" not in r4 and [r["esito"] for r in r4.get("righe", [])] == ["non fatta"],
+          "a session without the regia has none; a row that asks for it there: 'non fatta' (%s)" % [r.get("visto") for r in r4.get("righe", [])])
+    now = set(glob.glob(os.path.join(tmp, "sagga-regia-*"))) - before
+    time.sleep(0.5)
+    check(not now and not (set(workers()) - w0), "the regia's folder thrown away, the garden's worker ended (%s %s)" % (sorted(now)[:1], sorted(set(workers()) - w0)))
+    r5 = by["b005"]
+    g5 = r5.get("regia") or {}
+    said5 = [d[2] for d in g5.get("detti", [])]
+    check("ValueError" in (g5.get("errore") or "") and "pagina: chiedi" in g5["errore"] and len(r5["sonde"]) == 3 and r5.get("done")
+          and [r["esito"] for r in r5.get("righe", [])] == ["a posto"] and any("ERRORE, la regia si ferma" in x for x in said5)
+          and sum(1 for x in said5 if x.startswith("riavvia")) == 1 and g5.get("parte") is True,
+          "a mistake of the regia's own: said, the regia stands still (what the page asks after it is noted, not done), the session "
+          "ends whole and its row is judged (%s %s)" % (g5.get("errore"), said5[-3:]))
+    check("LE RIGHE DEL FOGLIO: 3 a posto, 2 NON a posto, 2 non fatte" in log and "riga 9.1/2" in log and "it is heard" not in log,
+          "the log: every row as its session ends, the count at the end (%s)" % [ln for ln in log.splitlines() if "RIGHE" in ln or "riga 9" in ln][:8])
+    check("9.1/1" in report and "9.1/5" in report and "NON a posto" in report and "non fatta" in report and "it is heard" in report,
+          "the report: the rows one by one, with what stays to the ear")
+    check(any("RIGHE:" in ln and "b001" in ln for ln in log.splitlines()) and rc == 0, "a row not a posto is said on its session's line; the round itself ends well (%s)" % rc)
+
+
 def main():
     only = os.environ.get("SAGGA_ONLY")                      # (0.32.2: a few of them by name, as the simulator's tests)
     for t in (t_units, t_audit, t_prova, t_interrupted, t_fm1_plan, t_old_firmware, t_no_yes, t_lost_cells, t_deaf_reboot, t_lost_boot, t_conti, t_lost_fm1,
-              t_bridge_stop, t_backup_not_library):
+              t_bridge_stop, t_backup_not_library, t_foglio):
         if only and not any(o and o in t.__name__ for o in only.split(",")):
             continue
         try:

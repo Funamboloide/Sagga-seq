@@ -108,6 +108,19 @@ L'FM-1, il Pi e il grid provati insieme, per le strade vere (`docs/SAGGA-ESPLORA
   conti non tornano, o dice di averne scartati), fra l'FM-1 e il Pi (al driver mancano dei byte), o nel Pi dopo il
   driver (il driver li ha tutti, il programma no). Con ogni sessione restano nella raccolta anche le righe del kernel
   sull'USB di quei secondi. La prova dura una ventina di secondi in più.
+* **Le righe del foglio** (0.46.2): le due prove cominciano con le **sessioni scritte**, quelle che fanno le prove a mano
+  del foglio che una macchina può fare (`docs/SAGGA-ESPLORATORE.md`, "Le righe del foglio"). Nell'FM-1 completo sono
+  quelle del pannello, del grid e del tablet; nel banco quelle del **pilota**, del **giardino** e dei **pattern del
+  Pi**: la prova fa girare lei il regista del bridge con il pilota e il giardino (lo stesso codice del bridge, che
+  durante la prova è fermo), preme i pad della vista REGIA sui Launchpad finti, fa quello che si fa sulla pagina
+  (Acceso, i cursori, Riavvia il grid) e risponde all'FM-1 quando BEAT e COOK chiedono i pattern del Pi. Il giardino
+  della prova lavora in una **cartella a parte** (`sagga-regia-...` in `/run/sagga-banco`, buttata alla fine): l'humus
+  (`humus.json.gz`) e i cursori (`giardino.json`) della libreria non vengono né letti né scritti; i pattern del Pi sono
+  quelli di fabbrica, non i tuoi. I suoi dadi partono da un numero scritto nel piano (`--seed`), così il giardino fa
+  ogni volta le stesse mosse; se sul Pi le fa in un altro ordine il rapporto lo dice accanto alle righe. Alla fine di
+  ogni sessione il log dice ogni riga: `riga 0.44/5  a posto`, `NON a posto` (con quello che ha visto) o `non fatta`;
+  in fondo il conto, e nel RAPPORTO la tabella con quello che di ogni riga resta a te. Nella tendina, **solo le righe del
+  foglio** fa le sessioni scritte e basta (`--foglio`); la pagina dice i minuti di ogni scelta, letti dal piano.
 * Il log sotto i bottoni; alla fine **raccolta-banco-...json**, **RAPPORTO-BANCO-...md** e il log si scaricano dalla
   pagina. Stanno in `/run/sagga-banco` e anche sulla SD (`/boot/firmware/sagga/banco`, le ultime tre prove). La
   raccolta si confronta con il simulatore: `python3 tests/sagga_explore.py --banco raccolta-banco-....json`.
@@ -115,7 +128,7 @@ L'FM-1, il Pi e il grid provati insieme, per le strade vere (`docs/SAGGA-ESPLORA
 La prova gira in un servizio a parte (`systemd-run`, come l'aggiornamento): se la pagina si riavvia va avanti. Mentre
 gira l'FM-1 non si installa, il Pi non si aggiorna e l'editor non parla con l'FM-1. Da SSH:
 `sudo python3 /opt/sagga/hub/sagga_banco.py [--piano /opt/sagga/hub/fm1_piano.json] [--solo-matrice] [--sessioni 4]
-[--non-staccare] [--rimetti]`.
+[--foglio] [--non-staccare] [--rimetti]`.
 
 ## LE CELLE DELL'FM-1 (0.20.9)
 

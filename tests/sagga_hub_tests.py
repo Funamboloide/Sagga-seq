@@ -1314,6 +1314,30 @@ json.dump(st, open(os.path.join(out, "banco.json"), "w"))
     check(code == 200 and argv[argv.index('--piano') + 1] == os.path.join(d, 'fm1_piano.json') and b['piano'] == 'fm1',
           "L'FM-1 completo: the whole FM-1's plan (%d %s)" % (code, argv))
     check(post('/api/banco?modo=prova&piano=altro')[0] == 400, 'an unknown plan: 400')
+    # 0.46.2: the plans' WRITTEN sessions - the rows of the sheet of the hand tests. The page says what each plan holds
+    # (the sessions, the minutes as the runner counts them, the written ones and their rows) and can ask for those alone
+    check(banco().get('piani') == {}, 'a plan without sessions: the page says nothing of it (%s)' % banco().get('piani'))
+
+    def ses(n, rows=None):
+        s1 = dict(nome='s%d' % n, eventi=[[0, 1, 0, 0], [50000, 9, 0, 0]])
+        if rows is not None:
+            s1.update(foglio=True, righe=[dict(id='9.%d/%d' % (n, k)) for k in range(rows)])
+        return s1
+    json.dump(dict(sessioni=[ses(1, 3), ses(2, 2), ses(3), ses(4), ses(5)]), open(os.path.join(d, 'banco_piano.json'), 'w'))
+    json.dump(dict(sessioni=[ses(1), ses(2)]), open(os.path.join(d, 'fm1_piano.json'), 'w'))
+    pl = banco().get('piani')
+    check(pl == {'banco': dict(sessioni=5, minuti=6, minuti_4=5, scritte=2, minuti_scritte=3, righe=5),
+                 'fm1': dict(sessioni=2, minuti=3, minuti_4=3, scritte=0, minuti_scritte=0, righe=0)},
+          'the plans as the page says them: five sessions in six minutes, two of them written with five rows (three minutes alone); '
+          'a plan with none written (%s)' % pl)
+    code, _ = post('/api/banco?modo=prova&foglio=1&sessioni=0')
+    wait(lambda b: not b['running'] and b['rc'] is not None)
+    argv = open(os.path.join(bd, 'argv.txt')).read().split()
+    check(code == 200 and '--foglio' in argv and '--sessioni' not in argv, 'solo le righe del foglio: the runner is told --foglio (%d %s)' % (code, argv))
+    code, _ = post('/api/banco?modo=prova')
+    wait(lambda b: not b['running'] and b['rc'] is not None)
+    check(code == 200 and '--foglio' not in open(os.path.join(bd, 'argv.txt')).read().split(), '... and not when it is not asked')
+    check(b'solo le righe del foglio' in page and b"id=\"bri\"" in page and b'RAPPORTO' in page, 'the page: the choice, where the plans are said, what the report holds')
     os.unlink(os.path.join(d, 'fm1_piano.json'))
     check(post('/api/banco?modo=prova&piano=fm1')[0] == 404, 'a plan not installed: 404')
     rec = os.path.join(d, 'sdrun.txt')

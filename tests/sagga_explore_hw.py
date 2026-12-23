@@ -32,6 +32,7 @@ import sagga_explore as E  # noqa: E402
 S = E.S
 sys.path.insert(0, os.path.join(E.ROOT, "tools", "hwtest"))
 import sagga_testport as T  # noqa: E402
+import sagga_righe as R     # noqa: E402  (0.46.2: the rows of the sheet a written session does)
 import bisect  # noqa: E402
 
 OFF = 400                         # the plan's first event, after GO (the PC has sent its first frames by then)
@@ -145,6 +146,58 @@ def piano(n, length, seed, tablet=0):
 
 def _sx(t, b):
     return "%d sx %s" % (t, " ".join("%02X" % x for x in b[1:-1]))
+
+
+# 0.46.2: a WRITTEN session (tests/sagga_foglio.py: a row of the sheet of the hand tests) may begin from a project - the
+# set, a new project's image - that the Pi imports into the FM-1 before GO (the test's boot has the blank project of
+# 0.32 and no NEW PROJECT). The stand-in and the replay import it too, before their GO: the same machine at the GO.
+PROGETTI = {}                     # name -> the image (bytes): the plan's "progetti", the raccolta's
+
+
+def progetti_di(data):
+    """the projects a plan or a raccolta carries ("progetti": {name: base64}) are known from here on"""
+    import base64
+    for name, b64 in (data.get("progetti") or {}).items():
+        PROGETTI[name] = base64.b64decode(b64)
+
+
+def import_lines(image, end_ms):
+    """the host script's lines of an IMPORT that is over 200 ms before end_ms: [(ms, "sx ...")] - a frame every 25 ms,
+    closer if the time before end_ms is short (the simulator takes a frame at once; no answer is waited for)"""
+    import zlib
+    image = bytes(image)
+    chunk = 256
+    cnt = (len(image) + chunk - 1) // chunk
+    frames = []
+    for i in range(cnt):
+        piece, data, acc, bits = image[i * chunk:(i + 1) * chunk], [], 0, 0
+        for b in piece:                                # (8 bits into 7: the bridge's pack7, sagga_grid_bridge.py)
+            acc |= b << bits
+            bits += 8
+            while bits >= 7:
+                data.append(acc & 0x7F)
+                acc >>= 7
+                bits -= 7
+        if bits:
+            data.append(acc & 0x7F)
+        frames.append(T.HEAD + [0x02] + T.put7(i, 2) + T.put7(cnt, 2) + data + [sum(data) & 0x7F, 0xF7])
+    frames.append(T.HEAD + [0x03] + T.put7(len(image), 3) + T.put7(zlib.crc32(image), 5) + [0xF7])
+    room = int(end_ms) - 260
+    step = max(1, min(25, room // len(frames)))
+    t0 = int(end_ms) - 200 - step * len(frames)
+    if t0 < 20:
+        raise ValueError("no room for the project's import before %d ms" % end_ms)
+    return [(t0 + step * k, "sx " + " ".join("%02X" % x for x in f[1:-1])) for k, f in enumerate(frames)]
+
+
+def project_extra(session, go_ms):
+    """the import of the session's project, over before its HELLO (None: it begins from the test's blank project)"""
+    name = session.get("progetto")
+    if not name:
+        return None
+    if name not in PROGETTI:
+        raise KeyError("the session %s begins from the project '%s', which this plan (or raccolta) does not carry" % (session.get("nome"), name))
+    return import_lines(PROGETTI[name], go_ms - 40)
 
 
 def merge_lines(text, extra):
@@ -519,11 +572,12 @@ def before_lines(session):
     lines, n = before_lines(prev) if prev.get("_prima") else ([], 0)
     rp = prev.get("_rp") or {int(k): tuple(v) for k, v in hw["presi"].items()}
     heard = prev["_hd"] if "_hd" in prev else hw.get("sentiti")
+    px = project_extra(prev, hw["go_ms"])              # (0.46.2)
     if heard:
         evs, _ = with_heard(prev["eventi"], rp, heard, hw["go_ms"])
-        text, _ = sim_script(evs, hw["go_ms"])
+        text, _ = sim_script(evs, hw["go_ms"], extra=px)
     else:
-        text, _ = sim_script(prev["eventi"], hw["go_ms"], replay=rp)
+        text, _ = sim_script(prev["eventi"], hw["go_ms"], replay=rp, extra=px)
     mine = [ln for ln in text.splitlines() if ln.strip() and ln.split()[1] != "end"]
     last = max([v[0] for v in rp.values()] or [hw["go_ms"]])
     quiet = min(last + QUIET_AFTER, session["fm1"]["go_ms"] - 60)      # (before this session's HELLO, whatever the gap)
@@ -547,11 +601,12 @@ def session_replay(session, rp, heard=None):
         if not skip:
             return run_sim(text, settings=settings)
         return split_at(run_sim("\n".join(pre) + "\n" + text, settings=settings), "go", skip)[1]
+    px = project_extra(session, hw["go_ms"])           # 0.46.2: the project the session begins from, imported before its GO
     if heard:
         evs, orig = with_heard(session["eventi"], rp, heard, hw["go_ms"])
-        text, _ = sim_script(evs, hw["go_ms"])
+        text, _ = sim_script(evs, hw["go_ms"], extra=px)
         return remap(collect(run(text)), orig), sum(1 for o in orig if o is not None)
-    text, n = sim_script(session["eventi"], hw["go_ms"], replay=rp)
+    text, n = sim_script(session["eventi"], hw["go_ms"], replay=rp, extra=px)
     return collect(run(text)), n
 
 
@@ -569,6 +624,20 @@ def compare(session, heard=None):
         found.append(("FERMATO", "DA GUARDARE", "fermato da una mano sull'FM-1"))
     if hw.get("go_ms") is None:
         found.append(("MORTO", "ERRORE", "l'FM-1 non ha risposto a GO"))
+        return found, None
+    if session.get("regia") is not None:               # 0.46.2: the Pi's regista, its pilot, its garden answered the FM-1 in
+        rg = hw.get("regia") or {}                     # this session, phrase after phrase: no script written beforehand
+        if rg.get("errore") or rg.get("parte") is False:   # does it again - the rows of the sheet it did are what it says
+            found.append(("REGIA", "ERRORE", "la regia del Pi %s (%s)" % ("non e' partita" if rg.get("parte") is False else "si e' fermata",
+                                                                          rg.get("errore") or "nessun motivo detto")))
+        else:
+            who = [n for k, n in (("pilota", "pilota"), ("giardino", "giardino"), ("pattern", "i pattern del Pi")) if session["regia"].get(k)]
+            note = ""
+            if rg.get("impronta"):                     # (the garden's print was not the plan's: the runner wrote the one it found)
+                note = "; il giardino ha fatto altre mosse da quelle previste (impronta %s, attesa %s)" % (rg["impronta"], session["regia"].get("atteso"))
+            found.append(("REGIA", "VISTO", "una sessione con la regia del Pi (%s): il simulatore non la rifa', valgono le righe del "
+                          "foglio che ha fatto (%d messaggi mandati all'FM-1, %d sentiti%s)" % (
+                              ", ".join(who) or "il regista da solo", rg.get("mandati", 0), rg.get("sentiti", 0), note)))
         return found, None
     if session.get("_prima"):                          # 0.41.1 (confronta: not_restarted)
         hq = hw.get("hello_prima") or {}
@@ -935,6 +1004,8 @@ REGOLE_HW = {
     "RIAVVIO": "0.41.1: ogni sessione parte da un FM-1 appena riavviato nel test (visto: una partita senza riavvio, il BOOT "
                "che l'FM-1 non aveva preso - i programmi prima della 0.41.1 non guardavano - si rifa' da dove era finita quella prima)",
     "FERMATO": "nessuna mano sull'FM-1 durante il test",
+    "REGIA": "0.46.2: le sessioni con il regista del Pi, il pilota e il giardino (visto: non si rifanno nel simulatore, valgono "
+             "le righe del foglio; errore: la regia non e' partita)",
     "TEMPO": "visto, non un errore: una sonda sul confine di uno step, o un gesto che l'FM-1 ha letto pochi ms dopo "
              "(i tasti si leggono a ogni giro di scansione, REC e TAKE scrivono al millisecondo): con quei ms il simulatore "
              "fa la stessa cosa",
@@ -977,8 +1048,27 @@ def mark_unrestarted(sessions):
     return n
 
 
+def righe_di(sessions):
+    """0.46.2: the rows of the sheet these sessions did, looked at in what the FM-1 left: [(session name, [results])]"""
+    return [(s["nome"], R.valuta(s, s["fm1"])) for s in sessions if s.get("righe") and "fm1" in s]
+
+
+def righe_dette(righe):
+    """... said on the terminal: one line, then every row that is not in order -> how many are not"""
+    flat = [(n, r) for n, res in righe for r in res]
+    if not flat:
+        return 0
+    ok, bad, undone = R.riassunto([r for _, r in flat])
+    print("sagga foglio: %d righe del foglio, %d a posto, %d NON a posto, %d non fatte" % (len(flat), ok, bad, undone))
+    for n, r in flat:
+        if r["esito"] != R.A_POSTO:
+            print("  %s | %s | %s: %s" % (r["esito"], n, r["id"], "; ".join(r["visto"])[:240]))
+    return bad + undone
+
+
 def confronta(path, out_md, only=None, show=False):
     data = T.load(path)
+    progetti_di(data)                                  # 0.46.2
     sessions = data["sessioni"]
     mark_unrestarted(sessions)
     if only:
@@ -1009,6 +1099,8 @@ def confronta(path, out_md, only=None, show=False):
     if versions(hello.get("version")):
         lines += [versions(hello.get("version")), ""]
         print(versions(hello.get("version")).replace("**", ""))
+    righe = righe_di(sessions)                         # 0.46.2
+    lines += R.righe_md(righe)
     lines += ["| regola | casi |", "| --- | --- |"]
     for r in REGOLE_HW:
         lines.append("| %s | %d |" % (r, sum(1 for _, x in allf if x[0] == r)))
@@ -1028,7 +1120,7 @@ def confronta(path, out_md, only=None, show=False):
                                                                                        len(seen), os.path.relpath(out_md, E.ROOT)))
     for s, x in errs[:20]:
         print("  %s | %s | %s: %s" % (x[0], s["nome"], s["situazione"], x[2][:200]))
-    return 1 if errs else 0
+    return 1 if errs or righe_dette(righe) else 0
 
 
 def run_unrestarted(a, b, lcdcost=True, settings=None, gap=9000):

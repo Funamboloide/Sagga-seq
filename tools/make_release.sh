@@ -44,8 +44,11 @@ cp tools/hub/install_hub.sh tools/hub/LEGGIMI.md "$H/"
 cp tools/hub/sagga_fw.py tools/hub/sagga_pc_host.py tools/hub/usbmidi_pkt.py tools/hub/sagga_patterns.py tools/hub/sagga_progs.py tools/hub/sagga_slicer.py \
    tools/hub/sagga_ableton.py tools/hub/sagga_editor.py tools/hub/editor.html tools/hub/sagga_celle.py tools/hub/sagga-fw.service tools/hub/sagga-pc-link.service tools/hub/sagga-virmidi.service "$H/hub/"
 cp tools/hub/sagga_banco.py tools/hwtest/sagga_testport.py tools/hwtest/sagga_hw_test.py tools/hwtest/sagga_hw_explore.py "$H/hub/"   # 0.20.3: the banco's explorer
-python3 tests/sagga_explore.py --banco-piano "$H/hub/banco_piano.json"            # ... and its plan (made now, from the explorer)
-python3 tests/sagga_explore.py --hw-piano "$H/hub/fm1_piano.json" --hw-tablet 4   # ... and the whole FM-1's: EVERY situation once (0.26: the count is the explorer's - it was written here, 24, and the situations of 0.25 were not in the plan), then four with the tablet
+cp tools/hwtest/sagga_righe.py "$H/hub/"                                          # 0.46.2: the rows of the sheet of the hand tests, looked at on the Pi
+# 0.46.2 --foglio: the written sessions that do the sheet's rows come first in both plans (tests/sagga_foglio.py), with
+# the project they begin from; the banco's have the bridge's regista, the pilot and the garden
+python3 tests/sagga_explore.py --banco-piano "$H/hub/banco_piano.json" --foglio   # ... and its plan (made now, from the explorer)
+python3 tests/sagga_explore.py --hw-piano "$H/hub/fm1_piano.json" --hw-tablet 4 --foglio   # ... and the whole FM-1's: EVERY situation once (0.26: the count is the explorer's - it was written here, 24, and the situations of 0.25 were not in the plan), then four with the tablet
 mkdir -p "$H/hub/patterns/retired" && cp tools/hub/patterns/*.txt "$H/hub/patterns/" && cp tools/hub/patterns/retired/*.txt "$H/hub/patterns/retired/"   # 0.11: the stock patterns of the genres (0.29: and of the four that left)
 mkdir -p "$H/hub/patterns/before-0.34" && cp tools/hub/patterns/before-0.34/*.txt "$H/hub/patterns/before-0.34/"   # 0.34: the stock before the phrases of two bars (sagga_patterns.py restock)
 mkdir -p "$H/hub/patterns/vocabolario" && cp tools/hub/patterns/vocabolario/*.txt "$H/hub/patterns/vocabolario/"   # 0.37.2: the live's vocabulary (first in a genre's patterns)

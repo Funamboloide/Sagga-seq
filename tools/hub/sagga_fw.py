@@ -268,6 +268,7 @@ class State:
         self.fw_dir, self.proj_dir = fw_dir, proj_dir
         self.upd_dir = upd_dir or UPDATE_DIR                # 0.20.1: the Pi's update (its log survives this page's restart)
         self.banco_dir = banco_dir or BANCO_DIR             # 0.20.3: the banco's explorer
+        self._plans = {}                                    # 0.46.2: what each plan of the banco's holds (read once a file)
         self.writer = writer or BootWriter(fw_dir)
         self.keeper = None                                  # 0.20.9: the keeper of the FM-1's cells (main starts it)
         pat_dir = os.path.join(proj_dir, 'patterns')                     # 0.11: the patterns the grid bridge serves
@@ -382,6 +383,37 @@ class State:
                 return p
         return None
 
+    def banco_plans(self):
+        """0.46.2: what each of the two plans holds - its sessions and the minutes they take, and of those the WRITTEN
+        ones, which do the rows of the sheet of the hand tests (the runner's --foglio plays them alone) - read once a
+        file (a plan is some megabytes: kept until the file changes) -> {"banco": {...}, "fm1": {...}}"""
+        out = {}
+        for k in ('banco', 'fm1'):
+            p = os.path.join(os.path.dirname(BANCO), '%s_piano.json' % k)
+            try:
+                key = (os.path.getmtime(p), os.path.getsize(p))
+            except OSError:
+                continue
+            c = self._plans.get(k)
+            if c is None or c[0] != key:
+                info = None
+                try:
+                    with open(p, encoding='utf-8') as f:
+                        ses = json.load(f).get('sessioni') or []
+
+                    def mins(ss):                           # (as the runner counts them: the music, ten seconds a restart)
+                        return int(round((sum(s['eventi'][-1][0] for s in ss) / 1000.0 + 10 * len(ss)) / 60.0 + 1))
+                    w = [s for s in ses if s.get('foglio')]
+                    if ses:
+                        info = dict(sessioni=len(ses), minuti=mins(ses), minuti_4=mins(ses[:4]), scritte=len(w),
+                                    minuti_scritte=mins(w) if w else 0, righe=sum(len(s.get('righe') or []) for s in w))
+                except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+                    info = None
+                c = self._plans[k] = (key, info)
+            if c[1]:
+                out[k] = c[1]
+        return out
+
     def banco_status(self):
         m = self._banco_meta()
         running = self.banco_running()
@@ -398,7 +430,7 @@ class State:
             if not running and m.get('rc') is not None and not m.get('copiati'):
                 self._banco_keep(m)
         return dict(running=running, modo=(m or {}).get('modo'), piano=(m or {}).get('piano'), rc=None if running or not m else m.get('rc'),
-                    quando=(m or {}).get('quando'), log=log, files=self.banco_files(),
+                    quando=(m or {}).get('quando'), log=log, files=self.banco_files(), piani=self.banco_plans(),
                     celle=os.path.isfile(self.banco_cells()) and not running,
                     ask=running and bool(log) and log[-1].startswith('>>>'))
 
@@ -425,10 +457,11 @@ class State:
         except Exception:
             pass
 
-    def start_banco(self, modo, stacca=True, sessioni=0, piano='banco'):
+    def start_banco(self, modo, stacca=True, sessioni=0, piano='banco', foglio=False):
         """0.20.3: the banco's explorer: 'matrice' (only the matrix), 'prova' (everything), 'rimetti' (the cells a prova
         took away, back) -> None, or (message, HTTP code). piano: 'banco' (the pages, the grid, the panel along the real
-        roads) or 'fm1' (the whole FM-1: the PC explorer's sessions, every situation, from the Pi)"""
+        roads) or 'fm1' (the whole FM-1: the PC explorer's sessions, every situation, from the Pi). foglio (0.46.2):
+        only the plan's written sessions - the rows of the sheet of the hand tests"""
         if modo not in ('matrice', 'prova', 'rimetti') or piano not in ('banco', 'fm1'):
             return 'modo sconosciuto', 400
         if not os.path.isfile(BANCO):
@@ -453,6 +486,8 @@ class State:
                 cmd += ['--piano', plan]
                 if not stacca:
                     cmd.append('--non-staccare')
+                if foglio:
+                    cmd.append('--foglio')
                 if sessioni:
                     cmd += ['--sessioni', str(int(sessioni))]
             with open(self._bfile('banco.json'), 'w') as f:
@@ -905,12 +940,13 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <h2>ESPLORATORE DEL BANCO</h2><div id="bst"></div>
 <div class="row"><button id="bm" onclick="banco('matrice')">Controlla la matrice</button><button id="bp" onclick="banco('prova')">Avvia la prova</button>
 <select id="bk"><option value="banco">il banco: pagine, grid, pannello</option><option value="fm1">l'FM-1 completo: ogni situazione</option></select>
-<select id="bn"><option value="0">tutte le sessioni</option><option value="4">4 sessioni (5 minuti)</option></select>
+<select id="bn"><option value="0">tutte le sessioni</option><option value="f">solo le righe del foglio</option><option value="4">4 sessioni (una prova corta)</option></select>
 <label><input type="checkbox" id="bs" checked> <small>stacca i synth</small></label><button id="br" class="del" style="display:none" onclick="banco('rimetti')">Rimetti le celle</button></div>
 <small>Il grid &egrave; spento o fa cose strane? <b>Controlla la matrice</b> dice cosa non va e, se il bridge del grid &egrave; fermo, lo fa ripartire.</small>
 <div class="dev" id="bsel" style="display:none"><b>Sull'FM-1: premi SEL per dire s&igrave;</b> <small>(20 secondi; un altro tasto = no)</small></div>
 <pre id="blog" style="display:none"></pre><div id="bf"></div>
-<small><b>Il banco</b> (20 minuti circa): l'FM-1 (SAGGA SEQ 0.20.3), il Pi e il grid insieme, per le strade vere: le sei pagine SAGGA premute dentro RaspiMIDIHub, il bridge del grid con due Launchpad finti, il pannello dell'FM-1 con il suo test. Prima controlla la matrice; durante la prova le celle fra l'FM-1 e i synth sono staccate (i synth tacciono) e tornano alla fine; l'FM-1 si riavvia a ogni sessione, non toccarlo. Alla fine il tuo progetto torna in memoria (sull'FM-1: IMPORTED, SAVE per tenerlo). <b>L'FM-1 completo</b> (mezz'ora circa): l'esploratore dal PC, fatto dal Pi: ogni situazione, 60 gesti a sessione sul pannello, il tablet e il grid come eventi del test. Mandami la <b>raccolta-banco</b>: la confronto con il simulatore.</small>
+<small id="bri"></small>
+<small><b>Il banco</b>: l'FM-1 (SAGGA SEQ 0.20.3), il Pi e il grid insieme, per le strade vere: le sei pagine SAGGA premute dentro RaspiMIDIHub, il bridge del grid con due Launchpad finti, il pannello dell'FM-1 con il suo test. Prima controlla la matrice; durante la prova le celle fra l'FM-1 e i synth sono staccate (i synth tacciono) e tornano alla fine; l'FM-1 si riavvia a ogni sessione, non toccarlo. Alla fine il tuo progetto torna in memoria (sull'FM-1: IMPORTED, SAVE per tenerlo). <b>L'FM-1 completo</b>: l'esploratore dal PC, fatto dal Pi: ogni situazione, 60 gesti a sessione sul pannello, il tablet e il grid come eventi del test. Mandami la <b>raccolta-banco</b>: la confronto con il simulatore.<br><b>Le righe del foglio</b> (dalla 0.46.2): le due prove cominciano con le prove a mano del foglio che una macchina pu&ograve; fare da sola. Nell'FM-1 completo ci sono quelle del pannello, del grid e del tablet; nel banco quelle del pilota e del giardino, che girano dentro la prova in una cartella a parte (il tuo humus e i tuoi cursori non vengono toccati). Alla fine di ogni sessione il log dice riga per riga <b>a posto</b>, <b>NON a posto</b> (con quello che ha visto) o <b>non fatta</b>; il <b>RAPPORTO</b> le ha tutte in una tabella, con quello che di ogni riga resta a te (come suona, i Launchpad veri). <b>Solo le righe del foglio</b> fa quelle sessioni e basta.</small>
 <h2>LE CELLE DELL'FM-1</h2><div id="kc"></div>
 <small>RaspiMIDIHub perde le celle dell'FM-1 se fa il suo salvataggio automatico mentre l'FM-1 &egrave; spento o si riavvia. Il Pi le ricorda e, quando l'FM-1 torna, rimette quelle che mancano (con i loro filtri). Una cella che togli con l'FM-1 acceso resta tolta; con l'FM-1 spento torna. Una pagina SAGGA aggiunta in RaspiMIDIHub viene collegata alla porta 2 dell'FM-1 da sola, una volta (con USB PORTS 2).</small>
 <h2>PROGETTI</h2><div id="pr"></div>
@@ -937,6 +973,7 @@ input[type=file]{color:#ccc}a{color:#9cf}button.del{background:#833}header small
 <small>Accordi sopra la tonica: I bII II bIII III IV #IV V bVI VI bVII VII, minuscolo = minore; poi la forma (7 maj7 9 sus2 o ...), :N la durata in sedicesimi, ^N quanti sedicesimi in anticipo. Sull'FM-1: SEQ 4 K2 oltre le progressioni del genere arriva a queste (le pi&ugrave; simili prima, del MOOD scelto); SEQ + SAVE su SEQ 4 / SEQ 8 ci aggiunge la progressione.</small>
 </main><script>
 const h=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let PIANI={};
 async function tick(){let s;try{s=await (await fetch('/api/state')).json();}catch(e){document.getElementById('dev').innerHTML='<small>il Pi non risponde (le sue pagine si stanno riavviando?)</small>';return;}
 document.getElementById('ver').textContent=s.version||'';
 const g=s.grid||{};document.getElementById('gst').innerHTML=!g.alive?'<b>il bridge del grid non gira</b> <small>(Riavvia il grid; se non basta: Controlla la matrice, pi&ugrave; sotto)</small>':g.mode=='grid'?'<b>il grid funziona</b>'+(g.sides?` <small>sinistro: presa USB ${h(g.sides.left)} &middot; destro: presa USB ${h(g.sides.right)}</small>`:' <small>(prese USB non riconosciute: vale l\'ordine in cui il Pi li trova)</small>'):g.mode=='headless'?'<b>senza grid</b> <small>il Pi non vede due Launchpad: controlla i cavi (appena li vede tutti e due il grid si accende da solo)</small>':`<small>${h(g.mode||'?')}</small>`;
@@ -969,7 +1006,8 @@ PG=s.pagine||'larghe';document.getElementById('pst').innerHTML=PG=='strette'?'<b
 const u=s.update,upd_on=!!(u&&u.running);document.getElementById('ub').disabled=upd_on||s.busy;
 document.getElementById('ust').innerHTML=!u?'<small>nessun aggiornamento da quando il Pi &egrave; acceso</small>':u.running?`<b>aggiornamento ${h(u.version)} in corso</b> <small>(la pagina sparisce qualche secondo e torna)</small>`:u.rc===0?`<b>aggiornato a ${h(u.version)}</b>`:u.rc===null?`<b>aggiornamento ${h(u.version)} interrotto</b> <small>(il Pi si &egrave; spento? rifallo)</small>`:`<b>aggiornamento ${h(u.version)} non riuscito</b> <small>(exit ${u.rc}: il log qui sotto)</small>`;
 const ul=document.getElementById('ulog');ul.style.display=u?'':'none';ul.textContent=u?u.log.join('\n'):'';
-const b=s.banco||{},bon=!!b.running;['bm','bp'].forEach(i=>document.getElementById(i).disabled=bon||s.busy||upd_on);
+const b=s.banco||{},bon=!!b.running;PIANI=b.piani||{};
+{const pi=k=>{const p=PIANI[k];return !p?'':`${k=='fm1'?'L\'FM-1 completo':'Il banco'}: ${p.sessioni} sessioni, ${p.minuti} minuti circa`+(p.scritte?`; le righe del foglio sono ${p.righe}, in ${p.scritte} sessioni (${p.minuti_scritte} minuti da sole)`:'')+'.';};document.getElementById('bri').innerHTML=[pi('banco'),pi('fm1')].filter(x=>x).map(h).join('<br>');}['bm','bp'].forEach(i=>document.getElementById(i).disabled=bon||s.busy||upd_on);
 document.getElementById('ub').disabled=upd_on||s.busy;document.getElementById('br').style.display=b.celle?'':'none';
 document.getElementById('bst').innerHTML=bon?`<b>${b.modo=='matrice'?'controllo della matrice':b.modo=='rimetti'?'rimetto le celle':b.piano=='fm1'?'FM-1 completo':'prova del banco'} in corso</b> <small>(non toccare l'FM-1)</small>`:b.rc===0?`<b>finito</b> <small>${h(b.quando||'')}</small>`:b.rc!=null?`<b>finito con qualcosa da guardare</b> <small>(exit ${b.rc}: il log qui sotto)</small>`:b.celle?'<b>celle staccate da una prova interrotta</b> <small>(Rimetti le celle)</small>':'<small>mai fatto da quando il Pi &egrave; acceso</small>';
 document.getElementById('bsel').style.display=b.ask?'':'none';
@@ -1007,10 +1045,12 @@ m.textContent='...';try{const r=await fetch('/api/pagine?come='+w,{method:'POST'
 m.textContent=r.ok?((await r.json()).riparte?'fatto: RaspiMIDIHub riparte. Fra dieci secondi ricarica le sue pagine':'sono gi\u00e0 '+w):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
 async function grid(w){if(w=='scambia'&&!confirm('Scambio il Launchpad sinistro con il destro? Il grid si spegne un paio di secondi e riparte.'))return;
 const m=document.getElementById('gm');m.textContent='...';try{const r=await fetch('/api/grid?fai='+w,{method:'POST',headers:{'X-Sagga-Hub':'1'}});m.textContent=r.ok?(w=='scambia'?'scambiati':'riavviato'):await r.text();}catch(e){m.textContent='il Pi non risponde';}tick();}
-async function banco(m){const st=document.getElementById('bs').checked,n=document.getElementById('bn').value,k=document.getElementById('bk').value;
-const q=m=='prova'?'Avviare '+(k=='fm1'?'l\'FM-1 completo':'la prova del banco')+'? Dura '+(n=='4'?'5':k=='fm1'?'30':'20')+' minuti circa: l\'FM-1 si riavvia a ogni sessione, non toccarlo. Il tuo progetto torna in memoria alla fine.'+(st?' I synth tacciono (le loro celle tornano alla fine).':' I synth restano collegati: suoneranno.'):m=='rimetti'?'Rimettere nella matrice le celle staccate?':null;
+async function banco(m){const st=document.getElementById('bs').checked,n=document.getElementById('bn').value,k=document.getElementById('bk').value,pl=PIANI[k]||{};
+if(m=='prova'&&n=='f'&&!pl.scritte){alert('Questo piano non ha le righe del foglio: aggiorna il Pi.');return;}
+const dura=n=='4'?(pl.minuti_4||5):n=='f'?pl.minuti_scritte:(pl.minuti||(k=='fm1'?30:20));
+const q=m=='prova'?'Avviare '+(k=='fm1'?'l\'FM-1 completo':'la prova del banco')+(n=='f'?' (solo le righe del foglio: '+pl.righe+')':'')+'? Dura '+dura+' minuti circa: l\'FM-1 si riavvia a ogni sessione, non toccarlo. Il tuo progetto torna in memoria alla fine.'+(st?' I synth tacciono (le loro celle tornano alla fine).':' I synth restano collegati: suoneranno.'):m=='rimetti'?'Rimettere nella matrice le celle staccate?':null;
 if(q&&!confirm(q))return;
-const r=await fetch('/api/banco?modo='+m+'&stacca='+(st?1:0)+'&sessioni='+n+'&piano='+k,{method:'POST',headers:{'X-Sagga-Hub':'1'}});if(!r.ok)alert(await r.text());tick();}
+const r=await fetch('/api/banco?modo='+m+'&stacca='+(st?1:0)+'&sessioni='+(n=='f'?0:n)+'&foglio='+(n=='f'?1:0)+'&piano='+k,{method:'POST',headers:{'X-Sagga-Hub':'1'}});if(!r.ok)alert(await r.text());tick();}
 async function pats(){const sel=document.getElementById('pg');const g=sel.value||'TECHNO';const s=await (await fetch('/api/patterns?genre='+g)).json();
 if(!sel.options.length){sel.innerHTML=s.genres.map(x=>`<option${x==g?' selected':''}>${x}</option>`).join('');}
 document.getElementById('pn').textContent=s.parts.reduce((a,p)=>a+p.list.length,0)+' pattern';
@@ -1294,7 +1334,7 @@ def make_handler(state):
                 except ValueError:
                     n = 0
                 err = state.start_banco(q.get('modo', [''])[0], stacca=q.get('stacca', ['1'])[0] != '0', sessioni=n,
-                                        piano=q.get('piano', ['banco'])[0])
+                                        piano=q.get('piano', ['banco'])[0], foglio=q.get('foglio', ['0'])[0] == '1')
                 if err:
                     return self.send(err[1], err[0], 'text/plain; charset=utf-8')
                 return self.send(200, json.dumps(dict(ok=True)), 'application/json')

@@ -481,6 +481,7 @@ def compare(session):
 def confronta(path, out_md):
     import time
     data = T.load(path)
+    H.progetti_di(data)                                # 0.46.2: the projects the written sessions begin from
     t0 = time.time()
     rows, allf = [], []
     for lv, txt in data.get("audit") or []:
@@ -502,6 +503,8 @@ def confronta(path, out_md):
     if H.versions(facts.get("fm1_version")):           # (0.23.1)
         lines += [H.versions(facts.get("fm1_version")), ""]
         print(H.versions(facts.get("fm1_version")).replace("**", ""))
+    righe = H.righe_di(data["sessioni"])               # 0.46.2: the rows of the sheet the written sessions did
+    lines += H.R.righe_md(righe)
     lines += ["| regola | casi |", "| --- | --- |"]
     for r in REGOLE:
         lines.append("| %s | %d |" % (r, sum(1 for _, x in allf if x[0] == r)))
@@ -520,7 +523,7 @@ def confronta(path, out_md):
         len(rows), len(errs), len(allf) - len(errs) - len(seen), len(seen), os.path.relpath(out_md, E.ROOT)))
     for s, x in errs[:20]:
         print("  %s | %s | %s: %s" % (x[0], s["nome"], s["situazione"], x[2][:200]))
-    return 1 if errs else 0
+    return 1 if errs or H.righe_dette(righe) else 0
 
 
 # --------------------------------------------------------------------------------------- the simulator as the banco

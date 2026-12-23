@@ -578,6 +578,76 @@ programma, senza Windows. La raccolta si confronta con `--banco` come quella del
 che è tutto uguale; poi perde i comandi delle pagine, e un pezzo di quello che l'FM-1 ha sentito, e deve trovarli. È
 nella suite dei test, con `tests/sagga_banco_tests.py` (il programma del Pi contro un FM-1 e un RaspiMIDIHub finti).
 
+## Le righe del foglio: le prove a mano fatte dalla macchina (0.46.2)
+
+L'esploratore preme tasti a caso e chiede una cosa sola: l'FM-1 fa come il simulatore? Il foglio delle prove a mano ne
+chiede un'altra: questo gesto fa quello che la riga dice? Fino alla 0.46.1 lo chiedeva una persona, riga per riga. Dalla
+0.46.2 una riga può essere una **sessione scritta**: i suoi gesti come eventi della prova, e quello che dopo si deve
+vedere come **dati nel piano**.
+
+```sh
+python3 tests/sagga_foglio.py [nome ...] [--senza 0.37/5] [--vedi]   # le righe dell'FM-1 completo, con il simulatore al posto dell'FM-1
+python3 tests/sagga_foglio_tests.py                                  # tutte: a posto, e non a posto senza il loro gesto (nella suite)
+python3 tests/sagga_explore.py --hw-piano fm1_piano.json --hw-tablet 4 --foglio      # i piani con le sessioni scritte in testa
+python3 tests/sagga_explore.py --banco-piano banco_piano.json --foglio               # (make_release li fa cosi')
+```
+
+Una sessione scritta è una funzione di `tests/sagga_foglio.py`:
+
+```python
+@prova("g45f", "0.45: mentre una voce riposa fai DROP: alla frase dopo rientrano tutti", dove="banco")
+def p_g45f(pr):
+    at, suona = _lead_riposa(pr)                     # il giardino, il lead dato al giardino, PLAY
+    tm = E._mosse(pr.s, at(21, 0))
+    if pr.fa("0.45/6"):                              # il gesto della riga (senza: deve risultare NON a posto)
+        pr.s.tap_key(tm, S.bk(MOSSA["DROP"]))
+    pr.sonda(tm + 250, "drop")                       # una sonda con un nome
+    ...
+    pr.riga("0.45/6", "Mentre una voce riposa fai DROP ...", [
+        ["msg", {"sonda": "drop", "ha": "QUEUED: DROP", "dico": "il DROP e' in coda"}],
+        ["note", {"traccia": D_LEAD, "win": F4("via", 6), "op": ">", "n": 0, "dico": "adesso suona"}]],
+        orecchio="il fill del DROP")
+```
+
+`dove="fm1"` (il piano dell'FM-1 completo: tutto passa dal test dell'FM-1, il grid e il tablet come eventi) oppure
+`dove="banco"` (serve il Pi: il regista del bridge con il pilota e il giardino, i pattern del Pi). Una sessione
+comincia dal progetto che un Progetto nuovo dà (`"progetto": "set"`): il piano ne porta l'immagine e il Pi la importa
+prima del GO, perché l'avvio di prova dell'FM-1 parte dal progetto vuoto della 0.32 e non ha gli slot.
+
+**Chi guarda** è `tools/hwtest/sagga_righe.py` (solo la libreria standard: gira sul Pi accanto alla prova, e di nuovo
+nel confronto). Guarda quello che l'FM-1 ha detto e mandato:
+
+| controllo | cosa vede |
+| --- | --- |
+| `msg`, `campo`, `cambia` | la scritta sullo schermo e ogni valore di una sonda (anche una parte, o i bit di una maschera), a una sonda o fra due |
+| `note`, `per_battuta`, `stesso`, `passi`, `suonano`, `vel`, `piu`, `altezze`, `prima_nota`, `anticipo` | la musica messa sul clock dell'FM-1 (FA, un F8 a tick): quante note, in quali battute, chi suona e chi tace, uguale o diversa da un'altra frase |
+| `cc`, `manda` | i CC e i messaggi sulla porta del tablet (con una porta USB sola: `non fatta`) |
+| `luci` | le luci del grid come l'FM-1 le manda: un pad, un tasto, quanti pad di una riga con certi colori |
+| `tempo` | il clock non inciampa: i tick tutti alla stessa distanza |
+| `regia`, `detto` | quello che la pagina del Pi mostrerebbe del pilota e del giardino a una sonda; una riga che hanno detto |
+| `altalena` | 0.45.1: nessuna voce appassita torna su com'era |
+| `uno_di`, `versione` | un controllo su una sonda fra tante (almeno una, o tutte); la versione che l'FM-1 dice |
+
+Una riga è **a posto** se lo è ogni suo controllo; **non fatta** se la sessione si è fermata prima o manca una cosa
+che serve. Un controllo dice sempre cosa ha visto: è quello che finisce nel log e nel rapporto.
+
+**Il banco con il regista.** Una sessione con `"regia"` nel piano fa partire, dentro `tools/hub/sagga_banco.py`, quello
+che il `main()` del bridge fa partire: il `Regista`, il pilota (`PilotSeat`, `PilotGuard`), il giardino (`GardenSeat`
+con il suo processo) e la libreria dei pattern (`PatternLib`). I loro file stanno in una cartella fatta per il giro.
+Le righe `regia ...` della sessione sono quello che una persona fa sulla pagina: `regia pilota acceso`, `regia
+riavvia`, `regia chiedi {"cmd": "clima", "acqua": 0}`. Il confronto con il simulatore queste sessioni non le rifà (i
+SysEx del Pi l'FM-1 non dice dove li ha presi): dice `REGIA: visto` e guarda le righe.
+
+**I dadi.** `"dadi"` nel piano è il numero da cui partono i dadi del giardino (`sagga_giardino.py --seed`), `"atteso"`
+l'impronta del giardino che ne esce (`sagga_righe.impronta`: quello che il giardino ha detto, riga dopo riga). Con un
+giardino diverso le righe della sessione portano un avviso. Se cambi la mente del giardino le impronte cambiano:
+`python3 tests/sagga_foglio_tests.py impronte` le ristampa.
+
+**Il simulatore suonato dal vivo.** Per provare il programma del Pi senza l'FM-1, `tests/host.c` ha un modo in cui non
+legge un copione: aspetta un comando alla volta (`HOST_LIVE`), e `tests/sagga_vivo.py` gli mette davanti il
+`run_session` vero del Pi con un orologio finto. I test delle righe del banco girano così, cinque volte più veloci
+del vero.
+
 ## Cosa non vede
 * Il suono e lo schermo: guarda lo stato e il MIDI, non come è disegnata una pagina.
 * Le cose che succedono più in là di due battute (una mossa di VIAGGIO in coda per la fine della frase).

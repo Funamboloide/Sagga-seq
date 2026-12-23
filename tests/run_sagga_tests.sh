@@ -148,5 +148,9 @@ step "hw explore" tail 1 python3 tests/sagga_hw_explore_tests.py        # 0.11 t
 step "banco prova" head 12 python3 tests/sagga_explore.py --banco-prova # 0.20.3 the banco (FM-1, Pi, grid), with the simulator as the FM-1
 step "banco" tail 1 python3 tests/sagga_banco_tests.py                  # 0.20.3 the banco's runner on the Pi, a fake FM-1 and RaspiMIDIHub
 step "celle" tail 1 python3 tests/sagga_celle_tests.py                  # 0.20.9 the keeper of the FM-1's cells (RaspiMIDIHub loses them)
+# 0.46.2: the rows of the sheet of the hand tests as written sessions - each a posto with the simulator as the FM-1 (the
+# banco's with the Pi's own runner, its regista, the pilot and the garden, in front of the simulator played live) and
+# NOT a posto without its gesture (SAGGA_FOGLIO_LUNGO=1: the garden's rows without their gestures too, ten minutes more)
+step "foglio" tail 1 python3 tests/sagga_foglio_tests.py
 if [ -n "$FAILED" ]; then echo "SAGGA TESTS: FAILED:$FAILED"; exit 1; fi
 echo "SAGGA TESTS: all passed"
