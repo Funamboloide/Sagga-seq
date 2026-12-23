@@ -1543,6 +1543,18 @@ def t_patch_firmware():
         os.remove(S.BIN)
 
 
+def gate_out(r, clock=[1000.0]):
+    """0.46.4: the regista's frames out, each in its turn (ONE AT A TIME), in front of an FM-1 that takes them and
+    says nothing: the time goes on half a second a step until none waits - a frame nobody answers after its gap, one
+    whose answer does not come after its wait (the tests of the frames themselves; the gate's own: t0464_one_at_a_time)"""
+    for _ in range(600):
+        if not r.gate.busy():
+            return
+        clock[0] += 0.5
+        r.gate.tick(clock[0])
+    raise AssertionError("the regista's frames never end")
+
+
 def t_regista():
     """0.9 the regista's frames: STATO decoded, FRASE / REGIA LED built and checked, the answers logged and handed on"""
     sent, logged, got = [], [], []
@@ -1559,6 +1571,7 @@ def t_regista():
     check(got == [("stato", 300)] and logged and logged[0].startswith("STATO: bar 300 scene 3 snap - key 9/1 deg +4"), "... logged and handed on (%s)" % logged)
     check(not r.fm1_sysex(B.SX_HEAD + [0x50, 1, 0xF7]) is False and r.stato["bar"] == 300, "a short STATO is swallowed, the last one stays")
     check(not r.fm1_sysex(B.SX_HEAD + [0x40, 1, 0xF7]) and not r.fm1_sysex([0x90, 60, 100]), "a snapshot frame or a note is not the regista's")
+    gate_out(r)
     del sent[:]
     r.frase(3, 2, [(0, 60, 100, 50), (8, 63, 90, 0), (31, 67, 80, 100)])
     check(sent == [B.SX_HEAD + [0x51, 3, 2, 3, 0, 60, 100, 50, 8, 63, 90, 0, 31, 67, 80, 100, 0xF7]] and r.pending == {3: [(0, 60, 100, 50), (8, 63, 90, 0), (31, 67, 80, 100)]},
@@ -1577,20 +1590,25 @@ def t_regista():
     check(logged[-1] == "regista: track 4: the track is locked", "RISPOSTA 2: locked")
     check(r.fm1_sysex(B.SX_HEAD + [0x53, 7, 0xF7]) and got[-1] == ("tocc", 7) and logged[-1] == "regista: track 8 touched by hand", "TOCCATA")
     check(r.fm1_sysex(B.SX_HEAD + [0x55, 11, 0xF7]) and got[-1] == ("key", 11) and logged[-1] == "regista: rule 12 tapped", "REGIA TASTO")
+    gate_out(r)
     del sent[:]
     r.led([1, 2, 3, -1] + [1] * 12)
     check(sent == [B.SX_HEAD + [0x54, 1, 2, 2, 0] + [1] * 12 + [0xF7]] and r.leds[:4] == [1, 2, 2, 0], "REGIA LED: 16 values clipped to 0-2")
     r.led([2])
+    gate_out(r)
     check(sent[-1] == B.SX_HEAD + [0x54, 2] + [0] * 15 + [0xF7], "a short list: the rest off")
     r.led([1] * 20)
+    gate_out(r)
     check(sent[-1] == B.SX_HEAD + [0x54] + [1] * 20 + [0] * 12 + [0xF7], "0.43: more than 16: two rows, 32 LEDs")
     # 0.43: an FM-1 of the regista's version 1 (no STATO byte): a long note goes as two steps, no flags
     del sent[:]
     r.frase(2, 1, [(0, 60, 100, 120), (0, 64, 90, 50)], flags=B.FRASE_NOUNDO)
+    gate_out(r)
     check(sent == [B.SX_HEAD + [0x51, 2, 1, 2, 0, 60, 100, 0, 0, 64, 90, 50, 0xF7]],
           "0.43, to an FM-1 before 0.43: the long note two steps, no flag, the chord's notes as they are (%s)" % sent)
     st2 = B.SX_HEAD + [0x50] + B.put7(301, 2) + [2, 127, 9, 1, 64 + 4, 2, 1, 6, 16, 72, 3, 2, 1, 2, 0xF7]
     check(r.fm1_sysex(st2) and r.stato["version"] == 2 and r.version == 2 and r.stato["bar"] == 301, "0.43: STATO's 16th byte, the version (%s)" % r.stato)
+    gate_out(r)
     del sent[:]
     r.frase(2, 4, [(0, 60, 100, 164), (0, 64, 90, 101), (63, 67, 80, 50)], flags=B.FRASE_NOUNDO)
     check(sent == [B.SX_HEAD + [0x51, 2, 4 | 0x10, 3, 0, 60, 100, 164, 0, 64, 90, 101, 63, 67, 80, 50, 0xF7]],
@@ -1618,8 +1636,10 @@ def t_regista():
     check(sent2[-1] == B.SX_HEAD + [0x54] + [1] * 16 + [0xF7], "a player on row 1 alone: 16 LEDs (an FM-1 before 0.43 sees them all)")
     led_b = q.join(b, 1)
     led_b([2, 0, 1])
+    gate_out(q)
     check(sent2[-1] == B.SX_HEAD + [0x54] + [1] * 16 + [2, 0, 1] + [0] * 13 + [0xF7], "and one on row 2: 32 LEDs, each row its player's (%s)" % sent2[-1])
     led_a([0] * 16)
+    gate_out(q)
     check(sent2[-1] == B.SX_HEAD + [0x54] + [0] * 16 + [2, 0, 1] + [0] * 13 + [0xF7], "row 1 changed, row 2 kept")
     try:
         q.join(Player("c"), 1)
@@ -1639,6 +1659,7 @@ def t_regista():
     g.join(gb, 1)
     g.led_row(0, [0] * 16)
     g.led_row(1, [1, 1])
+    gate_out(g)
     n = len(sent3)
     g.fm1_sysex(B.SX_HEAD + [0x55, 4, 0xF7])
     check(len(sent3) == n + 1 and sent3[-1] == B.SX_HEAD + [0x54] + [0] * 16 + [1, 1] + [0] * 14 + [0xF7] and gb.got == [],
@@ -2307,15 +2328,22 @@ def t042_pilota():
     midi = lambda fm1: [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)]              # (the remote's CCs of 0.42-0.43: none any more)
 
     def run(dump, args=(), first=(), stop_at=6.0):
-        log, states = [], []
+        log, states, back = [], [], {}
 
         class Port:
             def __init__(self, name): self.name = name
-            def send(self, m): log.append((self.name, m.bytes()))
+            def send(self, m):
+                b = m.bytes()
+                log.append((self.name, b))
+                # 0.46.4: the FM-1 answers every MOSSA it takes with an ESITO (firmware/src/sagga_viaggio.c: rg_mossa_in) -
+                # the bridge sends the next frame when it comes. One of 0.44-0.46.0 does not know DIMMI: code 3
+                if self.name == fm and b[:5] == B.SX_HEAD + [B.SX_MOSSA] and fm in back and stopped_old not in first:
+                    back[fm](Msg(B.SX_HEAD + [B.SX_ESITO, b[5], b[6], 3 if b[5] == B.MV_DIMMI else 0, 0xF7]))
             def close(self): pass
 
         def open_input(name, callback=None, virtual=False):
             if name == fm:
+                back[fm] = callback
                 for b in first:
                     callback(Msg(b))
             return Port(name)
@@ -2531,16 +2559,17 @@ def t044_regista_humus():
     r.semina(5, data, 0, 32, 22, done)
     r.fm1_sysex(B.SX_HEAD + [0x34, 4, 4, 127, 0, 0xF7], 15.6)           # busy: the editor's sending is on its way
     check(res == [(4, None)] and sent[-1][5] == 5, "busy (4): ended, said; the next sowing starts (%s)" % res)
-    for k in range(4):
-        r.tick(15.6 + 1.6 * (k + 1))
-    check(res == [(4, None), (None, None)] and len([f for f in sent if f[5] == 5]) == 4 and not r.sower.busy(),
+    for k in range(140):                                                # (the time as a loop's turns have it: 0.46.4, the
+        r.tick(15.6 + 0.05 * (k + 1))                                   #  frames go out one at a time)
+    check(res == [(4, None), (None, None)] and len([f for f in sent if f[5] == 5]) == 4 and not r.sower.busy() and not r.gate.busy(),
           "no answer at all: the piece three times more, then given up (None) (%s)" % res)
     # MOSSA / ESITO
     del sent[:], got[:], logged[:]
     r.mossa(B.MV_SEZIONE, 3)
     r.mossa(3, 0, 2)
-    check(sent == [B.SX_HEAD + [B.SX_MOSSA, 0x40, 3, 0, 0xF7], B.SX_HEAD + [B.SX_MOSSA, 3, 0, 2, 0xF7]], "MOSSA: KIND A B (%s)" % sent)
+    check(sent == [B.SX_HEAD + [B.SX_MOSSA, 0x40, 3, 0, 0xF7]], "MOSSA: KIND A B - 0.46.4: the first one out, the second in its turn (%s)" % sent)
     check(r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 0x40, 3, 0, 0xF7]) and got == [("esito", 0x40, 3, 0)] and not logged, "ESITO 0: handed to the players, nothing said")
+    check(sent == [B.SX_HEAD + [B.SX_MOSSA, 0x40, 3, 0, 0xF7], B.SX_HEAD + [B.SX_MOSSA, 3, 0, 2, 0xF7]], "... and the second move goes when the first one's ESITO has come (%s)" % sent)
     r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 3, 0, 2, 0xF7])
     check(got[-1] == ("esito", 3, 0, 2) and logged and "empty" in logged[-1], "ESITO 2: handed on and said - that pattern is empty (%s)" % logged[-1:])
 
@@ -2566,6 +2595,7 @@ def t0461_regista_dimmi():
     check(r.fm1_sysex(stato6, 20.0) and r.version == 6, "STATO of an FM-1 of 0.46.1: protocol 6 (%d)" % r.version)
     r.tick(20.1)
     check(len(sent) == 4, "an FM-1 that can answer and has not said its tracks: asked again (%d)" % len(sent))
+    r.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 0x47, 0, 0, 0xF7], 20.15)       # (it answers the move: the frame was taken - 0.46.4)
     rows = []
     for t in range(12):
         rows += [0 | (2 << 3), (0 if t < 5 else 1 if t == 5 else 2) | ((t % 7) << 2) | 32, 15, 0, 9, 36 + t]
@@ -2580,6 +2610,7 @@ def t0461_regista_dimmi():
     r2.dimmi(0.0)
     stato5 = B.SX_HEAD + [B.SX_STATO, 3, 0, 0, 127, 0, 0, 64, 0, 0, 0, 4, 50, 0, 0, 0, 5] + [0, 30, 15, 50, 25, 40, 70] + [9, 0xF7]
     r2.fm1_sysex(stato5, 0.3)
+    r2.fm1_sysex(B.SX_HEAD + [B.SX_ESITO, 0x47, 0, 3, 0xF7], 0.35)      # (0.46.4: it takes the move, and answers what it makes of it)
     for k in range(6):
         r2.tick(1.5 + k)
     check(len(sent2) == 1, "an FM-1 of 0.46.0 (protocol 5): asked once at the start, not again (%d)" % len(sent2))
@@ -2655,12 +2686,199 @@ def t045_regista_vita():
 
 
 
+def t0464_one_at_a_time():
+    """0.46.4 ONE FRAME AT A TIME: the FM-1 holds one SysEx frame for its main loop and does not take one that comes
+    while it waits there (0.46.3 on the user's FM-1: the pilot's ENERGIA lost after a FILL and a SEZIONE, the garden's
+    red pad, a VIGORE). The regista's frames go out one at a time: the next when the FM-1 answers the one before (a
+    MOSSA its ESITO, a LEGGI its PATTERN, a piece its 34, a FRASE its RISPOSTA) or, for the ones it does not answer
+    (REGIA LED, VIGORE), a moment later; a MOSSA nobody answers is sent again - to an FM-1 that knows the moves"""
+    H = B.SX_HEAD
+    stato = lambda v: H + [0x50] + B.put7(8, 2) + [0, 127, 9, 1, 64, 0, 0, 0, 16, 50, 3, 0, 1, v] + [0, 30, 15, 50, 25, 40, 70] + [0xF7]
+    esito = lambda kind, a=0, code=0: H + [B.SX_ESITO, kind, a, code, 0xF7]
+    kinds = lambda sent: [(f[4], f[5]) for f in sent]
+    # the pilot's last bar of a PIENO: FILL, SEZIONE, ENERGIA, and its lights
+    sent, logs, got = [], [], []
+    r = B.Regista(sent.append, log=logs.append)
+
+    class Player:
+        def on_esito(self, kind, a, code): got.append((kind, a, code))
+    r.join(Player(), 0)
+    r.fm1_sysex(stato(6), 1.0)
+    r.tick(1.0)
+    check(not r.gate.busy() and sent == [], "nothing asked: nothing out, nothing waits")
+    r.mossa(B.MV_FILL)
+    r.mossa(B.MV_SEZIONE, 4)
+    r.mossa(B.MV_ENERGIA, 40)
+    r.led([1] * 16)
+    check(kinds(sent) == [(B.SX_MOSSA, B.MV_FILL)] and r.gate.busy(), "four frames asked in the same instant: the first one out, the others wait (%s)" % kinds(sent))
+    r.tick(1.002)
+    r.tick(1.010)
+    check(len(sent) == 1, "... the time alone does not send the next: the FM-1 has not said it took the first")
+    r.fm1_sysex(stato(6), 1.011)
+    r.fm1_sysex(esito(B.MV_SEZIONE, 4), 1.011)
+    r.fm1_sysex(esito(B.MV_FILL, 1), 1.011)
+    check(len(sent) == 1, "... nor a STATO, nor the ESITO of another move, nor one of the same kind for another track or value")
+    r.fm1_sysex(esito(B.MV_FILL), 1.012)
+    check(kinds(sent) == [(B.SX_MOSSA, B.MV_FILL), (B.SX_MOSSA, B.MV_SEZIONE)], "its ESITO (the same KIND and A): the second move goes (%s)" % kinds(sent))
+    r.fm1_sysex(esito(B.MV_SEZIONE, 4), 1.016)
+    r.fm1_sysex(esito(B.MV_ENERGIA, 40), 1.020)
+    check(kinds(sent) == [(B.SX_MOSSA, B.MV_FILL), (B.SX_MOSSA, B.MV_SEZIONE), (B.SX_MOSSA, B.MV_ENERGIA), (B.SX_REGIA_LED, 1)],
+          "... the third after the second's, the lights after the third's: all four, in the order they were asked (%s)" % kinds(sent))
+    check(got[-3:] == [(B.MV_FILL, 0, 0), (B.MV_SEZIONE, 4, 0), (B.MV_ENERGIA, 40, 0)] and (r.gate.sent, r.gate.again, r.gate.lost) == (4, 0, 0),
+          "the players hear every ESITO as ever; four frames out, none sent again (%s)" % got)
+    # a frame the FM-1 does not answer: the next one after ONE_GAP_S, counted from the first time said after it left
+    r.mossa(B.MV_DROP)
+    check(len(sent) == 4 and r.gate.busy(), "the lights are out and nobody answers them: a move asked now waits")
+    r.tick(1.021)
+    r.tick(1.021 + B.ONE_GAP_S - 0.002)
+    check(len(sent) == 4, "... %d ms have not passed since the first tick after they left: still waiting" % int(B.ONE_GAP_S * 1000))
+    r.tick(1.021 + B.ONE_GAP_S + 0.0005)
+    check(kinds(sent)[-1] == (B.SX_MOSSA, B.MV_DROP), "... they have: the move goes")
+    r.fm1_sysex(esito(B.MV_DROP), 1.06)
+    check(not r.gate.busy(), "answered: nothing out, nothing waits")
+    # the lights that wait: only the last rows are sent
+    del sent[:]
+    r.vigore([B.VIG_KEEP] * 12)
+    r.led([1] + [0] * 15)
+    r.mossa(B.MV_RISER)
+    r.led([2] + [0] * 15)
+    r.led([0, 2] + [0] * 14)
+    r.tick(1.10)
+    r.tick(1.10 + B.ONE_GAP_S + 0.0005)                                 # (the VIGORE's gap: the lights go)
+    r.tick(1.10 + B.ONE_GAP_S + 0.001)
+    r.tick(1.10 + 2 * B.ONE_GAP_S + 0.002)                              # (the lights' gap: the move goes)
+    r.fm1_sysex(esito(B.MV_RISER), 1.2)
+    check([f[4] for f in sent] == [B.SX_VIGORE, B.SX_REGIA_LED, B.SX_MOSSA] and sent[1][5:7] == [0, 2] and not r.gate.busy(),
+          "a VIGORE, lights, a move, lights, lights: of the lights that wait only the last are sent, in the first ones' place (%s)"
+          % [(f[4], f[5:7]) for f in sent])
+    # a MOSSA nobody answers (another program's frame was in the FM-1's hand): sent again, ONE_TRIES times in all
+    del sent[:], logs[:]
+    t = 2.0
+    r.mossa(B.MV_ENERGIA, 85)
+    r.mossa(B.MV_ADESSO)
+    r.tick(t)
+    r.tick(t + B.ONE_WAIT_S - 0.01)
+    check(len(sent) == 1, "a move out and no ESITO: before %d ms nothing is done" % int(B.ONE_WAIT_S * 1000))
+    r.tick(t + B.ONE_WAIT_S + 0.0005)
+    check(kinds(sent) == [(B.SX_MOSSA, B.MV_ENERGIA)] * 2 and r.gate.again == 1, "... then it was not taken: the same move again (%s)" % kinds(sent))
+    r.tick(t + 0.4)
+    r.fm1_sysex(esito(B.MV_ENERGIA, 85), t + 0.41)
+    check(kinds(sent) == [(B.SX_MOSSA, B.MV_ENERGIA)] * 2 + [(B.SX_MOSSA, B.MV_ADESSO)], "... answered this time: the next one goes")
+    for k in range(40):
+        r.tick(t + 0.45 + 0.1 * k)
+    check(kinds(sent) == [(B.SX_MOSSA, B.MV_ENERGIA)] * 2 + [(B.SX_MOSSA, B.MV_ADESSO)] * B.ONE_TRIES and r.gate.lost == 1 and not r.gate.busy()
+          and any("did not answer move %d" % B.MV_ADESSO in x for x in logs),
+          "a move never answered: %d times in all, then let go and said (%s)" % (B.ONE_TRIES, logs[-1:]))
+    # an FM-1 before 0.44 answers no move (and one that has not spoken yet may be one): not sent again
+    sent2, logs2 = [], []
+    r2 = B.Regista(sent2.append, log=logs2.append)
+    r2.dimmi(0.0)
+    r2.led([1] * 16)
+    for k in range(12):
+        r2.tick(0.05 * (k + 1))
+    check([f[4] for f in sent2] == [B.SX_MOSSA, B.SX_REGIA_LED] and r2.gate.again == 0 and r2.gate.lost == 0 and not logs2,
+          "no STATO yet (which FM-1 it is, is not known): a move with no answer is not sent again, the next frame goes after the wait, nothing said (%s)"
+          % [f[4] for f in sent2])
+    r2.fm1_sysex(stato(2), 1.0)
+    r2.mossa(B.MV_FILL)
+    for k in range(12):
+        r2.tick(1.0 + 0.05 * (k + 1))
+    check(len(sent2) == 3 and r2.gate.again == 0 and not r2.gate.busy(), "an FM-1 of 0.43 (protocol 2): the same")
+    # a LEGGI waits its first PATTERN, a piece of a pattern its 34, a FRASE its RISPOSTA; none of them is sent again by
+    # the gate (their owners ask again)
+    sent3 = []
+    r3 = B.Regista(sent3.append, log=lambda x: None)
+    r3.fm1_sysex(stato(6), 0.0)
+    data = bytes((5 * i + 1) & 0xFF for i in range(64 * 22 + 8))
+    r3.leggi(2, 127, lambda res: None)
+    r3.semina(4, data, 0, 32, 22, lambda code, p: None)
+    r3.frase(1, 1, [(0, 60, 100, 50)])
+    r3.led([1] * 16)
+    check([f[4] for f in sent3] == [B.SX_LEGGI], "a LEGGI, a sowing, a FRASE and lights asked together: the LEGGI out")
+    r3.tick(0.01)
+    r3.fm1_sysex(H + [B.SX_PATTERN, 3, 0, 0, 0, 22, 0, 0, 0, 0, 0xF7], 0.02)
+    check(len(sent3) == 1, "a PATTERN of another track: not its answer")
+    r3.fm1_sysex(H + [B.SX_PATTERN, 2, 0, 0, 0, 22, 0, 0, 0, 0, 0xF7], 0.03)
+    check([f[4] for f in sent3] == [B.SX_LEGGI, B.SX_LP_PUT] and sent3[1][5] == 4 and sent3[1][7] == 0, "its PATTERN (here: it cannot be read): the first piece of the sowing goes")
+    r3.fm1_sysex(H + [B.SX_LP_ANS, 0, 4, 64 | 2, 1, 0xF7], 0.04)
+    check(len(sent3) == 2, "the answer to another piece: not this one's")
+    r3.fm1_sysex(H + [B.SX_LP_ANS, 0, 4, 64 | 2, 0, 0xF7], 0.05)
+    check([f[4] for f in sent3] == [B.SX_LEGGI, B.SX_LP_PUT, B.SX_FRASE], "the answer to the piece: the FRASE goes (the sowing's second piece is asked now: it waits its turn)")
+    r3.fm1_sysex(H + [B.SX_RISPOSTA, 1, 0, 0xF7], 0.06)
+    check([f[4] for f in sent3] == [B.SX_LEGGI, B.SX_LP_PUT, B.SX_FRASE, B.SX_REGIA_LED], "the RISPOSTA: the lights go")
+    r3.tick(0.07)
+    r3.tick(0.07 + B.ONE_GAP_S + 0.0005)
+    check([f[4] for f in sent3][-1] == B.SX_LP_PUT and sent3[-1][7] == 1, "... and after them the sowing's second piece")
+    n = len(sent3)
+    for k in range(8):
+        r3.tick(0.2 + 0.05 * k)
+    check(len(sent3) == n and r3.gate.again == 0 and not r3.gate.busy(),
+          "a piece nobody answers: the gate lets the next frame go after %d ms and sends nothing again (the sower does, at its own time)" % int(B.ONE_WAIT_S * 1000))
+    check(B.frame_answer(B.mossa_frame(B.MV_ENERGIA, 40)) == (B.SX_ESITO, {0: B.MV_ENERGIA, 1: 40}) and B.frame_answer(B.regia_led_frame([0] * 16)) is None
+          and B.frame_answer(B.vigore_frame([0] * 12)) is None and B.frame_answer(B.leggi_frame(7)) == (B.SX_PATTERN, {0: 7}),
+          "frame_answer: what the FM-1 says when it has taken a frame - nothing for the lights and the vigour")
+    # someone else's frame in the regista's turn (the banco's own frames while the regista plays): after the frame that
+    # is out, before the regista's that wait; the gate knows no answer of it
+    sent5 = []
+    r5 = B.Regista(sent5.append, log=lambda x: None)
+    r5.fm1_sysex(stato(6), 0.0)
+    r5.mossa(B.MV_FILL)
+    r5.mossa(B.MV_SEZIONE, 4)
+    theirs = H[:4] + [0x70, 4, 1, 2, 0xF7]
+    r5.gate.first(theirs)
+    check(kinds(sent5) == [(B.SX_MOSSA, B.MV_FILL)], "first(): a move of the regista's is out - the other's frame waits (%s)" % kinds(sent5))
+    r5.fm1_sysex(esito(B.MV_FILL), 0.010)
+    check([f[4] for f in sent5] == [B.SX_MOSSA, 0x70], "... the move answered: THAT frame goes, before the regista's move that waited (%s)" % [f[4] for f in sent5])
+    r5.tick(0.012)
+    r5.tick(0.012 + B.ONE_GAP_S - 0.002)
+    check(len(sent5) == 2, "... no answer of it is known: the regista's next waits the gap")
+    r5.tick(0.012 + B.ONE_GAP_S + 0.0005)
+    check([f[4] for f in sent5] == [B.SX_MOSSA, 0x70, B.SX_MOSSA] and sent5[2][5] == B.MV_SEZIONE, "... then it goes (%s)" % kinds(sent5))
+    r5.fm1_sysex(esito(B.MV_SEZIONE, 4), 0.06)
+    r5.gate.first(theirs)
+    check(len(sent5) == 4 and sent5[3][4] == 0x70 and r5.gate.busy(), "nothing out: at once - and the turn is its own for the gap")
+    # another program's regista in the bridge: a subclass whose tick never calls the class's (HUMUS REGISTA 1.0). The
+    # bridge's loop ticks the frames' turn itself (regista_tick): the frame after its lights goes all the same
+    class Theirs(B.Regista):
+        def tick(self, now):
+            pass
+    sent6 = []
+    r6 = Theirs(sent6.append, log=lambda x: None)
+    r6.fm1_sysex(stato(6), 0.0)
+    r6.led([1] * 16)
+    r6.frase(1, 1, [(0, 60, 100, 50)])
+    for k in range(4):
+        r6.tick(0.02 * (k + 1))
+    check([f[4] for f in sent6] == [B.SX_REGIA_LED], "a subclass with a tick of its own: by its tick alone the phrase after the lights would wait for ever (%s)" % [f[4] for f in sent6])
+    for k in range(4):
+        B.regista_tick(r6, 0.1 + 0.02 * (k + 1))
+    check([f[4] for f in sent6] == [B.SX_REGIA_LED, B.SX_FRASE], "regista_tick (the bridge's loop): the turn is ticked from there too - the phrase goes (%s)" % [f[4] for f in sent6])
+    r6.fm1_sysex(H + [B.SX_RISPOSTA, 1, 0, 0xF7], 0.3)
+    check(not r6.gate.busy(), "... and its RISPOSTA, heard by the class's own fm1_sysex, ends the turn")
+    n5 = len(sent5)
+    r5.mossa(B.MV_DROP)                                                 # (the other's frame is still out: the move waits)
+    B.regista_tick(r5, 9.0)
+    B.regista_tick(r5, 9.0 + B.ONE_GAP_S + 0.001)
+    B.regista_tick(r5, 9.0 + B.ONE_GAP_S + 0.001)
+    check(len(sent5) == n5 + 1 and kinds(sent5)[-1] == (B.SX_MOSSA, B.MV_DROP),
+          "the bridge's own regista, its turn ticked twice a pass of the loop: the move that waited goes once (%s)" % kinds(sent5)[n5:])
+    # more frames than may wait (an FM-1 that takes nothing): the oldest lights go first, said once
+    sent4, logs4 = [], []
+    r4 = B.Regista(sent4.append, log=logs4.append)
+    r4.fm1_sysex(stato(6), 0.0)
+    r4.led([1] * 16)
+    for k in range(B.ONE_QUEUE + 5):
+        r4.vigore([k % 20] * 12)
+    check(len(r4.gate.queue) == B.ONE_QUEUE and r4.gate.dropped == 5 and sum(1 for x in logs4 if "wait for the FM-1" in x) == 1,
+          "%d frames wait at the most: the oldest are let go, said once (%d waiting, %d let go)" % (B.ONE_QUEUE, len(r4.gate.queue), r4.gate.dropped))
+
+
 TESTS = [t_roles_match_firmware, t_start_stop, t_pads_in, t_buttons_in, t_leds_out, t_batching, t_pump, t_blink,
          t_swap_and_guard, t_mk2, t_mini, t_heal, t_ports, t_portwatch, t_main, t_quiet_wait, t_synth_ports, t_end_to_end,
          t_dump_codec, t_dump_receiver, t_dump_sender, t_dump_files, t_dump_cli, t_dump_firmware, t_bootwriter, t_library,
          t_library_firmware, t_fm1_port, t_patch_keeper, t_patch_firmware, t_regista, t_regista_firmware, t_patterns, t_progressions,
          t032_library_112, t0322_elsewhere, t033_grid, t036_pattern_sender, t036_patterns_firmware, t042_pilota, t044_regista_humus, t045_regista_vita,
-         t0461_regista_dimmi]
+         t0461_regista_dimmi, t0464_one_at_a_time]
 
 if __name__ == "__main__":
     ONLY = os.environ.get("SAGGA_ONLY")                          # (0.32.2: a few of them by name, as the simulator's tests)

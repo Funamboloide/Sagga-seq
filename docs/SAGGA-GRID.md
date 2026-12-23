@@ -204,6 +204,17 @@ FM-1 writes at the next bar, `led(list16)` lights the REGIA view's rules; `on_st
 costs nothing). `--regista` prints the STATO frames and starts the conversation with the 16 rules off: a regista
 script that imports the bridge does the rest.
 
+**0.46.4: one frame at a time.** The FM-1 holds one SysEx frame for its main loop and does not take one that comes
+while it waits there. Until 0.46.3 the `Regista` sent its frames back to back - the pilot three moves at a phrase's
+last bar, the garden a pattern's piece with its lights - and on the real FM-1 the later ones were sometimes lost: the
+energy of the pilot's RESPIRO and FINE, the red pad of the garden's row, now and then a voice's vigour. Now every
+frame the `Regista` sends (`send`, and so `mossa`, `led`, `vigore`, `frase`, `leggi`, `semina`) waits its turn: one
+out at a time, the next when the FM-1 has answered the one before (a move its ESITO, a pattern asked for its first
+frame, a pattern's piece its answer, a phrase its RISPOSTA) or 25 ms after one it does not answer (the lights, the
+vigour). A move nobody answers within 0.3 s is sent again, three times in all; then the log says `regista: the FM-1
+did not answer move ...`. It costs a few ms a frame; the moves are sent a bar before they run. `tick(now)` must be
+called as the time goes, as the bridge's loop does. Nothing changes on the FM-1 (SAGGA-SEQ.md, "One frame at a time").
+
 ### 1.1f The pilot (0.42; 0.44: with the journey's moves; 0.46.1: the energy given back; 0.46.3: the FINE in the song)
 
 The first regista that comes with SAGGA: **the pilot** (`tools/sagga_pilota.py`, installed next to the bridge) leads

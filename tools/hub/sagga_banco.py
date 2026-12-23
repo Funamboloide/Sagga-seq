@@ -25,6 +25,7 @@ con il simulatore: python3 tests/sagga_explore.py --banco raccolta-banco-<data>.
 Con --piano fm1_piano.json fa l'FM-1 completo: le sessioni dell'esploratore dal PC (ogni situazione, 60 gesti, il
 tablet e il grid come eventi del test), dal Pi, senza PC. Una mano sull'FM-1 ferma tutto. Serve python3-mido e python3-rtmidi (install_hub.sh li installa)."""
 import argparse
+import gc
 import json
 import os
 import queue
@@ -34,6 +35,7 @@ import subprocess
 import sys
 import threading
 import time
+import time as _wall                # (the wall's own clock: in front of the simulator `time` is the machine's - tests/sagga_vivo.py)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)                                   # sagga_testport, sagga_hw_test, sagga_hw_explore (from tools/hwtest)
@@ -602,6 +604,7 @@ class Regia:
         self.garden_state = os.path.join(folder, "giardino-stato.json")
         self.detti = []                                      # [ms, who, what]: what the regista, the pilot, the garden said
         self.mandati = 0                                     # frames sent to the FM-1
+        self.propri = []                                     # 0.46.4: the test's own frames in the regista's turn, not out yet
         self.sentiti = 0                                     # ... and the regista's frames the FM-1 sent
         self.regista = self.pilot = self.garden = self.patterns = None
         self.errore = None
@@ -614,8 +617,47 @@ class Regia:
         self.detti.append([round(self.clock_ms(), 1), who, str(text)[:400]])
 
     def _send(self, msg):
-        self.mandati += 1
-        self._out(bytes(msg))
+        m = bytes(msg)
+        if len(m) > 4 and m[0] == 0xF0 and m[4] == T.SX_TST:   # (0.46.4: the test's own, in the regista's turn: out)
+            if m in self.propri:
+                self.propri.remove(m)
+        else:
+            self.mandati += 1
+        self._out(m)
+
+    def proprio(self, frame):
+        """0.46.4: one of the TEST'S OWN frames to the FM-1 while the session plays (its events, a probe asked again),
+        in the regista's turn: the FM-1 holds one frame at a time, and the test's frame and the regista's in the same
+        pass of its loop are one frame lost - the regista's move, or the test's events (sent again a second later:
+        late). On the FM-1 itself a probe of the test is a pass of ten ms, at a phrase's first step - where the
+        regista's frames are. It goes before the regista's frames that wait, after the one that is out. -> False: no
+        regista now, or one whose frames go as until 0.46.3 ("insieme"): the caller sends it itself"""
+        g = getattr(self.regista, "gate", None)
+        if g is None or self.ferma or self.regista.send != g.send:
+            return False
+        self.propri.append(bytes(frame))
+        g.first(list(frame))
+        return True
+
+    def _propri_fuori(self):
+        """the test's frames given to a turn that is no more - the bridge started again (a new regista), the regia
+        stands still - go out now: the test's events do not wait for a regista"""
+        if not self.propri:
+            return
+        g = None if self.ferma else getattr(self.regista, "gate", None)
+        held = [bytes(f) for f in g.queue] if g is not None else []
+        for m in list(self.propri):
+            if m not in held:
+                self.propri.remove(m)
+                self._out(m)
+
+    def conti(self):
+        """0.46.4: the regista's frames, one at a time (the bridge's OneAtATime): the moves it had to send again (the
+        FM-1 had not answered: not taken), the ones it gave up, the longest an answer took (ms)"""
+        g = getattr(self.regista, "gate", None)
+        if g is None:
+            return {}
+        return {"di_nuovo": g.again, "persi": g.lost, "attesa_ms": int(round(g.waited * 1000.0))}
 
     def _settings(self, new):
         path = os.path.join(self.lib, "giardino.json")
@@ -635,6 +677,9 @@ class Regia:
         now = time.monotonic()
         log = self._log
         self.regista = B.Regista(self._send, log=lambda text: log("regista", text))
+        if self.want.get("insieme"):                         # 0.46.4: (a written session's own "without": the frames back to
+            r = self.regista                                 #  back, as until 0.46.3 - what the FM-1 then does not take)
+            r.send = r.reader.send = r.sower.send = self._send
         self.pilot = self.garden = None
         gone = (False, False, False)
         try:
@@ -721,6 +766,7 @@ class Regia:
         self._log("regia", "ERRORE, la regia si ferma per questa sessione: " + self.errore)
 
     def tick(self):
+        self._propri_fuori()                                 # (0.46.4)
         if self.regista is None or self.ferma:
             return
         now = time.monotonic()
@@ -805,7 +851,7 @@ ECHO_BACK = {("sagga_live", "swing"): (11, 33), ("sagga_remote", "quant"): (11, 
              ("sagga_mod", "lane0"): (11, 36)}
 
 
-def values_back(api, insts, feedback, when=None, pressed=None):
+def values_back(api, insts, feedback, when=None, pressed=None, plan=None):
     """the values the FM-1 sent back (CC on its remote port; the LFO switches as notes) -> did each page's cell take
     it? ([(page, cell, the FM-1's value, the page's value)] for the ones that did not, how many were looked at, and
     0.32.1 the same rows for the cells the Pi pressed AFTER the FM-1's last word on them).
@@ -814,6 +860,8 @@ def values_back(api, insts, feedback, when=None, pressed=None):
     whether the FM-1 took it is not something a value from before can say - the banco of 0.32 called two such cells
     wrong (a grid pad had switched the REMOTE off: the FM-1 hears no page then, and says nothing back; a SEED on a
     pattern that has none: the FM-1 has nothing to show there)"""
+    # 0.46.4 plan: {the feedback's key: the ms the plan's own events set that control last} (plan_set_last) - such a
+    # cell is one the FM-1 did not speak of last either: not compared
     wrong, checked, later = [], 0, []
     for typ, iid in insts.items():
         try:
@@ -845,6 +893,10 @@ def values_back(api, insts, feedback, when=None, pressed=None):
                     want, have = v, params.get(cell)
             row = [PAGE_NAMES.get(typ, typ), cell, want, have]
             t_fm1, t_pi = (when or {}).get(key), (pressed or {}).get((typ, cell))
+            for k2 in (key, ("cc", ch, cc)):                  # 0.46.4: (the plan's own tablet set it, inside the FM-1)
+                t_plan = (plan or {}).get(k2)
+                if t_plan is not None and (t_pi is None or t_plan > t_pi):
+                    t_pi = t_plan
             if t_fm1 is not None and t_pi is not None and t_pi > t_fm1:
                 if want != have:
                     later.append(row)                # (the Pi had the last word: nothing to compare it with)
@@ -855,6 +907,29 @@ def values_back(api, insts, feedback, when=None, pressed=None):
     return wrong, checked, later
 
 
+def plan_set_last(sess, rec):
+    """0.46.4: {("cc", channel, cc) or ("note", channel, note): the ms the PLAN'S OWN events last set that control} - a
+    session of the whole FM-1's plan sends the tablet's messages as events of the test, inside the FM-1 (no page is
+    pressed). The FM-1 takes the value and does not say it back at once (it is the tablet's own); the pages get it a
+    little later, with the values the FM-1 says again in turn. values_back compared the page with the FM-1's last WORD
+    in the session - the value from before: on the user's FM-1, t35a's LISTEN, MUTATE and TENSION (the FM-1 had 30, 20
+    and 70, as its probes said, and so had the page; its last word was the 0, 0 and 50 of its hello) and g37a's MODE.
+    Only the control port's events count (the tablet's channels are heard there)"""
+    out, go, took = {}, (rec or {}).get("go_ms") or 0, (rec or {}).get("presi") or {}
+    for i, e in enumerate((sess or {}).get("eventi") or []):
+        if len(e) < 4 or e[1] != T.MIDI or (e[2] >> 7) == T.PORT1 or str(i) not in took:
+            continue
+        st, d1 = 0x80 | (e[2] & 0x7F), e[3] & 127
+        if (st & 0xF0) == 0xB0:
+            key = ("cc", st & 15, d1)
+        elif (st & 0xF0) in (0x80, 0x90):
+            key = ("note", st & 15, d1)
+        else:
+            continue
+        out[key] = max(out.get(key, 0), took[str(i)][0] - go)
+    return out
+
+
 def pressed_last(done):
     """0.32.1: {(page type, cell): the ms of the last press} from what the Pi did on the pages (Pages.take's rows)"""
     out = {}
@@ -863,6 +938,34 @@ def pressed_last(done):
             t = r[0] + (r[6] if len(r) > 6 else 0) / 2.0  #  its end: what the FM-1 said while it ran is not "after")
             out[(r[3], r[4])] = max(out.get((r[3], r[4]), 0), t)
     return out
+
+
+SX_APART_S = 0.003                 # 0.46.4: two SysEx frames of the banco's own to the FM-1 are at least this far apart
+
+
+def frames_apart(port, gap=SX_APART_S):
+    """0.46.4: the FM-1 holds ONE SysEx frame for its main loop, and one that comes before that loop has turned is not
+    taken (tools/sagga_grid_bridge.py: ONE FRAME AT A TIME). On the banco two programs write frames to the same port -
+    the test's own (GO, the events) and the regista's (its moves, its lights) - and one's frame can leave in the same
+    instant as the other's (the simulator with the FM-1's slot showed it at once: the regista's first lights and the
+    test's first events, one lost). While the session plays the test's frames go in the regista's turn (Regia.proprio:
+    one frame out at a time, whoever's it is). This is the belt under it, for the frames that have no turn - GO, the
+    Pi's patterns' answers: this port's SysEx frames leave `gap` apart, the second one waits those few ms here. Done
+    once a port"""
+    if getattr(port, "_apart", None):
+        return
+    send, last = port.send, [None]
+
+    def spaced(data):
+        if bytes(data[:1]) == b"\xF0":
+            now = time.perf_counter()
+            if last[0] is not None and 0 <= now - last[0] < gap:
+                time.sleep(gap - (now - last[0]))
+            last[0] = time.perf_counter()
+        send(data)
+
+    port.send = spaced
+    port._apart = True
 
 
 def take_tagged(hub):
@@ -876,7 +979,59 @@ def take_tagged(hub):
     return out
 
 
+class Guardia:
+    """0.46.4: IS THIS PROGRAM STANDING STILL? The times of what the FM-1 sends are taken here, when a message reaches
+    this program - and this program can stop for a moment with everything in it (Python collecting its garbage: every
+    thread waits; the more sessions' records it holds, the longer - 0.12 s at the ninth session of the banco of 0.46.3,
+    0.37 s at the thirty-second). In that moment nothing is stamped, then everything at once: in the collection it was
+    a hole in the FM-1's clock of 124 ms, at the same place in two runs, while the FM-1's own main loop had never stood
+    still more than 12 ms. A thread that only sleeps `step` and looks at the clock: a sleep that ends more than `late`
+    after its time is this program held up - [the session's ms where it began, how long (ms)], in `fermate`: the
+    clock's rows do not count the ticks of those moments (tools/hwtest/sagga_righe.py: c_tempo), and the report says
+    them. In front of the simulator the session's time is the machine's, not the wall's: nothing to measure"""
+
+    def __init__(self, step=0.005, late=0.02):
+        self.step, self.late, self.fermate, self._run, self.th = step, late, [], False, None
+
+    def start(self, t0):
+        if time is not _wall:
+            return
+        self.t0, self._run = t0, True
+        self.th = threading.Thread(target=self._work, daemon=True)
+        self.th.start()
+
+    def _work(self):
+        prev = _wall.perf_counter()
+        while self._run:
+            _wall.sleep(self.step)
+            now = _wall.perf_counter()
+            if now - prev > self.step + self.late and len(self.fermate) < 400:
+                self.fermate.append([round((prev - self.t0) * 1000.0, 1), round((now - prev) * 1000.0, 1)])
+            prev = now
+
+    def stop(self):
+        self._run = False
+        return list(self.fermate)
+
+
 def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
+    """one session (_run_session, below). 0.46.4: while it runs Python does not collect its garbage - a whole collection
+    stops every thread of this program for as long as it takes to look at all it holds (Guardia, above): it is done
+    after the session instead, when the music is over, and what is left (the sessions' records) is set apart for good
+    (gc.freeze: the next collection does not look at it again)"""
+    was = gc.isenabled()
+    gc.disable()
+    try:
+        return _run_session(hub, sess, pages, grid, say, clock_box, conti, regia)
+    finally:
+        if was:
+            gc.enable()
+            gc.collect()
+            if hasattr(gc, "freeze"):
+                gc.freeze()
+
+
+def _run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
     """one session: the panel and the probes through the FM-1's test, the pages through the hub, the grid through the
     bridge -> its record (the Windows runner's, plus reali, luci, ponte). conti (0.23.1, an FM-1 that counts what it
     sends): {"alsa": a function that reads the Pi's driver counts, or None} - the session's account goes in conti.
@@ -888,8 +1043,10 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
     two = len(hub.ports) > 1                             # (the FM-1 with USB PORTS 2: hub.ctl is its port 2)
     rec = {"go_ms": None, "presi": {}, "sonde": {}, "midi": [], "done": None, "abort": None, "errore": None,
            "rimandati": 0, "di_nuovo": 0, "luci": {}, "feedback": {}}
+    if regia is not None and not regia.want.get("insieme"):
+        frames_apart(hub.ctl)                             # 0.46.4: the test's frames and the regista's, never in the same instant
     hub.take()
-    mark = X.counts_begin(hub, conti.get("alsa")) if conti is not None else None
+    mark = X.counts_begin(hub, conti.get("alsa"), wait=time.sleep) if conti is not None else None   # (0.46.4: this module's clock)
     hub.send(T.go(listen=True))                         # (0.20.3: the FM-1 hears its ports too, and says where)
     go = hub.wait("go", 2.0)
     if go is None:
@@ -898,8 +1055,15 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
     rec["go_ms"] = go
     t_go = time.perf_counter()
     clock_box[0] = t_go
+    guardia = Guardia()                                  # 0.46.4: the moments this program itself stands still
+    guardia.start(t_go)
     if regia is not None:
         rec["regia"] = {"stati": {}, "parte": bool(regia.start())}
+    def out(frame):
+        """the test's own frames while the session plays: in the regista's turn when there is one (0.46.4)"""
+        if regia is None or not regia.proprio(frame):
+            hub.send(frame)
+
     pacer, free, pending = T.Pacer(events), T.QUEUE, None
     pr = T.Probes()
     heard = T.Heard()
@@ -977,13 +1141,13 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
             if pending is None and rec["done"] is None:
                 f = pacer.next_frame(rel, free)
                 if f:
-                    hub.send(f[0])
+                    out(f[0])
                     pending = (f[0], f[1], f[2], now, 0)
             elif pending is not None and now - pending[3] > 1.0:
                 if pending[4] >= 5:
                     rec["errore"] = "l'FM-1 non accetta piu' gli eventi (all'evento %d)" % pending[1]
                     break
-                hub.send(pending[0])
+                out(pending[0])
                 pending = pending[:3] + (now, pending[4] + 1)
                 rec["rimandati"] += 1
             top = max((int(x) for x in rec["presi"]), default=-1)
@@ -993,7 +1157,7 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
                     if i not in asked:
                         asked[i] = (0, now)
                     elif now - since > 0.5:
-                        hub.send(T.again(i))
+                        out(T.again(i))
                         asked[i] = (n_ask + 1, now)
                         rec["di_nuovo"] += 1
             if rec["done"] is not None:
@@ -1003,7 +1167,7 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
                     rec["_taken_asked"] = 1
                     s0 = missing[0]
                     while s0 <= missing[-1]:
-                        hub.send(T.taken(s0, 120))
+                        out(T.taken(s0, 120))
                         s0 += 120
                 whole = all(i in pr.done for i in probes_at if i < n)
                 if (whole and not missing and not snaps) or now - t_done > 4.0:
@@ -1016,9 +1180,12 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
             break
         time.sleep(0.002)
     rec.pop("_taken_asked", None)
+    rec["fermate"] = guardia.stop()                      # 0.46.4: [[ms, how long]] - this program held up (not the FM-1)
     pages.idle()
+    if regia is not None:                                # (0.46.4: the regista's last frame is in the FM-1's hand for a
+        time.sleep(B.ONE_GAP_S)                          #  pass of its loop: the account's QUIET does not come over it)
     if mark and not rec["errore"] and rec["abort"] is None:
-        rec["conti"] = X.counts_end(hub, mark, conti.get("alsa"))
+        rec["conti"] = X.counts_end(hub, mark, conti.get("alsa"), wait=time.sleep)
     rec["sonde"] = {str(k): v for k, v in pr.done.items()}
     rec["sentiti"] = heard.rows()
     rec["reali_fatti"] = pages.take() + [[t, "grid", m] for t, m in grid.sent]
@@ -1028,6 +1195,7 @@ def run_session(hub, sess, pages, grid, say, clock_box, conti=None, regia=None):
     rec["feedback_t"] = feedback_t
     if regia is not None:
         rec["regia"].update(detti=regia.detti[:2000], mandati=regia.mandati, sentiti=regia.sentiti, errore=regia.errore)
+        rec["regia"].update(regia.conti())               # 0.46.4: di_nuovo, persi, attesa_ms
     return rec
 
 
@@ -1468,7 +1636,7 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
             rec["riavvio"] = reboot_info                # (0.20.9: how long, the kernel's lines, the FM-1's counters)
             rec["celle_fm1"] = kept
             wrong, checked, later = values_back(api, insts, fb_keys(rec["feedback"]), fb_keys(rec.get("feedback_t") or {}),
-                                                pressed_last(rec.get("reali_fatti")))
+                                                pressed_last(rec.get("reali_fatti")), plan_set_last(sess, rec))
             rec["valori"] = {"sbagliati": wrong, "controllati": checked, "dopo": later}
             rec["pagine"] = sorted(insts)
             rec["errori_pagine"] = pages.errors[:20]
@@ -1502,6 +1670,21 @@ def main(argv=None, backend=None, api=None, system=None, wait=time.sleep, sysfs=
                 probs.append("CONTI: " + verdict[0])
             for ln in verdict:
                 X.note("conti %s: %s" % (sess["nome"], ln))
+            # 0.46.4: ... and what the FM-1 took of what the Pi sent it (it holds one SysEx frame at a time); the regista's own
+            # count of the moves it sent again; the moments this program itself stood still
+            rg = rec.get("regia") or {}
+            lost_in = X.counts_not_taken(rec.get("conti"))
+            if lost_in:
+                probs.append("PRESI: l'FM-1 non ha preso %d messagg%s del Pi%s" % (
+                    lost_in, "io" if lost_in == 1 else "i", " (il regista ha rimandato %d mosse)" % rg["di_nuovo"] if rg.get("di_nuovo") else ""))
+            for ln in X.counts_taken_verdict(rec.get("conti")):
+                X.note("conti %s: %s" % (sess["nome"], ln))
+            if rg.get("persi"):
+                probs.append("MOSSE: %d mosse del regista mai prese dall'FM-1 (mandate %d volte l'una)" % (rg["persi"], B.ONE_TRIES))
+            if rec.get("fermate"):
+                X.note("prova %s: questo programma si e' fermato %d volte mentre l'FM-1 suonava, fino a %d ms (verso %s ms): l'ora dei "
+                       "messaggi di quei momenti non conta" % (sess["nome"], len(rec["fermate"]), max(f[1] for f in rec["fermate"]),
+                                                               ", ".join("%d" % f[0] for f in rec["fermate"][:4])))
             if rec.get("kernel"):
                 for ln in rec["kernel"]:
                     X.note("kernel %s: %s" % (sess["nome"], ln))

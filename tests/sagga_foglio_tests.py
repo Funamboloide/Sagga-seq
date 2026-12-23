@@ -134,6 +134,58 @@ def t_valutatore():
     s2, r2 = fake([(50, 0, P(0, ""))], sorted(late))
     r = verdict(s2, r2, [["tempo", {"win": w(0, 3)}]])
     check(r["esito"] == R.NON_A_POSTO, "tempo: a tick that comes 30 ms late is seen (%s)" % r["visto"])
+    # 0.46.4: WHOSE THE HOLE IS. (a) a probe of the test that cost: due at 2210, taken 10 ms later - the tick it held 12 ms
+    # late, the next on time: not the clock stumbling
+    PH = lambda lag: P(1, "") .replace("PROBE H ms=1 gc=0", "PROBE H ms=1 gc=0 lag=%d late=0 lost=0 q=1" % lag)
+    held = sorted([(t + (12 if (m[1] == 0xF8 and 2205 < t < 2225) else 0),) + tuple(m[1:]) for m in music for t in [m[0]]])
+    s5, r5 = fake([(50, 0, P(0, "")), (2210, 105, PH(11)), (5000, 245, PH(2))], held)
+    r5["presi"]["1"][0] += 10
+    r = verdict(s5, r5, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == A_POSTO and "sonda della prova" in r["visto"][0] and "giro piu' lungo dell'FM-1: 11 ms" in r["visto"][0],
+          "tempo, 0.46.4: the tick a probe of the test held (it took 10 ms of the FM-1's loop) is not the clock stumbling, and is said (%s)" % r["visto"])
+    s5b, r5b = fake([(50, 0, P(0, "")), (2210, 105, PH(11)), (5000, 245, PH(2))], held)
+    r = verdict(s5b, r5b, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == R.NON_A_POSTO, "... the same late tick beside a probe that cost nothing (taken at its time): the clock's own (%s)" % r["visto"])
+    # (b) the FM-1's own longest pass: a loop that stood still 40 ms fails the row whatever the ticks say
+    s6, r6 = fake([(50, 0, P(0, "")), (2210, 105, PH(40)), (5000, 245, PH(2))], music)
+    r = verdict(s6, r6, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == R.NON_A_POSTO and "giro piu' lungo dell'FM-1: 40 ms" in r["visto"][0], "tempo: the FM-1 says its loop stood still 40 ms: not a posto (%s)" % r["visto"])
+    # (c) the listener held up: nothing stamped for 120 ms, then everything at once
+    def hole(t):
+        return 2401.0 if 2280 < t <= 2401 else t
+    froze = sorted([(hole(m[0]),) + tuple(m[1:]) for m in music])
+    s7, r7 = fake([(50, 0, P(0, "")), (5000, 245, PH(11))], froze)
+    r7["fermate"] = [[2283.0, 118.0]]
+    r = verdict(s7, r7, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == A_POSTO and "il programma di prova si e' fermato" in r["visto"][0],
+          "tempo: a hole of 120 ms where the banco wrote that it stood still itself (fermate): not the FM-1's clock, and said (%s)" % r["visto"])
+    s7b, r7b = fake([(50, 0, P(0, "")), (5000, 245, PH(11))], froze)
+    r = verdict(s7b, r7b, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == A_POSTO, "... a collection from before 0.46.4 (no fermate): the hole and then six ticks in the same instant, the FM-1's "
+          "own longest pass 11 ms - the listener's too (%s)" % r["visto"])
+    s7c, r7c = fake([(50, 0, P(0, "")), (5000, 245, PH(60))], froze)
+    r = verdict(s7c, r7c, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == R.NON_A_POSTO, "... the same hole when the FM-1 says its loop stood still 60 ms: the FM-1's (%s)" % r["visto"])
+    slow = sorted([(t + (120 if (m[1] == 0xF8 and t > 2280) else 0),) + tuple(m[1:]) for m in music for t in [m[0]]])
+    s7d, r7d = fake([(50, 0, P(0, "")), (5000, 245, PH(11))], slow)
+    r = verdict(s7d, r7d, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == R.NON_A_POSTO, "... a hole with no ticks in the same instant after it (the clock really late from there): seen (%s)" % r["visto"])
+    s7e, r7e = fake([(50, 0, P(0, "")), (5000, 245, PH(11))], music)
+    r7e["conti"] = {"usb": {"tx_wait_max": 90}}
+    r = verdict(s7e, r7e, [["tempo", {"win": w(0, 3)}]])
+    check(r["esito"] == R.NON_A_POSTO and "USB" in r["visto"][0], "tempo: the FM-1's USB kept waiting 45 ms by the computer: not a posto (%s)" % r["visto"])
+    # 0.46.4 conto: the session's own counts
+    s8, r8 = fake([(50, 0, P(0, ""))], music, regia={"persi": 0, "di_nuovo": 2})
+    r8["conti"] = {"usb": {"sx_missed": 0, "tx_wait_max": 0}}
+    r = verdict(s8, r8, [["conto", {"dove": "conti", "campo": "usb.sx_missed", "op": "==", "v": 0}], ["conto", {"dove": "regia", "campo": "persi", "op": "==", "v": 0}],
+                         ["conto", {"dove": "regia", "campo": "di_nuovo", "op": ">=", "v": 1, "nome": "mosse rimandate"}]])
+    check(r["esito"] == A_POSTO and r["visto"][-1] == "mosse rimandate = 2", "conto: the account's and the regista's counts (%s)" % r["visto"])
+    r8["conti"]["usb"]["sx_missed"] = 3
+    r = verdict(s8, r8, [["conto", {"dove": "conti", "campo": "usb.sx_missed", "op": "==", "v": 0}]])
+    check(r["esito"] == R.NON_A_POSTO, "conto: three frames the FM-1 did not take: not a posto")
+    del r8["conti"]
+    r = verdict(s8, r8, [["conto", {"dove": "conti", "campo": "usb.sx_missed", "op": "==", "v": 0}]])
+    check(r["esito"] == R.NON_FATTA and "0.46.4" in r["visto"][0], "conto: a session with no account (an older runner): not done, and why (%s)" % r["visto"])
     # the remote's port: the grid's lights, the values for the tablet
     lights = [(60, 0x9F, 2 * 16 + 5, 13, 2), (61, 0x9F, 0, 3, 2), (62, 0xBE, 17, 5, 2), (900, 0x9F, 2 * 16 + 5, 0, 2), (950, 0xBB, 56, 70, 2), (10, 0x90, 60, 100, 1)]
     s3, r3 = fake([(50, 0, P(0, "")), (1000, 0, P(0, ""))], lights, two=True)

@@ -830,10 +830,139 @@ def t_foglio():
     check(any("RIGHE:" in ln and "b001" in ln for ln in log.splitlines()) and rc == 0, "a row not a posto is said on its session's line; the round itself ends well (%s)" % rc)
 
 
+def t0464_presi():
+    group("0.46.4: what the FM-1 TOOK of what the Pi sent it (it holds one SysEx frame at a time) is in the session's account and "
+          "said; the banco's own frames leave apart; Python collects no garbage while a session runs, and a guard writes down "
+          "the moments the program itself stands still; a cell the plan's own tablet set is not one that does not follow")
+    import gc
+    import types
+    # the account: an FM-1 that did not take two frames in each session
+    dev = CountFM1()
+    orig = dev.rx
+
+    def rx(data):
+        m = list(data)
+        if m[:5] == T.HEAD + [T.SX_TST] and len(m) > 5 and m[5] == T.GO:
+            dev.missed = getattr(dev, "missed", 0) + 2
+        return orig(data)
+    dev.rx = rx
+    seen, real = [], R._run_session
+    R._run_session = lambda *a, **k: (seen.append(gc.isenabled()), real(*a, **k))[1]
+    try:
+        rc, data, report, log, status, left = run_main(dev, FakeAPI(dev), FakeSystem())
+    finally:
+        R._run_session = real
+    c = [x["fm1"].get("conti") for x in (data or {}).get("sessioni", [])]
+    check(rc == 0 and len(c) == 2 and all(x and x["usb"].get("sx_missed") == 2 for x in c),
+          "two frames not taken in each session: the account says so, session by session (%s)" % [x and x["usb"].get("sx_missed") for x in c])
+    check(sum(1 for ln in log.splitlines() if "PRESI: l'FM-1 non ha preso 2 messaggi del Pi" in ln) == 2 and "non ha preso 2 messaggi SysEx" in log
+          and "PRESI" in report, "... said on the session's line, in the log's notes and in the report (%s)" % [ln for ln in log.splitlines() if "PRESI" in ln][:1])
+    check(all(x["fm1"].get("fermate") == [] or isinstance(x["fm1"].get("fermate"), list) for x in data["sessioni"]),
+          "every session keeps the moments this program stood still (here: a list, none or a few)")
+    check(seen == [False, False] and gc.isenabled(), "while a session runs Python collects no garbage (%s); after it, it does again" % seen)
+    made = not os.path.exists(BT.E.BIN)                  # (the comparison plays the session again in the simulator)
+    if made:
+        BT.E.build()
+    try:
+        found = BT.compare(dict(data["sessioni"][0]))[0] if data else []
+        check(any(r == "PRESI" and lv == "DA GUARDARE" and "non ha preso 2 messaggi" in w for r, lv, w in found), "the comparison: PRESI, to look at (%s)" % [x for x in found if x[0] == "PRESI"])
+        one = dict(data["sessioni"][0], fm1=dict(data["sessioni"][0]["fm1"], fermate=[[1200.0, 124.0], [5000.5, 31.0]], regia={"persi": 1, "di_nuovo": 3}))
+        found = BT.compare(one)[0]
+        check(any(r == "PROVA" and lv == "VISTO" and "2 volte" in w and "124 ms" in w for r, lv, w in found), "... the program's own stops: PROVA, seen (%s)" % [x for x in found if x[0] == "PROVA"])
+    finally:
+        if made and os.path.exists(BT.E.BIN):
+            os.remove(BT.E.BIN)
+    check("PRESI" in BT.REGOLE and "PROVA" in BT.REGOLE, "the two families are in the report's list")
+    # the banco's own frames, apart
+    class Port:
+        def __init__(self): self.out = []
+        def send(self, data): self.out.append((time.perf_counter(), bytes(data)))
+    pt = Port()
+    R.frames_apart(pt, gap=0.02)
+    R.frames_apart(pt, gap=0.02)                        # (asked twice: done once)
+    t0 = time.perf_counter()
+    pt.send(b"\xF0\x7D\x01\xF7"); pt.send(bytes([0xB0, 1, 2])); pt.send(b"\xF0\x7D\x02\xF7"); pt.send(b"\xF0\x7D\x03\xF7")
+    ts = [t for t, d in pt.out]
+    check([d[:1] for t, d in pt.out] == [b"\xF0", b"\xB0", b"\xF0", b"\xF0"] and ts[1] - ts[0] < 0.01 and ts[2] - ts[0] >= 0.0195 and ts[3] - ts[2] >= 0.0195
+          and ts[3] - t0 < 0.2, "two SysEx frames to the FM-1 leave 20 ms apart here (3 on the Pi); a CC between them is not held (%s)"
+          % [round((t - t0) * 1000) for t in ts])
+    # the guard: this program held up (a call that keeps the interpreter), written down with its moment
+    g = R.Guardia()
+    t0 = time.perf_counter()
+    g.start(t0)
+    time.sleep(0.05)
+    n = 2000000
+    while True:
+        t = time.perf_counter()
+        sum(range(n))                                   # (one call in C: nothing else of this program runs meanwhile)
+        if time.perf_counter() - t >= 0.12 or n > 1 << 33:
+            break
+        n *= 2
+        time.sleep(0.03)
+    time.sleep(0.05)
+    f = g.stop()
+    check(f and max(d for _, d in f) >= 100 and all(len(x) == 2 and x[0] >= 0 for x in f), "the guard: a stop of 120 ms or more is written down, with where it began (%s)" % f[-2:])
+    was = R.time
+    R.time = types.SimpleNamespace(perf_counter=lambda: 0.0, sleep=lambda s: None)
+    try:
+        g2 = R.Guardia()
+        g2.start(0.0)
+        check(g2.th is None and g2.stop() == [], "in front of the simulator (the time is the machine's, not the wall's) the guard does not run")
+    finally:
+        R.time = was
+    # the test's own frames while a regista plays: in its turn (one frame out at a time, whoever's it is)
+    with tempfile.TemporaryDirectory() as d:
+        got = []
+        rg = R.Regia(lambda m: got.append(bytes(m)), {}, d)
+        ev = bytes(T.again(3))
+        check(rg.proprio(ev) is False and not got, "Regia.proprio: no regista yet - not taken, the caller sends it")
+        rg.start()
+        n0 = len(got)
+        rg.regista.mossa(B.MV_FILL)
+        rg.regista.mossa(B.MV_SEZIONE, 4)
+        check(rg.proprio(ev) is True and len(got) == n0 + 1 and rg.propri == [ev], "a move of the regista's is out: the test's frame is taken and waits its turn (%d)" % (len(got) - n0))
+        rg.sysex(B.SX_HEAD + [B.SX_ESITO, B.MV_FILL, 0, 0, 0xF7])
+        check(got[n0 + 1:] == [ev] and rg.propri == [] and rg.mandati == 1, "... the move answered: the test's frame goes before the regista's next; "
+              "it is not counted among the regia's frames (%s %s)" % ([x[4] for x in got[n0:]], rg.mandati))
+        rg.tick()
+        time.sleep(B.ONE_GAP_S + 0.01)
+        rg.tick()
+        check([x[4] for x in got[n0:]] == [B.SX_MOSSA, T.SX_TST, B.SX_MOSSA] and rg.mandati == 2, "... and the regista's next move a moment after it (%s)" % [x[4] for x in got[n0:]])
+        # the bridge started again while a frame of the test's waited: it goes out all the same
+        check(rg.proprio(ev) is True and rg.propri == [ev] and len(got) == n0 + 3, "(the second move is out: the test's frame waits)")
+        rg.fai("riavvia")
+        rg.tick()
+        check(got.count(ev) == 2 and rg.propri == [], "the bridge started again (a new regista, a new turn): the frame that waited in the old one goes out at the next tick")
+        # a regia that stands still gives no turn
+        rg._rotta("test", ValueError("x"))
+        check(rg.proprio(ev) is False, "a regia that stands still: the caller sends the frame itself")
+        rg.stop()
+        rg2 = R.Regia(lambda m: got.append(bytes(m)), {"insieme": True}, d)
+        rg2.start()
+        check(rg2.proprio(ev) is False, "\"insieme\" (a row's without: the frames as until 0.46.3): no turn")
+        rg2.stop()
+    # a cell the PLAN'S OWN tablet set (an event of the test, inside the FM-1) after the FM-1's last word on it
+    class VAPI:
+        def get(self, path):
+            return {"params": {"rate": 40}, "params_schema": schema_of("sagga_mod")}
+    sess = {"eventi": [[100, T.PROBE, 0, 0], [5000] + [T.MIDI] + list(T.midi_ev(0xBC, 94, 40)), [5100] + [T.MIDI] + list(T.midi_ev(0x9C, 100, 127)),
+                       [5200] + [T.MIDI] + list(T.midi_ev(0xBC, 95, 1, T.PORT1))]}
+    rec = {"go_ms": 2000, "presi": {"0": [2100, 0], "1": [7003, 0], "2": [7100, 0], "3": [7200, 0]}}
+    plan = R.plan_set_last(sess, rec)
+    check(plan == {("cc", 12, 94): 5003, ("note", 12, 100): 5100}, "plan_set_last: the plan's own messages on the control port, when the FM-1 took them (%s)" % plan)
+    fb, when = {("cc", 12, 94): 7}, {("cc", 12, 94): 1866.0}
+    wrong, n, later = R.values_back(VAPI(), {"sagga_mod": "mod"}, fb, when, {}, plan)
+    check(not wrong and [w[1] for w in later] == ["rate"], "values_back: the FM-1 said 7 at its hello, the plan's tablet then set 40 and the page has 40: not compared (%s %s)" % (wrong, later))
+    wrong, n, later = R.values_back(VAPI(), {"sagga_mod": "mod"}, fb, {("cc", 12, 94): 6000.0}, {}, plan)
+    check([w[1] for w in wrong] == ["rate"] and not later, "... the FM-1 spoke again after it (7, and the page has 40): compared, and wrong (%s)" % wrong)
+    wrong, n, later = R.values_back(VAPI(), {"sagga_mod": "mod"}, fb, when, {})
+    check([w[1] for w in wrong] == ["rate"], "... and without the plan's events, as before 0.46.4: called wrong")
+
+
 def main():
     only = os.environ.get("SAGGA_ONLY")                      # (0.32.2: a few of them by name, as the simulator's tests)
     for t in (t_units, t_audit, t_prova, t_interrupted, t_fm1_plan, t_old_firmware, t_no_yes, t_lost_cells, t_deaf_reboot, t_lost_boot, t_conti, t_lost_fm1,
-              t_bridge_stop, t_backup_not_library, t_foglio):
+              t_bridge_stop, t_backup_not_library, t_foglio, t0464_presi):
         if only and not any(o and o in t.__name__ for o in only.split(",")):
             continue
         try:

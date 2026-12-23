@@ -237,6 +237,7 @@ class CountMixin:
         if test and m[5] == T.DIAG:
             v = dict.fromkeys(T.DIAG_FIELDS + T.DIAG_MORE, 0)
             v.update(hellos=getattr(self, "hellos", 1), frames=getattr(self, "hellos", 1) + 1, first_ms=40, resets=1, configs=1, cfg_ms=350, ms=self.ms())
+            v.update(sx_missed=getattr(self, "missed", 0), gap_max=getattr(self, "gap_max", 2))     # (0.46.4: what it did not take)
             for i in (0, 1):
                 for k in T.OUT_KINDS:
                     v["p%d_%s" % (i + 1, k)] = self.sent[i].n[k]
@@ -642,11 +643,21 @@ def counts_account():
           "heard more than sent: said as it is, and nothing is missing (%s)" % v)
     check(R.counts_missing(acc({"ticks": 2411, "off": 1198})) == 5 and R.counts_missing(acc({"ticks": 2411}, fermo=(False, True))) == 0 and R.counts_missing(None) == 0,
           "how many are missing: on the ports that stood still")
+    # 0.46.4: what the FM-1 TOOK of what it was sent (it holds one SysEx frame at a time: usb.c's sx_missed)
+    check(R.counts_not_taken(None) == 0 and R.counts_not_taken(acc({})) == 0 and R.counts_taken_verdict(acc({})) == [],
+          "0.46.4: an account from before (no sx_missed), or every frame taken: nothing said")
+    v = R.counts_taken_verdict(acc({}, usb_={"sx_missed": 3, "gap_max": 12}))
+    check(R.counts_not_taken(acc({}, usb_={"sx_missed": 3})) == 3 and len(v) == 1 and "non ha preso 3 messaggi SysEx" in v[0] and "uno alla volta" in v[0],
+          "three frames the FM-1 did not take: said, and why (%s)" % v)
+    check("1 messaggio SysEx" in R.counts_taken_verdict(acc({}, usb_={"sx_missed": 1}))[0] and V(acc({}, usb_={"sx_missed": 1})) == [],
+          "one: in the singular; the other verdict (what the FM-1 SENT) has nothing to say of it")
     # the runner with an FM-1 that counts: every session has its account, equal on both sides; two notes lost: said
     for two in (False, True):
         dev = CountFM1(two_ports=two)
         rc, data, log, backups = run(dev)
         c = [x["fm1"].get("conti") for x in (data or {}).get("sessioni", [])]
+        check(all(x and x["usb"].get("sx_missed") == 0 and x["usb"].get("gap_max") == 2 and x["usb"].get("rx_pkts") == 0 for x in c),
+              "0.46.4: the account keeps what the FM-1 took too - no frame missed, its loop's longest pass (%s)" % [x and x["usb"] for x in c][:1])
         check(rc == 0 and len(c) == 2 and all(c) and all(x["fm1"] == x["pi"] and x["fermo"] == [True, True] and x["fm1"]["p1"]["on"] > 0 for x in c)
               and dev.quiets == 2 and "CONTI" not in log,
               "%s: both sessions with their account, sent = heard, QUIET asked (%s)" % ("two ports" if two else "one port", [(x["fm1"], x["pi"]) for x in c if x and x["fm1"] != x["pi"]][:1]))

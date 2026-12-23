@@ -355,6 +355,35 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     buttato a 300 o a 30, un clock passato a EXT, un PANIC fanno dei tempi di una sessione un'altra faccenda), e sono
     byte per byte quelli di prima più la situazione nuova. Il piano del banco: 33 sessioni; l'FM-1 completo: 38.
 
+* **La 0.46.3 sull'FM-1 vero** (23 dicembre 2026; i file portano la data del 26 ottobre, l'orologio del Pi): l'FM-1
+  completo due volte (43 sessioni delle righe, poi tutte e 82) e il banco due volte (18, poi 52). Era la prima volta
+  dalla 0.41.1 che il pilota e il giardino giravano davanti a un FM-1 vero. 195 sessioni, 44.490 eventi della prova,
+  nessuno in ritardo. L'FM-1 completo: 63 righe su 63 tutte e due le volte. Il banco: 37 su 46 e 42 su 46.
+  * **Un difetto vero, del Pi: i messaggi mandati insieme.** L'FM-1 tiene un SysEx alla volta per il suo ciclo
+    (`firmware/src/usb.c`: `sx_ready`), e uno che arriva intero mentre quello di prima aspetta non lo prende: lo conta
+    soltanto (`sx_missed`). Il regista, il pilota e il giardino mandavano i loro uno dietro l'altro. Persi: l'ENERGIA
+    del pilota dopo un FILL e una SEZIONE (il 40 del RESPIRO cinque volte su sei, lo 0 del FINE tre su quattro), una
+    volta la SEZIONE e l'ADESSO dell'inizio del brano, il REGIA LED che fa rosso il pad del giardino ogni volta, un
+    VIGORE due volte in 26 sessioni. Mai persi i pattern del giardino e le sue mosse: nelle 13 sessioni con il solo
+    giardino le note sono le stesse del simulatore, 46.142 a prova (diversa solo la forza di 85). Il simulatore
+    prendeva ogni messaggio, e per questo nessuna prova l'aveva visto. La conferma: tolti al simulatore esattamente
+    quei messaggi, fa quello che ha fatto l'FM-1, sonda per sonda, e falliscono le stesse cinque righe. Corretto nella
+    **0.46.4** (solo il Pi): il regista manda un messaggio alla volta (`OneAtATime` nel bridge), il simulatore tiene un
+    messaggio alla volta (`HOST_SXSLOT`), e i conti di una sessione dicono quanti messaggi l'FM-1 non ha preso.
+  * **Tre cose che erano della prova.** Le righe del clock (0.44/12, 0.45/12): ogni sonda tiene il ciclo dell'FM-1
+    10-11 ms, e le sessioni scritte ne mettono una sul primo passo di una frase, così quel tick parte 12 ms dopo; e il
+    programma della prova sul Pi si ferma intero ogni tanto (124 e 127 ms nello stesso punto delle due prove del
+    banco, 237 e 370 ms in quelle dell'FM-1 completo: Python che raccoglie la sua memoria, con le raccolte di tutte le
+    sessioni in mano) e segna insieme i tick arrivati nel frattempo. Le misure dell'FM-1 erano pulite: il suo giro
+    più lungo 13 ms, l'USB mai in attesa. La riga 0.42/11 voleva `GRID ATTACHED` come ultima scritta, e sull'FM-1 vero
+    dopo quella arriva `NOW: AT THE NEXT BAR`. I VALORI di due celle del tablet (t35a, g37a): le pagine avevano il
+    valore giusto, il confronto guardava l'ultima cosa detta dall'FM-1 e non contava gli eventi del piano che la
+    cambiano dopo. Corrette tutte e tre nella 0.46.4: sulle stesse raccolte la 0.45/12 e la 0.42/11 sono a posto, e
+    il confronto dell'FM-1 completo non segna più i due VALORI.
+  * **Non capita:** una sessione a caso su 82 (s014) con sei note in meno sull'FM-1 che nel simulatore (canale 1: due
+    note con due echi ciascuna, dopo un tasto toccato 40 ms); dalla nota dopo di nuovo uguali.
+  * **Vista:** l'FM-1 che riparte fra due sessioni e il Pi che lo ritrova dopo 5-17 secondi, circa una volta su cinque.
+
 * **La 0.41.0 sull'FM-1 vero** (14 dicembre 2026; i file portano la data del 26 ottobre, l'orologio del Pi): il banco,
   34 sessioni, e l'FM-1 completo, 39, senza i Launchpad (il banco usa i suoi due finti). **L'FM-1 fa quello che fa il
   simulatore in tutte e 73**: il banco 0 errori e niente da guardare; l'FM-1 completo 0 errori e niente da guardare
@@ -519,6 +548,8 @@ due macchine devono essere uguali sonda per sonda, anche se il PC o l'FM-1 sono 
 | MORTO | il firmware piantato (vettore e PC del crash), un riavvio da solo, l'FM-1 che non risponde più |
 | FASE, NOTE APPESE, COPIE (0.24) | le stesse regole, sui dati dell'FM-1 |
 | PERSI | 0.23.1: un tick, una nota o un note-off che il simulatore manda e il computer non ha sentito dall'FM-1, **uno per uno, con il momento**. Le due liste sono messe una accanto all'altra, tipo per tipo e nota per nota; un messaggio arrivato in ritardo e quello che lo raggiunge si cancellano. Fino alla 0.23 le note si contavano dai note-on e i tick con due di margine: un note-off perso non si vedeva |
+| PRESI | 0.46.4: quello che l'FM-1 **ha preso** di quello che gli è stato mandato. Tiene un SysEx alla volta, e uno che arriva mentre quello di prima aspetta il suo ciclo non lo prende: lo conta (`sx_missed`, nel DIAG). I conti di una sessione adesso lo tengono: se non è zero, **da guardare**, con quanti; una mossa che il regista ha lasciato perdere dopo averla mandata tre volte è un **errore** |
+| PROVA | 0.46.4, visto: i momenti in cui il programma della prova si è fermato da solo più di 20 ms (`fermate` nella raccolta): l'ora dei messaggi di quei momenti non conta |
 | CONTI | 0.23.1, con SAGGA SEQ 0.23.1 sull'FM-1: quello che l'FM-1 **dice di aver mandato** (lo conta lui, per porta e per tipo, e tiene i conti della sua coda USB) contro quello che il computer ha sentito e quello che ha ricevuto il suo driver USB. Dice dove un messaggio si è perso: dentro l'FM-1, per strada, o nel computer |
 | NOTE, CLOCK | le note e i tick che escono dall'USB contro quelli del simulatore: nessuno perso per strada (0.18: non le luci del grid sul canale 16, ne' gli interruttori degli LFO che tornano al tablet, note 100-115 sul canale 13) |
 | CICLO | il ciclo principale fermo più di 60 ms |
@@ -623,7 +654,8 @@ nel confronto). Guarda quello che l'FM-1 ha detto e mandato:
 | `note`, `per_battuta`, `stesso`, `passi`, `suonano`, `vel`, `piu`, `altezze`, `prima_nota`, `anticipo` | la musica messa sul clock dell'FM-1 (FA, un F8 a tick): quante note, in quali battute, chi suona e chi tace, uguale o diversa da un'altra frase |
 | `cc`, `manda` | i CC e i messaggi sulla porta del tablet (con una porta USB sola: `non fatta`) |
 | `luci` | le luci del grid come l'FM-1 le manda: un pad, un tasto, quanti pad di una riga con certi colori |
-| `tempo` | il clock non inciampa: i tick tutti alla stessa distanza |
+| `tempo` | il clock non inciampa: i tick tutti alla stessa distanza. Dalla 0.46.4 non conta i tick tenuti da una sonda della prova né i momenti in cui la prova stessa si è fermata, e guarda quello che l'FM-1 dice di sé: il suo giro più lungo (sotto i 25 ms) e l'attesa della sua USB (sotto i 20) |
+| `conto` | 0.46.4: un numero dei conti della sessione (`conti`: `usb.sx_missed`, i messaggi che l'FM-1 non ha preso) o del regista (`regia`: `persi`, le mosse lasciate perdere; `di_nuovo`, quelle rimandate). Con una raccolta di prima: `non fatta` |
 | `regia`, `detto` | quello che la pagina del Pi mostrerebbe del pilota e del giardino a una sonda; una riga che hanno detto |
 | `altalena` | 0.45.1: nessuna voce appassita torna su com'era |
 | `uno_di`, `versione` | un controllo su una sonda fra tante (almeno una, o tutte); la versione che l'FM-1 dice |
@@ -647,6 +679,16 @@ giardino diverso le righe della sessione portano un avviso. Se cambi la mente de
 legge un copione: aspetta un comando alla volta (`HOST_LIVE`), e `tests/sagga_vivo.py` gli mette davanti il
 `run_session` vero del Pi con un orologio finto. I test delle righe del banco girano così, cinque volte più veloci
 del vero.
+
+**Un messaggio alla volta (0.46.4).** L'FM-1 vero tiene un SysEx alla volta per il suo ciclo; il simulatore li prendeva
+tutti appena arrivavano, e il difetto dei messaggi mandati insieme non si vedeva. Adesso `tests/host.c` ha lo stesso
+posto solo (`HOST_SXSLOT=1`, o la parola `sxslot` in un copione): un messaggio che arriva mentre un altro aspetta il
+giro dopo non viene preso, viene contato (il `sx_missed` del DIAG) e scritto (`SYSEX in MISSED`). Il simulatore
+suonato dal vivo lo tiene sempre acceso. E **una sonda costa un giro**: sull'FM-1 vero scrivere una sonda tiene il
+ciclo 10-12 ms, e in quel tempo il posto non viene guardato; nel simulatore non costava niente. Con `HOST_PROBE_MS=11`
+(il simulatore dal vivo lo mette da sé) per 11 ms dopo una sonda il messaggio che arriva aspetta, e un secondo si perde,
+come là. Ogni riga del banco ha un "senza": per le due righe della 0.46.4 è il regista che manda i messaggi insieme,
+come fino alla 0.46.3 (`"insieme"` nella regia del piano), e lì il simulatore li perde.
 
 ## Cosa non vede
 * Il suono e lo schermo: guarda lo stato e il MIDI, non come è disegnata una pagina.

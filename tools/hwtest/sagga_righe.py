@@ -489,9 +489,24 @@ def c_manda(v, p):
     got = [m for m in v.remoto() if a[0] <= m[0] <= b[0] + 250 and m[1] == p["st"] and ("d1" not in p or m[2] == p["d1"])]
     good = [m for m in got if "v" not in p or _cmp(m[3], p.get("op", "=="), p["v"])]
     seen = "l'FM-1 manda: %s" % (" ".join(str(m[3]) for m in got[:8]) or "niente")
+    if int(p.get("quanti", 1)) > 8:                     # (0.46.4: many of them - the grid lit again: how many)
+        seen = "l'FM-1 manda %d messaggi" % len(good)
     if p.get("nessuno"):
         return not good, seen
     return len(good) >= int(p.get("quanti", 1)), seen
+
+
+def c_conto(v, p):
+    """0.46.4: a count the session keeps of itself. "dove": conti (the account, a runner of 0.23.1 on: what the FM-1 sent
+    and what it TOOK - "usb.sx_missed": the SysEx frames sent to it that it did not take, it holds one at a time) or
+    regia (the Pi's regista: "persi" - moves it gave up after sending them three times, "di_nuovo" - moves sent again);
+    "campo" a path there, "op", "v". A session with no such count (an older runner, a session that ended early) is not seen"""
+    where = p.get("dove", "conti")
+    d = v.rec.get(where)
+    val = _path(d, p["campo"]) if isinstance(d, dict) else None
+    if val is None:
+        raise NonVisto("la sessione non ha questo conto (%s: %s) - serve il programma del Pi della 0.46.4" % (where, p["campo"]))
+    return _cmp(val, p.get("op", "=="), p["v"]), "%s = %s" % (p.get("nome") or p["campo"], val)
 
 
 def _path(d, path):
@@ -507,20 +522,94 @@ def _path(d, path):
 
 
 def c_tempo(v, p):
-    """does the clock stumble? The FM-1's ticks in a window, as the Pi heard them: every gap between two within "ms"
-    (8) of the usual one (the median) - a main loop held up by a pattern that comes or goes would show here, and in
-    the kick that follows the clock"""
+    """does the clock stumble? The FM-1's ticks in a window, as the computer heard them: every gap between two within
+    "ms" (8) of the usual one (the median) - a main loop held up by a pattern that comes or goes would show here, and in
+    the kick that follows the clock.
+    0.46.4: WHOSE THE HOLE IS. The first run on the user's FM-1 called the clock stumbling where it was not the FM-1's:
+      * the test's own PROBES. A probe is the FM-1 writing down all it holds - about 10 ms of its main loop (its own
+        count: "lag", the longest pass since the probe before), and the written sessions put one on a phrase's first
+        step: that tick left 12 ms late, the next one on time. In the simulator a probe costs nothing. A probe the
+        FM-1 took 3 ms or more after its time is one that cost: the ticks it held (and the short gaps after them, the
+        clock coming back to its grid) are not judged;
+      * THE LISTENER standing still: the times are taken when a message reaches the program, and a program held up
+        for a moment stamps nothing, then everything at once (0.12 to 0.37 s on the Pi: Python collecting its garbage;
+        a hole of 124 ms "in the clock" at the same place in two runs). The banco of 0.46.4 writes those moments down
+        ("fermate"): their ticks are not judged. And whoever kept the times, a hole followed by three or more ticks in
+        the same instant is the listener's when the FM-1 itself says its loop never stood still that long (its
+        longest pass under 25 ms: a tick the FM-1 sends late is a pass of its loop that long).
+    What IS the FM-1's the FM-1 says: its longest pass in the window (the probes' "lag") must stay under "giro" (25
+    ms; the simulator's: 1 or 2) - a loop that stood still longer fails the row whatever the ticks say - and so does
+    its USB kept waiting by the computer for 20 ms or more (the account's tx_wait_max: then the notes ARE late)"""
     f = v.finestra(p["win"])
     if f is None or not v.suonata(p["win"]):
         raise NonVisto("la musica di quella finestra non e' stata suonata fino in fondo")
     seg, lo, hi = f
     ts = v._lay()["ticks"][seg][max(lo, 0):hi]
-    gaps = sorted(b - a for a, b in zip(ts, ts[1:]))
-    if len(gaps) < 24:
+    if len(ts) < 25:
         raise NonVisto("troppo pochi tick in quella finestra")
-    usual = gaps[len(gaps) // 2]
-    worst = max(abs(g - usual) for g in gaps)
-    return worst <= float(p.get("ms", 8)), "fra due tick del clock: di solito %.1f ms, il piu' lontano %.1f ms" % (usual, usual + (gaps[-1] - usual if gaps[-1] - usual >= usual - gaps[0] else gaps[0] - usual))
+    tol = float(p.get("ms", 8))
+    gaps = [b - a for a, b in zip(ts, ts[1:])]
+    usual = sorted(gaps)[len(gaps) // 2]
+    skip = [None] * len(gaps)                             # why a gap is not judged
+    # the test's own probes: the ones that cost
+    events = v.sess.get("eventi") or []
+    lags = []
+    for i, e in enumerate(events):
+        if len(e) < 2 or e[1] != T.PROBE:
+            continue
+        at = v.preso(i)
+        if at is None:
+            continue
+        h = (v.sonda(i) or {}).get("H") or {}
+        if ts[0] < at[0] <= ts[-1] + 4 * usual and _num(h.get("lag")) is not None:
+            lags.append(_num(h.get("lag")))
+        if at[0] - e[0] < 3:
+            continue
+        for k in range(len(gaps)):
+            if ts[k + 1] >= e[0] - 3 and ts[k] <= at[0] + 3:
+                skip[k] = "sonda"
+    # the listener held up: written down (0.46.4), or read in the ticks themselves (a collection from before)
+    for t0, dur in v.rec.get("fermate") or []:
+        for k in range(len(gaps)):
+            if ts[k + 1] >= t0 - 5 and ts[k] <= t0 + dur + 5:
+                skip[k] = "fermata"
+    giro = max(lags) if lags else None
+    if giro is not None and giro < 25:
+        for k in range(len(gaps)):
+            if skip[k] is None and gaps[k] - usual > tol:
+                burst = 0
+                while k + 1 + burst < len(gaps) and gaps[k + 1 + burst] < 1.5:
+                    burst += 1
+                if burst >= 2:
+                    skip[k] = "fermata"
+    # ... and the short gaps after a hole: the clock coming back to its grid
+    for k in range(len(gaps)):
+        if skip[k] is not None:
+            j = k + 1
+            while j < len(gaps) and j <= k + 12 and skip[j] is None and gaps[j] < usual - tol / 2.0:
+                skip[j] = skip[k] + "+"
+                j += 1
+    judged = [g for g, why in zip(gaps, skip) if why is None]
+    if len(judged) < 24:
+        raise NonVisto("troppo pochi tick in quella finestra")
+    far = max(judged, key=lambda g: abs(g - usual))
+    ok = abs(far - usual) <= tol
+    said = "fra due tick del clock: di solito %.1f ms, il piu' lontano %.1f ms" % (usual, far)
+    if giro is not None:
+        said += "; il giro piu' lungo dell'FM-1: %d ms" % giro
+        if giro >= float(p.get("giro", 25)):
+            ok = False
+    usb_wait = _num((((v.rec.get("conti") or {}).get("usb")) or {}).get("tx_wait_max"))   # (polls at 2 kHz)
+    if usb_wait is not None and usb_wait / 2.0 >= 20:
+        said += "; l'USB ha tenuto l'FM-1 in attesa fino a %d ms" % int(usb_wait / 2.0)
+        ok = False
+    n_probe = sum(1 for w in skip if w == "sonda")
+    holes = [g for g, w in zip(gaps, skip) if w == "fermata"]
+    if n_probe or holes:
+        said += " (non contati: %s)" % ", ".join(x for x in (
+            "%d tick tenuti da una sonda della prova" % n_probe if n_probe else "",
+            "%d moment%s in cui il programma di prova si e' fermato, fino a %d ms" % (len(holes), "o" if len(holes) == 1 else "i", max(holes)) if holes else "") if x)
+    return ok, said
 
 
 def c_regia(v, p):
@@ -629,7 +718,7 @@ CONTROLLI = {"msg": c_msg, "campo": c_campo, "cambia": c_cambia, "note": c_note,
              "stesso": c_stesso, "passi": c_passi, "suonano": c_suonano, "cc": c_cc, "vel": c_vel, "piu": c_piu,
              "altezze": c_altezze, "prima_nota": c_prima_nota, "anticipo": c_anticipo, "luci": c_luci, "manda": c_manda,
              "regia": c_regia, "detto": c_detto, "uno_di": c_uno_di, "tempo": c_tempo, "altalena": c_altalena,
-             "versione": c_versione}
+             "versione": c_versione, "conto": c_conto}
 
 
 # ---------------------------------------------------------------------------------------------------------- the rows

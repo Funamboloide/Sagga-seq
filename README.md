@@ -1,6 +1,25 @@
-# SAGGA SEQ 0.46.3
+# SAGGA SEQ 0.46.4
 
-(0.46.3, the FM-1 and the Pi: **the phrase that ends at the stop is in the journey**. STOP AT THE END OF THE BAR - the
+(0.46.4, the Pi only - the FM-1's firmware stays 0.46.3: **every frame of the Pi's reaches the FM-1**. The FM-1 holds
+ONE SysEx frame for its main loop: a frame that comes whole while the one before still waits there is not taken, and
+only counted. The Pi's regista, its pilot and its garden sent their frames back to back, and the test simulator took
+them all - so nothing showed until 0.46.3 ran on the real FM-1, the first run of the pilot and the garden on the
+hardware: the pilot's ENERGIA lost after a FILL and a SEZIONE (the RESPIRO did not empty in five phrases of six, the
+FINE did not go to zero in three of four), once two of the three moves that begin a piece, the garden's red pad every
+time, a voice of the garden's that did not wither twice in twenty-six sessions. The garden's patterns and moves, the
+notes and the clock were never lost. Now every frame of the regista's goes out ONE AT A TIME (tools/sagga_grid_bridge.py,
+OneAtATime): the next when the FM-1 has answered the one before - a MOSSA its ESITO, a LEGGI its PATTERN, a piece of a
+pattern its 34, a FRASE its RISPOSTA - or, after the ones it does not answer (REGIA LED, VIGORE), 25 ms later; a MOSSA
+nobody answers in 0.3 s is sent again, three times in all. The test simulator holds one frame at a time as the FM-1
+does (tests/host.c, HOST_SXSLOT), and with the Pi of 0.46.3 it now loses them as the FM-1 did. The banco reads the
+FM-1's own count of the frames it did not take at the end of every session (PRESI in the log and the report), sends
+its own frames in the regista's turn, collects no garbage while a session plays and writes down the moments it stood
+still itself - the two rows on the clock (0.44/12, 0.45/12) called the clock stumbling where it was the test's own
+probes and the test program's own pauses. Two rows more in the sheet of the hand tests, both done by the machine (111
+of 148): the pilot's frames all arrive (the RESPIRO's energy 40, the FINE's 0), the garden's too. The plans still want
+the FM-1 at 0.46.3. Tried in the simulator with the real firmware and the Pi's real programs, not on the real FM-1, Pi
+and grid: `sagga-hub-0.46.4.zip` (the FM-1's package is still `sagga-0.46.3.fwsc`).
+0.46.3, the FM-1 and the Pi: **the phrase that ends at the stop is in the journey**. STOP AT THE END OF THE BAR - the
 hand's (FX + black 10, the grid, the tablet) and the pilot's at the end of its FINE - stops the FM-1 on the bar line,
 before the line's own work. When that line was a phrase's boundary, the phrase that had just been heard whole was
 never written in the journey's trail: SAVE + white 16 after a piece of the pilot's saved the song WITHOUT the phrase
@@ -180,7 +199,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.46.3.md](RELEASE-NOTES-0.46.3.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE PHRASE THAT ENDS AT THE STOP IS IN THE JOURNEY. STOP AT THE END OF THE BAR on a phrase's boundary (the hand's, the pilot's at the end of FINE) used to leave the phrase just heard out of the trail: SAVE + white 16 saved a piloted piece without its FINE. Now the phrase is in the trail, in the saved song and in the journey's memory; a stop inside a phrase, INDIETRO while stopped, the queue and CONTINUE are as they were. Four rows more of the sheet, done by the machine (109 of 146).
+* [RELEASE-NOTES-0.46.4.md](RELEASE-NOTES-0.46.4.md): what changed in this version (Italian) - **the Pi alone** (the FM-1 stays at 0.46.3): EVERY FRAME OF THE PI'S REACHES THE FM-1. The FM-1 holds one SysEx frame at a time and drops one that comes while it waits; the regista, the pilot and the garden sent theirs back to back (on the real FM-1: the pilot's energy lost in the RESPIRO and the FINE, the garden's red pad, a voice that did not wither). Now they go out one at a time, the next at the FM-1's answer; the simulator holds one frame as the FM-1 does; the banco counts the frames the FM-1 did not take and no longer takes its own pauses for the clock's. Two rows more of the sheet, done by the machine (111 of 148).
+* [docs/storia/RELEASE-NOTES-0.46.3.md](docs/storia/RELEASE-NOTES-0.46.3.md): 0.46.3 (Italian) - **the FM-1 and the Pi**: THE PHRASE THAT ENDS AT THE STOP IS IN THE JOURNEY. STOP AT THE END OF THE BAR on a phrase's boundary (the hand's, the pilot's at the end of FINE) used to leave the phrase just heard out of the trail: SAVE + white 16 saved a piloted piece without its FINE. Now the phrase is in the trail, in the saved song and in the journey's memory; a stop inside a phrase, INDIETRO while stopped, the queue and CONTINUE are as they were. Four rows more of the sheet, done by the machine (109 of 146).
 * [docs/storia/RELEASE-NOTES-0.46.2.md](docs/storia/RELEASE-NOTES-0.46.2.md): 0.46.2 (Italian) - **the Pi alone** (the FM-1 stayed at 0.46.1): THE HAND TESTS DONE BY THE MACHINE. 105 of the sheet's 142 rows as written sessions in the two plans of the Pi's page, each said a posto, NON a posto or non fatta; the pilot, the garden and the Pi's patterns run inside the banco; a correction to the garden (a pattern sent back was sometimes taken for the garden's own return).
 * [docs/storia/RELEASE-NOTES-0.46.1.md](docs/storia/RELEASE-NOTES-0.46.1.md): 0.46.1 (Italian) - **the FM-1 and the Pi**: corrections to the pilot and the garden. INDIETRO brings the whole phrase back with the garden on; the pilot gives the energy back; a bridge started again is told the FM-1's tracks and the garden keeps its own; a full track goes on being written with a low water; the stop is said to the Pi; a save keeps the journey as the player has it, not as the Pi holds it; the humus stays until Set nuovo; one FINE when the pilot leads. The regista's protocol 6.
 * [docs/storia/RELEASE-NOTES-0.46.0.md](docs/storia/RELEASE-NOTES-0.46.0.md): 0.46.0 (Italian) - **the FM-1 and the Pi**: THE JOURNEY'S MEMORY. Eight patterns a track: the garden used to stop inventing when a track was full. Now the new pattern takes the place of the garden's own heard longest ago - never the player's, never one a scene plays, never one of the last phrases (the page's Memoria slider) - and the trail forgets the phrases that had it: what INDIETRO and SALVA VIAGGIO give back is what was heard. The regista's protocol 5. Tested in the simulator with the real firmware; not tried on the real FM-1, Pi and grid.

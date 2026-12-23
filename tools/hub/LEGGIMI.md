@@ -108,6 +108,17 @@ L'FM-1, il Pi e il grid provati insieme, per le strade vere (`docs/SAGGA-ESPLORA
   conti non tornano, o dice di averne scartati), fra l'FM-1 e il Pi (al driver mancano dei byte), o nel Pi dopo il
   driver (il driver li ha tutti, il programma no). Con ogni sessione restano nella raccolta anche le righe del kernel
   sull'USB di quei secondi. La prova dura una ventina di secondi in più.
+* **I messaggi presi** (0.46.4): l'FM-1 tiene **un messaggio SysEx alla volta**, e uno che gli arriva mentre quello di
+  prima aspetta lo lascia cadere: lo conta soltanto. La prova legge quel conto a ogni sessione, insieme agli altri. Se
+  non è zero la riga della sessione nel log dice `PRESI: l'FM-1 non ha preso 3 messaggi del Pi`, e il rapporto lo
+  ripete. Con il regista in prova dice anche quante mosse il regista ha dovuto rimandare, e `MOSSE:` se ne ha lasciata
+  perdere una. Durante una sessione i messaggi della prova all'FM-1 passano nel turno del regista, uno alla volta.
+* **Le pause della prova** (0.46.4): il programma della prova, ogni tanto, si ferma da solo per uno o tre decimi di
+  secondo, e i messaggi arrivati nel frattempo li segna tutti insieme: sembrava il clock dell'FM-1 che inciampa.
+  Adesso durante una sessione Python non riordina la memoria, e un guardiano segna i momenti in cui il programma si è
+  fermato più di 20 ms (`fermate` nella raccolta; nel log `prova NOME: questo programma si e' fermato ...`). Le righe
+  che guardano il clock non contano quei momenti, né i tick tenuti da una sonda della prova (una sonda tiene l'FM-1
+  una decina di ms). Quello che è dell'FM-1 lo dice lui: il suo giro più lungo e l'attesa della sua USB.
 * **Le righe del foglio** (0.46.2): le due prove cominciano con le **sessioni scritte**, quelle che fanno le prove a mano
   del foglio che una macchina può fare (`docs/SAGGA-ESPLORATORE.md`, "Le righe del foglio"). Nell'FM-1 completo sono
   quelle del pannello, del grid e del tablet; nel banco quelle del **pilota**, del **giardino** e dei **pattern del
@@ -170,7 +181,7 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
-## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio; 0.46.1: ti restituisce l'energia; 0.46.3: il FINE è nella canzone)
+## IL PILOTA (0.42; dalla 0.44 con le mosse del viaggio; 0.46.1: ti restituisce l'energia; 0.46.3: il FINE è nella canzone; 0.46.4: i messaggi uno alla volta)
 
 Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli.
 
@@ -226,6 +237,16 @@ frase prima. Con l'**FM-1 0.46.3** la frase del FINE è nella scia: SAVE + bianc
 canzone finisce con le melodiche sole. Nella canzone il FINE suona con l'energia che hai tu: una scena tiene chi
 suona, non l'energia. Se dopo il brano riparti con PLAY e fai INDIETRO alla prima frase, torna la frase del FINE.
 
+**I messaggi arrivano tutti (0.46.4).** L'FM-1 tiene un messaggio del Pi alla volta: uno che arriva mentre quello di
+prima aspetta lo lascia cadere, senza dire niente. Fino alla 0.46.3 il pilota e il giardino mandavano i loro messaggi
+uno dietro l'altro, e sull'FM-1 vero quelli dopo il primo ogni tanto si perdevano. Con il pilota: il RESPIRO che non
+si svuotava (l'energia restava a 85 invece di scendere a 40) e il FINE che non scendeva a zero. Con il giardino: il
+pad rosso della seconda riga che non si accendeva mentre un pattern passava, e ogni tanto una voce che non si
+affievoliva prima di uscire. Adesso il Pi manda **un messaggio alla volta** e aspetta la risposta dell'FM-1 (25 ms
+per le luci e per il vigore, che non hanno risposta). Una mossa senza risposta per tre decimi di secondo la rimanda,
+fino a tre volte; se anche la terza va a vuoto lo scrive nel log del grid (`regista: the FM-1 did not answer move`).
+Non c'è niente da regolare, e l'FM-1 resta alla 0.46.3.
+
 **SAVE con il pilota o il giardino (0.46.1).** Fino alla 0.46.0, se salvavi mentre una sezione teneva fuori delle
 tracce o il giardino faceva riposare una voce, il progetto le salvava fuori, con l'energia della sezione: ricaricato
 un altro giorno gli mancavano delle tracce, e nessuno le riportava dentro. Con l'**FM-1 0.46.1** il SAVE (negli slot
@@ -239,7 +260,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
 
-## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero; 0.46: la memoria del viaggio; 0.46.1: correzioni)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: una voce che appassisce esce davvero; 0.46: la memoria del viaggio; 0.46.1: correzioni; 0.46.4: i messaggi uno alla volta, vedi IL PILOTA)
 
 **Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
 suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo

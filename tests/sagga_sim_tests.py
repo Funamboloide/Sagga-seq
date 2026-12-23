@@ -17910,6 +17910,95 @@ def t0463_stop_line():
           "... and at its boundary the phrase after it: three in the trail, the song is 4 bars and then 8 (trail %d, %s)" % (v[3]["trail"], song))
 
 
+def t0464_one_frame_slot():
+    group("0.46.4 THE FM-1 HOLDS ONE SysEx FRAME AT A TIME, and the simulator can too (\"sxslot\"; the Pi's programs in front "
+          "of it always: tests/sagga_vivo.py): a frame waits for the main loop's next pass, and one that comes before that "
+          "pass is not taken and is counted (the FM-1: usb.c's sx_missed, the test's DIAG). On the user's FM-1 the pilot's "
+          "ENERGIA was lost after a FILL and a SEZIONE sent in the same instant; here, with the slot, the same three moves: "
+          "the first is taken, the others not - and a millisecond or two apart all three are. Without the slot (the tests "
+          "written before it) a frame is the app's at once, as ever")
+    sys.path.insert(0, os.path.join(ROOT, "tools", "hwtest"))
+    import sagga_testport as TP
+    diag = " ".join("%02X" % x for x in TP.diag()[1:-1])
+
+    def play(slot, apart):
+        s = Script()
+        if slot:
+            s.raw(50, "sxslot 1")
+        t = t043_hello(s, 100)
+        t = vg_on(s, t)
+        s.at(t + 100, "dump", 0)
+        t0 = t + 200
+        for k, m in enumerate((t044_mossa(4), t044_mossa(0x40, 4), t044_mossa(0x44, 40))):     # FILL, SEZIONE MELODIC, ENERGIA 40
+            s.at(t0 + k * apart, "sx", m)
+        s.at(t0 + 150, "dump", 0)
+        s.at(t0 + 200, "sx", diag)
+        log = run(s, t0 + 400)
+        dg = [TP.parse(bytes(b)) for _, b in log.sysex if TP.parse(bytes(b)) and TP.parse(bytes(b))[0] == "diag"]
+        return log, t044_esiti(log, t0), (dg[0][1] if dg else {}), len(re.findall(r"SYSEX in MISSED", log.text))
+
+    log, es, dg, miss = play(False, 0)
+    v = log.viaggio
+    check(es == [(4, 0, 0), (0x40, 4, 0), (0x44, 40, 0)] and v[-1]["target"] == 40 and not miss and dg.get("sx_missed") == 0,
+          "without the slot, three moves in the same millisecond: all three taken and answered, the energy goes to 40 (%s %s)" % (es, v[-1]["target"]))
+    log, es, dg, miss = play(True, 0)
+    v = log.viaggio
+    check(es == [(4, 0, 0)] and v[-1]["target"] == v[0]["target"] and v[-1]["target"] != 40,
+          "with the slot, the same three in the same millisecond: only the first is taken - no SEZIONE, the energy does not move (%s, %s)" % (es, v[-1]["target"]))
+    check(miss == 2 and dg.get("sx_missed") == 2,
+          "... the two not taken are said in the simulator's output and counted where the FM-1 counts them: DIAG's sx_missed (%d, %s)" % (miss, dg.get("sx_missed")))
+    check("FILL" in log.text and "QUEUED: MELODIC" not in log.text, "... the screen had the FILL's words and never the SEZIONE's")
+    log, es, dg, miss = play(True, 2)
+    v = log.viaggio
+    check(es == [(4, 0, 0), (0x40, 4, 0), (0x44, 40, 0)] and v[-1]["target"] == 40 and not miss and dg.get("sx_missed") == 0,
+          "with the slot, two milliseconds apart: the main loop takes each before the next comes - all three, the energy to 40 (%s)" % (es,))
+    log, es, dg, miss = play(True, 1)
+    check(es == [(4, 0, 0), (0x40, 4, 0), (0x44, 40, 0)] and not miss, "... and one millisecond apart too: a pass of the loop is enough (%s)" % (es,))
+    # a frame longer than the FM-1's 640 bytes is not one of the app's there: with the slot, not taken here either
+    s = Script()
+    s.raw(50, "sxslot 1")
+    t = t043_hello(s, 100)
+    s.at(t + 100, "sx", "7D 53 47 59 " + " ".join(["00"] * 700))
+    s.at(t + 200, "sx", t044_mossa(0x44, 30))
+    log = run(s, t + 400)
+    check("too long for the FM-1's frame" in log.text and t044_esiti(log, t + 150) == [(0x44, 30, 0)],
+          "a frame of 700 bytes: not taken, said; the next one is taken as ever (%s)" % t044_esiti(log, t + 150))
+    # HOST_SXSLOT in the environment (how tests/sagga_vivo.py asks for it) is the same slot, and a script is still read
+    os.environ["HOST_SXSLOT"] = "1"
+    try:
+        log, es, dg, miss = play(False, 0)
+    finally:
+        del os.environ["HOST_SXSLOT"]
+    check(es == [(4, 0, 0)] and miss == 2 and dg.get("sx_missed") == 2, "HOST_SXSLOT=1: the slot from the start, the script read as ever (%s, %d)" % (es, miss))
+    # A PROBE OF THE TEST'S COSTS A PASS on the FM-1 (about ten ms of its main loop: its own "lag"), and nothing that waits
+    # is taken until it ends; in the simulator a probe costs nothing. HOST_PROBE_MS=n: the slot is not looked at for n ms
+    # after a probe - a frame that comes then waits for the end of the pass, a second one is lost, as on the FM-1
+    def probe_pass(cost):
+        evs = [(300, TP.PROBE, 0, 0), (900, TP.END, 0, 0)]
+        s = Script()
+        s.raw(50, "sxslot 1")
+        s.at(1000, "sx", " ".join("%02X" % x for x in TP.go()[1:-1]))
+        s.at(1010, "sx", " ".join("%02X" % x for x in TP.ev_frame(0, evs)[1:-1]))
+        for at, e in ((1303, 40), (1309, 50), (1330, 60)):                # (the probe is taken 300 ms after GO: at 1300)
+            s.at(at, "sx", t044_mossa(0x44, e))
+        if cost:
+            os.environ["HOST_PROBE_MS"] = str(cost)
+        try:
+            log = run(s, 2500, testboot=True)
+        finally:
+            os.environ.pop("HOST_PROBE_MS", None)
+        when = [tm for tm, m in log.sysex if m[4] == 0x5A and tm >= 1300]
+        return [e[1] for e in t044_esiti(log, 1300)], when, len(re.findall(r"SYSEX in MISSED", log.text))
+
+    es, when, miss = probe_pass(0)
+    check(es == [40, 50, 60] and not miss and when and when[0] <= 1306, "a probe that costs nothing (the simulator as ever): three frames 3, 9 and 30 ms after it, "
+          "all taken, the first within a pass or two (%s at %s)" % (es, when))
+    es, when, miss = probe_pass(11)
+    check(es == [40, 60] and miss == 1 and when and 1310 <= when[0] <= 1315, "HOST_PROBE_MS=11: the frame that came 3 ms after the probe waits for the end of its pass "
+          "(answered at %s), the one 6 ms later is not taken, the one after the pass is (%s, %d lost)" % (when[:1], es, miss))
+
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -17946,7 +18035,7 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t044_pi_pattern_ends_wait,
     t045_ladder_vigour, t045_vigour_trail, t045_riposo, t045_riposo_section, t045_riposo_kept, t045_solo_stays, t045_proponi,
     t046_memoria, t0461_back_wins, t0461_section_as_it_is, t0461_energy_lent, t0461_dimmi, t0461_stop_said, t0461_save_own,
-    t0463_stop_line]
+    t0463_stop_line, t0464_one_frame_slot]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

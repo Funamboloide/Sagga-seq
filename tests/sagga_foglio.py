@@ -1781,6 +1781,8 @@ def _chi(win, suonano, tacciono, dico):
 def p_p42a(pr):
     s = pr.s
     pr.regia = {"pilota": pr.fa("0.42/1")}           # (the page's switch: IL PILOTA, Acceso)
+    if not pr.fa("0.46.4/1"):
+        pr.regia["insieme"] = True                   # (0.46.4, the row's "without": the regista's frames back to back, as until 0.46.3)
     t = _band4(pr, 300)
     t = E._mosse(s, t)                               # the player's own energy: 70 (the MOSSE, K1 twenty clicks up)
     if pr.fa("0.46.1/3"):
@@ -1904,6 +1906,18 @@ def p_p42a(pr):
         ["campo", {"sonda": "fermato", "campo": "en", "op": "<=", "v": 5, "dico": "il FINE la lascia a zero"}],
         ["campo", {"sonda": "energia", "campo": "en", "op": "==", "v": 70, "dico": "quattro battute dopo lo stop e' tornata a 70"}]],
         orecchio="niente: spento a meta' brano l'energia torna subito, e lo guarda la riga 0.42/10")
+    pr.riga("0.46.4/1", "I messaggi del pilota arrivano tutti. Fai fare al pilota un brano fino al FINE: nel RESPIRO l'energia "
+            "scende a 40 (MOSSE, K1: fino alla 0.46.3 sull'FM-1 vero restava a 85), nella TENSIONE riparte da li' e sale, nel "
+            "FINE va a zero", [
+        ["campo", {"sonda": "f4d", "campo": "en", "op": "==", "v": 40, "dico": "nel RESPIRO l'energia scende a 40"}],
+        ["campo", {"sonda": "f5a", "campo": "en", "op": "<=", "v": 60, "dico": "nella TENSIONE riparte da li'"}],
+        ["campo", {"sonda": "f5d", "campo": "en", "op": "==", "v": 100, "dico": "e sale fino a 100"}],
+        ["campo", {"sonda": "f7d", "campo": "en", "op": "<=", "v": 5, "dico": "nel FINE va a zero"}],
+        ["conto", {"dove": "conti", "campo": "usb.sx_missed", "op": "==", "v": 0, "nome": "messaggi del Pi che l'FM-1 non ha preso",
+                   "dico": "l'FM-1 ha preso ogni messaggio che il Pi gli ha mandato"}],
+        ["conto", {"dove": "regia", "campo": "persi", "op": "==", "v": 0, "nome": "mosse lasciate perdere dal regista",
+                   "dico": "e il regista non ha lasciato perdere nessuna mossa"}]],
+        orecchio="il RESPIRO che si svuota davvero: piu' rado e piu' piano, non solo senza batteria e basso")
     pr.riga("0.46.1/1", "Lo schermo dell'FM-1 dice SAGGA SEQ " + S.FW_VERSION, [
         ["versione", {"v": S.FW_VERSION, "o": ["test"], "dico": "la versione che l'FM-1 dice di se'"}]],
         orecchio="la pagina del Pi, che in alto dice SAGGA HUB e il numero del Pi", fisso=True)
@@ -2062,7 +2076,10 @@ def p_p42b(pr):
     pr.sonda(at(45, 9), "pagina")
     pr.sonda(at(46), "f11c")
     pr.riga("0.42/11", "Pagina del Pi, IL PILOTA, Spento. Il grid riparte e la prima riga della REGIA resta spenta", [
-        ["msg", {"sonda": "pagina", "ha": "GRID ATTACHED", "dico": "il grid riparte"}],
+        # (0.46.4: by its lights. Until 0.46.3 the row read the screen's last words, GRID ATTACHED - but the moves that bring
+        #  the tracks back come a moment later and write over them: on the FM-1, which takes the Pi's frames a pass of its
+        #  loop after they come, the screen said NOW: AT THE NEXT BAR, and so does the simulator now that it takes them so)
+        ["manda", {"prima": "f11a", "dopo": "pagina", "st": 0x9F, "quanti": 100, "dico": "il grid riparte: l'FM-1 riaccende tutte le sue luci"}],
         ["regia", {"sonda": "pagina", "chi": "pilota", "campo": "on", "op": "manca", "dico": "il pilota non c'e' piu'"}],
         ["regia", {"sonda": "pagina", "chi": "led", "campo": "0", "op": "==", "v": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
                    "dico": "la prima riga della REGIA e' spenta"}],
@@ -2444,6 +2461,8 @@ def p_g45d(pr):
 def p_g45a(pr):
     s = pr.s
     t0, at = _giardino(pr, 300)
+    if not pr.fa("0.46.4/2"):
+        pr.regia["insieme"] = True                   # (0.46.4, the row's "without": the regista's frames back to back, as until 0.46.3)
     sette = [D_KICK, D_HAT, 4, D_BASS, D_LEAD, D_CHORD, D_PAD]
     if pr.fa("0.45/2"):
         s.raw(at(1, 0), 'regia chiedi {"cmd": "clima", "acqua": 0}')        # the page: the Acqua slider all the way down
@@ -2469,6 +2488,15 @@ def p_g45a(pr):
             "una traccia riposa, oppure ha un pattern nuovo; non torna uguale a prima con lo stesso P", [
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.6.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha le sette tracce"}],
         ["altalena", {"sonde": frasi, "dico": "nessuna voce appassita torna su com'era"}]])
+    pr.riga("0.46.4/2", "I messaggi del giardino arrivano tutti. Sette tracce al giardino per qualche minuto, con pattern che "
+            "passano di continuo fra il Pi e l'FM-1: l'FM-1 non ne lascia cadere nessuno", [
+        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.6.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha sette tracce"}],
+        ["detto", {"prima": "f1a", "chi": "giardino", "re": "born in P", "quanti": 12, "dico": "e in questi minuti fa nascere tanti pattern"}],
+        ["conto", {"dove": "conti", "campo": "usb.sx_missed", "op": "==", "v": 0, "nome": "messaggi del Pi che l'FM-1 non ha preso",
+                   "dico": "l'FM-1 ha preso ogni messaggio che il Pi gli ha mandato"}],
+        ["conto", {"dove": "regia", "campo": "persi", "op": "==", "v": 0, "nome": "mosse lasciate perdere dal regista",
+                   "dico": "e il regista non ha lasciato perdere nessuna mossa"}]],
+        orecchio="le voci che si affievoliscono prima di uscire (appassisce): fino alla 0.46.3 ogni tanto una restava forte per una frase")
     pr.riga("0.45/12", "Tante tracce al giardino per qualche minuto: la cassa resta a tempo?", [
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.6.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha sette tracce"}],
         ["detto", {"prima": "f1a", "chi": "giardino", "re": "born in P", "quanti": 12, "dico": "e in questi minuti fa nascere tanti pattern"}],

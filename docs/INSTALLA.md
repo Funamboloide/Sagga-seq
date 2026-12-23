@@ -8,8 +8,9 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Oggi l'FM-1 e il Pi sono alla **0.46.3** (`sagga-0.46.3.fwsc` e `sagga-hub-0.46.3.zip`). (Di solito i due file hanno
-lo stesso numero, non sempre: la 0.46.2 cambiava solo il Pi, con l'FM-1 alla 0.46.1; la
+Oggi l'FM-1 è alla **0.46.3** (`sagga-0.46.3.fwsc`) e il Pi alla **0.46.4** (`sagga-hub-0.46.4.zip`): la 0.46.4 cambia
+solo il Pi. (Di solito i due file hanno lo stesso numero, non sempre: la 0.46.2 pure cambiava solo il Pi, con l'FM-1
+alla 0.46.1; la
 0.45.1 pure, con l'FM-1 alla 0.45.0; la 0.42.0 pure, con l'FM-1 alla 0.41.1; così la 0.37.2 e la
 0.34.2, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
 della 0.35, della 0.36 e della 0.37); il riferimento
@@ -77,12 +78,20 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.46.3 è dell'FM-1 e del Pi**: prima `sagga-hub-0.46.3.zip` (AGGIORNA IL PI), poi `sagga-0.46.3.fwsc` (FIRMWARE).
+**La 0.46.4 è solo del Pi** (`sagga-hub-0.46.4.zip`, AGGIORNA IL PI; l'FM-1 resta alla 0.46.3 e non va reinstallato):
+**i messaggi del Pi arrivano tutti all'FM-1**. L'FM-1 tiene un messaggio del Pi alla volta, e uno che arriva mentre
+quello di prima aspetta lo lascia cadere. Il pilota e il giardino li mandavano uno dietro l'altro: sull'FM-1 vero il
+RESPIRO non si svuotava, il FINE non scendeva a zero, il pad rosso del giardino non si accendeva. Adesso il Pi ne
+manda uno alla volta e aspetta la risposta dell'FM-1; una mossa senza risposta la rimanda. La prova del banco conta i
+messaggi che l'FM-1 non ha preso (`PRESI`, nel log e nel rapporto) e ha due righe in più: 48, e in tutto 111 su 148.
+Se hai già la 0.46.3 metti solo lo zip. Se sei più indietro, metti anche `sagga-0.46.3.fwsc`: le prove vogliono l'FM-1
+alla 0.46.3. I progetti non cambiano.
+**La 0.46.3 era dell'FM-1 e del Pi**: prima lo zip del Pi (AGGIORNA IL PI), poi `sagga-0.46.3.fwsc` (FIRMWARE).
 Una correzione sola: **la frase che finisce con lo stop è nel viaggio**. Quando lo stop a fine battuta (FX + nero 10,
 o il FINE del pilota) cadeva sulla fine di una frase, quella frase restava fuori: dopo un brano del pilota SAVE +
 bianco 16 salvava la canzone senza la frase del FINE. Adesso c'è (`SET SAVED: 6 SCENES AND THE SONG` dove diceva 5).
-Uno stop a metà frase, INDIETRO da fermo e la coda sono come prima. Dentro c'è tutta la 0.46.2. Mettili tutti e due:
-le prove del Pi nuovo vogliono l'FM-1 alla 0.46.3. I progetti non cambiano.
+Uno stop a metà frase, INDIETRO da fermo e la coda sono come prima. Dentro c'è tutta la 0.46.2. Le prove del Pi
+dalla 0.46.3 in poi vogliono l'FM-1 alla 0.46.3. I progetti non cambiano.
 **La 0.46.2 era solo del Pi** (`sagga-hub-0.46.2.zip`, AGGIORNA IL PI; l'FM-1 restava alla 0.46.1): **le prove a mano
 le fa la macchina**. 105 righe su 142 del foglio delle prove sono dentro le due prove dell'ESPLORATORE DEL BANCO: quelle del
 pannello, del grid e del tablet nell'FM-1 completo, quelle del pilota, del giardino e dei pattern del Pi nel banco. Il

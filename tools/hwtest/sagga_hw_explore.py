@@ -375,6 +375,13 @@ def counts_end(hub, mark, alsa=None, wait=time.sleep):
            "usb": dict({k: d[k] - d0[k] for k in ("tx_ev", "tx_drop", "tx_noconf", "tx_flush", "tx_pkts", "resets", "configs", "suspends")},
                        tx_ring=d["tx_ring"], tx_ring_prima=d0["tx_ring"], tx_wait_max=d["tx_wait_max"]),
            "alsa": None}
+    # 0.46.4: ... and what the FM-1 TOOK of what was sent to it. Its USB holds one SysEx frame for its main loop: one that
+    # comes while that frame still waits is not taken, and only counted (sx_missed). DIAG said it since 0.20.9 and this
+    # account kept the sending side only: the first run of 0.46.3 on the user's FM-1 lost frames of the Pi's regista and
+    # nothing here could say so. gap_max: the longest the FM-1's main loop stood still since its boot (ms)
+    out["usb"].update({k: d[k] - d0[k] for k in ("rx_pkts", "held", "bad", "xport", "sx_missed") if k in d and k in d0})
+    if "gap_max" in d:
+        out["usb"]["gap_max"] = d["gap_max"]
     a0 = mark.get("alsa")
     if a0 and a1 and len(a0.get("rx", [])) == len(a1.get("rx", [])):
         out["alsa"] = {"rx": [b - a for a, b in zip(a0["rx"], a1["rx"])], "over": [b - a for a, b in zip(a0.get("over", []), a1.get("over", []))],
@@ -383,6 +390,21 @@ def counts_end(hub, mark, alsa=None, wait=time.sleep):
 
 
 KIND_IT = {"ticks": "tick del clock", "on": "note", "off": "note-off", "cc": "CC", "other": "altri messaggi"}
+
+
+def counts_not_taken(c):
+    """0.46.4: the SysEx frames sent to the FM-1 in the session that it did not take (its sx_missed; 0 when the account
+    does not say: an account kept before 0.46.4)"""
+    return int(((c or {}).get("usb") or {}).get("sx_missed") or 0)
+
+
+def counts_taken_verdict(c):
+    """0.46.4: [] when the FM-1 took every frame it was sent, else the line that says how many it did not"""
+    n = counts_not_taken(c)
+    if not n:
+        return []
+    return ["l'FM-1 non ha preso %d messagg%s SysEx che gli sono stati mandati: ne tiene uno alla volta, e %s prima che il suo "
+            "ciclo avesse preso quello di prima" % (n, "io" if n == 1 else "i", "e' arrivato" if n == 1 else "sono arrivati")]
 
 
 def counts_missing(c):

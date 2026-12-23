@@ -374,6 +374,8 @@ REGOLE.update({
              "suo salvataggio automatico mentre l'FM-1 non c'e', le rimette il Pi)",
     "PONTE": "il bridge traduce ogni pad e ogni bottone nel messaggio giusto per l'FM-1",
     "LUCI": "le luci che il bridge accende sono quelle che l'FM-1 chiede",
+    "PROVA": "0.46.4: il programma di prova sul Pi non si ferma mentre l'FM-1 suona (visto: si e' fermato - l'ora dei messaggi "
+             "di quei momenti e' sua, non dell'FM-1, e le righe del clock non la contano)",
 })
 
 
@@ -436,6 +438,26 @@ def compare(session):
     # took the press, a value from before cannot say (the Pi's side of 0.32.1 leaves them out itself: "dopo"; an older
     # raccolta: from the times it keeps). The banco of 0.32: a grid pad had switched the REMOTE off (b030), a SEED on a
     # pattern that has none (b032)
+    # 0.46.4: ... and a cell whose control THE PLAN'S OWN events set after the FM-1's last word on it (the tablet's messages
+    # of the whole FM-1's plan, inside the FM-1: runner().plan_set_last) - the Pi of 0.46.4 leaves them out itself; a
+    # collection from before (the user's first run of 0.46.3: t35a, g37a - the pages had the FM-1's values) from its events
+    if v.get("sbagliati"):
+        plan = runner().plan_set_last(session, hw)
+        said = runner().fb_keys(hw.get("feedback_t") or {})
+        keep, mine = [], []
+        for w in v["sbagliati"]:
+            typ = next((t for t, n in R_NAMES.items() if n == w[0]), None)
+            cell = [c for c in pages().get(typ, (None, []))[1] if c.param.name == w[1]] if typ else []
+            key = ("cc", cell[0].channel, cell[0].cc) if cell else None
+            if key in plan and (said.get(key) is None or plan[key] > said[key]):
+                mine.append(w)
+            else:
+                keep.append(w)
+        if mine:
+            found.append(("VALORI", "VISTO", "%d celle che il piano della prova ha mosso da se' (i messaggi del tablet, dentro l'FM-1) "
+                          "dopo l'ultima parola dell'FM-1 su di loro: non si confrontano - la pagina aveva il valore dell'FM-1 di "
+                          "adesso, il confronto quello di prima (%s)" % (len(mine), "; ".join("%s %s: FM-1 prima %s, pagina %s" % tuple(x) for x in mine[:5]))))
+        v = dict(v, sbagliati=keep)
     later = [(w, None) for w in v.get("dopo") or []]
     if v.get("sbagliati") and "dopo" not in v:
         keep = []
@@ -455,6 +477,11 @@ def compare(session):
                     else " (da li' l'FM-1 non rimanda piu' niente alle pagine: REMOTE spento da un gesto, o la fine della sessione)")
         found.append(("VALORI", "VISTO", "%d celle premute dal Pi dopo l'ultima parola dell'FM-1 su di loro (non si confrontano): %s" % (
             len(later), "; ".join("%s %s%s" % (w[0], w[1], why(w, sl)) for w, sl in later[:5]))))
+    if hw.get("fermate"):                              # 0.46.4: the moments the Pi's own program stood still (Guardia)
+        fm = hw["fermate"]
+        found.append(("PROVA", "VISTO", "il programma di prova si e' fermato %d volt%s mentre l'FM-1 suonava, fino a %d ms (verso %s ms): "
+                      "l'ora dei messaggi di quei momenti non conta" % (len(fm), "a" if len(fm) == 1 else "e", max(f[1] for f in fm),
+                                                                        ", ".join("%d" % f[0] for f in fm[:4]))))
     kc = hw.get("celle_fm1") or {}                     # 0.20.9: the FM-1's cells after its reboot
     if kc.get("rimesse"):
         found.append(("CELLE", "VISTO", "RaspiMIDIHub aveva perso %d celle dell'FM-1 nel riavvio: il Pi le ha rimesse" % kc["rimesse"]))

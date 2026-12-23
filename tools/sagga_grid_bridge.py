@@ -2364,6 +2364,148 @@ def parse_stato(msg):
     return d
 
 
+# ---- 0.46.4: ONE FRAME AT A TIME ------------------------------------------------------------------------------------
+# The FM-1 holds ONE SysEx frame for its main loop (firmware/src/usb.c: sx_frame, sx_ready; frame_poll.h takes it once a
+# pass). A frame that comes whole while the one before it still waits there is not taken - no error, no answer: the
+# FM-1 only counts it (usb.sx_missed, the test's DIAG). Until 0.46.3 the regista and its players sent their frames one
+# after the other: the pilot a FILL, a SEZIONE and an ENERGIA at the last bar of a phrase; the garden a LEGGI or a piece
+# of a pattern with the REGIA LED that turns the pad red, two moves with a VIGORE. The simulator took every frame (the
+# tests gave it one at a time), so nothing showed until 0.46.3 ran on the user's FM-1 - the first run of anything after
+# 0.41.1 on the real one: the pilot's ENERGIA lost after the other two (RESPIRO's 40 in five phrases of six, FINE's 0 in
+# three of four), once the SEZIONE and the ADESSO of its start, the garden's red pad every time, a VIGORE twice in
+# twenty-six sessions (a voice that did not wither for a phrase). What a lost frame does is what the phrase then does:
+# with exactly those frames left out the simulator did what the FM-1 had done, probe for probe.
+# Now every frame of the regista's goes through this: one out at a time, the next when the FM-1 has TAKEN the one
+# before -
+#   * a frame the FM-1 answers, when the answer comes: a MOSSA its ESITO (the same KIND and A), a LEGGI the first
+#     PATTERN of that track, a piece of a pattern (33) its 34 (the track, the piece), a FRASE its RISPOSTA. No answer
+#     in ONE_WAIT_S: the frame was not taken (the answer of one that was comes in a few ms). A MOSSA is then sent again
+#     (ONE_TRIES times in all, and only to an FM-1 that has said it knows them: an older one answers nothing); the
+#     others' owners ask again by themselves (PatternReader, GardenSender), so the next frame goes;
+#   * a frame it does not answer (REGIA LED, VIGORE), ONE_GAP_S after it left: the main loop has turned by then (the
+#     longest pass the FM-1 measured in 195 sessions of the test: 13 ms - and that with the test's own probes).
+# The time is the regista's own (tick, fm1_sysex): a frame's wait counts from the first of those after it left, never
+# from before. The REGIA LEDs say the whole rows each time: of the ones that still wait only the last is sent.
+# What it costs: a few ms a frame (the answer's way back) - three moves of the pilot's are out in 15 ms instead of 1,
+# a bar before they run (the pilot sends them as a phrase's last bar begins).
+# Whose frames: the regista's - the pilot's, the garden's, the lights, the pattern reader's and the sower's. The
+# library's, the editor's and the Pi's patterns' go to the FM-1 as they did (each has its own answers and asks again):
+# a move of the regista's that one of them covers is the one sent again.
+ONE_GAP_S = 0.025                                 # after a frame the FM-1 does not answer
+ONE_WAIT_S = 0.3                                  # an answer's time: after it the frame was not taken
+ONE_TRIES = 3                                     # a MOSSA is sent this many times at the most
+ONE_QUEUE = 128                                   # frames that may wait (more: the oldest lights go, then the oldest frame)
+
+
+def frame_answer(frame):
+    """what the FM-1 says when it has taken this frame of the regista's: (the answer's command, the bytes after the
+    command it must begin with as {index: value}) - or None: it says nothing (REGIA LED, VIGORE)"""
+    f = list(frame)
+    cmd = sx_cmd(f)
+    if cmd == SX_MOSSA and len(f) >= 9:
+        return (SX_ESITO, {0: f[5], 1: f[6]})             # KIND A
+    if cmd == SX_LEGGI and len(f) >= 8:
+        return (SX_PATTERN, {0: f[5]})                    # T
+    if cmd == SX_LP_PUT and len(f) >= 9:
+        return (SX_LP_ANS, {1: f[5], 3: f[7]})            # (CODE) T (P) IDX
+    if cmd == SX_FRASE and len(f) >= 7:
+        return (SX_RISPOSTA, {0: f[5]})                   # T
+    return None
+
+
+class OneAtATime:
+    """0.46.4: the regista's frames to the FM-1, one at a time (above). send(frame) - out now if nothing is out, else
+    in its turn; heard(msg, now) - a SysEx of the FM-1's; tick(now). may_again(): a MOSSA nobody answered may be sent
+    again (the regista: the FM-1 has said it knows them). sent, again, lost: frames out, MOSSE sent again, MOSSE given
+    up; waited: the longest an answer took (s)"""
+
+    def __init__(self, send, log=None, may_again=None, gap=ONE_GAP_S, wait=ONE_WAIT_S, tries=ONE_TRIES):
+        self.raw, self.log = send, log or (lambda text: None)
+        self.may_again = may_again or (lambda: True)
+        self.gap, self.wait, self.tries = gap, wait, tries
+        self.queue, self.cur = [], None                   # cur: [frame, answer, since (None: the next time said), times sent]
+        self.sent = self.again = self.lost = self.dropped = 0
+        self.waited = 0.0
+
+    def busy(self):
+        return self.cur is not None or bool(self.queue)
+
+    def send(self, frame):
+        frame = list(frame)
+        if sx_cmd(frame) == SX_REGIA_LED:                 # the lights that still wait are old: these are the rows now
+            for i, f in enumerate(self.queue):
+                if sx_cmd(f) == SX_REGIA_LED:
+                    self.queue[i] = frame
+                    return
+        if len(self.queue) >= ONE_QUEUE:                  # (an FM-1 that takes nothing, for a long time: never seen)
+            old = next((i for i, f in enumerate(self.queue) if sx_cmd(f) == SX_REGIA_LED), 0)
+            self.queue.pop(old)
+            self.dropped += 1
+            if self.dropped == 1:
+                self.log("regista: more than %d frames wait for the FM-1 - the oldest are let go" % ONE_QUEUE)
+        self.queue.append(frame)
+        self._go()
+
+    def first(self, frame):
+        """a frame of someone else's in the regista's turn, before the ones that wait (the banco's own frames to the
+        FM-1 while the regista plays: they are due at their time, and must not come while one of the regista's is in
+        the FM-1's hand - nor the regista's next while theirs is). The gate knows no answer of theirs: the next frame
+        goes `gap` after it"""
+        self.queue.insert(0, list(frame))
+        self._go()
+
+    def _go(self):
+        if self.cur is None and self.queue:
+            frame = self.queue.pop(0)
+            self.cur = [frame, frame_answer(frame), None, 1]
+            self.sent += 1
+            self.raw(frame)
+
+    def heard(self, msg, now):
+        """a SysEx from the FM-1: the answer to the frame that is out lets the next one go"""
+        c = self.cur
+        if c is None:
+            return
+        if c[2] is None:
+            c[2] = now                                    # (the first time said after it left)
+        if c[1] is None:
+            return
+        m = list(msg)
+        cmd, want = c[1]
+        if sx_cmd(m) == cmd and all(len(m) > 5 + i and m[5 + i] == v for i, v in want.items()):
+            if now - c[2] > self.waited:
+                self.waited = now - c[2]
+            self.cur = None
+            self._go()                                    # (its own time: from the next one said - `now` is from before it left)
+
+    def tick(self, now):
+        c = self.cur
+        if c is None:
+            return self._go()
+        if c[2] is None:
+            c[2] = now
+            return
+        if c[1] is None:
+            if now - c[2] >= self.gap:
+                self.cur = None
+                self._go()
+            return
+        if now - c[2] < self.wait:
+            return
+        if sx_cmd(c[0]) == SX_MOSSA:
+            if c[3] < self.tries and self.may_again():
+                c[3] += 1
+                c[2] = None
+                self.again += 1
+                self.raw(c[0])                            # (not taken: a frame of someone else's was in its way)
+                return
+            if self.may_again():
+                self.lost += 1
+                self.log("regista: the FM-1 did not answer move %d (%d), sent %d times: let go" % (c[0][5], c[0][6], c[3]))
+        self.cur = None                                   # (a LEGGI, a piece, a FRASE: whose it is asks again; a MOSSA to an
+        self._go()                                        #  FM-1 before 0.44: it answers none)
+
+
 class Regista:
     """0.9 the REGISTA: the Pi talks to the FM-1 as a second musician (docs/SAGGA-SEQ.md). The FM-1 sends STATO (50)
     at every bar line and at a change of scene, snapshot or chord, RISPOSTA (52) to a FRASE, TOCCATA (53) when a hand
@@ -2372,10 +2514,14 @@ class Regista:
     REGIA LED. on_* hooks are for a regista running on the Pi (a script that imports the bridge).
     0.43: PLAYERS. More than one regista at once - the pilot on the REGIA view's row 1, the garden on row 2: each
     joins with its row and gets every STATO, RISPOSTA and TOCCATA and the taps of its own row's pads (0-15); its LEDs
-    are its row's (led_row). With a player on row 2 the FM-1 is sent 32 LEDs (an FM-1 before 0.43 shows row 1 only)."""
+    are its row's (led_row). With a player on row 2 the FM-1 is sent 32 LEDs (an FM-1 before 0.43 shows row 1 only).
+    0.46.4: every frame it sends, and its reader's and its sower's, goes out ONE AT A TIME (OneAtATime, above): `send`
+    is the gate's; tick() must be called as the time goes (the bridge's loop, the banco's: every turn)."""
 
     def __init__(self, send_fm1, log=print, verbose=False):
-        self.send, self.log, self.verbose = send_fm1, log, verbose
+        self.log, self.verbose = log, verbose
+        self.gate = OneAtATime(send_fm1, log=log, may_again=lambda: self.version >= REGISTA_V_HUMUS)   # 0.46.4
+        self.send = self.gate.send
         self.stato = None                                 # the last STATO, as parse_stato gives it
         self.on_stato = self.on_risposta = self.on_toccata = self.on_key = None
         self.pending = {}                                 # track -> steps of a FRASE sent, until RISPOSTA
@@ -2383,8 +2529,8 @@ class Regista:
         self.players = {}                                 # 0.43: row (0, 1) -> a player
         self.rows = [[0] * 16, [0] * 16]
         self.tracce = None                                # 0.44: the last TRACCE, as parse_tracce gives it
-        self.reader = PatternReader(send_fm1)             # ... a pattern read (LEGGI), one at a time
-        self.sower = GardenSender(send_fm1)               # ... a pattern of the garden's sown (33 with P 126 / 127)
+        self.reader = PatternReader(self.send)            # ... a pattern read (LEGGI), one at a time
+        self.sower = GardenSender(self.send)              # ... a pattern of the garden's sown (33 with P 126 / 127)
         self.now = 0.0                                    # (the bridge's clock, as the last message or tick had it)
         self.asked, self.asked_at = 0, None               # 0.46.1: DIMMI - how many times asked, and when last
 
@@ -2467,6 +2613,7 @@ class Regista:
 
     def tick(self, now):
         self.now = now
+        self.gate.tick(now)                               # 0.46.4: the frame that is out, the ones that wait
         self.reader.tick(now)
         self.sower.tick(now)
         if self.asked_at is not None and self.tracce is None and now - self.asked_at >= DIMMI_EVERY_S:   # 0.46.1: (dimmi)
@@ -2478,6 +2625,7 @@ class Regista:
         cmd = sx_cmd(msg)
         if now is not None:
             self.now = now
+        self.gate.heard(msg, self.now)                   # 0.46.4: the answer to the frame that is out (the next one goes)
         if cmd == SX_LP_ANS:                             # 0.44: an answer to a pattern of the garden's (its P says so)
             if len(msg) >= 10 and list(msg)[7] >= LP_P_MINE:
                 self.sower.feed(msg, self.now)
@@ -2542,6 +2690,17 @@ class Regista:
 
 
 OWN_REGISTA = Regista                             # 0.43: the bridge's own (a script may put another in its place: HUMUS REGISTA)
+
+
+def regista_tick(regista, now):
+    """the regista's turn of the bridge's loop. 0.46.4: the turn of its frames (OneAtATime) is ticked from here too. A
+    regista another program put in the bridge may be a subclass with a tick of its own that never calls the class's
+    (HUMUS REGISTA 1.0 is): without this every frame after its first lights - which no answer lets go - would wait for
+    ever. Twice in the same instant, for the bridge's own: the second finds nothing to do"""
+    regista.tick(now)
+    gate = getattr(regista, "gate", None)
+    if isinstance(gate, OneAtATime):
+        gate.tick(now)
 
 
 class PortWatch:
@@ -3173,7 +3332,7 @@ def main(argv=None, leave=None):
             lib.tick(now)
             control.tick(now)
             keeper.tick(now)
-            regista.tick(now)                             # 0.44: a pattern read or sown that got no answer
+            regista_tick(regista, now)                    # 0.44: a pattern read or sown that got no answer; 0.46.4: the frames' turn
             gone = watch.check(now)
             if gone:
                 raise RuntimeError(gone)

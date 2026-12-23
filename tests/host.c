@@ -256,10 +256,12 @@ static void usb_stats(sq_usb_stats_t *s)
 static void usb_reconnect(void) { host_usb_reconnects++; printf("%6u ms  USB reconnect\n", fm1_ms); }
 static void usb_set_ports(uint8_t n) { host_usb_ports = n; printf("%6u ms  USB ports %u\n", fm1_ms, n); }
 #define USB_DIAG_N 13u
+static uint32_t host_sx_missed;                      /* 0.46.4: the frames not taken (host_sx_in, below) */
 static void usb_diag(uint32_t d[USB_DIAG_N])         /* (0.20.9: the simulator's USB: enumerated once, at its start) */
 {
     memset(d, 0, USB_DIAG_N * sizeof d[0]);
     d[0] = 1u; d[1] = 1u;
+    d[9] = host_sx_missed;                              /* (0.46.4: the frames not taken - "sxslot") */
     d[12] = host_ring_drops;                            /* (0.23.1: the ring's drops, as the FM-1 counts them) */
 }
 #define USB_DIAG2_N 4u
@@ -285,10 +287,53 @@ static void app_host_legacy(int on);                 /* 0.35: the THEORY of 0.23
 static void app_host_modes(int on);                  /* 0.37: TAPE and BREAK on the panel as before (the tests of what they do) */
 static uint8_t host_sx[1u << 20];
 static uint32_t host_sx_n, host_sx_dead;
+/* 0.46.4 "T sxslot 1" (HOST_SXSLOT set: from the start): THE FM-1 HOLDS ONE FRAME AT A TIME, and so does the simulator.
+ * On the FM-1 the USB's interrupt puts a frame together and the main loop takes it once a pass (usb.c: sx_frame, sx_ready;
+ * frame_poll.h): a frame that comes whole while one still waits is NOT taken (sx_collect = !sx_ready) and counted
+ * (usb.sx_missed, DIAG's). Until 0.46.3 a frame given here was the app's at once, so two in a row were both taken: the
+ * Pi's regista, pilot and garden sent theirs back to back and no test saw what the first run of 0.46.3 on the user's
+ * FM-1 showed - the pilot's ENERGIA lost after a FILL and a SEZIONE (RESPIRO's 40 in five phrases of six), a SEZIONE and
+ * an ADESSO lost at the pilot's start, the garden's REGIA LED lost beside a LEGGI (the pad never red), a VIGORE.
+ * With the slot: a frame waits for the next pass of the main loop (platform_poll: one call a pass), and one that comes
+ * before that pass is lost and counted, as there (frames given in the same millisecond: only the first; the FM-1 loses
+ * the later ones of a burst the same way - which ones, its main loop's moment decides). A frame longer than the FM-1's
+ * 640 bytes is not one of the app's there: not taken here either. Off (as ever) unless asked: the tests written
+ * before it give frames at once. tests/sagga_vivo.py, the Pi's programs in front of the simulator, asks for it. */
+static uint8_t host_slot_on, host_slot_ready;
+static uint8_t host_slot[640];
+static uint32_t host_slot_n;
+/* ... and A PROBE OF THE TEST'S COSTS A PASS (HOST_PROBE_MS=n): on the FM-1 the test's probe - the whole machine written
+ * down - is one pass of the main loop of about ten ms (its own count: "lag" 10-12 at every probe of the user's runs, 13
+ * the longest), and nothing waiting in the slot is taken until it ends. Here a probe costs nothing, so a frame given
+ * just after one was taken a millisecond later. With HOST_PROBE_MS the slot is not looked at for n ms after a probe's
+ * first frame leaves: a frame that comes then waits, a second one is lost - as on the FM-1 (the written sessions put a
+ * probe on a phrase's first step, where the regista's frames are). The time itself goes on as ever. */
+static uint32_t host_probe_ms, host_slot_busy;
+static void host_sx_in(const uint8_t *p, uint32_t n)       /* a frame from the host: the bytes between F0 and F7 */
+{
+    if (!host_slot_on) { app_sysex(p, n); return; }
+    if (n > sizeof host_slot) { printf("%6u ms  SYSEX in: %u bytes, too long for the FM-1's frame: not taken\n", fm1_ms, n); return; }
+    if (host_slot_ready) {
+        host_sx_missed++;
+        printf("%6u ms  SYSEX in MISSED (%02X %02X %02X %02X %02X): the frame before it still waits for the main loop\n", fm1_ms,
+               n > 0u ? p[0] : 0u, n > 1u ? p[1] : 0u, n > 2u ? p[2] : 0u, n > 3u ? p[3] : 0u, n > 4u ? p[4] : 0u);
+        return;
+    }
+    memcpy(host_slot, p, n);
+    host_slot_n = n;
+    host_slot_ready = 1u;
+}
+static void host_slot_poll(void)                           /* the main loop's pass: the frame that waits is the app's now */
+{
+    if (!host_slot_ready) return;
+    app_sysex(host_slot, host_slot_n);
+    host_slot_ready = 0u;                                  /* (after the app has done with it: as ota_frame_done) */
+}
 static int sysex_send(const uint8_t *p, uint32_t n)
 {
     uint32_t i;
     if (host_sx_dead) return -1;
+    if (host_probe_ms && n > 8u && p[4] == 0x72u && p[7] == 0u) host_slot_busy = host_probe_ms;   /* (the test's probe, its first frame) */
     printf("%6u ms  SYSEX out", fm1_ms);
     for (i = 0; i < n; i++) printf(" %02X", p[i]);
     printf("%s\n", host_usb_ports > 1u ? " port 2" : "");
@@ -302,7 +347,7 @@ static int sysex_ring_empty(void) { return 1; }             /* (0.44: the FM-1's
  * argument) replaces it, a line each: "T keys MASK" (hex or decimal), "T btn ID", "T midi ST D1 D2", "T end" */
 typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; int kind, a, b; uint8_t cab; } host_ev_t;   /* cab: 1 USB port 2, 255 the control port (the grid: port 2 with two) */
 /* kind: 1 press, 2 release, 3 enc, 4 knob, 5 txroom, 6 shot, 7 lcdcost, 8 sx, 9 sxdead, 10 dump, 11 batt, 12 usbpower,
- * 13 fork, 14 branch, 15 endbranch, 16 join, 17 probe (the explorer: tests/sagga_explore.py)
+ * 13 fork, 14 branch, 15 endbranch, 16 join, 17 probe (the explorer: tests/sagga_explore.py), 26 sxslot (0.46.4)
  *
  * The explorer's branches: "T fork", then any number of "T branch NAME" ... "T2 endbranch" (events of a branch at times
  * from T on), then "join". At the fork the simulator copies itself (fork(2)) once a branch: each copy plays its branch
@@ -392,6 +437,7 @@ static int parse_line(const char *line, host_ev_t *out)
             if (host_sx_n + L < sizeof host_sx) { memcpy(host_sx + host_sx_n, q, L); host_sx_n += (uint32_t)L; } else e.b = 0;
         }
         else if (!strcmp(what, "sxdead")) { int v = 1; sscanf(line, "%*u %*s %d", &v); e.kind = 9; e.a = v; }
+        else if (!strcmp(what, "sxslot")) { int v = 1; sscanf(line, "%*u %*s %d", &v); e.kind = 26; e.a = v; }   /* 0.46.4: a frame at a time */
         else if (!strcmp(what, "attach")) { e.st = 0xBF; e.d1 = 118; e.d2 = 127; e.cab = 255u; }
         else if (!strcmp(what, "detach")) { e.st = 0xBF; e.d1 = 118; e.d2 = 0; e.cab = 255u; }
         else return 0;
@@ -469,7 +515,7 @@ static void host_apply(const host_ev_t *e)      /* an event of the script (not a
     else if (e->kind == 20) { host_ring_cap = (uint32_t)e->a; host_ring_used = 0u; }
     else if (e->kind == 6) write_ppm(fm1_ms);
     else if (e->kind == 7) host_lcd_cost = 1;
-    else if (e->kind == 8) app_sysex(host_sx + e->a, (uint32_t)e->b);
+    else if (e->kind == 8) host_sx_in(host_sx + e->a, (uint32_t)e->b);
     else if (e->kind == 10) app_host_dump(e->a);
     else if (e->kind == 17) app_host_probe();
     else if (e->kind == 21) app_host_theory(e->a, e->b);
@@ -481,6 +527,7 @@ static void host_apply(const host_ev_t *e)      /* an event of the script (not a
     else if (e->kind == 19) host_leds_print();
     else if (e->kind >= 13 && e->kind <= 16) { }   /* (a branch's marks outside a fork: nothing) */
     else if (e->kind == 9) host_sx_dead = (uint32_t)e->a;
+    else if (e->kind == 26) { host_slot_on = (uint8_t)(e->a != 0); if (!host_slot_on) host_slot_poll(); }
     else if (e->kind == 11) sq_batt_raw = e->a;
     else if (e->kind == 12) host_usb_power = (uint32_t)e->a;
     else if (e->st) {
@@ -530,6 +577,8 @@ static void platform_poll(void)                 /* one call = one millisecond */
     static uint32_t step, shot, owed, frame;
     static int32_t blk[2u * HALF_FRAMES];
     uint32_t dt = 1u + host_lcd_us / 1000u;      /* 1 ms, plus the whole milliseconds the screen kept the loop busy */
+    if (host_slot_busy) host_slot_busy--;        /* (0.46.4: a probe's pass is not over - HOST_PROBE_MS) */
+    else host_slot_poll();                       /* 0.46.4: the frame that waited for this pass ("sxslot") */
     host_lcd_us %= 1000u;
     if (host_erase_pass) { if (dt > host_max_dt_erase) host_max_dt_erase = dt; }
     else if (dt > host_max_dt) host_max_dt = dt;
@@ -626,6 +675,8 @@ int main(int argc, char **argv)
     if (getenv("HOST_TESTBOOT")) { tst_noinit.magic = TST_MAGIC; tst_noinit.check = ~TST_MAGIC; tst_noinit.boots = (uint32_t)atoi(getenv("HOST_TESTBOOT")); }
     host_flash_load();
     if (argc > 1) host_out = argv[1];
+    if (getenv("HOST_SXSLOT")) host_slot_on = 1u;             /* 0.46.4: a frame at a time, as the FM-1 (host_sx_in) */
+    if (getenv("HOST_PROBE_MS")) host_probe_ms = (uint32_t)atoi(getenv("HOST_PROBE_MS"));   /* ... and a probe's pass */
     if (getenv("HOST_LIVE")) { host_live = 1u; host_nowav = 1u; script_n = 0u; end_ms = 0xFFFFFFFFu; }   /* 0.46.2: played from the input */
     else
     if (argc > 2) read_script(argv[2]);

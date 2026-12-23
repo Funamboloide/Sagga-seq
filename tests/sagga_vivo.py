@@ -40,8 +40,12 @@ AT_RE = re.compile(r"^AT (\d+)$")
 class Vivo:
     """the simulator, live: a machine that goes on only when told"""
 
-    def __init__(self, settings=None, testboot=True, std=False, lcdcost=True):
+    def __init__(self, settings=None, testboot=True, std=False, lcdcost=True, slot=True, probe_ms=11):
         env = dict(os.environ, HOST_LIVE="1", HOST_NOWAV="1")
+        if slot:                            # 0.46.4: a frame at a time, as the FM-1 takes them (tests/host.c: sxslot)
+            env["HOST_SXSLOT"] = "1"
+            if probe_ms:                    # ... and a probe of the test's is a pass of the main loop of 11 ms, as on the
+                env.setdefault("HOST_PROBE_MS", str(probe_ms))   # user's FM-1 (its "lag": 10-12): nothing is taken meanwhile
         if testboot:
             env["HOST_TESTBOOT"] = "1"
         if std:
@@ -196,8 +200,8 @@ def moduli():
 class Banco:
     """the banco's run_session in front of the live simulator: a session of a plan -> its record, as the Pi keeps it"""
 
-    def __init__(self, settings=(2, 0), passo=None, say=None):
-        self.settings, self.passo = settings, passo
+    def __init__(self, settings=(2, 0), passo=None, say=None, conti=True):
+        self.settings, self.passo, self.conti = settings, passo, conti
         self.say = say or (lambda text: None)
         self.detto = []
 
@@ -212,6 +216,8 @@ class Banco:
         hub = None
         try:
             ports = [bn.HT.Port(Filo(vivo, k), "porta %d" % k) for k in ((1, 2) if self.settings and self.settings[0] == 2 else (1,))]
+            for p in ports:
+                p.tally = T.Tally()                            # 0.46.4: the session's account, as the Pi keeps it (conti)
             hub = bn.X.Hub(ports)
             hub.ctl = ports[-1]
             vivo.avanti(300)                                   # (the boot)
@@ -233,7 +239,9 @@ class Banco:
                     folder = tempfile.mkdtemp(prefix="sagga-regia-")
                     regia = bn.Regia(lambda m: hub.ctl.send(m), sess["regia"], folder, clock_ms=clock, restart_grid=grid.again)
                 try:
-                    rec = bn.run_session(hub, sess, pages, grid, self.say, clock_box, regia=regia)
+                    # 0.46.4: with the account (conti): what the FM-1 sent against what was heard - and the frames it did
+                    # not take of the ones it was sent (the simulator holds one at a time, as the FM-1: sxslot)
+                    rec = bn.run_session(hub, sess, pages, grid, self.say, clock_box, conti={"alsa": None} if self.conti else None, regia=regia)
                 finally:
                     if regia is not None:
                         regia.stop()

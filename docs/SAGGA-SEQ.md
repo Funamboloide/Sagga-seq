@@ -20,7 +20,16 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.46
 
-**0.46.3** ([RELEASE-NOTES-0.46.3.md](../RELEASE-NOTES-0.46.3.md), Italian), the FM-1 and the Pi: **the phrase that
+**0.46.4** ([RELEASE-NOTES-0.46.4.md](../RELEASE-NOTES-0.46.4.md), Italian) is the Pi alone - the firmware is 0.46.3's,
+unchanged, and the screen goes on saying 0.46.3: **every frame of the Pi's reaches the FM-1**. The FM-1 holds one SysEx
+frame for its main loop, and a frame that comes while the one before still waits there is dropped (below, "One frame at
+a time"). The bridge's regista, its pilot and its garden sent theirs back to back, and on the real FM-1 the later ones
+were sometimes lost: the pilot's energy for the RESPIRO and the FINE, the red pad of the garden's row, now and then a
+voice's vigour. From 0.46.4 the regista sends one frame at a time, the next when the FM-1 has answered, and a move
+nobody answers again. The test simulator holds one frame as the FM-1 does, and the banco reads the FM-1's count of the
+frames it did not take ([SAGGA-ESPLORATORE.md](SAGGA-ESPLORATORE.md)). The regista's protocol is still 6.
+
+**0.46.3** ([RELEASE-NOTES-0.46.3.md](storia/RELEASE-NOTES-0.46.3.md), Italian), the FM-1 and the Pi: **the phrase that
 ends at the stop is in the journey**. STOP AT THE END OF THE BAR (FX + black 10, the grid, the remote's CC 87, the Pi's
 MOSSA STOP - the pilot's FINE) stops the transport on the bar line, before the line's own work: when that line is a
 phrase's boundary the phrase that was just heard whole used to be left out of the trail, so SAVE + white 16 after a
@@ -1438,6 +1447,21 @@ The FM-1 sends 31 only while asked (30), with the same rule: a position that doe
 The FM-1 sends 50, 52, 53, 55 (0.44: and 56, 58, 5A) only after the Pi has spoken as the regista (a 51, a 54, a 57, a
 59 or a 5B; the bridge's `Regista` class; `--regista` prints the STATO frames), and never waits for them to go: a frame that
 does not fit the USB queue is dropped and the next bar sends a new STATO.
+
+**One frame at a time** (what the FM-1 has always done; the Pi keeps to it from 0.46.4). The FM-1 holds ONE SysEx frame
+for its main loop, which takes it once a pass. A frame that arrives whole while the one before still waits there is
+**not taken**: no error, no answer - the FM-1 only counts it (`sx_missed`, in the test port's DIAG). So whoever writes
+frames to the FM-1 sends the next when the one before was taken: at its answer - a 59 its 5A (the same kind and a), a 57
+the first 58 of that track, a 33 its 34, a 51 its 52 - or, after a frame that has none (54, 5B), 25 ms later (the
+longest pass of the main loop measured on the hardware, with the test's probes: 13 ms). The bridge's `Regista` does it
+for every frame of its own, its pattern reader's and its sower's (`OneAtATime`): one frame out at a time; a 59 nobody
+answers within 0.3 s is sent again, three times in all (to an FM-1 that answers them, 0.44 on - an older one gets
+them 0.3 s apart); of the 54s that wait only the last is sent. Until 0.46.3 it sent them back to back, and the FM-1
+dropped the later ones: the pilot's ENERGIA after a FILL and a SEZIONE, the garden's 54 with a 57 or a 33, a 5B after
+two moves. A regista of your own in the bridge - a subclass of `Regista` - keeps to it by sending through
+`Regista.send` (`frase`, `led`, `mossa` ... do): the bridge's loop ticks the turn itself (`regista_tick`), so a `tick`
+of your own need not call the class's; the answers are heard in the class's `fm1_sysex`. The library's, the editor's
+and the Pi's patterns' frames (30-35, 61-6B) are answers and requests with their own turn, and go as they did.
 
 **0.44: 33 with p = 126 or 127 is a pattern of the garden's.** The FM-1 chooses where it goes - one of the garden's own
 that never played, else an empty pattern; never a pattern the player wrote or changed (whatever goes on UNDO is the

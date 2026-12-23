@@ -968,6 +968,12 @@ def compare(session, heard=None):
         cv = XR.counts_verdict(hw["conti"])
         if cv:                                         # (more heard than sent alone: to look at, nothing is missing)
             found.append(("CONTI", "ERRORE" if XR.counts_missing(hw["conti"]) else "DA GUARDARE", "; ".join(cv)))
+        tv = XR.counts_taken_verdict(hw["conti"])      # 0.46.4: what the FM-1 took of what it was sent (one frame at a time)
+        if tv:
+            rg = hw.get("regia") or {}
+            found.append(("PRESI", "DA GUARDARE", tv[0] + (" (il regista ha rimandato %d mosse)" % rg["di_nuovo"] if rg.get("di_nuovo") else "")))
+    if (hw.get("regia") or {}).get("persi"):
+        found.append(("PRESI", "ERRORE", "%d mosse del regista mai prese dall'FM-1, mandate tre volte l'una" % hw["regia"]["persi"]))
     lags = [int(p.get("H", {}).get("lag", 0)) for p in hw_p.values()]
     if lags and max(lags) > 60:
         found.append(("CICLO", "DA GUARDARE", "il ciclo principale si e' fermato fino a %d ms" % max(lags)))
@@ -998,6 +1004,9 @@ REGOLE_HW = {
              "che manca fino alla fine e' perso per strada: dentro l'FM-1, sull'USB o nel computer)",
     "CONTI": "0.23.1: quello che l'FM-1 dice di aver mandato (lo conta lui, per porta e per tipo) e' quello che il computer "
              "ha sentito; se no, i conti dicono dove si e' perso",
+    "PRESI": "0.46.4: l'FM-1 prende ogni messaggio che il computer gli manda. Ne tiene uno alla volta per il suo ciclo: uno "
+             "che arriva mentre quello di prima aspetta non lo prende, e lo conta soltanto (da guardare: chi l'aveva mandato "
+             "l'ha rimandato; errore: una mossa del regista mai presa)",
     "CICLO": "il ciclo principale non si ferma piu' di 60 ms (lo schermo, il salvataggio ...)",
     "SONDE": "ogni sonda arriva",
     "COSTRUZIONE": "le due macchine partono uguali",
