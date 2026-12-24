@@ -110,7 +110,16 @@ pagina SAGGA Break non torna da sola: la riaggiungi in RaspiMIDIHub.
 
 ## Il firmware
 
-Il pacchetto `sagga-0.47.0.fwsc` lo costruisce GitHub da questi sorgenti. Qui sotto, a build finita, ci sono le misure.
+Sono i numeri della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.46.3 | 0.47.0 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 526.868 byte | **526.884 byte** | 581.564 |
+| la RAM fissa | 92.496 byte | **92.496 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.884 byte | **342.884 byte** | 344.064 |
+
+Il pacchetto è `sagga-0.47.0.fwsc`, 610.272 byte, identità `FM-1_997`. L'ho aperto: dentro ci sono la scritta
+`SAGGA SEQ 0.47.0` e i nomi nuovi, e quelli vecchi non ci sono più. Il controllo dell'installatore non trova danni.
 
 ## Per chi guarda il codice
 
