@@ -86,7 +86,7 @@ class Prova:
         self.righe = []
         self.grid = False
         # the FM-1 keeps its own settings in the test's boot: the rows are written for the FULL profile (SAVE + K4, all
-        # the way down: FULL - in PALCO the panel does not edit). Nothing is saved: the player's profile is back after
+        # the way down: FULL - in STAGE the panel does not edit). Nothing is saved: the player's profile is back after
         self.s.press(150, S.SAVE); self.s.enc(180, S.K4, -2); self.s.release(230, S.SAVE)
 
     def fa(self, *rids):
@@ -169,10 +169,11 @@ DADI = {"g44a": 2, "g44b": 2, "g44c": 1, "g44d": 1, "g45a": 1, "g45b": 2, "g45c"
 # ... and the PRINT of the garden each session finds with those dice (R.impronta: what the garden said, line after
 # line). The plan carries it: on the Pi a garden that went another way is said beside its rows, so a row that is not a
 # posto for the dice alone is not taken for a defect. `python3 tests/sagga_foglio_tests.py impronte` plays the sessions
-# and prints this table
-ATTESI = {"g44a": "3fb1d36206", "g44b": "a0233164c5", "g44c": "f7a0350e9c", "g44d": "c89dd47c21", "g45a": "53e5eec6f2",
-          "g45b": "d55490d0b2", "g45c": "482b9c6ce2", "g45d": "2bd332efc8", "g45e": "10774f15cd", "g45f": "fa16cdca82",
-          "g45g": "0227efab62", "g45h": "957acb9b3b", "g46a": "a065a765b6", "g46b": "acff28ddf9"}
+# and prints this table. (0.47: all but one are new - the garden says OUTRO where it said FINE, "3 variazioni" where it
+# said "3 mosse del vento"; with the old words put back every print is 0.46.4's: the same garden, other words)
+ATTESI = {"g44a": "6c878c0274", "g44b": "ab4aeb9c58", "g44c": "2ad3a92848", "g44d": "11f3b3c4fe", "g45a": "7148eb62c3",
+          "g45b": "5947902ecb", "g45c": "482b9c6ce2", "g45d": "24e891c3af", "g45e": "c6bf95a45c", "g45f": "ee40538808",
+          "g45g": "deba74cf70", "g45h": "4e700afda9", "g46a": "1eb8582da4", "g46b": "a5dee29801"}
 
 
 def sessione_banco(pr):
@@ -295,8 +296,8 @@ def righe(dove=None):
 
 
 W = lambda da, i=0, n=1, u=1, dopo=False: dict({"da": da, "i": i, "n": n, "u": u}, **({"dopo": True} if dopo else {}))
-MOSSA = {"FILL": 0, "BREAK": 1, "RISER": 2, "DROP": 3, "HALF": 4, "DOUBLE": 5, "THIN": 6, "SWELL": 7, "INDIETRO": 8, "LOOP": 9,
-         "ADESSO": 10}            # the MOSSE's black keys (0-based)
+MOSSA = {"FILL": 0, "BREAK": 1, "RISER": 2, "DROP": 3, "HALF": 4, "DOUBLE": 5, "THIN": 6, "SWELL": 7, "BACK": 8, "LOOP": 9,
+         "ADESSO": 10}            # the MOVES page's black keys (0-based)
 
 
 def _fine(pr, t, playing=True):
@@ -310,7 +311,7 @@ def _fine(pr, t, playing=True):
 
 
 def _band_mosse(pr, t, frase=None, gira=True):
-    """BAND (the genre's whole band on the set's tracks), the MOSSE, the phrase's bars (16: as it comes; 8, 4 - gira:
+    """BAND (the genre's whole band on the set's tracks), the MOVES, the phrase's bars (16: as it comes; 8, 4 - gira:
     no, the knob is not turned, the look is taken all the same)"""
     s = pr.s
     t = E._band(s, t)
@@ -352,7 +353,7 @@ def p_m37a(pr):
 def p_m37b(pr):
     s = pr.s
     t = _band_mosse(pr, 300, 4, gira=pr.fa("0.42/2"))
-    pr.riga("0.42/2", "Progetto nuovo e BAND: TECHNO BAND #1: 10 TRACKS; le MOSSE, K2 due scatti giu': PHRASE: BARS 4", [
+    pr.riga("0.42/2", "Progetto nuovo e BAND: TECHNO BAND #1: 10 TRACKS; la pagina MOVES, K2 due scatti giu': PHRASE: BARS 4", [
         ["msg", {"sonda": "band", "ha": "TECHNO BAND #1: 10 TRACKS", "dico": "la scritta della BAND"}],
         ["msg", {"sonda": "frase", "ha": "PHRASE: BARS 4", "dico": "la scritta della frase"}]])
     t = pr.sonda(t, "via")
@@ -394,7 +395,7 @@ def _tap(pr, t, track):
 
 def _dentro(pr, t, tracks):
     """tracks of the empty set IN at once, stopped: each queued from the tablet (the genre's proposal is made), then the
-    MOSSE's ADESSO (black 11)"""
+    the MOVES page's ADESSO (black 11)"""
     for tr in tracks:
         pr.s.raw(t, "midi 0xBC 32 %d" % (8 * (tr - 1))); t += 60
         pr.s.tap_key(t, S.bk(MOSSA["ADESSO"])); t += 100
@@ -1053,7 +1054,7 @@ def p_w39b(pr):
     _fine(pr, t + 100, playing=False)
 
 
-# ---- 0.33: the knobs light nothing, the lane's lock on a step that is off, PERF after the MOSSE, the windows, FX 2
+# ---- 0.33: the knobs light nothing, the lane's lock on a step that is off, PERF after the MOVES, the windows, FX 2
 @prova("w33a", "0.33: la velocity e un lock su un passo spento", progetto=None)
 def p_w33a(pr):
     s = pr.s
@@ -1083,7 +1084,7 @@ def p_w33a(pr):
     _fine(pr, t0 + 2 * BAR + 200)
 
 
-@prova("w33b", "0.33: PERF dopo le MOSSE, HOME + SEL, la lunghezza con SEL + K1")
+@prova("w33b", "0.33: PERF dopo la pagina MOVES, HOME + SEL, la lunghezza con SEL + K1")
 def p_w33b(pr):
     s = pr.s
     t = E._band(s, 300)
@@ -1093,18 +1094,18 @@ def p_w33b(pr):
     s.press(t, S.SEL); s.tap_key(t + 30, S.bk(1)); s.release(t + 100, S.SEL); t += 170      # scene 2: track 1 muted
     s.tap_key(t, S.wk(0)); t += 110                  # track 1 plays again
     s.tap_btn(t, S.GLO); t += 200                    # the studio
-    t = E._mosse(s, t)                               # the MOSSE
+    t = E._mosse(s, t)                               # the MOVES
     t = pr.sonda(t + 40, "mosse")
     if pr.fa("0.33/6"):
-        s.tap_btn(t + 20, S.GLO); t += 200           # GLO alone: out of the MOSSE
+        s.tap_btn(t + 20, S.GLO); t += 200           # GLO alone: out of the MOVES
         s.tap_btn(t, S.GLO); t += 200                # GLO alone: PERF
     t = pr.sonda(t + 20, "perf")
     s.tap_key(t + 20, S.bk(1)); t += 170             # black 2
     t = pr.sonda(t, "scena")
-    pr.riga("0.33/6", "Dopo le MOSSE premi GLO da solo: PERF e' sulle scene (i neri richiamano le scene, non le mosse)", [
-        ["campo", {"sonda": "mosse", "campo": "vg", "op": "==", "v": 1, "dico": "le MOSSE aperte"}],
+    pr.riga("0.33/6", "Dopo la pagina MOVES premi GLO da solo: PERF e' sulle scene (i neri richiamano le scene, non le mosse)", [
+        ["campo", {"sonda": "mosse", "campo": "vg", "op": "==", "v": 1, "dico": "la pagina MOVES aperta"}],
         ["campo", {"sonda": "perf", "campo": "perf", "op": "==", "v": 1, "dico": "GLO da solo: PERF"}],
-        ["campo", {"sonda": "perf", "campo": "vg", "op": "==", "v": 0, "dico": "non piu' sulle MOSSE"}],
+        ["campo", {"sonda": "perf", "campo": "vg", "op": "==", "v": 0, "dico": "non piu' su MOVES"}],
         ["campo", {"sonda": "scena", "campo": "mute", "op": "==", "v": "0001", "dico": "il nero 2 richiama la scena 2 (traccia 1 muta)"}]])
     s.tap_btn(t + 20, S.GLO); t += 200               # the studio
     s.tap_btn(t, S.HOME); t += 220                   # the HOME window
@@ -1364,7 +1365,7 @@ def p_w37d(pr):
 
 
 # ---- 0.38: DUB and HYPERPOP
-@prova("w38a", "0.38: DUB e HYPERPOP sulla manopola dei generi e nelle MOSSE")
+@prova("w38a", "0.38: DUB e HYPERPOP sulla manopola dei generi e in MOVES")
 def p_w38a(pr):
     s = pr.s
     t = 400
@@ -1397,8 +1398,8 @@ def p_w38a(pr):
     if pr.fa("0.38/5"):
         s.enc(t, S.K3, 1)
     t = pr.sonda(t + 90, "k3hyper")
-    pr.riga("0.38/5", "Le MOSSE: il genere da K3 arriva anche a DUB e HYPERPOP", [
-        ["campo", {"sonda": "k3dub", "campo": "vg", "op": "==", "v": 1, "dico": "le MOSSE aperte"}],
+    pr.riga("0.38/5", "La pagina MOVES: il genere da K3 arriva anche a DUB e HYPERPOP", [
+        ["campo", {"sonda": "k3dub", "campo": "vg", "op": "==", "v": 1, "dico": "la pagina MOVES aperta"}],
         ["msg", {"sonda": "k3dub", "ha": "GENRE DUB", "dico": "K3 undici scatti: DUB"}],
         ["campo", {"sonda": "k3dub", "campo": "genre", "op": "==", "v": 11, "dico": "il genere e' DUB"}],
         ["msg", {"sonda": "k3hyper", "ha": "GENRE HYPERPOP", "dico": "uno scatto ancora: HYPERPOP"}],
@@ -1496,7 +1497,7 @@ def p_w37f(pr):
     s = pr.s
     t = E._band(s, 300)
     t = pr.sonda(t + 60, "band")
-    t = E._mosse(s, t + 40)                          # the MOSSE: K1 is the energy, K2 the phrase
+    t = E._mosse(s, t + 40)                          # the MOVES: K1 is the energy, K2 the phrase
     s.enc(t, S.K2, -2); t += 100                     # phrases of 4 bars: the energy gets where it goes by a phrase's end
     t = pr.sonda(t + 40, "via")
     s.tap_btn(t + 20, S.PLAY); t0 = t + 20
@@ -1508,7 +1509,7 @@ def p_w37f(pr):
     if pr.fa("0.37/4"):
         s.enc(int(t0 + 10 * BAR + 2 * STEP), S.K1, -100)       # the third: all the way down
     t = pr.sonda(int(t0 + 12 * BAR + 4 * STEP), "giu")
-    pr.riga("0.37/4", "Una band che suona. Energia (le MOSSE, K1) a 100: charleston e percussioni piu' fitti, cassa e basso "
+    pr.riga("0.37/4", "Una band che suona. Energia (la pagina MOVES, K1) a 100: charleston e percussioni piu' fitti, cassa e basso "
             "uguali. A 0: piu' vuoto", [
         ["msg", {"sonda": "chiesta", "ha": "ENERGY 100", "dico": "la scritta dell'energia"}],
         ["campo", {"sonda": "su", "campo": "en", "op": "==", "v": 100, "dico": "alla frase dopo l'energia e' a 100"}],
@@ -1538,7 +1539,7 @@ def p_w44a(pr):
     t = pr.sonda(t + 40, "frase")
     ruoli = {1: 1, 3: 3, 6: 5, 7: 18, 8: 23, 9: 6, 10: 21}
     pr.riga("0.44/3", "Prepara il set: progetto nuovo, SEQ + PRESETS undici scatti fino a DUB, BAND (DUB BAND #1: 11 TRACKS), frasi "
-            "di 4 battute (MOSSE, K2). Ci sono cassa, hat, bassi, lead, accordi e pad", [
+            "di 4 battute (MOVES, K2). Ci sono cassa, hat, bassi, lead, accordi e pad", [
         ["msg", {"sonda": "band", "ha": "DUB BAND #1: 11 TRACKS", "dico": "la scritta della BAND"}],
         ["msg", {"sonda": "frase", "ha": "PHRASE: BARS 4", "dico": "le frasi di 4 battute"}]] + [
         ["campo", {"sonda": "band", "chi": "T%d" % tr, "campo": "role", "op": "==", "v": r, "dico": "la parte giusta sulla traccia %d" % tr}]
@@ -1744,13 +1745,13 @@ def p_t35a(pr):
 # are the banco's (dove="banco"): the panel through the test, the grid's pads on two Launchpads of the banco's through
 # the real bridge, and the bridge's regista with the pilot and the garden inside the banco (tools/hub/sagga_banco.py:
 # Regia), in a folder made for the round. Here they are played in front of the live simulator (tests/sagga_vivo.py).
-FRASE = 4                                            # the phrases of these sessions: 4 bars (the MOSSE, K2)
+FRASE = 4                                            # the phrases of these sessions: 4 bars (the MOVES, K2)
 DRUMS_T, BASS_T, MEL_T = [KICK, CLAP, HAT, PERC, OHAT, RIDE], [BASS, RUMBLE], [STAB, PAD]      # TECHNO's band on the set, by group
-ROSSO, VERDE = GL["PLAY"], GL["ON"]                  # the REGIA view's lights: passing (2), lit (1)
+ROSSO, VERDE = GL["PLAY"], GL["ON"]                  # the AUTO view's lights: passing (2), lit (1)
 
 
 def _regia_view(pr, t):
-    """the bridge attaches; the PERF view's button four times: PERF, SONG, MOSSE, REGIA"""
+    """the bridge attaches; the PERF view's button four times: PERF, SONG, MOVES, AUTO"""
     pr.grid = True
     pr.s.raw(t, "attach"); t += 200
     for _ in range(4):
@@ -1777,14 +1778,14 @@ def _chi(win, suonano, tacciono, dico):
     return ["suonano", {"win": win, "tracce": suonano, "tacciono": tacciono, "dico": dico}]
 
 
-@prova("p42a", "0.42: il pilota guida sette frasi, poi FINE; il set salvato e la canzone", dove="banco")
+@prova("p42a", "0.42: il pilota guida sette frasi, poi OUTRO; il set salvato e la canzone", dove="banco")
 def p_p42a(pr):
     s = pr.s
     pr.regia = {"pilota": pr.fa("0.42/1")}           # (the page's switch: IL PILOTA, Acceso)
     if not pr.fa("0.46.4/1"):
         pr.regia["insieme"] = True                   # (0.46.4, the row's "without": the regista's frames back to back, as until 0.46.3)
     t = _band4(pr, 300)
-    t = E._mosse(s, t)                               # the player's own energy: 70 (the MOSSE, K1 twenty clicks up)
+    t = E._mosse(s, t)                               # the player's own energy: 70 (the MOVES, K1 twenty clicks up)
     if pr.fa("0.46.1/3"):
         s.enc(t, S.K1, 20)
     t = E._mosse(s, t + 100)
@@ -1804,22 +1805,22 @@ def p_p42a(pr):
         ["regia", {"sonda": "regia", "chi": "pilota", "campo": "on", "op": "==", "v": False, "dico": "il pilota c'e' e non guida ancora"}],
         ["regia", {"sonda": "regia", "chi": "pilota", "campo": "minutes", "op": "==", "v": 20, "dico": "pronto, con i suoi 20 minuti"}]],
         orecchio="il grid che si spegne un paio di secondi e torna, quando premi Acceso sulla pagina vera")
-    pr.riga("0.42/3", "Grid, tasto di PERF quattro volte: lo schermo dice REGIA. Prima riga: pad 2 (5 minuti), poi pad 1. A FM-1 "
-            "fermo il pad 1 e' rosso e il 9 (ESSENZIALE) si accende", [
-        ["msg", {"sonda": "regia", "ha": "REGIA", "dico": "lo schermo dice REGIA"}],
+    pr.riga("0.42/3", "Grid, tasto di PERF quattro volte: lo schermo dice AUTO. Prima riga: pad 2 (5 minuti), poi pad 1. A FM-1 "
+            "fermo il pad 1 e' rosso e il 9 (GROOVE) si accende", [
+        ["msg", {"sonda": "regia", "ha": "AUTO", "dico": "lo schermo dice AUTO"}],
         ["regia", {"sonda": "cinque", "chi": "pilota", "campo": "minutes", "op": "==", "v": 5, "dico": "il pad 2: 5 minuti"}],
         ["luci", {"sonda": "cinque", "pad": [1, 0], "v": VERDE, "dico": "il pad 2 acceso"}],
         ["regia", {"sonda": "acceso", "chi": "pilota", "campo": "on", "op": "==", "v": True, "dico": "il pad 1: il pilota e' acceso"}],
         ["luci", {"sonda": "acceso", "pad": [0, 0], "v": ROSSO, "dico": "a FM-1 fermo il pad 1 e' rosso"}],
-        ["luci", {"sonda": "acceso", "pad": [8, 0], "v": VERDE, "dico": "e il 9 (ESSENZIALE) e' acceso"}]],
+        ["luci", {"sonda": "acceso", "pad": [8, 0], "v": VERDE, "dico": "e il 9 (GROOVE) e' acceso"}]],
         orecchio="i colori sui Launchpad veri")
-    # seven phrases: ESSENZIALE 2, PIENO 2, RESPIRO, TENSIONE, PIENO
+    # seven phrases: GROOVE 2, DROP 2, BREAK, BUILD, DROP
     for ph in range(7):
         pr.sonda(at(4 * ph), "f%da" % ph)            # the phrase's first bar
         if ph == 5:
-            pr.sonda(at(4 * ph + 2), "f5c")          # the TENSIONE's third bar: the RISER
+            pr.sonda(at(4 * ph + 2), "f5c")          # the BUILD's third bar: the RISER
         if ph == 6:
-            pr.sonda(at(4 * ph + 2), "chiesto")      # (FINE asked in the seventh phrase's second bar: below)
+            pr.sonda(at(4 * ph + 2), "chiesto")      # (OUTRO asked in the seventh phrase's second bar: below)
         pr.sonda(at(4 * ph + 3), "f%dd" % ph)        # ... its last: what comes is in the queue
     tutti = DRUMS_T + BASS_T + MEL_T
     pr.riga("0.42/4", "PLAY, e sette frasi. Due con batteria e basso. Due con tutto: DROP: 2 TRACKS BACK, ENERGY 85. Una senza "
@@ -1843,23 +1844,23 @@ def p_p42a(pr):
             "suona e' accesa e quella che arriva e' rossa. La pagina del Pi dice guida, la frase e la sezione", [
         ["msg", {"sonda": "f3d", "ha": "QUEUED: MELODIC PLAYS", "dico": "nell'ultima battuta della quarta frase: cosa arriva"}],
         ["msg", {"sonda": "f4d", "ha": "QUEUED: DRUMS + MELODIC PLAY", "dico": "e in quella della quinta"}],
-        ["luci", {"sonda": "f3a", "pad": [9, 0], "v": VERDE, "dico": "sul grid la sezione che suona (PIENO, pad 10) e' accesa"}],
-        ["luci", {"sonda": "f3a", "pad": [10, 0], "v": ROSSO, "dico": "e quella che arriva (RESPIRO, pad 11) e' rossa"}],
-        ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "section", "op": "==", "v": "PIENO", "dico": "la pagina: la sezione"}],
-        ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "coming", "op": "==", "v": "RESPIRO", "dico": "quella che arriva"}],
+        ["luci", {"sonda": "f3a", "pad": [9, 0], "v": VERDE, "dico": "sul grid la sezione che suona (DROP, pad 10) e' accesa"}],
+        ["luci", {"sonda": "f3a", "pad": [10, 0], "v": ROSSO, "dico": "e quella che arriva (BREAK, pad 11) e' rossa"}],
+        ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "section", "op": "==", "v": "DROP", "dico": "la pagina: la sezione"}],
+        ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "coming", "op": "==", "v": "BREAK", "dico": "quella che arriva"}],
         ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "phrase", "op": "==", "v": 4, "dico": "la frase (la quarta)"}],
         ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "phrases", "op": "==", "v": 40, "dico": "di 40 (5 minuti a 128 BPM, frasi di 4)"}],
         ["regia", {"sonda": "f3a", "chi": "pilota", "campo": "on", "op": "==", "v": True, "dico": "e che guida"}]])
-    # FINE asked in the seventh phrase: the eighth is the end
+    # OUTRO asked in the seventh phrase: the eighth is the end
     if pr.fa("0.42/8", "0.42/9", "0.46.3/1"):
         s.pad(at(25, 0), 12, 0)                      # row 1, pad 13
     pr.sonda(at(28), "f7a")
     pr.sonda(at(31), "f7d")
     stop = t0 + 32 * BAR
     t = pr.sonda(int(stop + 700), "fermato") + LENTO
-    pr.riga("0.42/8", "Prima riga, pad 13 (FINE). Alla frase dopo restano le melodiche e l'energia scende. A fine frase l'FM-1 si "
+    pr.riga("0.42/8", "Prima riga, pad 13 (OUTRO). Alla frase dopo restano le melodiche e l'energia scende. A fine frase l'FM-1 si "
             "ferma da solo (STOP AT THE END OF THE BAR) e il pad 1 si spegne", [
-        ["regia", {"sonda": "chiesto", "chi": "pilota", "campo": "coming", "op": "==", "v": "FINE", "dico": "il pad 13: arriva FINE"}],
+        ["regia", {"sonda": "chiesto", "chi": "pilota", "campo": "coming", "op": "==", "v": "OUTRO", "dico": "il pad 13: arriva OUTRO"}],
         _chi(F4("via", 7), MEL_T, DRUMS_T + BASS_T, "alla frase dopo restano le melodiche"),
         ["cambia", {"prima": "f6d", "dopo": "f7d", "campo": "en", "op": "<", "dico": "l'energia scende"}],
         ["campo", {"sonda": "f7d", "campo": "en", "op": "<=", "v": 5, "dico": "fino a zero"}],
@@ -1867,7 +1868,7 @@ def p_p42a(pr):
         ["campo", {"sonda": "fermato", "campo": "play", "op": "==", "v": 0, "dico": "a fine frase l'FM-1 si ferma da solo"}],
         ["regia", {"sonda": "fermato", "chi": "pilota", "campo": "on", "op": "==", "v": False, "dico": "il pilota ha finito"}],
         ["luci", {"sonda": "fermato", "pad": [0, 0], "op": "!=", "v": [VERDE, ROSSO], "dico": "e il pad 1 e' spento"}]])
-    # SALVA VIAGGIO; the energy is the player's again four bars after the stop; the song
+    # SAVE THE SET; the energy is the player's again four bars after the stop; the song
     if pr.fa("0.42/9", "0.46.3/1"):
         s.press(t, S.SAVE); s.tap_key(t + 40, S.wk(15)); s.release(t + 140, S.SAVE)
     t = pr.sonda(t + 300, "salvato")
@@ -1877,13 +1878,13 @@ def p_p42a(pr):
     t = pr.sonda(t + 300, "canzone")
     s.tap_btn(t + 20, S.PLAY); t1 = t + 20
     pr.sonda(int(t1 + 12 * BAR + 300), "battuta")
-    t = pr.sonda(int(t1 + 32 * BAR + 300), "ultima")  # 0.46.3: the song to its end - its last section is FINE's phrase (bars 29-32)
+    t = pr.sonda(int(t1 + 32 * BAR + 300), "ultima")  # 0.46.3: the song to its end - its last section is OUTRO's phrase (bars 29-32)
     s.tap_btn(t + 20, S.PLAY); t += 300
     s.press(t, S.HOME); s.tap_btn(t + 40, S.GLO); s.release(t + 140, S.HOME); t += 300   # ... off again
     pr.riga("0.42/9", "SAVE + bianco 16: SET SAVED: n SCENES AND THE SONG. L'energia torna da sola quella che avevi, quattro "
             "battute dopo lo stop. Poi HOME + GLO e PLAY: la canzone rifa' le sezioni, chi suona e per quanto", [
         ["msg", {"sonda": "salvato", "re": "SET SAVED: [0-9]+ SCENES AND THE SONG", "dico": "la scritta del set salvato"}],
-        ["campo", {"sonda": "fermato", "campo": "en", "op": "<=", "v": 5, "dico": "dopo lo stop l'energia e' ancora quella del FINE"}],
+        ["campo", {"sonda": "fermato", "campo": "en", "op": "<=", "v": 5, "dico": "dopo lo stop l'energia e' ancora quella dell'OUTRO"}],
         ["cambia", {"prima": "mia", "dopo": "energia", "campo": "en", "come": "uguale", "dico": "quattro battute dopo e' tornata quella che avevi"}],
         ["detto", {"chi": "pilota", "ha": "the energy is the player's again", "dico": "il pilota la rida'"}],
         ["msg", {"sonda": "canzone", "re": "^SONG 1/[0-9]+ SCENE 1", "dico": "HOME + GLO: la canzone"}],
@@ -1891,47 +1892,47 @@ def p_p42a(pr):
         _chi(F4("canzone", 2), tutti, [], "poi tutti"),
         ["stesso", {"tracce": [KICK, BASS, STAB], "a": F4("canzone", 2), "b": F4("via", 2), "dico": "come li avevi sentiti con il pilota"}]],
         orecchio="come suona la canzone salvata (i RISER, i DROP e l'energia non ci sono: e' cosi')")
-    pr.riga("0.46.3/1", "Il FINE e' nella canzone. Dopo un brano del pilota finito con FINE, SAVE + bianco 16 conta una scena in "
+    pr.riga("0.46.3/1", "L'OUTRO e' nella canzone. Dopo un brano del pilota finito con OUTRO, SAVE + bianco 16 conta una scena in "
             "piu' di prima (in questo brano SET SAVED: 6 SCENES AND THE SONG: fino alla 0.46.2 erano 5). HOME + GLO e PLAY, fino "
-            "in fondo: l'ultima frase della canzone e' quella del FINE, solo le melodiche", [
-        ["msg", {"sonda": "salvato", "ha": "SET SAVED: 6 SCENES AND THE SONG", "dico": "il set salvato: sei scene, con quella del FINE"}],
+            "in fondo: l'ultima frase della canzone e' quella dell'OUTRO, solo le melodiche", [
+        ["msg", {"sonda": "salvato", "ha": "SET SAVED: 6 SCENES AND THE SONG", "dico": "il set salvato: sei scene, con quella dell'OUTRO"}],
         ["msg", {"sonda": "canzone", "re": "^SONG 1/6 SCENE 1", "dico": "HOME + GLO: la canzone, di sei pezzi"}],
-        _chi(F4("canzone", 6), tutti, [], "la settima frase della canzone: tutti (l'ultimo PIENO)"),
-        _chi(F4("canzone", 7), MEL_T, DRUMS_T + BASS_T, "e l'ottava, l'ultima, e' la frase del FINE: solo le melodiche")],
-        orecchio="come suona la fine della canzone (nella canzone il FINE ha l'energia che hai tu: non scende come con il pilota)")
-    pr.riga("0.46.1/3", "L'energia. Segna l'energia che hai (MOSSE, K1). Fai fare al pilota un brano fino al FINE. Quattro battute "
+        _chi(F4("canzone", 6), tutti, [], "la settima frase della canzone: tutti (l'ultimo DROP)"),
+        _chi(F4("canzone", 7), MEL_T, DRUMS_T + BASS_T, "e l'ottava, l'ultima, e' la frase dell'OUTRO: solo le melodiche")],
+        orecchio="come suona la fine della canzone (nella canzone l'OUTRO ha l'energia che hai tu: non scende come con il pilota)")
+    pr.riga("0.46.1/3", "L'energia. Segna l'energia che hai (MOVES, K1). Fai fare al pilota un brano fino all'OUTRO. Quattro battute "
             "dopo lo stop l'energia e' tornata quella", [
         ["campo", {"sonda": "mia", "campo": "en", "op": "==", "v": 70, "dico": "la tua energia: 70"}],
-        ["campo", {"sonda": "f0d", "campo": "en", "op": "==", "v": 35, "dico": "il pilota la porta dove vuole la sezione (ESSENZIALE: 35)"}],
-        ["campo", {"sonda": "fermato", "campo": "en", "op": "<=", "v": 5, "dico": "il FINE la lascia a zero"}],
+        ["campo", {"sonda": "f0d", "campo": "en", "op": "==", "v": 35, "dico": "il pilota la porta dove vuole la sezione (GROOVE: 35)"}],
+        ["campo", {"sonda": "fermato", "campo": "en", "op": "<=", "v": 5, "dico": "l'OUTRO la lascia a zero"}],
         ["campo", {"sonda": "energia", "campo": "en", "op": "==", "v": 70, "dico": "quattro battute dopo lo stop e' tornata a 70"}]],
         orecchio="niente: spento a meta' brano l'energia torna subito, e lo guarda la riga 0.42/10")
-    pr.riga("0.46.4/1", "I messaggi del pilota arrivano tutti. Fai fare al pilota un brano fino al FINE: nel RESPIRO l'energia "
-            "scende a 40 (MOSSE, K1: fino alla 0.46.3 sull'FM-1 vero restava a 85), nella TENSIONE riparte da li' e sale, nel "
-            "FINE va a zero", [
-        ["campo", {"sonda": "f4d", "campo": "en", "op": "==", "v": 40, "dico": "nel RESPIRO l'energia scende a 40"}],
-        ["campo", {"sonda": "f5a", "campo": "en", "op": "<=", "v": 60, "dico": "nella TENSIONE riparte da li'"}],
+    pr.riga("0.46.4/1", "I messaggi del pilota arrivano tutti. Fai fare al pilota un brano fino all'OUTRO: nel BREAK l'energia "
+            "scende a 40 (MOVES, K1: fino alla 0.46.3 sull'FM-1 vero restava a 85), nel BUILD riparte da li' e sale, "
+            "nell'OUTRO va a zero", [
+        ["campo", {"sonda": "f4d", "campo": "en", "op": "==", "v": 40, "dico": "nel BREAK l'energia scende a 40"}],
+        ["campo", {"sonda": "f5a", "campo": "en", "op": "<=", "v": 60, "dico": "nel BUILD riparte da li'"}],
         ["campo", {"sonda": "f5d", "campo": "en", "op": "==", "v": 100, "dico": "e sale fino a 100"}],
-        ["campo", {"sonda": "f7d", "campo": "en", "op": "<=", "v": 5, "dico": "nel FINE va a zero"}],
+        ["campo", {"sonda": "f7d", "campo": "en", "op": "<=", "v": 5, "dico": "nell'OUTRO va a zero"}],
         ["conto", {"dove": "conti", "campo": "usb.sx_missed", "op": "==", "v": 0, "nome": "messaggi del Pi che l'FM-1 non ha preso",
                    "dico": "l'FM-1 ha preso ogni messaggio che il Pi gli ha mandato"}],
         ["conto", {"dove": "regia", "campo": "persi", "op": "==", "v": 0, "nome": "mosse lasciate perdere dal regista",
                    "dico": "e il regista non ha lasciato perdere nessuna mossa"}]],
-        orecchio="il RESPIRO che si svuota davvero: piu' rado e piu' piano, non solo senza batteria e basso")
+        orecchio="il BREAK che si svuota davvero: piu' rado e piu' piano, non solo senza batteria e basso")
     pr.riga("0.46.1/1", "Lo schermo dell'FM-1 dice SAGGA SEQ " + S.FW_VERSION, [
         ["versione", {"v": S.FW_VERSION, "o": ["test"], "dico": "la versione che l'FM-1 dice di se'"}]],
         orecchio="la pagina del Pi, che in alto dice SAGGA HUB e il numero del Pi", fisso=True)
     _fine(pr, t + 100, playing=False)
 
 
-@prova("v463", "0.46.3: lo stop a fine battuta a meta' frase e sul confine di una frase; il set salvato; INDIETRO da fermo")
+@prova("v463", "0.46.3: lo stop a fine battuta a meta' frase e sul confine di una frase; il set salvato; BACK da fermo")
 def p_v463(pr):
     """THE PHRASE THAT ENDED AT THE STOP IS IN THE JOURNEY (firmware 0.46.3: vg_stop_line), by hand - no Pi. Two stops
     with FX + black 10: one asked inside a phrase (as ever: that phrase is not the journey's), one asked in a phrase's
     last bar (the phrase is in the trail: SAVE + white 16 has it, the song ends with it)"""
     s = pr.s
     t = _band4(pr, 300)
-    t = E._mosse(s, t + 40)                          # the MOSSE: the white keys are the mutes
+    t = E._mosse(s, t + 40)                          # the MOVES: the white keys are the mutes
     t = pr.sonda(t + 60, "via")
     s.tap_btn(t + 20, S.PLAY); t0 = t + 20
     at = lambda bar, step=5: int(t0 + bar * BAR + step * STEP)
@@ -1952,7 +1953,7 @@ def p_v463(pr):
     if pr.fa("0.46.3/2"):
         salva(t)
     t = pr.sonda(t + 300, "salvato1") + LENTO
-    pr.riga("0.46.3/2", "Uno stop a meta' frase e' come prima. MOSSE, frasi di 4. PLAY, lascia passare la prima frase; nella "
+    pr.riga("0.46.3/2", "Uno stop a meta' frase e' come prima. MOVES, frasi di 4. PLAY, lascia passare la prima frase; nella "
             "seconda battuta della seconda frase FX + nero 10. L'FM-1 si ferma a fine battuta. SAVE + bianco 16: SET SAVED: 1 "
             "SCENES AND THE SONG - la frase tagliata non c'e'", [
         ["msg", {"sonda": "chiesto1", "ha": "STOP AT THE END OF THE BAR", "dico": "la scritta dello stop"}],
@@ -1973,9 +1974,9 @@ def p_v463(pr):
     if pr.fa("0.46.3/3"):
         salva(t)
     t = pr.sonda(t + 300, "salvato2") + LENTO
-    # ---- stopped there: INDIETRO (black 9) and NOW (black 11)
+    # ---- stopped there: BACK (black 9) and NOW (black 11)
     if pr.fa("0.46.3/4"):
-        s.tap_key(t, S.bk(MOSSA["INDIETRO"])); t += 200
+        s.tap_key(t, S.bk(MOSSA["BACK"])); t += 200
     t = pr.sonda(t + 100, "indietro") + LENTO
     if pr.fa("0.46.3/4"):
         s.tap_key(t, S.bk(MOSSA["ADESSO"])); t += 200
@@ -1989,7 +1990,7 @@ def p_v463(pr):
     s.tap_btn(t + 20, S.PLAY); t += 300
     s.press(t, S.HOME); s.tap_btn(t + 40, S.GLO); s.release(t + 140, S.HOME); t += 300   # ... off again
     pr.riga("0.46.3/3", "Lo stop sul confine di una frase: la frase e' nel viaggio. PLAY di nuovo, lascia passare una frase; "
-            "nella frase dopo togli lo STAB (MOSSE, bianco 9), e nella sua ULTIMA battuta FX + nero 10. L'FM-1 si ferma a fine "
+            "nella frase dopo togli lo STAB (MOVES, bianco 9), e nella sua ULTIMA battuta FX + nero 10. L'FM-1 si ferma a fine "
             "frase. SAVE + bianco 16: SET SAVED: 2 SCENES AND THE SONG (fino alla 0.46.2: 1). HOME + GLO e PLAY: la canzone fa "
             "due frasi con tutti e poi quella senza lo STAB", [
         ["campo", {"sonda": "fuori", "campo": "mute", "op": "==", "v": "%04X" % (1 << (STAB - 1)), "dico": "lo STAB (traccia 9) e' fuori"}],
@@ -2000,17 +2001,17 @@ def p_v463(pr):
         _chi(F4("canzone", 0, 2), tutti, [], "la canzone: due frasi con tutti"),
         _chi(F4("canzone", 2), senza_stab, [STAB], "e la terza e' la frase finita con lo stop: senza lo STAB")],
         orecchio="come suona la canzone salvata")
-    pr.riga("0.46.3/4", "INDIETRO da fermo, dopo quello stop, fa quello che faceva. MOSSE, nero 9: QUEUED: BACK 1 PHRASE. Nero "
+    pr.riga("0.46.3/4", "BACK da fermo, dopo quello stop, fa quello che faceva. MOVES, nero 9: QUEUED: BACK 1 PHRASE. Nero "
             "11: NOW: DONE, e torna la frase di prima - lo STAB c'e' di nuovo", [
         ["campo", {"sonda": "fermato2", "campo": "mute", "op": "==", "v": "%04X" % (1 << (STAB - 1)), "dico": "da fermo lo STAB e' ancora fuori"}],
-        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 1 PHRASE", "dico": "la scritta di INDIETRO"}],
+        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 1 PHRASE", "dico": "la scritta di BACK"}],
         ["msg", {"sonda": "tornata", "ha": "NOW: DONE", "dico": "la scritta di NOW"}],
         ["campo", {"sonda": "tornata", "campo": "mute", "op": "==", "v": "0000", "dico": "e' tornata la frase di prima: lo STAB c'e' di nuovo"}]])
     _fine(pr, t + 100, playing=False)
 
 
 def _pilota_acceso(pr, t):
-    """REGIA, row 1: 5 minutes, the pilot on; a look; PLAY -> (the time of PLAY, a function: the time of a bar's step)"""
+    """AUTO, row 1: 5 minutes, the pilot on; a look; PLAY -> (the time of PLAY, a function: the time of a bar's step)"""
     s = pr.s
     t = _regia_view(pr, t)
     s.pad(t, 1, 0); t += 250
@@ -2029,7 +2030,7 @@ def p_p42b(pr):
     t = _band4(pr, 300)
     t0, at = _pilota_acceso(pr, t)
     tutti = DRUMS_T + BASS_T + MEL_T
-    # the third phrase (PIENO, bars 9-12): the hat out by hand, from the MOSSE (white 3)
+    # the third phrase (DROP, bars 9-12): the hat out by hand, from the MOVES (white 3)
     if pr.fa("0.42/6"):
         tm = E._mosse(s, at(9, 0))
         s.tap_key(tm, S.wk(2)); tm += 150
@@ -2037,15 +2038,15 @@ def p_p42b(pr):
     pr.sonda(at(9, 9), "hat_fuori")
     for ph in range(3, 9):
         pr.sonda(at(4 * ph), "f%da" % ph)
-    pr.riga("0.42/6", "Durante un PIENO togli tu l'hat (MOSSE, bianco 3). Nella TENSIONE che viene resta fuori. Rientra con il "
-            "DROP del PIENO dopo", [
-        ["regia", {"sonda": "hat_fuori", "chi": "pilota", "campo": "section", "op": "==", "v": "PIENO", "dico": "siamo in un PIENO"}],
+    pr.riga("0.42/6", "Durante un DROP togli tu l'hat (MOVES, bianco 3). Nel BUILD che viene resta fuori. Rientra con la "
+            "mossa DROP della sezione DROP dopo", [
+        ["regia", {"sonda": "hat_fuori", "chi": "pilota", "campo": "section", "op": "==", "v": "DROP", "dico": "siamo in un DROP"}],
         ["campo", {"sonda": "hat_fuori", "campo": "mute", "op": "==", "v": "0004", "dico": "l'hat (traccia 3) e' fuori"}],
-        ["regia", {"sonda": "f5a", "chi": "pilota", "campo": "section", "op": "==", "v": "TENSIONE", "dico": "la TENSIONE che viene"}],
-        _chi(F4("via", 5), [KICK, CLAP, PERC] + MEL_T, [HAT] + BASS_T, "nella TENSIONE suona la batteria, l'hat resta fuori"),
-        ["msg", {"sonda": "f6a", "ha": "DROP: 3 TRACKS BACK, ENERGY 85", "dico": "il DROP del PIENO dopo riporta tre tracce (basso, rumble, hat)"}],
+        ["regia", {"sonda": "f5a", "chi": "pilota", "campo": "section", "op": "==", "v": "BUILD", "dico": "il BUILD che viene"}],
+        _chi(F4("via", 5), [KICK, CLAP, PERC] + MEL_T, [HAT] + BASS_T, "nel BUILD suona la batteria, l'hat resta fuori"),
+        ["msg", {"sonda": "f6a", "ha": "DROP: 3 TRACKS BACK, ENERGY 85", "dico": "la mossa DROP della sezione DROP dopo riporta tre tracce (basso, rumble, hat)"}],
         _chi(F4("via", 6), tutti, [], "e l'hat rientra con tutti")])
-    # the tenth phrase (RESPIRO, bars 37-40): the pilot off; the eleventh: on again while it plays; the twelfth: it leads
+    # the tenth phrase (BREAK, bars 37-40): the pilot off; the eleventh: on again while it plays; the twelfth: it leads
     pr.sonda(at(36), "f9a")
     if pr.fa("0.42/10"):
         s.pad(at(37, 0), 0, 0)
@@ -2059,7 +2060,7 @@ def p_p42b(pr):
     pr.sonda(at(44), "f11a")
     pr.riga("0.42/10", "Spegni il pilota a meta' (pad 1): alla battuta dopo rientrano tutti. Riaccendilo mentre suona: e' rosso "
             "fino alla frase dopo, poi parte", [
-        ["campo", {"sonda": "f9a", "campo": "mute", "op": "==", "v": "087F", "dico": "nel RESPIRO batteria e basso sono fuori"}],
+        ["campo", {"sonda": "f9a", "campo": "mute", "op": "==", "v": "087F", "dico": "nel BREAK batteria e basso sono fuori"}],
         ["regia", {"sonda": "spento", "chi": "pilota", "campo": "on", "op": "==", "v": False, "dico": "il pad 1: il pilota e' spento"}],
         ["campo", {"sonda": "f9c", "campo": "mute", "op": "==", "v": "0000", "dico": "alla battuta dopo rientrano tutti"}],
         ["note", {"traccia": KICK, "win": W("via", 38, 2, dopo=True), "op": ">=", "n": 8, "dico": "e la cassa suona"}],
@@ -2068,21 +2069,21 @@ def p_p42b(pr):
         ["luci", {"sonda": "riacceso", "pad": [0, 0], "v": ROSSO, "dico": "il pad 1 e' rosso"}],
         _chi(F4("via", 10), tutti, [], "fino alla frase dopo suonano tutti"),
         ["regia", {"sonda": "f11a", "chi": "pilota", "campo": "armed", "op": "==", "v": False, "dico": "alla frase dopo parte"}],
-        ["regia", {"sonda": "f11a", "chi": "pilota", "campo": "section", "op": "==", "v": "ESSENZIALE", "dico": "dall'ESSENZIALE"}],
+        ["regia", {"sonda": "f11a", "chi": "pilota", "campo": "section", "op": "==", "v": "GROOVE", "dico": "dal GROOVE"}],
         ["campo", {"sonda": "f11a", "campo": "mute", "op": "==", "v": "0300", "dico": "le melodiche fuori"}]])
     # the page: IL PILOTA, Spento - the bridge starts again without it
     if pr.fa("0.42/11"):
         s.raw(at(45, 0), "regia pilota spento")
     pr.sonda(at(45, 9), "pagina")
     pr.sonda(at(46), "f11c")
-    pr.riga("0.42/11", "Pagina del Pi, IL PILOTA, Spento. Il grid riparte e la prima riga della REGIA resta spenta", [
+    pr.riga("0.42/11", "Pagina del Pi, IL PILOTA, Spento. Il grid riparte e la prima riga di AUTO resta spenta", [
         # (0.46.4: by its lights. Until 0.46.3 the row read the screen's last words, GRID ATTACHED - but the moves that bring
         #  the tracks back come a moment later and write over them: on the FM-1, which takes the Pi's frames a pass of its
         #  loop after they come, the screen said NOW: AT THE NEXT BAR, and so does the simulator now that it takes them so)
         ["manda", {"prima": "f11a", "dopo": "pagina", "st": 0x9F, "quanti": 100, "dico": "il grid riparte: l'FM-1 riaccende tutte le sue luci"}],
         ["regia", {"sonda": "pagina", "chi": "pilota", "campo": "on", "op": "manca", "dico": "il pilota non c'e' piu'"}],
         ["regia", {"sonda": "pagina", "chi": "led", "campo": "0", "op": "==", "v": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
-                   "dico": "la prima riga della REGIA e' spenta"}],
+                   "dico": "la prima riga di AUTO e' spenta"}],
         ["campo", {"sonda": "f11c", "campo": "mute", "op": "==", "v": "0000", "dico": "e le tracce che la sua sezione teneva fuori rientrano"}],
         ["cambia", {"prima": "band", "dopo": "f11c", "campo": "en", "come": "uguale", "dico": "con l'energia che avevi"}]],
         orecchio="il grid vero che si spegne e torna")
@@ -2096,7 +2097,7 @@ D_KICK, D_HAT, D_BASS, D_LEAD, D_CHORD, D_PAD = 1, 3, 6, 8, 9, 10      # DUB's b
 
 
 def _giardino(pr, t, clima=None, pilota=False, genere=11):
-    """the garden on (the page's switch), DUB's band, phrases of 4, the REGIA view; a look ("pronto"), PLAY ->
+    """the garden on (the page's switch), DUB's band, phrases of 4, the AUTO view; a look ("pronto"), PLAY ->
     (the time of PLAY, a function: the time of a bar's step)"""
     s = pr.s
     pr.regia = {"giardino": True, "pilota": bool(pilota)}
@@ -2130,7 +2131,7 @@ def _g(sonda, traccia, campo, op, v, dico):
     return ["regia", {"sonda": sonda, "traccia": traccia, "campo": campo, "op": op, "v": v, "dico": dico}]
 
 
-@prova("g44a", "0.44: il giardino prende l'hat; INDIETRO; lo stop", dove="banco")
+@prova("g44a", "0.44: il giardino prende l'hat; BACK; lo stop", dove="banco")
 def p_g44a(pr):
     s = pr.s
     t0, at = _giardino(pr, 300, clima={"acqua": 0.0} if pr.fa("0.44/2") else None)
@@ -2139,26 +2140,26 @@ def p_g44a(pr):
     pr.riga("0.44/2", "Pagina del Pi, IL GIARDINO, Acceso: il riquadro dice aspetta PLAY", [
         ["regia", {"sonda": "pronto", "chi": "giardino", "campo": "on", "op": "==", "v": True, "dico": "il giardino c'e'"}],
         ["regia", {"sonda": "pronto", "chi": "giardino", "campo": "playing", "op": "==", "v": False, "dico": "e aspetta PLAY"}],
-        ["regia", {"sonda": "pronto", "chi": "led", "campo": "1.12", "op": "==", "v": 1, "dico": "sulla seconda riga AUTOSEMINA (pad 13) e' accesa"}],
-        ["regia", {"sonda": "pronto", "chi": "led", "campo": "1.13", "op": "==", "v": 1, "dico": "e il VENTO (pad 14)"}]],
+        ["regia", {"sonda": "pronto", "chi": "led", "campo": "1.12", "op": "==", "v": 1, "dico": "sulla seconda riga AUTO (pad 13) e' acceso"}],
+        ["regia", {"sonda": "pronto", "chi": "led", "campo": "1.13", "op": "==", "v": 1, "dico": "e il MUTATE (pad 14)"}]],
         orecchio="il grid vero che riparte quando premi Acceso sulla pagina")
     # two phrases as written; in the third the hat is given to the garden (row 2, pad 3)
     if pr.fa("0.44/4", "0.44/12"):
         s.pad(at(8, 2), 2, 1)
     _frasi(pr, at, 0, 2, "abd")
     pr.sonda(at(12), "f3a")
-    # the fourth phrase: INDIETRO (the MOSSE, black 9)
+    # the fourth phrase: BACK (the MOVES, black 9)
     tm = E._mosse(s, at(13, 0))
     if pr.fa("0.44/5"):
-        s.tap_key(tm, S.bk(MOSSA["INDIETRO"]))
+        s.tap_key(tm, S.bk(MOSSA["BACK"]))
     pr.sonda(tm + 210, "indietro")
     E._mosse(s, tm + 400)
     pr.sonda(at(15), "f3d")
     dopo = _frasi(pr, at, 4, 9, "ad")
     poi = [n for ph in range(5, 10) for n in dopo[ph]]
-    pr.riga("0.44/4", "PLAY, due frasi, poi REGIA, seconda riga, pad 3 (l'hat). Il pad diventa rosso e lo schermo dice GARDEN: T3 P2 "
-            "SOWN. Nell'ultima battuta della frase lo SWAP e' in coda. Alla frase dopo l'hat cambia e il pad resta acceso", [
-        ["uno_di", {"sonde": ["f2a", "f2b"], "controllo": ["msg", {"ha": "GARDEN: T3 P2 SOWN"}], "dico": "lo schermo dice che il pattern e' seminato nel P2"}],
+    pr.riga("0.44/4", "PLAY, due frasi, poi AUTO, seconda riga, pad 3 (l'hat). Il pad diventa rosso e lo schermo dice GARDEN: T3 P2 "
+            "WRITTEN. Nell'ultima battuta della frase lo SWAP e' in coda. Alla frase dopo l'hat cambia e il pad resta acceso", [
+        ["uno_di", {"sonde": ["f2a", "f2b"], "controllo": ["msg", {"ha": "GARDEN: T3 P2 WRITTEN"}], "dico": "lo schermo dice che il pattern e' scritto nel P2"}],
         ["luci", {"sonda": "f2b", "pad": [2, 1], "v": ROSSO, "dico": "il pad 3 della seconda riga e' rosso"}],
         ["campo", {"sonda": "f2b", "chi": "T3", "campo": "pon", "parte": 1, "op": ">", "v": 0, "dico": "nel P2 c'e' il pattern nuovo"}],
         ["campo", {"sonda": "f2d", "chi": "T3", "campo": "pat", "op": "==", "v": 1, "dico": "fino a fine frase suona ancora il tuo P1"}],
@@ -2168,9 +2169,9 @@ def p_g44a(pr):
         ["luci", {"sonda": "f3a", "pad": [2, 1], "v": VERDE, "dico": "il pad resta acceso"}],
         ["campo", {"sonda": "f3a", "chi": "T3", "campo": "pon", "parte": 0, "op": "==", "v": 17, "dico": "il tuo P1 e' rimasto com'era"}]],
         orecchio="come suona il pattern nuovo")
-    pr.riga("0.44/5", "INDIETRO subito dopo (MOSSE, nero 9): QUEUED: BACK 1 PHRASE. Alla frase dopo torna il tuo pattern. Quello che "
+    pr.riga("0.44/5", "BACK subito dopo (MOVES, nero 9): QUEUED: BACK 1 PHRASE. Alla frase dopo torna il tuo pattern. Quello che "
             "hai rimandato indietro non torna piu'", [
-        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 1 PHRASE", "dico": "la scritta di INDIETRO"}],
+        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 1 PHRASE", "dico": "la scritta di BACK"}],
         ["campo", {"sonda": "f4a", "chi": "T3", "campo": "pat", "op": "==", "v": 1, "dico": "alla frase dopo torna il tuo P1"}],
         ["stesso", {"traccia": D_HAT, "a": F4("via", 4), "b": F4("via", 0), "dico": "e suona come all'inizio"}],
         ["detto", {"chi": "giardino", "ha": "sent back by the player", "dico": "il giardino sa che l'hai rimandato indietro"}],
@@ -2232,7 +2233,7 @@ def p_g44b(pr):
         ["regia", {"sonda": "passo", "chi": "led", "campo": "1.2", "op": "==", "v": 0, "dico": "il pad 3 si spegne"}],
         ["regia", {"sonda": "passo", "traccia": 3, "c'e'": False, "dico": "e la traccia non e' piu' del giardino"}],
         ["detto", {"chi": "giardino", "ha": "T3: the garden leaves it", "dico": "il giardino la lascia"}]])
-    # the eighth: the hat to the garden again, and its solo (the MOSSE, SEL + white 3); a new pattern comes: the solo stays
+    # the eighth: the hat to the garden again, and its solo (the MOVES, SEL + white 3); a new pattern comes: the solo stays
     tm = at(29, 0)
     s.pad(tm, 2, 1)
     tm = E._mosse(s, tm + 200)
@@ -2242,7 +2243,7 @@ def p_g44b(pr):
     E._mosse(s, tm + 600)
     poi = _frasi(pr, at, 8, 11, "ad")
     dopo = [n for ph in sorted(poi) for n in poi[ph]]
-    pr.riga("0.44/8", "Ridai l'hat al giardino (pad 3) e mettilo in solo (MOSSE, SEL + bianco 3). Quando il pattern nuovo entra, il "
+    pr.riga("0.44/8", "Ridai l'hat al giardino (pad 3) e mettilo in solo (MOVES, SEL + bianco 3). Quando il pattern nuovo entra, il "
             "solo resta", [
         ["campo", {"sonda": "solo", "campo": "solo", "op": "==", "v": "0004", "dico": "l'hat in solo"}],
         ["regia", {"sonda": "solo", "traccia": 3, "c'e'": True, "dico": "ed e' di nuovo del giardino"}],
@@ -2252,7 +2253,7 @@ def p_g44b(pr):
     _fine(pr, at(48, 2), playing=True)
 
 
-@prova("g44c", "0.44 e 0.46.1: raccogli, il VENTO, Riavvia il grid, GELA", dove="banco")
+@prova("g44c", "0.44 e 0.46.1: raccogli, il MUTATE, Riavvia il grid, FREEZE", dove="banco")
 def p_g44c(pr):
     s = pr.s
     t0, at = _giardino(pr, 300, clima={"acqua": 0.0})
@@ -2283,13 +2284,13 @@ def p_g44c(pr):
         s.pad(at(30, 0), 13, 1)                      # the wind on again
     pr.sonda(at(30, 6), "vento")
     if pr.fa("0.44/10"):
-        s.pad(at(41, 0), 14, 1)                      # pad 15: GELA
+        s.pad(at(41, 0), 14, 1)                      # pad 15: FREEZE
     pr.sonda(at(41, 6), "gela")
     pr.sonda(at(52, 12), "gelato")
     if pr.fa("0.44/10"):
         s.pad(at(53, 0), 14, 1)                      # ... and off
     pr.sonda(at(53, 6), "sgela")
-    pr.riga("0.44/10", "Pad 15 (GELA): non nasce e non cambia piu' niente. Ritoccalo: il giardino riprende", [
+    pr.riga("0.44/10", "Pad 15 (FREEZE): non nasce e non cambia piu' niente. Ritoccalo: il giardino riprende", [
         ["regia", {"sonda": "gela", "chi": "led", "campo": "1.14", "op": "==", "v": 1, "dico": "il pad 15 acceso"}],
         ["detto", {"prima": "gela", "dopo": "gelato", "chi": "giardino", "re": "a new pattern is ready|born in|rests", "nessuno": True,
                    "dico": "per tre frasi non nasce niente"}],
@@ -2303,16 +2304,16 @@ def p_g44c(pr):
     if pr.fa("0.46.1/4"):
         s.raw(t, "regia riavvia")                    # ... and "Riavvia il grid" again
     t = pr.sonda(t + 2000, "riavviato_fermo")
-    pr.riga("0.46.1/4", "Il riavvio. Dai al giardino due tracce, spegni il VENTO (pad 14) e premi Riavvia il grid. I due pad "
-            "tornano accesi da soli e il 14 resta spento. Riaccendi il VENTO: dopo qualche frase nasce un pattern nuovo. Anche "
+    pr.riga("0.46.1/4", "Il riavvio. Dai al giardino due tracce, spegni il MUTATE (pad 14) e premi Riavvia il grid. I due pad "
+            "tornano accesi da soli e il 14 resta spento. Riaccendi il MUTATE: dopo qualche frase nasce un pattern nuovo. Anche "
             "da fermo", [
-        ["regia", {"sonda": "senza_vento", "chi": "led", "campo": "1.13", "op": "==", "v": 0, "dico": "il VENTO spento (pad 14)"}],
+        ["regia", {"sonda": "senza_vento", "chi": "led", "campo": "1.13", "op": "==", "v": 0, "dico": "il MUTATE spento (pad 14)"}],
         ["regia", {"sonda": "riavviato", "chi": "led", "campo": "1.2", "op": ">=", "v": 1, "dico": "dopo Riavvia il grid il pad 3 e' acceso da solo"}],
         ["regia", {"sonda": "riavviato", "chi": "led", "campo": "1.5", "op": ">=", "v": 1, "dico": "e il pad 6"}],
         ["regia", {"sonda": "riavviato", "chi": "led", "campo": "1.13", "op": "==", "v": 0, "dico": "il 14 resta spento"}],
-        ["detto", {"prima": "prima", "dopo": "vento", "chi": "giardino", "re": "moss[ae] del vento", "nessuno": True, "dico": "senza vento i pattern nascono com'erano"}],
-        ["regia", {"sonda": "vento", "chi": "led", "campo": "1.13", "op": "==", "v": 1, "dico": "il VENTO riacceso"}],
-        ["detto", {"prima": "vento", "chi": "giardino", "re": "a new pattern is ready in P[0-9]+ \\(.*moss[ae] del vento", "dico": "dopo qualche frase nasce un pattern nuovo, con il vento"}],
+        ["detto", {"prima": "prima", "dopo": "vento", "chi": "giardino", "re": "variazion[ei]", "nessuno": True, "dico": "con MUTATE spento i pattern nascono com'erano"}],
+        ["regia", {"sonda": "vento", "chi": "led", "campo": "1.13", "op": "==", "v": 1, "dico": "il MUTATE riacceso"}],
+        ["detto", {"prima": "vento", "chi": "giardino", "re": "a new pattern is ready in P[0-9]+ \\(.*variazion[ei]", "dico": "dopo qualche frase nasce un pattern nuovo, con delle variazioni"}],
         ["detto", {"prima": "fermo", "chi": "giardino", "ha": "taken up again after a restart: T3 T6", "dico": "da fermo: il giardino ritrova le tracce"}],
         ["regia", {"sonda": "riavviato_fermo", "chi": "led", "campo": "1.2", "op": ">=", "v": 1, "dico": "e i pad tornano accesi anche da fermo"}],
         ["regia", {"sonda": "riavviato_fermo", "chi": "led", "campo": "1.5", "op": ">=", "v": 1, "dico": "tutti e due"}]])
@@ -2320,20 +2321,20 @@ def p_g44c(pr):
 
 
 def _dai(pr, at, bar, tracce, step=2):
-    """the tracks given to the garden: their pads of the REGIA view's row 2, one after the other in a bar"""
+    """the tracks given to the garden: their pads of the AUTO view's row 2, one after the other in a bar"""
     for k, tr in enumerate(tracce):
         pr.s.pad(at(bar, step + 2 * k), tr - 1, 1)
 
 
-@prova("g44d", "0.44: il FINE del giardino con sei tracce, a pilota spento", dove="banco")
+@prova("g44d", "0.44: l'OUTRO del giardino con sei tracce, a pilota spento", dove="banco")
 def p_g44d(pr):
     s = pr.s
-    t0, at = _giardino(pr, 300, clima={"acqua": 0.0, "riposo": 0.0})      # (nobody rests: the six are in when FINE is asked)
+    t0, at = _giardino(pr, 300, clima={"acqua": 0.0, "riposo": 0.0})      # (nobody rests: the six are in when OUTRO is asked)
     sei = [D_KICK, D_HAT, D_BASS, D_LEAD, D_CHORD, D_PAD]
     _dai(pr, at, 4, sei)                             # the second phrase: six tracks to the garden
     _frasi(pr, at, 0, 11, "a")
     if pr.fa("0.44/11"):
-        s.pad(at(13, 0), 15, 1)                      # the fourth: row 2, pad 16 (FINE)
+        s.pad(at(13, 0), 15, 1)                      # the fourth: row 2, pad 16 (OUTRO)
     pr.sonda(at(13, 6), "fine")
     if pr.fa("0.44/11"):
         s.pad(at(37, 0), 15, 1)                      # the tenth: again
@@ -2341,10 +2342,10 @@ def p_g44d(pr):
     bit = lambda tracce: "%04X" % sum(1 << (x - 1) for x in tracce)
     fuori = lambda sonda, tracce, dico: ["campo", {"sonda": sonda, "campo": "mute", "maschera": bit(tracce), "op": "==", "v": bit(tracce), "dico": dico}]
     dentro = lambda sonda, tracce, dico: ["campo", {"sonda": sonda, "campo": "mute", "maschera": bit(tracce), "op": "==", "v": "0000", "dico": dico}]
-    pr.riga("0.44/11", "Pad 16 (FINE), con il pilota spento e sei tracce date: escono in quattro frasi, lead e hat per primi, poi "
+    pr.riga("0.44/11", "Pad 16 (OUTRO), con il pilota spento e sei tracce date: escono in quattro frasi, lead e hat per primi, poi "
             "cassa e basso, accordi e pad per ultimi. Ritoccalo: alla frase dopo tornano tutte", [
         ["regia", {"sonda": "f3a", "chi": "giardino", "campo": "tracks.5.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha le sei tracce"}],
-        ["regia", {"sonda": "fine", "chi": "led", "campo": "1.15", "op": "==", "v": 2, "dico": "il pad 16 e' rosso: il giardino appassisce"}],
+        ["regia", {"sonda": "fine", "chi": "led", "campo": "1.15", "op": "==", "v": 2, "dico": "il pad 16 e' rosso: le tracce del giardino escono"}],
         dentro("f3a", sei, "prima suonano tutte e sei"),
         fuori("f4a", [D_LEAD, D_HAT], "alla prima frase escono il lead e l'hat"),
         dentro("f4a", [D_KICK, D_BASS, D_CHORD, D_PAD], "gli altri restano"),
@@ -2355,7 +2356,7 @@ def p_g44d(pr):
         fuori("f7a", sei, "alla quarta sono uscite tutte"),
         _chi(F4("via", 8), [], sei, "e nessuna delle sei suona piu'"),
         ["regia", {"sonda": "f8a", "chi": "led", "campo": "1.15", "op": "==", "v": 1, "dico": "il pad 16 acceso: finito"}],
-        ["regia", {"sonda": "ancora", "chi": "led", "campo": "1.15", "op": "==", "v": 0, "dico": "ritoccato: il FINE e' tolto"}],
+        ["regia", {"sonda": "ancora", "chi": "led", "campo": "1.15", "op": "==", "v": 0, "dico": "ritoccato: l'OUTRO e' tolto"}],
         dentro("f10a", sei, "alla frase dopo tornano tutte"),
         _chi(F4("via", 10), sei, [], "e suonano tutte e sei")])
     _fine(pr, at(48, 2), playing=True)
@@ -2396,10 +2397,10 @@ def p_g45c(pr):
     _fine(pr, at(20, 2), playing=True)
 
 
-@prova("g45d", "0.45 e 0.46.1: il pilota e il giardino insieme: il RESPIRO, un FINE solo", dove="banco")
+@prova("g45d", "0.45 e 0.46.1: il pilota e il giardino insieme: il BREAK, un OUTRO solo", dove="banco")
 def p_g45d(pr):
     s = pr.s
-    pr.regia = {"giardino": True, "pilota": True, "clima": {"acqua": 0.0, "riposo": 0.0}}     # (nobody rests: who is out is out by the FINE)
+    pr.regia = {"giardino": True, "pilota": True, "clima": {"acqua": 0.0, "riposo": 0.0}}     # (nobody rests: who is out is out by the OUTRO)
     pr.passo = VELOCE
     t = _band4(pr, 300)                              # TECHNO's band
     t = _regia_view(pr, t)
@@ -2414,15 +2415,15 @@ def p_g45d(pr):
     tre = [HAT, STAB, BASS]
     _dai(pr, at, 1, tre)                             # the hat, the stab and the bass to the garden
     _frasi(pr, at, 0, 7, "ad")
-    pr.riga("0.45/8", "Con il pilota acceso insieme al giardino: nel RESPIRO la batteria non si sente, nemmeno se il giardino ha "
+    pr.riga("0.45/8", "Con il pilota acceso insieme al giardino: nel BREAK la batteria non si sente, nemmeno se il giardino ha "
             "un pattern pronto per l'hat", [
         ["regia", {"sonda": "f3a", "traccia": HAT, "c'e'": True, "dico": "l'hat e' del giardino"}],
-        ["regia", {"sonda": "f4a", "chi": "pilota", "campo": "section", "op": "==", "v": "RESPIRO", "dico": "il pilota e' nel RESPIRO"}],
-        _chi(F4("via", 4), [PAD], DRUMS_T + BASS_T, "nel RESPIRO batteria e basso non si sentono"),
-        ["regia", {"sonda": "f5a", "chi": "pilota", "campo": "section", "op": "==", "v": "TENSIONE", "dico": "poi la TENSIONE"}],
+        ["regia", {"sonda": "f4a", "chi": "pilota", "campo": "section", "op": "==", "v": "BREAK", "dico": "il pilota e' nel BREAK"}],
+        _chi(F4("via", 4), [PAD], DRUMS_T + BASS_T, "nel BREAK batteria e basso non si sentono"),
+        ["regia", {"sonda": "f5a", "chi": "pilota", "campo": "section", "op": "==", "v": "BUILD", "dico": "poi il BUILD"}],
         _chi(F4("via", 5), [KICK, CLAP], BASS_T, "e la batteria rientra con lei")],
-        orecchio="nel PIENO, chi riposa: resta fuori finche' il giardino non lo sveglia")
-    # the seventh phrase (PIENO): the garden's pad 16 - with the pilot leading it asks the pilot's FINE
+        orecchio="nel DROP, chi riposa: resta fuori finche' il giardino non lo sveglia")
+    # the seventh phrase (DROP): the garden's pad 16 - with the pilot leading it asks the pilot's OUTRO
     if pr.fa("0.46.1/9"):
         s.pad(at(25, 0), 15, 1)
     pr.sonda(at(25, 6), "fine")
@@ -2430,22 +2431,22 @@ def p_g45d(pr):
     t = pr.sonda(int(stop + 900), "fermato") + 400
     s.tap_btn(t, S.PLAY); t1 = t                     # PLAY again: the pilot is off now
     if pr.fa("0.46.1/9"):
-        s.pad(int(t1 + 5 * BAR), 15, 1)              # pad 16 again: the garden's own FINE
+        s.pad(int(t1 + 5 * BAR), 15, 1)              # pad 16 again: the garden's own OUTRO
     for b in (1, 5, 9, 13, 17, 21):
         pr.sonda(int(t1 + b * BAR + 8 * STEP), "g%d" % b)
     bit = "%04X" % sum(1 << (x - 1) for x in tre)
     conta = lambda sonda, op, n, dico: ["campo", {"sonda": sonda, "campo": "mute", "maschera": bit, "bit": True, "op": op, "v": n, "dico": dico}]
-    pr.riga("0.46.1/9", "Un FINE solo. Pilota acceso, tre tracce al giardino, PLAY. In un PIENO premi il pad 16 della seconda "
+    pr.riga("0.46.1/9", "Un OUTRO solo. Pilota acceso, tre tracce al giardino, PLAY. In un DROP premi il pad 16 della seconda "
             "riga: i pad 13 e 16 diventano rossi, alla frase dopo suonano solo le melodiche, e a fine frase la musica si ferma. "
             "Poi, a pilota spento, PLAY e di nuovo il pad 16: le tracce del giardino escono una alla volta e la musica continua", [
-        ["regia", {"sonda": "f6a", "chi": "pilota", "campo": "section", "op": "==", "v": "PIENO", "dico": "siamo in un PIENO"}],
-        ["detto", {"chi": "giardino", "ha": "the pilot's FINE is asked for", "dico": "il pad 16 del giardino chiede il FINE del pilota"}],
+        ["regia", {"sonda": "f6a", "chi": "pilota", "campo": "section", "op": "==", "v": "DROP", "dico": "siamo in un DROP"}],
+        ["detto", {"chi": "giardino", "ha": "the pilot's OUTRO is asked for", "dico": "il pad 16 del giardino chiede l'OUTRO del pilota"}],
         ["regia", {"sonda": "fine", "chi": "led", "campo": "0.12", "op": "==", "v": 2, "dico": "il pad 13 della prima riga e' rosso"}],
         ["regia", {"sonda": "fine", "chi": "led", "campo": "1.15", "op": "==", "v": 2, "dico": "e il pad 16 della seconda"}],
         _chi(F4("via", 7), [PAD], DRUMS_T + BASS_T, "alla frase dopo suonano solo le melodiche"),
         ["campo", {"sonda": "fermato", "campo": "play", "op": "==", "v": 0, "dico": "a fine frase la musica si ferma"}],
         ["regia", {"sonda": "fermato", "chi": "pilota", "campo": "on", "op": "==", "v": False, "dico": "il pilota e' spento"}],
-        ["detto", {"prima": "fermato", "chi": "giardino", "ha": "FINE: the garden withers", "dico": "il pad 16 di nuovo: adesso e' il FINE del giardino"}],
+        ["detto", {"prima": "fermato", "chi": "giardino", "ha": "OUTRO: the garden withers", "dico": "il pad 16 di nuovo: adesso e' l'OUTRO del giardino"}],
         conta("g5", "==", 0, "le tre tracce suonano ancora"),
         conta("g9", "==", 1, "alla frase dopo ne esce una"),
         conta("g13", "==", 2, "poi un'altra"),
@@ -2457,7 +2458,7 @@ def p_g45d(pr):
     pr.sonda(t + 700, "fermo")
 
 
-@prova("g45a", "0.45 e 0.45.1: sette tracce al giardino con l'Acqua a zero: la vita delle voci, l'altalena, il tempo", dove="banco")
+@prova("g45a", "0.45 e 0.45.1: sette tracce al giardino con la Durata a zero: la vita delle voci, l'altalena, il tempo", dove="banco")
 def p_g45a(pr):
     s = pr.s
     t0, at = _giardino(pr, 300)
@@ -2465,29 +2466,29 @@ def p_g45a(pr):
         pr.regia["insieme"] = True                   # (0.46.4, the row's "without": the regista's frames back to back, as until 0.46.3)
     sette = [D_KICK, D_HAT, 4, D_BASS, D_LEAD, D_CHORD, D_PAD]
     if pr.fa("0.45/2"):
-        s.raw(at(1, 0), 'regia chiedi {"cmd": "clima", "acqua": 0}')        # the page: the Acqua slider all the way down
+        s.raw(at(1, 0), 'regia chiedi {"cmd": "clima", "acqua": 0}')        # the page: the Durata slider (its key is still acqua) all the way down
     if pr.fa("0.45/2", "0.45.1/1", "0.45/12"):
         _dai(pr, at, 2, sette, step=0)               # row 2: pads 1, 3, 4, 6, 8, 9 and 10
     N = 14
     f = _frasi(pr, at, 0, N - 1, "a")
     frasi = [f[ph][0] for ph in range(1, N)]
     t_g = lambda tr, campo, op, val: ["regia", {"traccia": tr, "campo": campo, "op": op, "v": val, "o_manca": True}]
-    pr.riga("0.45/2", "Porta Acqua a zero: le voci vivono due frasi. L'hat ogni tanto esce per una frase e torna con un pattern "
-            "nuovo. Il lead sta fuori da una a quattro frasi. La pagina del Pi dice cresce, appassisce, riposa", [
-        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0, "dico": "il cursore Acqua e' a zero"}],
-        ["uno_di", {"sonde": frasi, "controllo": ["regia", {"traccia": D_HAT, "campo": "phase", "op": "==", "v": "cresce"}], "dico": "la pagina dice che l'hat cresce"}],
-        ["uno_di", {"sonde": frasi, "controllo": ["regia", {"traccia": D_HAT, "campo": "phase", "op": "==", "v": "appassisce"}], "dico": "poi che appassisce"}],
-        ["uno_di", {"sonde": frasi, "controllo": ["regia", {"traccia": D_LEAD, "campo": "rests", "op": ">=", "v": 1}], "dico": "e che il lead riposa"}],
+    pr.riga("0.45/2", "Porta Durata a zero: le voci vivono due frasi. L'hat ogni tanto esce per una frase e torna con un pattern "
+            "nuovo. Il lead sta fuori da una a quattro frasi. La pagina del Pi dice fade in, fade out, in pausa", [
+        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0, "dico": "il cursore Durata e' a zero"}],
+        ["uno_di", {"sonde": frasi, "controllo": ["regia", {"traccia": D_HAT, "campo": "phase", "op": "==", "v": "cresce"}], "dico": "la pagina dice che l'hat e' in fade in"}],
+        ["uno_di", {"sonde": frasi, "controllo": ["regia", {"traccia": D_HAT, "campo": "phase", "op": "==", "v": "appassisce"}], "dico": "poi in fade out"}],
+        ["uno_di", {"sonde": frasi, "controllo": ["regia", {"traccia": D_LEAD, "campo": "rests", "op": ">=", "v": 1}], "dico": "e che il lead e' in pausa"}],
         ["uno_di", {"sonde": frasi, "tutti": True, "controllo": t_g(D_HAT, "rests", "<=", 1), "dico": "l'hat non riposa mai piu' di una frase"}],
         ["uno_di", {"sonde": frasi, "tutti": True, "controllo": t_g(D_LEAD, "rests", "<=", 4), "dico": "il lead mai piu' di quattro"}],
         ["uno_di", {"sonde": frasi, "tutti": True, "controllo": t_g(D_KICK, "rests", "==", 0), "dico": "la cassa non riposa mai"}],
         ["uno_di", {"sonde": frasi, "tutti": True, "controllo": t_g(D_BASS, "rests", "==", 0), "dico": "il basso nemmeno"}],
         ["campo", {"sonda": "f13a", "chi": "T3", "campo": "pon", "parte": 3, "op": ">", "v": 0, "dico": "l'hat ha avuto almeno tre pattern nuovi (P2, P3, P4)"}]],
         orecchio="come entra e come esce una voce")
-    pr.riga("0.45.1/1", "Sette tracce al giardino (pad 1, 3, 4, 6, 8, 9 e 10), Acqua a zero, una decina di frasi: dopo appassisce "
-            "una traccia riposa, oppure ha un pattern nuovo; non torna uguale a prima con lo stesso P", [
+    pr.riga("0.45.1/1", "Sette tracce al giardino (pad 1, 3, 4, 6, 8, 9 e 10), Durata a zero, una decina di frasi: dopo il fade out "
+            "una traccia va in pausa, oppure ha un pattern nuovo; non torna uguale a prima con lo stesso P", [
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.6.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha le sette tracce"}],
-        ["altalena", {"sonde": frasi, "dico": "nessuna voce appassita torna su com'era"}]])
+        ["altalena", {"sonde": frasi, "dico": "nessuna traccia in fade out torna su com'era"}]])
     pr.riga("0.46.4/2", "I messaggi del giardino arrivano tutti. Sette tracce al giardino per qualche minuto, con pattern che "
             "passano di continuo fra il Pi e l'FM-1: l'FM-1 non ne lascia cadere nessuno", [
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.6.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha sette tracce"}],
@@ -2496,7 +2497,7 @@ def p_g45a(pr):
                    "dico": "l'FM-1 ha preso ogni messaggio che il Pi gli ha mandato"}],
         ["conto", {"dove": "regia", "campo": "persi", "op": "==", "v": 0, "nome": "mosse lasciate perdere dal regista",
                    "dico": "e il regista non ha lasciato perdere nessuna mossa"}]],
-        orecchio="le voci che si affievoliscono prima di uscire (appassisce): fino alla 0.46.3 ogni tanto una restava forte per una frase")
+        orecchio="le tracce che si affievoliscono prima di uscire (fade out): fino alla 0.46.3 ogni tanto una restava forte per una frase")
     pr.riga("0.45/12", "Tante tracce al giardino per qualche minuto: la cassa resta a tempo?", [
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.6.t", "op": "==", "v": D_PAD - 1, "dico": "il giardino ha sette tracce"}],
         ["detto", {"prima": "f1a", "chi": "giardino", "re": "born in P", "quanti": 12, "dico": "e in questi minuti fa nascere tanti pattern"}],
@@ -2506,13 +2507,13 @@ def p_g45a(pr):
     _fine(pr, at(4 * N, 2), playing=True)
 
 
-@prova("g45b", "0.45: Riposo a zero: nessuno esce piu', i pattern si danno il cambio", dove="banco")
+@prova("g45b", "0.45: Pausa a zero: nessuno esce piu', i pattern si danno il cambio", dove="banco")
 def p_g45b(pr):
     s = pr.s
     t0, at = _giardino(pr, 300, clima={"acqua": 0.0})
     tre = [D_HAT, D_LEAD, D_CHORD]
     if pr.fa("0.45/9"):
-        s.raw(at(1, 0), 'regia chiedi {"cmd": "clima", "riposo": 0}')       # the page: Riposo all the way down
+        s.raw(at(1, 0), 'regia chiedi {"cmd": "clima", "riposo": 0}')       # the page: Pausa (its key is still riposo) all the way down
     _dai(pr, at, 2, tre, step=0)
     N = 12
     f = _frasi(pr, at, 0, N - 1, "a")
@@ -2520,8 +2521,8 @@ def p_g45b(pr):
     bit = "%04X" % sum(1 << (x - 1) for x in tre)
     s.raw(at(4 * N - 3, 0), 'regia chiedi {"cmd": "clima", "riposo": 0.5}')  # ... and back to 50 %
     pr.sonda(at(4 * N - 2), "rimesso")
-    pr.riga("0.45/9", "Riposo a zero: nessuno esce piu', i pattern si danno il cambio. Poi rimettilo a 50 %", [
-        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.riposo", "op": "==", "v": 0, "dico": "il cursore Riposo e' a zero"}],
+    pr.riga("0.45/9", "Pausa a zero: nessuno esce piu', i pattern si danno il cambio. Poi rimettilo a 50 %", [
+        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.riposo", "op": "==", "v": 0, "dico": "il cursore Pausa e' a zero"}],
         ["detto", {"prima": "f1a", "chi": "giardino", "re": ": rests \\(", "nessuno": True, "dico": "nessuna voce va a riposare"}],
         ["uno_di", {"sonde": frasi, "tutti": True, "controllo": ["campo", {"campo": "mute", "maschera": bit, "op": "==", "v": "0000"}],
                     "dico": "hat, lead e accordi non escono mai"}],
@@ -2530,7 +2531,7 @@ def p_g45b(pr):
     _fine(pr, at(4 * N, 2), playing=True)
 
 
-@prova("g46a", "0.46 e 0.46.1: la Memoria; INDIETRO di tre frasi con il giardino che lavora", dove="banco")
+@prova("g46a", "0.46 e 0.46.1: la Memoria; BACK di tre frasi con il giardino che lavora", dove="banco")
 def p_g46a(pr):
     s = pr.s
     t0, at = _giardino(pr, 300, clima={"acqua": 0.0, "riposo": 0.0, "memoria": 0.25})
@@ -2546,21 +2547,21 @@ def p_g46a(pr):
         orecchio="il cursore sulla pagina vera, e il tasto Ricicla che non c'e' piu'")
     pr.sonda(at(32, 12), "prima")
     if pr.fa("0.46/5", "0.46.1/2"):
-        s.pad(at(33, 0), 12, 7)                      # the ninth phrase: REGIA, row 8, pad 13 - back three phrases
+        s.pad(at(33, 0), 12, 7)                      # the ninth phrase: AUTO, row 8, pad 13 - back three phrases
     pr.sonda(at(33, 6), "indietro")
     righe8 = {"y": [7], "ruoli": [GL["DIM"], GL["ON"], GL["PLAY"], GL["PEND"]]}
     indietro = [
         ["luci", {"sonda": "prima", "conta": righe8, "op": ">=", "v": 4, "dico": "sulla riga 8 i pad accesi: le frasi che puoi richiamare"}],
-        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 3", "dico": "la scritta di INDIETRO"}],
+        ["msg", {"sonda": "indietro", "ha": "QUEUED: BACK 3", "dico": "la scritta di BACK"}],
         ["cambia", {"prima": "f5a", "dopo": "f8a", "chi": "T3", "campo": "pat", "come": "diverso", "dico": "tre frasi prima l'hat suonava un altro pattern"}],
         ["cambia", {"prima": "f5a", "dopo": "f9a", "chi": "T3", "campo": "pat", "come": "uguale", "dico": "alla frase dopo suona quello di tre frasi prima"}],
         ["stesso", {"traccia": D_HAT, "a": F4("via", 9), "b": F4("via", 5), "come": "contiene", "dico": "e lo risenti (a voce piena: l'entrata piano non torna)"}],
         ["stesso", {"traccia": D_HAT, "a": F4("via", 9), "b": F4("via", 8), "come": "diverso", "dico": "non e' piu' quello della frase prima"}],
-        ["regia", {"sonda": "indietro", "chi": "led", "campo": "1.14", "op": "==", "v": 0, "dico": "senza GELA"}],
+        ["regia", {"sonda": "indietro", "chi": "led", "campo": "1.14", "op": "==", "v": 0, "dico": "senza FREEZE"}],
         ["detto", {"prima": "indietro", "chi": "giardino", "ha": "was sent back by the player", "dico": "il giardino lascia andare la sua mossa"}]]
-    pr.riga("0.46/5", "INDIETRO di tre frasi: REGIA, riga 8, pad 13 (QUEUED: BACK 3). Risenti l'hat di tre frasi prima. I pad accesi "
+    pr.riga("0.46/5", "BACK di tre frasi: AUTO, riga 8, pad 13 (QUEUED: BACK 3). Risenti l'hat di tre frasi prima. I pad accesi "
             "della riga 8 sono le frasi che puoi ancora richiamare", indietro)
-    pr.riga("0.46.1/2", "INDIETRO con il giardino, senza GELA: l'hat al giardino con l'Acqua a zero, poi INDIETRO di tre frasi "
+    pr.riga("0.46.1/2", "BACK con il giardino, senza FREEZE: l'hat al giardino con la Durata a zero, poi BACK di tre frasi "
             "(QUEUED: BACK 3). Risenti l'hat di tre frasi prima", indietro[1:])
     _fine(pr, at(48, 2), playing=True)
 
@@ -2669,7 +2670,7 @@ def p_g45e(pr):
     s = pr.s
     t0, at = _giardino(pr, 300, clima={"acqua": 0.0, "riposo": 1.0})      # (short lives, long rests)
     s.pad(at(4, 2), D_LEAD - 1, 1)                   # the second phrase: the lead to the garden (row 2, pad 8)
-    # the fifth phrase: the lead rests since the phrase before. Brought in by hand: REGIA, row 3, pad 8
+    # the fifth phrase: the lead rests since the phrase before. Brought in by hand: AUTO, row 3, pad 8
     if pr.fa("0.45/4"):
         s.pad(at(21, 0), D_LEAD - 1, 2)
     pr.sonda(at(21, 4), "chiesto")
@@ -2683,7 +2684,7 @@ def p_g45e(pr):
     _frasi(pr, at, 0, 13, "a")
     bit = "%04X" % (1 << (D_LEAD - 1))
     suona = lambda sonda, si, dico: ["campo", {"sonda": sonda, "campo": "mute", "maschera": bit, "op": "==", "v": "0000" if si else bit, "dico": dico}]
-    pr.riga("0.45/4", "Mentre il lead riposa fallo entrare tu: REGIA, riga 3, pad 8 (QUEUED: T8 IN). Alla frase dopo suona, subito a "
+    pr.riga("0.45/4", "Mentre il lead riposa fallo entrare tu: AUTO, riga 3, pad 8 (QUEUED: T8 IN). Alla frase dopo suona, subito a "
             "voce piena", [
         _g("f5a", D_LEAD, "rests", ">=", 1, "la pagina dice che il lead riposa"),
         suona("f5a", False, "e sull'FM-1 e' fuori"),
@@ -2691,7 +2692,7 @@ def p_g45e(pr):
         ["msg", {"sonda": "chiesto", "ha": "QUEUED: T8 IN", "dico": "il pad 8 della terza riga: la scritta"}],
         suona("f6a", True, "alla frase dopo e' dentro"),
         ["note", {"traccia": D_LEAD, "win": F4("via", 6), "op": ">", "n": 0, "dico": "e suona"}],
-        _g("f6a", D_LEAD, "phase", "==", "fiorisce", "subito a voce piena: la pagina dice fiorisce, non cresce")],
+        _g("f6a", D_LEAD, "phase", "==", "fiorisce", "subito a voce piena: la pagina non dice fade in")],
         orecchio="quanto forte entra")
     pr.riga("0.45/5", "Quando riposa di nuovo tocca il suo pad sulla seconda riga: alla frase dopo suona e il giardino lo lascia. "
             "Poi ridaglielo", [
@@ -2721,13 +2722,13 @@ def _lead_riposa(pr):
 def p_g45f(pr):
     s = pr.s
     at, suona = _lead_riposa(pr)
-    tm = E._mosse(s, at(21, 0))                      # the sixth phrase: the MOSSE, black 4
+    tm = E._mosse(s, at(21, 0))                      # the sixth phrase: the MOVES, black 4
     if pr.fa("0.45/6"):
         s.tap_key(tm, S.bk(MOSSA["DROP"]))
     pr.sonda(tm + 250, "drop")
     E._mosse(s, tm + 500)
     _frasi(pr, at, 0, 8, "a")
-    pr.riga("0.45/6", "Mentre una voce riposa fai DROP (MOSSE, nero 4): alla frase dopo rientrano tutti", [
+    pr.riga("0.45/6", "Mentre una voce riposa fai DROP (MOVES, nero 4): alla frase dopo rientrano tutti", [
         _g("f5a", D_LEAD, "rests", ">=", 1, "la pagina dice che il lead riposa"),
         suona("f5a", False, "e sull'FM-1 e' fuori"),
         ["msg", {"sonda": "drop", "ha": "QUEUED: DROP", "dico": "il DROP e' in coda"}],
@@ -2743,7 +2744,7 @@ def p_g45f(pr):
 def p_g45g(pr):
     s = pr.s
     at, suona = _lead_riposa(pr)
-    tm = E._mosse(s, at(37, 0))                      # the tenth phrase: the MOSSE, SEL + white 1 - the kick's solo
+    tm = E._mosse(s, at(37, 0))                      # the tenth phrase: the MOVES, SEL + white 1 - the kick's solo
     if pr.fa("0.45/7"):
         s.press(tm, S.SEL); s.tap_key(tm + 40, S.wk(0)); s.release(tm + 140, S.SEL)
     pr.sonda(tm + 350, "solo")
@@ -2754,7 +2755,7 @@ def p_g45g(pr):
     E._mosse(s, tm + 600)
     _frasi(pr, at, 0, 15, "a")
     durante = ["f10a", "f11a", "f12a", "f13a"]
-    pr.riga("0.45/7", "Mentre una voce riposa metti in solo la cassa (MOSSE, SEL + bianco 1) e aspetta tre o quattro frasi: non "
+    pr.riga("0.45/7", "Mentre una voce riposa metti in solo la cassa (MOVES, SEL + bianco 1) e aspetta tre o quattro frasi: non "
             "entra niente e il solo resta. Toglilo: a fine frase chi riposava torna", [
         _g("f9a", D_LEAD, "rests", ">=", 1, "il lead riposa"),
         ["campo", {"sonda": "solo", "campo": "solo", "op": "==", "v": "0001", "dico": "la cassa in solo"}],
@@ -2789,8 +2790,8 @@ def p_g45h(pr):
         suona("f6a", True, "e il lead rientra da solo"),
         ["note", {"traccia": D_LEAD, "win": F4("via", 6), "op": ">", "n": 0, "dico": "e suona"}],
         ["regia", {"sonda": "f6a", "chi": "led", "campo": "1.%d" % (D_LEAD - 1), "op": "==", "v": 1, "dico": "il suo pad sulla seconda riga e' acceso"}],
-        ["regia", {"sonda": "f6a", "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0, "dico": "il cursore Acqua e' dove l'avevi lasciato"}],
-        ["regia", {"sonda": "f6a", "chi": "giardino", "campo": "clima.riposo", "op": "==", "v": 1, "dico": "e il Riposo anche"}]],
+        ["regia", {"sonda": "f6a", "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0, "dico": "il cursore Durata e' dove l'avevi lasciato"}],
+        ["regia", {"sonda": "f6a", "chi": "giardino", "campo": "clima.riposo", "op": "==", "v": 1, "dico": "e la Pausa anche"}]],
         orecchio="i Launchpad veri che si spengono e ripartono")
     _fine(pr, at(40, 2), playing=True)
 
@@ -2802,30 +2803,30 @@ def p_g46b(pr):
     if pr.fa("0.46/2", "0.46/3", "0.46/4", "0.46.1/5"):
         s.pad(at(4, 2), D_HAT - 1, 1)                # the second phrase: the hat alone to the garden (row 2, pad 3)
     tm = at(5, 0)
-    if pr.fa("0.46/2"):                              # out of the REGIA's keys: the track 3 chosen (HOME + white 3)
+    if pr.fa("0.46/2"):                              # out of the AUTO's keys: the track 3 chosen (HOME + white 3)
         s.press(tm, S.HOME); s.tap_key(tm + 40, S.wk(2)); s.release(tm + 140, S.HOME)
     pr.sonda(tm + 400, "scelta")
     N = 54                                           # fifty-four phrases of four bars: under seven minutes
     f = _frasi(pr, at, 0, N - 1, "a")
     tutte = [f[ph][0] for ph in range(N)]
     piene = [f[ph][0] for ph in range(22, N)]
-    pr.riga("0.46/2", "Prepara la traccia piena: progetto nuovo, DUB, BAND, frasi di 4 battute. Memoria a 50 % e Acqua a zero. PLAY, e "
+    pr.riga("0.46/2", "Prepara la traccia piena: progetto nuovo, DUB, BAND, frasi di 4 battute. Memoria a 50 % e Durata a zero. PLAY, e "
             "dai al giardino solo l'hat (pad 3). Scegli la traccia 3 (HOME + bianco 3)", [
         ["campo", {"sonda": "f2a", "campo": "genre", "op": "==", "v": 11, "dico": "il genere e' DUB"}],
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "phrase_bars", "op": "==", "v": 4, "dico": "le frasi sono di 4 battute"}],
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.memoria", "op": "==", "v": 0.5, "dico": "la Memoria e' a 50 %"}],
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "memoria.frasi", "op": "==", "v": 32, "dico": "cioe' 32 frasi"}],
-        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0, "dico": "l'Acqua e' a zero"}],
+        ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0, "dico": "la Durata e' a zero"}],
         ["regia", {"sonda": "f2a", "traccia": D_HAT, "c'e'": True, "dico": "l'hat e' del giardino"}],
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "tracks.1", "op": "manca", "dico": "solo lui"}],
         ["campo", {"sonda": "scelta", "campo": "sel", "op": "==", "v": D_HAT, "dico": "la traccia 3 e' scelta"}]],
         orecchio="la riga in alto dello schermo, che dice quale pattern suona (T3 CH5 P4)")
     pr.riga("0.46/3", "In tre o quattro minuti l'hat usa tutti e otto i posti. Da li' devono continuare ad arrivare pattern nuovi, e lo "
-            "schermo dice GARDEN: T3 P2 SOWN, THE TRAIL KEEPS 20 (i numeri cambiano). Il primo arriva due o tre minuti dopo che la "
+            "schermo dice GARDEN: T3 P2 WRITTEN, HISTORY KEEPS 20 (i numeri cambiano). Il primo arriva due o tre minuti dopo che la "
             "traccia si e' riempita, poi circa uno al minuto", [
         ["campo", {"sonda": "f28a", "chi": "T3", "campo": "pon", "parte": 7, "op": ">", "v": 0, "dico": "in tre minuti e mezzo l'hat ha usato tutti e otto i posti"}],
-        ["uno_di", {"sonde": piene, "controllo": ["msg", {"re": "^GARDEN: T3 P\\d SOWN, THE TRAIL KEEPS \\d+$"}],
-                    "dico": "poi lo schermo dice che un pattern nuovo e' stato seminato e quante frasi tiene la scia"}],
+        ["uno_di", {"sonde": piene, "controllo": ["msg", {"re": "^GARDEN: T3 P\\d WRITTEN, HISTORY KEEPS \\d+$"}],
+                    "dico": "poi lo schermo dice che un pattern nuovo e' stato scritto e quante frasi tiene la cronologia"}],
         ["regia", {"sonda": "f47a", "chi": "giardino", "campo": "memoria.riciclati", "op": ">=", "v": 1, "dico": "il primo arriva entro tre minuti da quando la traccia si e' riempita"}],
         ["detto", {"chi": "giardino", "re": "T3: a new pattern is ready in P\\d .* in the place of one of the garden's own", "quanti": 3,
                    "dico": "e ne arrivano altri: almeno tre in questi minuti"}],
@@ -2836,12 +2837,12 @@ def p_g46b(pr):
         ["uno_di", {"sonde": piene, "controllo": ["campo", {"chi": "T3", "campo": "pat", "op": "==", "v": 1}], "dico": "a traccia piena il P1 torna"}],
         ["uno_di", {"sonde": tutte, "tutti": True, "controllo": ["campo", {"chi": "T3", "campo": "pon", "parte": 0, "op": "==", "v": 17}],
                     "dico": "e in ogni frase ha i suoi 17 passi: nessuno ci ha scritto sopra"}]])
-    pr.riga("0.46.1/5", "La traccia piena. Frasi di 4 battute, Acqua a zero, Memoria com'e' (32 frasi), solo l'hat. In una decina di "
-            "minuti devono arrivare parecchi pattern nuovi, e lo schermo dice GARDEN: T3 P4 SOWN, THE TRAIL KEEPS ...", [
+    pr.riga("0.46.1/5", "La traccia piena. Frasi di 4 battute, Durata a zero, Memoria com'e' (32 frasi), solo l'hat. In una decina di "
+            "minuti devono arrivare parecchi pattern nuovi, e lo schermo dice GARDEN: T3 P4 WRITTEN, HISTORY KEEPS ...", [
         ["regia", {"sonda": "f2a", "chi": "giardino", "campo": "memoria.frasi", "op": "==", "v": 32, "dico": "la Memoria com'e': 32 frasi"}],
         ["campo", {"sonda": "f28a", "chi": "T3", "campo": "pon", "parte": 7, "op": ">", "v": 0, "dico": "la traccia e' piena"}],
         ["detto", {"chi": "giardino", "re": "in the place of one of the garden's own", "quanti": 3, "dico": "e in meno di sette minuti arrivano tre pattern nuovi"}],
-        ["uno_di", {"sonde": piene, "controllo": ["msg", {"ha": "SOWN, THE TRAIL KEEPS"}], "dico": "con la scritta sullo schermo"}]],
+        ["uno_di", {"sonde": piene, "controllo": ["msg", {"ha": "WRITTEN, HISTORY KEEPS"}], "dico": "con la scritta sullo schermo"}]],
         orecchio="i dieci minuti interi (la macchina ne aspetta sette, e vuole tre pattern nuovi)")
     _fine(pr, at(4 * N, 2), playing=True)
 

@@ -39,7 +39,7 @@ install -m 755 "$ROOT/build/zynthian/sagga-zyn" $DEST/
 install -m 644 "$ROOT/tools/zynthian/pannello.html" "$ROOT/tools/zynthian/pagine.html" $DEST/
 install -m 755 "$ROOT/tools/zynthian/sagga_pagine.py" $DEST/
 rm -rf $DEST/pagine/sagga_*
-for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_break sagga_bsp; do
+for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_bsp; do          # (0.47: the Break page is gone - the rm above takes an old one away)
     install -d $DEST/pagine/$p
     install -m 644 "$ROOT/tools/raspimidihub/$p/__init__.py" $DEST/pagine/$p/
 done
@@ -61,7 +61,7 @@ cat <<EOF
 Fatto. Ora RIAVVIA lo Zynthian (reboot): SAGGA SEQ deve partire prima di JACK per tenersi i Launchpad.
 Dopo il riavvio:
   - il pannello: http://zynthian.local:8091/ sul tablet (o http://<ip dello Zynthian>:8091/)
-  - le pagine (Remote, Live, Motori, Mod, Mutes, Break, BeatStep): http://zynthian.local:8092/
+  - le pagine (Remote, Live, Engines, Mod, Mutes, BeatStep): http://zynthian.local:8092/
   - nello Zynthian, tra i dispositivi MIDI: attiva "SAGGA SEQ 1" in modo multitimbrico (docs/SAGGA-ZYNTHIAN.md)
   - se qualcosa non va: journalctl -u sagga-zyn -e, journalctl -u sagga-grid-bridge -e, journalctl -u sagga-pagine -e
 EOF

@@ -363,7 +363,7 @@ def new_core(seed=11, clock=None, **cfg):
 
 def t_mind():
     """the mind against a pretend FM-1: what ends is a seed; a tap sows - a proposal, a SWAP in the phrase's last bar,
-    born at the boundary; a life, then its child; the hands, FINE, GELA, no wind, no room, an FM-1 before 0.44"""
+    born at the boundary; a life, then its child; the hands, OUTRO, FREEZE, no wind, no room, an FM-1 before 0.44"""
     core = new_core()
     fm = FakeFM1(core)
     core.handle("hello")
@@ -421,15 +421,15 @@ def t_mind():
     # a hand on a track of the garden: it leaves; the pattern written over is a seed
     fm.feed("toccata", 0)
     check(0 not in core.orto and core.leds()[0] == 0, "a hand on T1: the garden leaves it")
-    # GELA: nothing is born; FINE: a track a phrase goes out
+    # FREEZE: nothing is born; OUTRO: a track a phrase goes out
     fm.feed("key", M.R_GELA)
     sown = len(fm.sown)
     fm.run(4 * 9)
-    check(len(fm.sown) == sown and core.leds()[M.R_GELA] == 1, "GELA: nine phrases, nothing sown")
+    check(len(fm.sown) == sown and core.leds()[M.R_GELA] == 1, "FREEZE: nine phrases, nothing sown")
     fm.feed("key", M.R_GELA)
     fm.feed("key", M.R_FINE)
     fm.run(8)
-    check(fm.state[5] == M.TS_OUT and core.finita and core.leds()[M.R_FINE] == 1, "FINE: the garden's track goes out, the garden is over (%s)" % fm.state[5])
+    check(fm.state[5] == M.TS_OUT and core.finita and core.leds()[M.R_FINE] == 1, "OUTRO: the garden's track goes out, the garden is over (%s)" % fm.state[5])
     fm.feed("key", M.R_FINE)
     check(not core.finita and not core.rules[M.R_FINE], "a tap again: a new garden")
     # no wind: a return of what ended, as it was
@@ -444,7 +444,7 @@ def t_mind():
     fm2.feed("key", 2)
     c2 = core2.orto[2]["child"]
     check(not fm2.sown and c2 is not None and c2.get("ritorno") and c2["slot"] == 0 and c2["fase"] == "pronto",
-          "VENTO off: the hat that ended comes back as it was - it is still in P1 of the track: nothing is written (%s %s)" % (fm2.sown, c2))
+          "MUTATE off: the hat that ended comes back as it was - it is still in P1 of the track: nothing is written (%s %s)" % (fm2.sown, c2))
     while fm2.bar % 4 != 3:
         fm2.run(1)
     check(fm2.moves[-1][1:] == (M.MV_SWAP, 2, 0), "... a SWAP to P1 in the phrase's last bar (%s)" % fm2.moves[-1:])
@@ -759,8 +759,8 @@ def t_vita():
     check(7 not in core.orto and fm.moves[n:] and fm.moves[-1][1:3] == (M.MV_IN, 7), "its pad tapped while it rests: the garden leaves it - and gives it back playing (an IN) (%s)" % fm.moves[n:])
 
     # ---- 0.45: a rest is the garden's to keep. The garden leaves the track (a hand wrote on it): nobody keeps the rest, the
-    # FM-1 brings the track back at the next boundary. GELA: who rests rests on. A solo: nothing comes in by itself. A
-    # section of the pilot's refuses the IN: the rest is kept, asked again. FINE: who rests is out for good
+    # FM-1 brings the track back at the next boundary. FREEZE: who rests rests on. A solo: nothing comes in by itself. A
+    # section of the pilot's refuses the IN: the rest is kept, asked again. OUTRO: who rests is out for good
     def resting(**cfg):
         core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0, **cfg)
         fm.feed("key", 7)
@@ -778,14 +778,14 @@ def t_vita():
     n = len(fm.moves)
     fm.run(P * 8)
     check(7 in fm.rest and not fm.woke and not fm.moves[n:] and len([1 for b, tl in fm.kept if 7 in tl]) >= 8,
-          "GELA while the lead rests: nothing moves, and it rests on - still told so every phrase")
+          "FREEZE while the lead rests: nothing moves, and it rests on - still told so every phrase")
     fm.feed("key", M.R_GELA)
     for _ in range(P * 12):
         fm.bar_line()
         if fm.state[7] == M.TS_IN:
             break
     check(fm.state[7] == M.TS_IN and not fm.woke and any(m[1:3] == (M.MV_IN, 7) for m in fm.moves[n:]),
-          "GELA off: its rest goes on from where it stood, then the garden wakes it (bar %d)" % fm.bar)
+          "FREEZE off: its rest goes on from where it stood, then the garden wakes it (bar %d)" % fm.bar)
     core, fm = resting()
     fm.solo = True
     fm.silent[5] = True                                                  # the hands: the kick in solo - the bass (in) is not heard
@@ -819,9 +819,9 @@ def t_vita():
     fm.run(P * 6)
     outs = [m for m in fm.moves[n:] if m[1:3] == (M.MV_OUT, 7)]
     check(len(outs) == 1 and outs[0][0] % P == P - 1 and 7 not in fm.rest and fm.state[7] == M.TS_OUT and not fm.woke and core.orto[7]["riposo"] is None,
-          "FINE while the lead rests: an OUT for it - out for good, the FM-1 does not bring it back when nobody keeps its rest (%s)" % outs)
+          "OUTRO while the lead rests: an OUT for it - out for good, the FM-1 does not bring it back when nobody keeps its rest (%s)" % outs)
 
-    # ---- a rest the FM-1 refuses: the voice lives on; AUTOSEMINA off: nobody ends, who rests wakes as it was
+    # ---- a rest the FM-1 refuses: the voice lives on; AUTO off: nobody ends, who rests wakes as it was
     core, fm = band(7, acqua=0.0, riposo=1.0, respiro=1.0)
     fm.refuse.add((M.MV_RIPOSO, 7))
     fm.feed("key", 7)
@@ -839,7 +839,7 @@ def t_vita():
     n = len(fm.moves)
     fm.run(P * 14)
     check(fm.state[7] == M.TS_IN and fm.pat[7] == pat and [m[1:] for m in fm.moves[n:]] == [(M.MV_IN, 7, pat)] and core.orto[7]["voice"]["how"] == "ritorno",
-          "AUTOSEMINA off while the lead rests: it wakes as it was, and stays (%s)" % [m[1:] for m in fm.moves[n:]])
+          "AUTO off while the lead rests: it wakes as it was, and stays (%s)" % [m[1:] for m in fm.moves[n:]])
 
     # ---- the climate: no rests, no growth; an FM-1 of 0.44: none of it at all
     core, fm = band(7, acqua=0.0, riposo=0.0, respiro=1.0)
@@ -870,7 +870,7 @@ def t_vita():
     fm.run(P * 3)
     check(not fm.moves and core.orto[2]["wait"] == "humus", "... and on an empty track with an empty humus it waits: no PROPONI there")
 
-    # ---- FINE: the ones that go next wither first
+    # ---- OUTRO: the ones that go next wither first
     core, fm = band(7, acqua=1.0, riposo=0.0, respiro=1.0, fine_frasi=3)
     for t in (2, 7, 9, 0):
         fm.feed("key", t)
@@ -882,7 +882,7 @@ def t_vita():
     outs = [(b, a) for b, kind, a, _ in fm.moves if kind == M.MV_OUT and b > b0]
     wv = {b: v for b, v in fm.vig}
     check([a for _, a in outs] == [7, 2, 0, 9] and all(low(wv[b - P][a]) == 8 and wv[b - P][a] != KEEP for b, a in outs[2:] if a != 0),
-          "FINE in three phrases: the lead and the hat, the kick, the pad last - the pad withers in the phrase before it goes (%s)" % outs)
+          "OUTRO in three phrases: the lead and the hat, the kick, the pad last - the pad withers in the phrase before it goes (%s)" % outs)
 
 
 def t_fine_sentita():
@@ -1369,7 +1369,7 @@ def t_invecchiano():
                 if full is None and len(fm.slots[2]) == 8:
                     full = ph
                 if scenes_at is not None and ph == scenes_at:
-                    fm.scenes |= {(2, q) for q in fm.made[2]}   # (SALVA VIAGGIO: the scenes hold what the garden made)
+                    fm.scenes |= {(2, q) for q in fm.made[2]}   # (SAVE THE SET: the scenes hold what the garden made)
             sown = [b // P for t, q, b in fm.sown if t == 2]
             return dict(core=core, fm=fm, full=full, heard=heard, true=true, sown=sown,
                         after=[x for x in sown if full is not None and x > full])
@@ -1454,7 +1454,7 @@ def t_invecchiano():
 
 def t_ritorno_pensato():
     """0.46.2, A RETURN ONLY THOUGHT OF IS NOT THE GARDEN'S DOING - the mind against a pretend FM-1 of 0.46. The hat given
-    to the garden with the water at 0: its child is born; a phrase later the player sends it back (INDIETRO: the pattern
+    to the garden with the water at 0: its child is born; a phrase later the player sends it back (BACK: the pattern
     before is back at the phrase's line - the STATO first, where the mind prepares the voice's next one, then the TRACCE).
     Whatever the mind had just thought of - a new pattern, or the return of that very pattern - the voice was sent back
     by the player: it is no seed and does not come again, and what plays is the garden's voice for a life. Until 0.46.1
@@ -1484,7 +1484,7 @@ def t_ritorno_pensato():
         fm.run(3)                                           # its first phrase
         n_log = len(fm.log)
         n_seeds = len([x for x in core.humus.to_list() if x["track"] == 2 and x["origin"] == "giardino"])
-        fm.launch(2, 0)                                     # INDIETRO: at the line the hat's own pattern is back
+        fm.launch(2, 0)                                     # BACK: at the line the hat's own pattern is back
         fm.bar_line()
         said = fm.log[n_log:]
         kind = "ritorno" if any("P1 comes back" in ln for ln in said) else "nuovo"
@@ -1554,7 +1554,7 @@ def t_ripresa():
     core5.rules[M.R_VENTO] = False
     core5.riprendi({"tracce": {}})
     check(core5.rules[M.R_VENTO] is False and core5.rules[M.R_AUTOSEMINA] is True, "a state that says nothing of the rules leaves them")
-    # FINE and GELA come back as they stood
+    # OUTRO and FREEZE come back as they stood
     core6, fm6 = band11(9, only=[2, 7])
     fm6.feed("key", M.R_FINE)
     fm6.run(P * 6)
@@ -1562,10 +1562,10 @@ def t_ripresa():
     core7 = new_core(seed=10)
     core7.riprendi(v6)
     check(core6.finita and v6["finita"] and M.R_FINE in v6["regole"] and core7.rules[M.R_FINE] and core7.finita and core7.leds()[M.R_FINE] == 1,
-          "a garden whose FINE is over: started again it is still over (its pad lit, nothing moves)")
+          "a garden whose OUTRO is over: started again it is still over (its pad lit, nothing moves)")
     core8 = new_core(seed=11)
     core8.riprendi(dict(v6, regole=[M.R_AUTOSEMINA, M.R_VENTO, M.R_GELA], finita=True))
-    check(core8.rules[M.R_GELA] and not core8.rules[M.R_FINE] and not core8.finita, "GELA comes back; \"over\" means nothing without FINE")
+    check(core8.rules[M.R_GELA] and not core8.rules[M.R_FINE] and not core8.finita, "FREEZE comes back; \"over\" means nothing without OUTRO")
     # ---- the worker's file
     d = tempfile.mkdtemp()
     sp = os.path.join(d, "stato.json")
@@ -1733,11 +1733,11 @@ def t_set():
 
 
 def t_un_fine():
-    """0.46.1, ONE FINE WHEN THE PILOT LEADS. The mind: told that the pilot's FINE comes or plays it holds still as with
-    GELA - no move, no sowing, no voice older - and goes on when the piece is over; while the pilot leads pad 16 shows
-    the pilot's FINE and a tap that reaches the mind does not begin the garden's own; a FINE of the garden's own that is
-    on when the pilot begins to lead is over (a new garden); with the pilot off pad 16 is the garden's own FINE, as
-    ever. The seat: with the pilot leading a tap on pad 16 asks the pilot for its FINE and is not handed to the garden"""
+    """0.46.1, ONE OUTRO WHEN THE PILOT LEADS. The mind: told that the pilot's OUTRO comes or plays it holds still as with
+    FREEZE - no move, no sowing, no voice older - and goes on when the piece is over; while the pilot leads pad 16 shows
+    the pilot's OUTRO and a tap that reaches the mind does not begin the garden's own; an OUTRO of the garden's own that is
+    on when the pilot begins to lead is over (a new garden); with the pilot off pad 16 is the garden's own OUTRO, as
+    ever. The seat: with the pilot leading a tap on pad 16 asks the pilot for its OUTRO and is not handed to the garden"""
     P = 4
     GM = (M.MV_IN, M.MV_SWAP, M.MV_OUT, M.MV_RIPOSO, M.MV_PROPONI)
 
@@ -1753,16 +1753,16 @@ def t_un_fine():
     core, fm, mv, sown, _ = run(None)
     check(len(mv) >= 2, "left alone, with voices that live two phrases, the garden moves at the boundaries (%s)" % mv)
     core, fm, mv, sown, ages = run({"guida": 1, "fine": 1})
-    check(not mv and not sown, "told that the pilot's FINE comes it holds still: no move and no sowing in four phrases (%s, %s)" % (mv, sown))
+    check(not mv and not sown, "told that the pilot's OUTRO comes it holds still: no move and no sowing in four phrases (%s, %s)" % (mv, sown))
     now = {t: g["voice"]["age"] for t, g in core.orto.items() if g["voice"] is not None}
-    check(ages and now == ages, "... and no voice grows older meanwhile, as with GELA (%s -> %s)" % (ages, now))
+    check(ages and now == ages, "... and no voice grows older meanwhile, as with FREEZE (%s -> %s)" % (ages, now))
     st = core.status()
     check(core.leds()[M.R_FINE] == 2 and st["guida"] is True and st["chiusura"] == 1 and any("holds still" in x for x in fm.log),
-          "pad 16 is red - the pilot's FINE comes - and the page is told (%s)" % core.leds()[12:])
+          "pad 16 is red - the pilot's OUTRO comes - and the page is told (%s)" % core.leds()[12:])
     fm.feed("pilota", {"guida": 1, "fine": 2})
     check(core.leds()[M.R_FINE] == 1 and core.status()["chiusura"] == 2, "... lit while it plays (%s)" % core.leds()[12:])
     fm.feed("key", M.R_FINE)
-    check(not core.rules[M.R_FINE] and any("FINE is the pilot's" in x for x in fm.log), "a tap on pad 16 that reaches the mind while the pilot leads: the garden's own FINE does not begin")
+    check(not core.rules[M.R_FINE] and any("OUTRO is the pilot's" in x for x in fm.log), "a tap on pad 16 that reaches the mind while the pilot leads: the garden's own OUTRO does not begin")
     fm.feed("pilota", {"guida": 0, "fine": 0})
     n0 = len(fm.moves)
     fm.run(P * 4)
@@ -1770,29 +1770,29 @@ def t_un_fine():
           "the piece is over: the garden goes on (%s)" % [m for m in fm.moves[n0:] if m[1] in GM][:3])
     fm.feed("pilota", {"guida": "x", "fine": 9})              # (what is no such thing)
     fm.feed("pilota", None)
-    check(core.guida is True and core.chiusura == 0, "a FINE that is neither coming nor playing is none; a line that is not one changes nothing")
+    check(core.guida is True and core.chiusura == 0, "an OUTRO that is neither coming nor playing is none; a line that is not one changes nothing")
     fm.feed("pilota", {"guida": 0, "fine": 0})
-    # the pilot off: pad 16 is the garden's own FINE, as ever
+    # the pilot off: pad 16 is the garden's own OUTRO, as ever
     fm.feed("key", M.R_FINE)
-    check(core.rules[M.R_FINE] and core.leds()[M.R_FINE] == 2, "with the pilot off pad 16 is the garden's own FINE: its tracks go out (%s)" % core.leds()[12:])
+    check(core.rules[M.R_FINE] and core.leds()[M.R_FINE] == 2, "with the pilot off pad 16 is the garden's own OUTRO: its tracks go out (%s)" % core.leds()[12:])
     fm.run(P * 6)
     check(core.finita and core.leds()[M.R_FINE] == 1 and all(fm.state[t] == M.TS_OUT for t in (2, 7, 8)), "... all out in its phrases (%s)" % [fm.state[t] for t in (2, 7, 8)])
-    # a FINE of row 1 with the pilot off (a section tapped by hand): the garden holds still too; its pad is its own
+    # an OUTRO of row 1 with the pilot off (a section tapped by hand): the garden holds still too; its pad is its own
     fm.feed("pilota", {"guida": 0, "fine": 1})
-    check(core.chiusura == 1 and core.leds()[M.R_FINE] == 1, "row 1's FINE with the pilot off: the garden holds still, pad 16 shows its own FINE (%s)" % core.leds()[12:])
+    check(core.chiusura == 1 and core.leds()[M.R_FINE] == 1, "row 1's OUTRO with the pilot off: the garden holds still, pad 16 shows its own OUTRO (%s)" % core.leds()[12:])
     fm.feed("pilota", {"guida": 0, "fine": 0})
-    # the pilot begins to lead: the garden's own FINE is over - a new garden
+    # the pilot begins to lead: the garden's own OUTRO is over - a new garden
     fm.log = []
     fm.feed("pilota", {"guida": 1, "fine": 0})
     check(not core.rules[M.R_FINE] and not core.finita and core.leds()[M.R_FINE] == 0 and any("a new garden" in x for x in fm.log),
-          "the pilot begins to lead: the garden's own FINE is over, a new garden (%s)" % fm.log[:1])
+          "the pilot begins to lead: the garden's own OUTRO is over, a new garden (%s)" % fm.log[:1])
     fm.run(P)
     check(all(fm.state[t] == M.TS_IN for t in (2, 7, 8)), "... its tracks play again at the next phrase (%s)" % [fm.state[t] for t in (2, 7, 8)])
     # the bridge's word for what the pilot is at
-    check(B.pilot_ending({"on": True, "section": "PIENO", "coming": "FINE"}) == (True, 1) and B.pilot_ending({"on": True, "section": "FINE", "coming": None}) == (True, 2)
-          and B.pilot_ending({"on": False, "section": None, "coming": "FINE"}) == (False, 1) and B.pilot_ending({"on": True, "section": "RESPIRO", "coming": "TENSIONE"}) == (True, 0)
+    check(B.pilot_ending({"on": True, "section": "DROP", "coming": "OUTRO"}) == (True, 1) and B.pilot_ending({"on": True, "section": "OUTRO", "coming": None}) == (True, 2)
+          and B.pilot_ending({"on": False, "section": None, "coming": "OUTRO"}) == (False, 1) and B.pilot_ending({"on": True, "section": "BREAK", "coming": "BUILD"}) == (True, 0)
           and B.pilot_ending({"on": False, "error": "x"}) == (False, 0) and B.pilot_ending(None) == (False, 0),
-          "the bridge says of the pilot: it leads or not; its FINE comes, plays, or neither; a pilot that failed leads nothing")
+          "the bridge says of the pilot: it leads or not; its OUTRO comes, plays, or neither; a pilot that failed leads nothing")
     # the seat: the tap goes to the pilot
     core2, fm2 = band11(6, only=[2, 7])
     seat = G.GardenSeat.__new__(G.GardenSeat)
@@ -1806,10 +1806,10 @@ def t_un_fine():
 
     def ask():
         asked.append(1)
-        pst["coming"] = "FINE"
+        pst["coming"] = "OUTRO"
     seat.link_pilot(lambda: B.pilot_ending(pst), ask)
     seat.on_key(M.R_FINE)
-    check(core2.rules[M.R_FINE] and not asked, "the seat, the pilot off: a tap on pad 16 is the garden's (its own FINE begins)")
+    check(core2.rules[M.R_FINE] and not asked, "the seat, the pilot off: a tap on pad 16 is the garden's (its own OUTRO begins)")
     seat.on_key(M.R_FINE)
     check(not core2.rules[M.R_FINE], "... and again: a new garden")
     pst["on"] = True
@@ -1817,8 +1817,8 @@ def t_un_fine():
     check(core2.guida is True, "the pilot turned on: the mind is told before the STATO")
     seat.on_key(M.R_FINE)
     check(asked == [1] and not core2.rules[M.R_FINE] and core2.chiusura == 1 and r.leds and r.leds[-1][M.R_FINE] == 2
-          and any("the pilot's FINE is asked for" in x for x in logs),
-          "the seat, the pilot leading: a tap on pad 16 asks the pilot for its FINE; the garden's own does not begin; the pad is red (%s)" % (r.leds[-1][12:] if r.leds else None))
+          and any("the pilot's OUTRO is asked for" in x for x in logs),
+          "the seat, the pilot leading: a tap on pad 16 asks the pilot for its OUTRO; the garden's own does not begin; the pad is red (%s)" % (r.leds[-1][12:] if r.leds else None))
     pst.update(on=False, coming=None)
     seat.tick(0.0) if hasattr(seat, "lines") else seat._pilot_sync()
     check(core2.guida is False and core2.chiusura == 0, "the piece over, the pilot off: the mind is told")
@@ -1973,7 +1973,7 @@ def t_seat():
     check(seat.status().get("old_fm1") is False, "... and no more once it is 0.44")
     seat.hello()
     check(pump(lambda: r.leds), "the worker answers the hello: its LEDs (%s)" % logs[-3:])
-    check(r.leds[-1][M.R_AUTOSEMINA] == 1 and r.leds[-1][M.R_VENTO] == 1 and r.leds[-1][:12] == [0] * 12, "AUTOSEMINA and VENTO lit, no track yet (%s)" % r.leds[-1])
+    check(r.leds[-1][M.R_AUTOSEMINA] == 1 and r.leds[-1][M.R_VENTO] == 1 and r.leds[-1][:12] == [0] * 12, "AUTO and MUTATE lit, no track yet (%s)" % r.leds[-1])
     seat.on_tracce(tracce({}))
     for bar in range(6):
         seat.on_stato(stato(bar))
@@ -2074,7 +2074,7 @@ def t_bridge():
         def link_pilot(self, state, fine): self.linked, self.seen = (state, fine), []   # 0.46.1
         def tick(self, now):
             self.calls.append("tick")
-            if getattr(self, "linked", None) is not None and len(self.seen) < 2:      # (what the pilot is at; then its FINE asked)
+            if getattr(self, "linked", None) is not None and len(self.seen) < 2:      # (what the pilot is at; then its OUTRO asked)
                 if self.seen:
                     self.linked[1]()
                 self.seen.append(self.linked[0]())
@@ -2140,14 +2140,14 @@ def t_bridge():
     check(leds and len(leds[-1]) == 5 + 32 + 1 and leds[-1][5:21] == [0] * 16 and leds[-1][21:37] == [1] * 16,
           "its LEDs on row 2, row 1 dark (no pilot) (%s)" % (leds[-1] if leds else None))
     check((states[-1].get("giardino") or {}).get("rules") == [6], "the page sees what it does (%s)" % states[-1].get("giardino"))
-    check(seat is not None and getattr(seat, "linked", None) is None, "0.46.1: no pilot in the bridge: the garden is linked to none (pad 16 is its own FINE)")
+    check(seat is not None and getattr(seat, "linked", None) is None, "0.46.1: no pilot in the bridge: the garden is linked to none (pad 16 is its own OUTRO)")
     made.clear()
-    rc, fm1, states, out, err = run(d, args=("--pilota",))      # 0.46.1: ONE FINE WHEN THE PILOT LEADS - both in the bridge
+    rc, fm1, states, out, err = run(d, args=("--pilota",))      # 0.46.1: ONE OUTRO WHEN THE PILOT LEADS - both in the bridge
     seat = made[-1] if made else None
     seen = getattr(seat, "seen", None)
     sez = [m for m in fm1 if m[:5] == B.SX_HEAD + [0x59] and m[5] == 0x40]
     check(rc == 0 and seen == [(False, 0), (False, 2)] and sez and sez[-1][6] == 4,
-          "0.46.1: the pilot and the garden both in the bridge: linked - the garden hears what the pilot is at, and its FINE asked "
+          "0.46.1: the pilot and the garden both in the bridge: linked - the garden hears what the pilot is at, and its OUTRO asked "
           "through the link is the pilot's own (the melodic tracks alone: SEZIONE %s; %s)" % (sez[-1][6] if sez else None, seen))
     made.clear()
     rc, fm1, states, out, err = run(d, foreign=True)
@@ -2168,7 +2168,7 @@ def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None, res
     """THE REAL FIRMWARE AND THE PI'S SIDE TOGETHER, in the simulator (a co-simulation): the bridge's own Regista, the
     garden's seat and the mind talk to the FM-1 in its own time. The simulator runs a script to its end, so the run is
     made again with what the Pi's side answered - what is sure, and the first new message - until both agree.
-    setup(s) writes the hands' part and returns the time of PLAY; taps: [(ms after PLAY, pad of the REGIA view 16-31)];
+    setup(s) writes the hands' part and returns the time of PLAY; taps: [(ms after PLAY, pad of the AUTO view 16-31)];
     pilot: a plan of sections - the pilot too, on row 1, started just before PLAY (as the bridge seats the two);
     restarts (0.46.1): [ms after PLAY] - the bridge is started again there: another regista (it asks the FM-1 to say
     its STATO and TRACCE again, as the bridge does when it starts), another mind with the humus and the state the
@@ -2203,7 +2203,7 @@ def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None, res
                     def on_key(self, r): pi_.pil.on_key(r, pi_.now_ms / 1000.0)
                 self.pil = PL.Pilota(self.regista.mossa, self.regista.join(PilotPlayer(), 0), log=self.logs.append, minutes=5,
                                      clock=lambda: self.now_ms / 1000.0)
-                # 0.46.1: ONE FINE WHEN THE PILOT LEADS - linked as the bridge's main links the two
+                # 0.46.1: ONE OUTRO WHEN THE PILOT LEADS - linked as the bridge's main links the two
                 seat.link_pilot(lambda: B.pilot_ending(self.pil.status()), lambda: self.pil.on_key(B.PILOT_FINE_KEY, self.now_ms / 1000.0))
 
         def send(self, msg):
@@ -2233,7 +2233,7 @@ def cosim(X, setup, bars, taps, cfg=None, seed=21, max_runs=900, pilot=None, res
         log = X.run(s, end, std=True)
         pi = Pi()
         pi.seat.hello()
-        # (a tap on the REGIA view is the FM-1's own message to the Pi: fed here at its time)
+        # (a tap on the AUTO view is the FM-1's own message to the Pi: fed here at its time)
         ev = sorted([(tm, 1, m) for tm, m in log.sysex] + [(int(t_play + dt), 0, B.SX_HEAD + [0x55, r, 0xF7]) for dt, r in taps]
                     + ([(int(t_play - 50), 0, None)] if pilot is not None else [])
                     + [(int(t_play + dt), 0, "restart") for dt in restarts], key=lambda e: (e[0], e[1]))
@@ -2292,7 +2292,7 @@ def t_simulator():
         for b in (12, 16, 20, 24, 28):
             s.at(int(t_play + b * BAR + 250), "probe")
         return t_play
-    # bar 10: REGIA row 2, pad 1 - T1 is the garden's; pad 6: T6
+    # bar 10: AUTO row 2, pad 1 - T1 is the garden's; pad 6: T6
     log, pi, frames, runs, t0 = cosim(X, setup, 30, [(9 * BAR + 300, 16), (9 * BAR + 400, 21)])
     kinds = [f[1].split()[3] for f in frames]
     check(kinds.count("57") >= 3, "LEGGI: the patterns that sounded four bars are read (%d reads)" % kinds.count("57"))
@@ -2332,7 +2332,7 @@ def t_song():
     """THE EVENING IS THE SONG - the real firmware and the Pi's side, seventy bars. The hat's track has two free patterns
     (five are the player's, never played); the garden is given it and its voices live two or three phrases. Two children
     are written, then what the track has comes back. At the end: every phrase of the journey's trail names, for the hat,
-    a pattern that still holds exactly the steps that were heard in that phrase; SALVA VIAGGIO makes scenes and a song
+    a pattern that still holds exactly the steps that were heard in that phrase; SAVE THE SET makes scenes and a song
     of them; and the player's patterns are as they were written"""
     X = _sim()
     BAR, STEP = X.BAR_MS, X.STEP_MS
@@ -2351,7 +2351,7 @@ def t_song():
         t_play = t + 1200
         s.tap_btn(t_play, X.PLAY)
         te = int(t_play + (BARS - 3) * BAR + 200)
-        s.press(te, X.SAVE); s.tap_key(te + 30, X.wk(15)); s.release(te + 100, X.SAVE)   # SALVA VIAGGIO
+        s.press(te, X.SAVE); s.tap_key(te + 30, X.wk(15)); s.release(te + 100, X.SAVE)   # SAVE THE SET
         s.at(te + 200, "dump", 0)
         for pp in range(8):                                                      # every pattern of the hat's track, read
             s.at(te + 300 + 400 * pp, "sx", "7D 53 47 57 02 %02X" % pp)
@@ -2390,7 +2390,7 @@ def t_song():
             runs_of.append([pt, 0])
         runs_of[-1][1] += 4
     check(song and [x["patterns"][2] for x in song] == [r[0] for r in runs_of] and [x["bars"] for x in song] == [r[1] for r in runs_of],
-          "SALVA VIAGGIO: the evening is scenes and a song - the hat's patterns and their bars as they were played (%s)"
+          "SAVE THE SET: the evening is scenes and a song - the hat's patterns and their bars as they were played (%s)"
           % [(x["patterns"][2], x["bars"]) for x in song])
     late = [round(tm - (t0 + round((tm - t0) / STEP) * STEP), 1) for tm, n, v in log.notes(ch=0, after=t0 - 5)]
     check(late and max(abs(x - late[0]) for x in late) <= 2, "the kick keeps its time all along (%s)" % sorted(set(late))[:6])
@@ -2401,7 +2401,7 @@ def t_memoria_sim():
     (four patterns are the player's, never played) and its voices live two phrases: the track is full at the third
     birth, and the garden goes on - each new pattern takes the place of the one heard longest ago, and the FM-1's trail
     forgets the phrases that had it. At the end: every phrase the trail still has names, for the hat, a pattern that
-    holds exactly the steps that were heard in that phrase; SALVA VIAGGIO makes its scenes of those; the player's
+    holds exactly the steps that were heard in that phrase; SAVE THE SET makes its scenes of those; the player's
     patterns are as they were written; STATO and the page say how many phrases the trail holds"""
     X = _sim()
     BAR, STEP = X.BAR_MS, X.STEP_MS
@@ -2421,7 +2421,7 @@ def t_memoria_sim():
         s.tap_btn(t_play, X.PLAY)
         te = int(t_play + (BARS - 3) * BAR + 200)
         s.at(te - 100, "dump", 0)                                                # [0] the trail as the evening left it
-        s.press(te, X.SAVE); s.tap_key(te + 30, X.wk(15)); s.release(te + 100, X.SAVE)   # SALVA VIAGGIO
+        s.press(te, X.SAVE); s.tap_key(te + 30, X.wk(15)); s.release(te + 100, X.SAVE)   # SAVE THE SET
         s.at(te + 200, "dump", 0)                                                # [1]
         for pp in range(8):                                                      # every pattern of the hat's track, read
             s.at(te + 300 + 400 * pp, "sx", "7D 53 47 57 02 %02X" % pp)
@@ -2467,7 +2467,7 @@ def t_memoria_sim():
             runs_of.append([pt, 0])
         runs_of[-1][1] += 4
     check(song and [x["patterns"][2] for x in song] == [r[0] for r in runs_of] and [x["bars"] for x in song] == [r[1] for r in runs_of],
-          "SALVA VIAGGIO: scenes and a song of what the trail has - the hat's patterns and their bars as they were heard (%s)"
+          "SAVE THE SET: scenes and a song of what the trail has - the hat's patterns and their bars as they were heard (%s)"
           % [(x["patterns"][2], x["bars"]) for x in song])
     st = [m for tm, m in log.sysex if m[4] == 0x50 and tm < te - 100]
     mem = pi.core.status()["memoria"]
@@ -2538,11 +2538,11 @@ def t_indietro_sim():
             s.at(t, "sx", X.t044_frase(5, (0, 6, 12, 16, 22, 28), note=36)); t += 40  # T6 the bass
             s.at(t, "sx", X.t044_frase(2, range(2, 32, 4), note=60)); t += 40        # T3 the hat
             t = X.vg_bars4(s, t + 100)
-            t = X.vg_on(s, t + 100)                                                # the MOSSE: black 9 is INDIETRO
+            t = X.vg_on(s, t + 100)                                                # the MOVES: black 9 is BACK
             t_play = t + 200
             s.tap_btn(t_play, X.PLAY)
             if back_bar is not None:
-                s.tap_key(int(t_play + back_bar * BAR + 300), X.bk(8))               # INDIETRO ...
+                s.tap_key(int(t_play + back_bar * BAR + 300), X.bk(8))               # BACK ...
                 s.tap_key(int(t_play + back_bar * BAR + 500), X.bk(8))               # ... two phrases
             for b in range(0, 60):
                 s.at(int(t_play + b * BAR + 200), "dump", 0)
@@ -2563,30 +2563,30 @@ def t_indietro_sim():
     hat = lambda lg, k: sorted({int((tm - (t0 + 4 * k * BAR)) / STEP + 0.25) % 32 for tm, n, v in lg.notes(ch=4, after=int(t0 + 4 * k * BAR - 5), before=int(t0 + 4 * (k + 1) * BAR - 5))})
     log2, pi2, frames2, runs2, t0b = cosim(X, setup_with(4 * ph + 1), 56, taps, cfg=cfg)
     check(t0b == t0 and [f for f in frames2 if f[0] < t0 + (4 * ph + 3) * BAR] == [f for f in frames if f[0] < t0 + (4 * ph + 3) * BAR],
-          "the same evening with an INDIETRO of two phrases asked in phrase %d: the same up to its last bar" % (ph + 1))
+          "the same evening with an BACK of two phrases asked in phrase %d: the same up to its last bar" % (ph + 1))
     q = log2.viaggio[4 * ph + 3]["queue"]
     check(q[:1] == ["BACK/2/0"] and any(x.startswith("SWAP/2/") for x in q[1:]), "in its last bar the queue has the way back, and after it the garden's SWAP (%s)" % q)
     check(pat(log2, ph + 1) == pat(log2, ph - 2) and hat(log2, ph + 1) == hat(log2, ph - 2) and pat(log, ph + 1) != pat(log, ph - 2),
           "at the boundary the phrase called back plays whole: the hat's pattern and its hits are those of two phrases before (P%s, %d hits) - "
-          "not the garden's new one (without the INDIETRO: P%s)" % (pat(log2, ph + 1), len(hat(log2, ph + 1)), pat(log, ph + 1)))
+          "not the garden's new one (without the BACK: P%s)" % (pat(log2, ph + 1), len(hat(log2, ph + 1)), pat(log, ph + 1)))
     later = [tm for tm, hx in frames2 if hx.startswith("7D 53 47 59 03 02") and tm > t0 + (4 * ph + 4) * BAR]
     check(later and len({pat(log2, k) for k in range(ph + 2, 13)}) >= 2 and all(e[2] == 0 for e in [m[5:8] for tm, m in log2.sysex if m[4] == 0x5A]),
           "... and the garden goes on from there: its patterns come in again at the boundaries after (%d more moves)" % len(later))
     tv = [x for x in log2.vtrail if x["t"] == log2.viaggio[-1]["t"]]
     check(log2.viaggio[4 * ph + 5]["trail"] < log.viaggio[4 * ph + 5]["trail"] and len(tv) == log2.viaggio[-1]["trail"],
-          "the trail forgot the phrases after the one called back (%d phrases, %d without the INDIETRO)" % (log2.viaggio[4 * ph + 5]["trail"], log.viaggio[4 * ph + 5]["trail"]))
+          "the trail forgot the phrases after the one called back (%d phrases, %d without the BACK)" % (log2.viaggio[4 * ph + 5]["trail"], log.viaggio[4 * ph + 5]["trail"]))
 
 
 def t_together():
-    """THE PILOT AND THE GARDEN TOGETHER, with the real firmware: both in the journey's queue. The pilot leads ESSENZIALE,
-    PIENO, RESPIRO, TENSIONE, PIENO, FINE; the garden is given the hat (drums) and the chords (melodic) during PIENO.
+    """THE PILOT AND THE GARDEN TOGETHER, with the real firmware: both in the journey's queue. The pilot leads GROOVE,
+    DROP, BREAK, BUILD, DROP, OUTRO; the garden is given the hat (drums) and the chords (melodic) during DROP.
     The sections sound as the pilot means them - the garden never brings back a track a section rests: its SWAP for the
-    hat, asked just as RESPIRO takes the drums out, is refused and comes in when the drums are back; the chords' child
-    comes in at once. 0.46.1: when the pilot's FINE comes the garden holds still - it asks for nothing in the last bar
+    hat, asked just as BREAK takes the drums out, is refused and comes in when the drums are back; the chords' child
+    comes in at once. 0.46.1: when the pilot's OUTRO comes the garden holds still - it asks for nothing in the last bar
     before it"""
     X = _sim()
     BAR, STEP = X.BAR_MS, X.STEP_MS
-    PLAN = ["ESSENZIALE", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "FINE"]
+    PLAN = ["GROOVE", "DROP", "BREAK", "BUILD", "DROP", "OUTRO"]
 
     def setup(s):
         t = 100
@@ -2600,7 +2600,7 @@ def t_together():
         for ph in range(6):
             s.at(int(t_play + ph * 4 * BAR + 300), "dump", 0)
         return t_play
-    # bar 6 (PIENO): REGIA row 2, pads 3 and 9 - the hat and the chords are the garden's
+    # bar 6 (DROP): AUTO row 2, pads 3 and 9 - the hat and the chords are the garden's
     log, pi, frames, runs, t0 = cosim(X, setup, 25, [(5 * BAR + 300, 18), (5 * BAR + 400, 24)],
                                      cfg={"acqua": 0.0, "riposo": 0, "respiro": 0}, seed=9, pilot=PLAN)   # (0.45: no rests here: t_vita_pilota)
 
@@ -2609,20 +2609,20 @@ def t_together():
         return sorted({(st & 15) + 1 for tm, st, d1, d2 in log.msgs if (st & 0xF0) == 0x90 and d2 and a <= tm < b})
     heard = [chans(ph) for ph in range(6)]
     check(heard[:5] == [[1, 2, 5], [1, 2, 5, 9], [9], [1, 5, 9], [1, 2, 5, 9]] and heard[5] in ([9], []),
-          "the pilot's sections sound as it means them, the garden growing under them: ESSENZIALE the drums and the bass, PIENO all, "
-          "RESPIRO the chords alone, TENSIONE the drums and the chords, PIENO all, FINE (the channels heard a phrase: %s)" % heard)
+          "the pilot's sections sound as it means them, the garden growing under them: GROOVE the drums and the bass, DROP all, "
+          "BREAK the chords alone, BUILD the drums and the chords, DROP all, OUTRO (the channels heard a phrase: %s)" % heard)
     es = [(tm, m[5:8]) for tm, m in log.sysex if m[4] == 0x5A]
     refused = [(round((tm - t0) / BAR, 1), e) for tm, e in es if e[2]]
     check([e for _, e in refused] == [[3, 2, 1]] and [int(b) for b, _ in refused] == [7],
-          "one MOSSA refused in all, the garden's SWAP for the hat while an OUT waited for it: in bar 8 (RESPIRO takes the drums out). "
-          "0.46.1: none in bar 20 - the pilot's FINE comes and the garden holds still (until 0.46.0 it asked there too, and was "
-          "refused: FINE takes the drums out) - %s" % refused)
+          "one MOSSA refused in all, the garden's SWAP for the hat while an OUT waited for it: in bar 8 (BREAK takes the drums out). "
+          "0.46.1: none in bar 20 - the pilot's OUTRO comes and the garden holds still (until 0.46.0 it asked there too, and was "
+          "refused: OUTRO takes the drums out) - %s" % refused)
     swaps = [(int((tm - t0) // BAR), [int(x, 16) for x in hx.split()[4:7]]) for tm, hx in frames if hx.startswith("7D 53 47 59 03")]
     check([b for b, m in swaps if m[1] == 8][:1] == [7] and [b for b, m in swaps if m[1] == 2][:2] == [7, 11],
-          "the chords' child is queued in bar 8 and comes in with RESPIRO; the hat's is asked again in bar 12, when TENSIONE brings the drums back (%s)" % swaps)
+          "the chords' child is queued in bar 8 and comes in with BREAK; the hat's is asked again in bar 12, when BUILD brings the drums back (%s)" % swaps)
     v = log.viaggio
     check(v[2]["patterns"][8] == "2" and v[2]["patterns"][2] == "1" and v[3]["patterns"][2] == "2",
-          "RESPIRO: the chords play their new pattern, the hat (out) keeps its own; TENSIONE: the hat plays its new one (T3 %s -> %s, T9 %s)"
+          "BREAK: the chords play their new pattern, the hat (out) keeps its own; BUILD: the hat plays its new one (T3 %s -> %s, T9 %s)"
           % (v[2]["patterns"][2], v[3]["patterns"][2], v[2]["patterns"][8]))
     trail = [x for x in log.vtrail if x["t"] == v[5]["t"]]
     check(len(trail) == 5 and [x["mute"] & 0x125 for x in trail] == [0x100, 0, 0x25, 0x20, 0],
@@ -2809,12 +2809,12 @@ def t_vita_pilota_sim():
     bass, a hat, chords and a pad; the hat and the chords are the garden's and live short lives with rests (the pad, the
     player's, keeps the melodic parts from being all the garden's: the last of a group never rests). Whatever the garden
     does, each phrase sounds as the pilot's section means it - nothing of a group the section rests is ever heard - and
-    the pilot's PIENO does not wake a voice that rests"""
+    the pilot's DROP does not wake a voice that rests"""
     X = _sim()
     BAR = X.BAR_MS
-    PLAN = ["ESSENZIALE", "PIENO", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "PIENO", "RESPIRO", "PIENO", "FINE"]
-    ALLOW = {"ESSENZIALE": {1, 2, 5}, "PIENO": {1, 2, 5, 9, 10}, "RESPIRO": {9, 10}, "TENSIONE": {1, 5, 9, 10}, "FINE": {1, 2, 5, 9, 10}}
-    MUST = {"ESSENZIALE": {1, 2}, "PIENO": {1, 2, 10}, "RESPIRO": {10}, "TENSIONE": {1, 10}, "FINE": set()}
+    PLAN = ["GROOVE", "DROP", "DROP", "BREAK", "BUILD", "DROP", "DROP", "BREAK", "DROP", "OUTRO"]
+    ALLOW = {"GROOVE": {1, 2, 5}, "DROP": {1, 2, 5, 9, 10}, "BREAK": {9, 10}, "BUILD": {1, 5, 9, 10}, "OUTRO": {1, 2, 5, 9, 10}}
+    MUST = {"GROOVE": {1, 2}, "DROP": {1, 2, 10}, "BREAK": {10}, "BUILD": {1, 10}, "OUTRO": set()}
 
     def setup(s):
         t = 100
@@ -2841,31 +2841,31 @@ def t_vita_pilota_sim():
     es = [(round((tm - t0) / BAR, 1), tuple(m[5:8])) for tm, m in log.sysex if m[4] == 0x5A]
     rip = [(b, e[1]) for b, e in es if e[0] == M.MV_RIPOSO and e[2] == 0]
     check(len(rip) >= 1, "the garden's voices went to rest under the pilot (%s)" % rip)
-    # 0.45.1: the hat's end was booked for the boundary the RESPIRO took the drums out at, and went by while the RESPIRO
-    # and the TENSIONE kept it out. The PIENO brings it back: it is not sent to rest a phrase later - it blooms again
+    # 0.45.1: the hat's end was booked for the boundary the BREAK took the drums out at, and went by while the BREAK
+    # and the BUILD kept it out. The DROP brings it back: it is not sent to rest a phrase later - it blooms again
     check(5 in heard[5] and 5 in heard[6] and not [1 for b, t in rip if t == 2 and b < 28],
-          "the hat comes back with the PIENO and plays both its phrases: an end that went by under a section is looked at anew (%s)" % [sorted(h) for h in heard[5:7]])
+          "the hat comes back with the DROP and plays both its phrases: an end that went by under a section is looked at anew (%s)" % [sorted(h) for h in heard[5:7]])
     trail = log.vtrail
-    asleep = [(x["i"], PLAN[x["i"]]) for x in trail if x["i"] < len(PLAN) and PLAN[x["i"]] == "PIENO" and (x["mute"] & 0x104) and not (x["mute"] & 0x021)]
-    check(asleep, "a PIENO of the pilot's with a voice of the garden's still asleep: its DROP does not wake what rests (%s)" % asleep[:3])
+    asleep = [(x["i"], PLAN[x["i"]]) for x in trail if x["i"] < len(PLAN) and PLAN[x["i"]] == "DROP" and (x["mute"] & 0x104) and not (x["mute"] & 0x021)]
+    check(asleep, "a DROP of the pilot's with a voice of the garden's still asleep: its DROP does not wake what rests (%s)" % asleep[:3])
     refused = [(b, e) for b, e in es if e[0] in (M.MV_IN, M.MV_SWAP) and e[2] == 1]
-    quiet_ok = all(not ({5} & heard[ph]) for ph in range(len(PLAN)) if PLAN[ph] == "RESPIRO")
-    check(quiet_ok, "no hat in a RESPIRO, whatever its life said (the garden's IN refused there: %s)" % refused[:3])
+    quiet_ok = all(not ({5} & heard[ph]) for ph in range(len(PLAN)) if PLAN[ph] == "BREAK")
+    check(quiet_ok, "no hat in a BREAK, whatever its life said (the garden's IN refused there: %s)" % refused[:3])
     check(not any("woken by hand" in ln for ln in pi.logs),
           "the garden kept every rest through the pilot's sections: the FM-1 never ended one by itself, and nobody's hand did")
 
 
 def t_un_fine_sim():
-    """0.46.1, ONE FINE WHEN THE PILOT LEADS, with the real firmware, the real pilot and the garden: the pilot leads, the
-    hat and the chords are the garden's and live short lives; a tap on the garden's pad 16 in a PIENO - the pilot's
-    FINE is asked: the next phrase is the melodic tracks alone and the transport stops at its end (until 0.46.0 the
-    garden's own FINE began, and the pilot's next sections and its DROP brought back what it took out). From the tap on
-    the garden sends no move of its own; both FINE pads are red, then lit, then dark; the tracks the pilot took out
+    """0.46.1, ONE OUTRO WHEN THE PILOT LEADS, with the real firmware, the real pilot and the garden: the pilot leads, the
+    hat and the chords are the garden's and live short lives; a tap on the garden's pad 16 in a DROP - the pilot's
+    OUTRO is asked: the next phrase is the melodic tracks alone and the transport stops at its end (until 0.46.0 the
+    garden's own OUTRO began, and the pilot's next sections and its DROP brought back what it took out). From the tap on
+    the garden sends no move of its own; both OUTRO pads are red, then lit, then dark; the tracks the pilot took out
     are back, the energy is the player's again"""
     X = _sim()
     BAR = X.BAR_MS
-    PLAN = ["ESSENZIALE", "PIENO", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "PIENO", "PIENO", "RESPIRO", "PIENO", "FINE"]
-    TAP, STOP = 21, 28                                          # the tap in phrase 6 (a PIENO); FINE is phrase 7: bars 25-28
+    PLAN = ["GROOVE", "DROP", "DROP", "BREAK", "BUILD", "DROP", "DROP", "DROP", "BREAK", "DROP", "OUTRO"]
+    TAP, STOP = 21, 28                                          # the tap in phrase 6 (a DROP); OUTRO is phrase 7: bars 25-28
 
     def setup(s):
         t = 100
@@ -2884,15 +2884,15 @@ def t_un_fine_sim():
                                      cfg={"acqua": 0.0}, seed=9, pilot=PLAN)
     at = lambda bar, ms=0: t0 + bar * BAR + ms
     said = lambda text: [x for x in pi.logs if text in x]
-    check(said("garden: FINE with the pilot leading: the pilot's FINE is asked for") and said("pilot: FINE asked for")
+    check(said("garden: OUTRO with the pilot leading: the pilot's OUTRO is asked for") and said("pilot: OUTRO asked for")
           and not pi.core.rules[M.R_FINE] and not said("the garden withers"),
-          "the garden's pad 16 with the pilot leading: the pilot's FINE is asked for, the garden's own does not begin (%s)" % said("FINE asked for")[:1])
+          "the garden's pad 16 with the pilot leading: the pilot's OUTRO is asked for, the garden's own does not begin (%s)" % said("OUTRO asked for")[:1])
 
     def chans(a, b):
         return {(st & 15) + 1 for tm, st, d1, d2 in log.msgs if (st & 0xF0) == 0x90 and d2 and at(a, 10) <= tm < at(b, -20)}
     fine, after = chans(STOP - 4, STOP), {(st & 15) + 1 for tm, st, d1, d2 in log.msgs if (st & 0xF0) == 0x90 and d2 and tm >= at(STOP, 30)}
     check(10 in fine and not ({1, 2, 5} & fine) and {1, 2} <= chans(STOP - 8, STOP - 4),
-          "the phrase after it is the pilot's FINE: the melodic tracks alone - no kick, no bass, no hat (%s after %s)" % (sorted(fine), sorted(chans(STOP - 8, STOP - 4))))
+          "the phrase after it is the pilot's OUTRO: the melodic tracks alone - no kick, no bass, no hat (%s after %s)" % (sorted(fine), sorted(chans(STOP - 8, STOP - 4))))
     check(not after and said("pilot: the piece is over"), "... and the transport stops at its end: nothing plays after it (%s)" % sorted(after))
     GM = (M.MV_IN, M.MV_SWAP, M.MV_OUT, M.MV_RIPOSO, M.MV_PROPONI)
     own = [(round((tm - t0) / BAR, 2), int(hx.split()[4], 16)) for tm, hx in frames if hx.startswith("7D 53 47 59") and int(hx.split()[4], 16) in GM]
@@ -2906,11 +2906,11 @@ def t_un_fine_sim():
         v = [x for tm, x in leds if tm <= at(bar, ms)]
         return (v[-1][12], v[-1][31]) if v else None
     check(pads(TAP, 250) == (0, 0) and pads(TAP + 1, 0) == (2, 2) and pads(STOP - 2, 0) == (1, 1) and pads(STOP + 2, 0) == (0, 0),
-          "both FINE pads: dark before the tap, red while the FINE comes, lit while it plays, dark when the piece is over (%s %s %s %s)"
+          "both OUTRO pads: dark before the tap, red while the OUTRO comes, lit while it plays, dark when the piece is over (%s %s %s %s)"
           % (pads(TAP, 250), pads(TAP + 1, 0), pads(STOP - 2, 0), pads(STOP + 2, 0)))
     v = log.viaggio
     ok = len(v) == 2
-    check(ok and all(v[0]["states"][t] == "I" for t in (0, 5, 9)), "a bar after the stop the tracks the pilot's FINE took out are back (%s)" % (v[0]["states"] if ok else len(v)))
+    check(ok and all(v[0]["states"][t] == "I" for t in (0, 5, 9)), "a bar after the stop the tracks the pilot's OUTRO took out are back (%s)" % (v[0]["states"] if ok else len(v)))
     check(ok and v[0]["target"] == 0 and v[1]["target"] == 50, "... and four bars after it the energy is the player's again (%s)" % ([x["target"] for x in v]))
 
 

@@ -554,7 +554,7 @@ def nasci(rng, target, parent, other=None, vento=0.3):
             if rng.choice(bag)():
                 done += 1
         if done:
-            how.append("%d moss%s del vento" % (done, "a" if done == 1 else "e"))
+            how.append("%d variazion%s" % (done, "e" if done == 1 else "i"))      # (0.47: "3 mosse del vento" until 0.46)
     if not hits(child):                                   # (never an empty one: the parent as it was)
         child = fit(parent, n, rng)
         how = ["com'era"]

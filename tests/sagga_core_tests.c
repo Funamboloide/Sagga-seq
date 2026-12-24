@@ -1942,7 +1942,7 @@ static void test_v09(void)
         CHECK(sq_vig_glide(-40, 0, 0u, 4u) == -30 && sq_vig_glide(-40, 0, 3u, 4u) == 0 && sq_vig_glide(0, -40, 7u, 16u) == -20 &&
               sq_vig_glide(-40, 0, 9u, 4u) == 0 && sq_vig_glide(-20, -20, 2u, 8u) == -20 && sq_vig_glide(5, 5, 0u, 0u) == 5);
     }
-    /* SALVA VIAGGIO: runs of equal phrases, the longest kept */
+    /* SAVE THE SET: runs of equal phrases, the longest kept */
     memset(&ph, 0, sizeof ph);
     for (k = 0; k < 20u; k++) { ph.pattern[1] = (uint8_t)(k < 8u ? 0u : k < 9u ? 1u : k < 15u ? 2u : 3u); sq_trail_push(&tr, ring, &ph); }
     n = sq_trail_scenes(&tr, ring, 16u, 16u, sel, bars);

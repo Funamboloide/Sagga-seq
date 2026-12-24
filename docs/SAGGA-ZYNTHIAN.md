@@ -8,7 +8,7 @@ Cambia solo il corpo:
 * **l'USB dell'FM-1** → due porte MIDI dentro il Pi: **SAGGA SEQ 1** (le tracce, il clock, il PLAY: va alle catene dello
   Zynthian) e **SAGGA SEQ 2** (il grid: va al bridge dei Launchpad);
 * **la memoria dell'FM-1** → due file in `/zynthian/sagga/state`;
-* **le pagine del tablet di RaspiMIDIHub** (SAGGA Remote, Live, Motori, Mod, Mutes, Break, BeatStep) → le stesse pagine,
+* **le pagine del tablet di RaspiMIDIHub** (SAGGA Remote, Live, Engines, Mod, Mutes, BeatStep) → le stesse pagine,
   gli stessi plugin, su un'altra pagina web: **le pagine** (§5).
 
 zynseq resta dentro lo Zynthian, semplicemente non lo usi. Toglierlo vorrebbe dire modificare lo Zynthian stesso, e ogni
@@ -49,7 +49,7 @@ prima di JACK (vedi §8).
 * **Il pilota (0.42) e il giardino (0.43)** ci sono anche qui, nel bridge, e arrivano spenti. Si accendono con un
   file nella cartella dei progetti, poi `systemctl restart sagga-grid-bridge`: `echo acceso >
   /zynthian/sagga/projects/pilota.txt` (il pilota), `echo acceso > /zynthian/sagga/projects/giardino.txt` (il
-  giardino; il suo humus è `humus.json.gz` nella stessa cartella). Sul grid: la vista REGIA, la prima riga il pilota,
+  giardino; il suo humus è `humus.json.gz` nella stessa cartella). Sul grid: la vista AUTO, la prima riga il pilota,
   la seconda il giardino (`SAGGA-GRID.md`, 1.1f e 1.1g, nel repository). Dalla 0.44 tutti e due vogliono l'**FM-1
   0.44** (il giardino fa nascere pattern da quello che finisce nel tuo set; il pilota usa le mosse del viaggio, senza
   REMOTE da impostare). Dalla 0.45 le voci del giardino hanno una vita (entrano piccole, crescono, riposano) e su un
@@ -84,19 +84,19 @@ schermata Home: si apre a tutto schermo, come un'app.
 * Se il tablet si blocca o cambi app, i tasti premuti si rilasciano da soli.
 * Più pannelli insieme vanno bene (il tablet e il telefono).
 
-## 5. Le pagine (SAGGA Remote, Live, Motori, Mod, Mutes, Break, BeatStep)
+## 5. Le pagine (SAGGA Remote, Live, Engines, Mod, Mutes, BeatStep)
 
 Le stesse pagine che hai su RaspiMIDIHub, su **http://zynthian.local:8092/**: dal pannello c'è il tasto **PAGINE**, dalle
 pagine il tasto **PANNELLO** torna indietro. Sono proprio i plugin di RaspiMIDIHub, gli stessi file: le stesse celle,
 gli stessi canali e CC, e i valori che SAGGA rimanda indietro muovono manopole e tasti come sull'hub.
 
-* In alto le linguette: REMOTE, LIVE, MOTORI, MOD, MUTES, BREAK, BEATSTEP.
+* In alto le linguette: REMOTE, LIVE, ENGINES, MOD, MUTES, BEATSTEP (dalla 0.47: ENGINES era MOTORI, e BREAK non c'è più).
 * **Larghe o strette**: sul tablet di traverso le pagine sono larghe (dodici celle per riga), sul telefono in piedi
   strette. Lo sceglie da sola; il tasto AUTO / LARGHE / STRETTE lo forza, senza riavviare niente.
 * Le manopole si girano trascinando (in su o a destra = avanti); MORPH è una barra da toccare.
 * **PANIC** in alto lascia andare quello che è tenuto (FILL, REPEAT, TEMP, KILL), come il PANIC dell'hub.
-* Come sull'FM-1, **LIVE, MOTORI e MOD** (e SCENES, SNAPS e TAKE di REMOTE) parlano sui canali 12 e 13, che il progetto
-  ascolta solo con **REMOTE 13 + 14**: SAVE + K2 dal pannello, una volta per progetto (passare al profilo PALCO con
+* Come sull'FM-1, **LIVE, ENGINES e MOD** (e SCENES, SNAPS e TAKE di REMOTE) parlano sui canali 12 e 13, che il progetto
+  ascolta solo con **REMOTE 13 + 14**: SAVE + K2 dal pannello, una volta per progetto (passare al profilo STAGE con
   SAVE + K4 lo mette da solo sul progetto aperto).
 * **SAGGA BeatStep**: il BeatStep Pro attaccato allo Zynthian prima di accenderlo (SAGGA se lo tiene, come i
   Launchpad). Sulla linguetta BEATSTEP ci sono Pads, Encoders, LEARN e il contatore, come sull'hub; quello che impara
@@ -129,7 +129,7 @@ del BeatStep suonate da SAGGA.
 * **Nessun suono**: SAGGA SEQ 1 è attivo e multitimbrico? Le catene sono sui canali giusti? La pagina
   **http://zynthian.local:8091/info** dice se il MIDI c'è (`"alsa":1`) e quali Launchpad sono tenuti.
 * **Le pagine non muovono niente**: in alto a destra deve esserci il pallino verde "SAGGA SEQ 2 collegato"; se no,
-  `journalctl -u sagga-pagine -e`. LIVE, MOTORI e MOD vogliono REMOTE 13 + 14 nel progetto (§5).
+  `journalctl -u sagga-pagine -e`. LIVE, ENGINES e MOD vogliono REMOTE 13 + 14 nel progetto (§5).
 * **Note in ritardo o irregolari**: `journalctl -u sagga-zyn` dice se SAGGA ha avuto la priorità real-time.
 
 ## 8. Come funziona (per chi vuole sapere)

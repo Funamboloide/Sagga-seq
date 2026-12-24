@@ -35,7 +35,7 @@
 enum { GV_STEP = 0, GV_PERF, GV_TRACK, GV_CC, GV_LFO, GV_BEAT, GV_FX, GV_PROJ, GV_DRUM, GV_SONG, GV_TRACK2, GV_LIB,
        GV_EUCLID, GV_TRACK3, GV_VIAGGIO, GV_REGIA, GV_PICK, GV_COUNT };
 static const char *const GV_NAME[GV_COUNT] = {"STEP", "PERF", "TRACK", "CC", "LFO", "BEAT", "FX", "PROJ", "DRUM", "SONG",
-                                              "TRACK2", "LIB", "EUCLID", "TRACK3", "MOSSE", "REGIA", "FOLLOW"};   /* (0.18: PICK is FOLLOW; 0.30: the VIAGGIO view is MOSSE) */
+                                              "TRACK2", "LIB", "EUCLID", "TRACK3", "MOVES", "AUTO", "FOLLOW"};   /* (0.18: PICK is FOLLOW; 0.30: the VIAGGIO view is MOSSE; 0.47: MOSSE and REGIA are called MOVES and AUTO) */
 
 /* LED roles: the bridge decides the colours (tools/sagga_grid_bridge.py, ROLE_RGB) */
 enum { GL_OFF = 0, GL_FAINT, GL_DIM, GL_ON, GL_ACCENT, GL_PLAY, GL_CURSOR, GL_BLUE,
@@ -326,7 +326,7 @@ static void gr_ctl(uint8_t id, uint8_t down)
     } else if (id == GC_VSTEP) {
         gr_set_view(shift ? (g_view == GV_CC ? GV_PICK : GV_CC) : g_view == GV_STEP ? GV_DRUM : GV_STEP);  /* STEP again: DRUM; CC again: FOLLOW */
     } else if (id == GC_VPERF) {
-        /* PERF again: SONG; then VIAGGIO (0.9); then REGIA, once a regista on the Pi has spoken (SysEx 51 or 54). 0.17:
+        /* PERF again: SONG; then VIAGGIO (0.9); then AUTO, once a regista on the Pi has spoken (SysEx 51 or 54). 0.17:
          * PERF first always (the journey always runs) */
         gr_set_view(shift ? GV_LFO : g_view == GV_PERF ? GV_SONG : g_view == GV_SONG ? GV_VIAGGIO :
                     g_view == GV_VIAGGIO && rg_active ? GV_REGIA : GV_PERF);
@@ -725,7 +725,7 @@ static void gr_pad_lfo(uint8_t x, uint8_t y)
  *   row 5  EUCLID rotation 0-15 of this track
  *   row 6  random density (8)      COOK heat (8)
  *   row 7  EVOLVE  FREEZE  REVERT  DRIFT   every 1 2 4 8 16 bars   amount (7) */
-#define GR_BEAT_PROGS 6u                    /* row 3: the genre's progressions 1-6 (0.29: 7 and 8 on the MOSSE view, SEQ 4 K2) */
+#define GR_BEAT_PROGS 6u                    /* row 3: the genre's progressions 1-6 (0.29: 7 and 8 on the MOVES view, SEQ 4 K2) */
 static void gr_custom_group(uint8_t g)      /* 0.31: SCOPE CUSTOM, row 5 pads 13-16: a group in or out of it (16: every track) */
 {
     uint16_t m = tgroup_mask(g), have = gen_custom_mask();
@@ -1538,7 +1538,7 @@ static void gr_pad_lib(uint8_t x, uint8_t y)
  *   1 the bars of the phrase (tap: NOW)       2 the tracks: EMPTY / PROPOSED / IN / OUT (tap: tira / open, hold: dice, SHIFT: the role)
  *   3 the queue per track (tap: in / out)     4 the moves (FILL BREAK RISER DROP HALF DOUBLE THIN SWELL SWAP LOOP NOW, 15 cancel)
  *   5 the energy (tap: the target)            6 the proposals of the selected track (tap: SWAP / IN; pad 16: the dice)
- *   7 the progression (tap: in the queue)     8 the trail (tap: INDIETRO up to there) */
+ *   7 the progression (tap: in the queue)     8 the trail (tap: BACK up to there) */
 /* 0.31: rows 2 and 3 are the twelve tracks, pads 13-16 their groups. Row 2: the dice for every track of the group (a new
  * proposal each, as a pad held); row 3: the group in or out at the boundary (out if some of it is in; 16: every track that
  * has notes, in). */
@@ -1624,7 +1624,7 @@ static void gr_pad_viaggio(uint8_t x, uint8_t y, uint8_t down)
     case 7u: {
         uint32_t back = 15u - x;                          /* pad 16 = the phrase playing, 15 = one back ... */
         if (!back) { status_msg("THIS PHRASE"); break; }
-        if (back > vg_back_max()) { status_msg("THE TRAIL IS SHORTER"); break; }
+        if (back > vg_back_max()) { status_msg("THE HISTORY IS SHORTER"); break; }      /* (0.47: HISTORY - "TRAIL" until 0.46) */
         if (!vg_queue(SQ_MV_BACK, (uint8_t)back, 0u)) { char *p = msg_buf; p = put_s(p, "QUEUED: BACK "); p = put_u(p, back); finish(p); status_msg(msg_buf); }
         break;
     }
@@ -1637,8 +1637,8 @@ static void gr_vg_service(void)                          /* a track pad held: th
     if (g_vg_hold < SQ_TRACKS && (uint32_t)(fm1_ms - g_vg_hold_ms) >= VG_HOLD_MS) { vg_tira(g_vg_hold, 1u); g_vg_hold = 255u; }
 }
 
-/* ---- 0.9 the REGIA view: the Pi's rules (SysEx 54 REGIA LED): row 1 the 16 rules, tap = on / off (SysEx 55).
- * 0.43: 32 LEDs from the Pi are two rows of rules (rows 1 and 2: 32 rules), the MOSSE's rows 3-8 under them */
+/* ---- 0.9 the AUTO view: the Pi's rules (SysEx 54 REGIA LED): row 1 the 16 rules, tap = on / off (SysEx 55).
+ * 0.43: 32 LEDs from the Pi are two rows of rules (rows 1 and 2: 32 rules), the MOVES page's rows 3-8 under them */
 static uint8_t g_regia_led[32];                          /* 0 off, 1 on, 2 passing (what the Pi said last) */
 static uint8_t g_regia_rows = 1u;                        /* 0.43: the rows of rules the Pi lights (1 or 2; dinghy.c declares it) */
 static void regia_key_send(uint8_t rule);                /* sagga_store.c */
@@ -1646,12 +1646,12 @@ static void gr_pad_viaggio(uint8_t x, uint8_t y, uint8_t down);
 static void gr_pad_regia(uint8_t x, uint8_t y, uint8_t down)
 {
     uint8_t r;
-    if (y >= g_regia_rows) { gr_pad_viaggio(x, y, down); return; }      /* 0.32: rows 2-8, the MOSSE view's (0.43: 3-8 under two rows) */
+    if (y >= g_regia_rows) { gr_pad_viaggio(x, y, down); return; }      /* 0.32: rows 2-8, the MOVES view's (0.43: 3-8 under two rows) */
     if (!down) return;
     r = (uint8_t)(y * 16u + x);
     regia_key_send(r);
     g_regia_led[r] = g_regia_led[r] ? 0u : 1u;             /* shown at once; the Pi confirms */
-    status_num("REGIA RULE ", (uint32_t)r + 1u);
+    status_num("AUTO PAD ", (uint32_t)r + 1u);   /* (0.47: "REGIA RULE" until 0.46 - the pad of the AUTO view the Pi was told of) */
     grid_dirty = 1u;
 }
 
@@ -1768,7 +1768,7 @@ static void gr_pad_pick(uint8_t x, uint8_t y)
     pick_focus[g][pg] = (uint8_t)(y & 3u);
     pick_key(pick_group_btn(g) | (1u << BTN_SEL), g, key);
 }
-/* FOLLOW: the view the FM-1 asks for - its steps, PERF (the MOSSE: VIAGGIO), the LFOs, the FX, the lanes (ENV), else
+/* FOLLOW: the view the FM-1 asks for - its steps, PERF (the MOVES: VIAGGIO), the LFOs, the FX, the lanes (ENV), else
  * the knobs of its page (this view); SAVE: as it is. A change waits a quarter of a second (a button tapped in passing) */
 static uint8_t gr_follow_view(void)
 {
@@ -2053,7 +2053,7 @@ static void gr_render_viaggio(void)
 static void gr_render_regia(void)
 {
     uint32_t x;
-    gr_render_viaggio();                                /* 0.32: rows 2-8 as on MOSSE; row 1 the regista's rules */
+    gr_render_viaggio();                                /* 0.32: rows 2-8 as on MOVES; row 1 the regista's rules */
     for (x = 0; x < 16u * g_regia_rows; x++)            /* (0.43: row 2 too, when the Pi lights 32) */
         gr_put(x & 15u, x >> 4, g_regia_led[x] == 2u ? GL_PLAY : g_regia_led[x] ? GL_ON : GL_DIM);
 }
@@ -2655,7 +2655,7 @@ static void grid_service(void)
 
     gr_follow_tick();                                   /* 0.18 FOLLOW */
     if (g_view == GV_DRUM) gr_drum_service();
-    if (g_view == GV_VIAGGIO || g_view == GV_REGIA) gr_vg_service();   /* (0.32: REGIA has the MOSSE's rows too) */
+    if (g_view == GV_VIAGGIO || g_view == GV_REGIA) gr_vg_service();   /* (0.32: AUTO has the MOVES page's rows too) */
 
     if (!time_due(fm1_ms, g_next_frame)) return;
     g_next_frame = fm1_ms + GR_FRAME_MS;

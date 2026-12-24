@@ -8,11 +8,11 @@ and the garden keeps its tracks and its rules across a restart of the bridge: "K
 What the garden grows is the set's own. Every pattern that sounded for a few bars and then ENDED - another took its
 place (a SWAP, a launch, a scene, the song), its track went silent for a whole phrase (an OUT, a mute), a hand wrote
 over it, the project was changed - goes into the HUMUS as a seed, exactly as it was (semi.py). On the tracks the
-player gives it (the REGIA view's row 2, pads 1-12) the garden lets a NEW pattern be born from those seeds and from
+player gives it (the AUTO view's row 2, pads 1-12) the garden lets a NEW pattern be born from those seeds and from
 what the track plays: a parent's steps fitted to the track, maybe crossed with another's, moved a little by the wind.
 It is born the SAGGA way - a PROPOSAL in a free pattern of the track (the FM-1 chooses it: never over what the player
 wrote), brought in by a SWAP or an IN in the journey's queue at the phrase's boundary - so the queue shows it, the
-trail remembers it, INDIETRO takes it back and SALVA VIAGGIO makes scenes and a song of the evening. The pattern it
+trail remembers it, BACK takes it back and SAVE THE SET makes scenes and a song of the evening. The pattern it
 replaces is not lost: it stays in its place on the FM-1, and it is a seed.
 
 THE SONG STAYS TRUE. A project holds eight patterns a track: that is all a song can be made of, by hand or by the
@@ -21,7 +21,7 @@ played. Until 0.45 that was all: a track with no such place left got nothing new
 SWAP to it, nothing written) - the garden stopped inventing at its seventh birth. 0.46, THE JOURNEY'S MEMORY (below):
 a full track goes on being written - the new pattern takes the place of the garden's own that was heard longest ago
 (never the player's, never one a scene plays, never one of the last "memoria" phrases'), and the FM-1's trail forgets
-the phrases that had it, so what INDIETRO brings back and what SALVA VIAGGIO saves is always what was heard. With
+the phrases that had it, so what BACK brings back and what SAVE THE SET saves is always what was heard. With
 "memoria" at 1 nothing that played is ever written over, and what the track has comes back, as it did. And a child
 that would be the same as a pattern the track holds is that pattern coming back.
 
@@ -46,14 +46,16 @@ VERSION = "0.46.1"
 MV_IN, MV_OUT, MV_SWAP, MV_TIENI = 1, 2, 3, 0x42
 MV_RIPOSO, MV_PROPONI = 0x45, 0x46                          # 0.45 (the FM-1's protocol 4)
 TS_EMPTY, TS_PROPOSED, TS_IN, TS_OUT = 0, 1, 2, 3
-R_AUTOSEMINA, R_VENTO, R_GELA, R_FINE = 12, 13, 14, 15      # the pads of the row (0-11: the tracks)
+R_AUTOSEMINA, R_VENTO, R_GELA, R_FINE = 12, 13, 14, 15      # the pads of the row (0-11: the tracks): AUTO, MUTATE, FREEZE,
+                                                            # OUTRO (0.47: the names the player sees - AUTOSEMINA, VENTO, GELA,
+                                                            # FINE until 0.46; in here and in the files they keep theirs)
 MIN_PROTOCOL = 3                                            # the FM-1 of 0.44 (STATO's version)
 V_VITA = 4                                                  # ... of 0.45: RIPOSO, PROPONI, VIGORE - the life of a voice
 V_MEMORIA = 5                                               # ... of 0.46: the journey's memory - a full track goes on being written
 
 # 0.45, THE GARDEN'S MANNERS (the lines marked 0.45p came as a proposal from HUMUS's author, over 0.44's files): the wind
-# keeps the backbone and each track its own line (semi.py); what the player sends back with INDIETRO is no seed; not
-# everything changes at one boundary; a voice lives by its role; FINE leaves by role, within a number of phrases; the
+# keeps the backbone and each track its own line (semi.py); what the player sends back with BACK is no seed; not
+# everything changes at one boundary; a voice lives by its role; OUTRO leaves by role, within a number of phrases; the
 # climate can be played from the hub's page (cmd "clima"). And a birth is heard (semi.udibile).
 ROLE_LIFE = {S.KICK: 2.5, S.SNARE: 1.6, S.HAT: 1.0, S.PERC: 0.8, S.FBASS: 2.0, S.CHORD: 1.6, S.ARP: 1.0}   # 0.45p: times the water's phrases
 FINE_ORDER = {S.ARP: 0, S.PERC: 1, S.HAT: 2, S.SNARE: 3, S.FBASS: 4, S.KICK: 5, S.CHORD: 6}                # 0.45p: who leaves first
@@ -98,7 +100,7 @@ CLIMATE = ("acqua", "vento", "incrocio", "innesto", "riposo", "respiro", "memori
 # track goes on being written: the FM-1 gives the new pattern the place of one OF THE GARDEN'S OWN - never one the
 # player wrote, changed or kept (TIENI), never one that plays or waits in the queue, never one a scene of the project
 # holds - that none of the last "keep" phrases of the trail heard, and of those the one heard longest ago; and THE
-# TRAIL FORGETS the phrases up to the last one that heard it, so INDIETRO and SALVA VIAGGIO go on meaning what was
+# TRAIL FORGETS the phrases up to the last one that heard it, so BACK and SAVE THE SET go on meaning what was
 # heard. What is replaced is a seed in the humus (it ended), so it is not lost to the garden. "memoria" is how much of
 # the journey stays whole: 0..1 -> the last 0..64 phrases (0.5, as it comes: thirty-two); 1: all of it - nothing that
 # played is ever written over, a full track gets back what it has (as until 0.45). The page's slider; the FM-1's STATO
@@ -123,7 +125,7 @@ DEFAULTS = {
     "acqua": 0.5,             # how long a voice lives, 0..1: two phrases .. eight (0.45p: times its role's ROLE_LIFE)
     "innesto": 0.25,          # 0.45p: how much a seed of another track that does the same job weighs against the track's own, 0..1
     "insieme": 2,             # 0.45p: how many of the garden's patterns may come in at one boundary (those asked for with a tap always do)
-    "fine_frasi": 4,          # 0.45p: FINE is over in this many phrases
+    "fine_frasi": 4,          # 0.45p: OUTRO is over in this many phrases
     "riposo": 0.5,            # 0.45: how long the voices rest between a life and the next, 0..1 (0: never - the child takes the place
                               # at once, as until 0.44; 0.5: their habit's phrases; 1: twice)
     "respiro": 0.75,          # 0.45: how small a voice is born and how far it withers before it goes, 0..1 (0: whole; 1: 40 under
@@ -133,7 +135,7 @@ DEFAULTS = {
     "minimo_battute": 4,      # a pattern that sounded less than this is not of the set: no seed
     "semi": 256,              # the seeds the humus holds
     "memoria": 0.5,           # 0.46: how much of the journey stays whole when a full track is written again, 0..1: the last
-                              # 0..64 phrases (0.5: thirty-two - as many as a song of SALVA VIAGGIO has scenes); 1: all of it -
+                              # 0..64 phrases (0.5: thirty-two - as many as a song of SAVE THE SET has scenes); 1: all of it -
                               # nothing that played is written over (THE JOURNEY'S MEMORY, above)
     "ricicla": 0,             # until 0.45, and still with an FM-1 before 0.46: 1 - a track with no free pattern: the garden writes
                               # over the oldest of its own, and the trail's older phrases find the newer pattern there (0: never)
@@ -187,11 +189,11 @@ class Giardino:
         self.detto_posto = set()          # ... the tracks told "no place yet" (said once, until something changes there)
         self._ripresa = None              # 0.46.1: the tracks to take up again when the FM-1 has said what its tracks are
         self.rules = {R_AUTOSEMINA: True, R_VENTO: True, R_GELA: False, R_FINE: False}
-        self.finita = False               # FINE has withered everything
-        self.fine_left = 0                # 0.45p: the phrases FINE has left
-        self.guida = False                # 0.46.1: the pilot leads (ONE FINE WHEN THE PILOT LEADS, below)
-        self.chiusura = 0                 # ... the pilot's FINE: 0 no, 1 it comes with the next phrase, 2 it plays - the garden holds still
-        self.rifiutati = set()            # 0.45p: the firma of the children the player sent back (INDIETRO): never again
+        self.finita = False               # OUTRO has withered everything
+        self.fine_left = 0                # 0.45p: the phrases OUTRO has left
+        self.guida = False                # 0.46.1: the pilot leads (ONE OUTRO WHEN THE PILOT LEADS, below)
+        self.chiusura = 0                 # ... the pilot's OUTRO: 0 no, 1 it comes with the next phrase, 2 it plays - the garden holds still
+        self.rifiutati = set()            # 0.45p: the firma of the children the player sent back (BACK): never again
         self.non_tornano = set()          # 0.45: ... and of the patterns of the track's own it sent back when the garden returned them
         self.tracce = None                # the last TRACCE
         self.gen = None                   # ... its GEN (the project)
@@ -252,7 +254,7 @@ class Giardino:
         v[R_AUTOSEMINA] = 1 if self.rules[R_AUTOSEMINA] else 0
         v[R_VENTO] = 1 if self.rules[R_VENTO] else 0
         v[R_GELA] = 1 if self.rules[R_GELA] else 0
-        if self.guida:                                     # 0.46.1: the pilot leads - pad 16 is its FINE (red: it comes; lit: it plays),
+        if self.guida:                                     # 0.46.1: the pilot leads - pad 16 is its OUTRO (red: it comes; lit: it plays),
             v[R_FINE] = (0, 2, 1)[self.chiusura]           # as pad 13 of the pilot's own row
         else:
             v[R_FINE] = (1 if self.finita else 2) if self.rules[R_FINE] else 0
@@ -294,7 +296,7 @@ class Giardino:
                        hits=len(S.hits(self.humus.loop(s["id"]))), length=s["length"]) for s in semi[::-1][:24]]
         return {"bar": self.st["bar"] if self.st else None, "playing": self.playing, "phrase_bars": self.st["phrase_bars"] if self.st else None,
                 "rules": sorted(r for r, on in self.rules.items() if on), "finita": self.finita, "old_fm1": self.old_fm1,
-                "guida": bool(self.guida), "chiusura": int(self.chiusura),          # 0.46.1: the pilot leads; its FINE comes (1), plays (2)
+                "guida": bool(self.guida), "chiusura": int(self.chiusura),          # 0.46.1: the pilot leads; its OUTRO comes (1), plays (2)
                 "ricicla": bool(self.cfg["ricicla"]),
                 # 0.46: the journey's memory - can the FM-1 do it, how many phrases stay whole (None: all, nothing that played
                 # is written over), how many its trail holds now (STATO), how many of its own the garden replaced this set
@@ -364,7 +366,7 @@ class Giardino:
     # itself: nobody told it to rest on).
     def vivo(self):
         """what a restart should find again: the garden's tracks (each with what it is: [group, family, has notes]),
-        its rules, FINE as it stands, what the player sent back"""
+        its rules, OUTRO as it stands, what the player sent back"""
         tr = self.tracce["tracks"] if self.tracce else None
         tracks = dict(self._ripresa or {})                 # (taken up again, the FM-1 has not said its tracks yet: still due)
         for t in self.orto:
@@ -425,18 +427,18 @@ class Giardino:
         self.leds_sent = None
         self.status_sent = None
 
-    # 0.46.1, ONE FINE WHEN THE PILOT LEADS. The REGIA view has two pads called FINE. The pilot's (row 1, pad 13) closes
+    # 0.46.1, ONE OUTRO WHEN THE PILOT LEADS. The AUTO view has two pads called OUTRO. The pilot's (row 1, pad 13) closes
     # the piece: a phrase of the melodic tracks alone, the energy at 0, and the transport stops; then every track is
     # back. The garden's (row 2, pad 16) takes the garden's tracks out one by one in "fine_frasi" phrases, and the
-    # music goes on. Each works alone; together they did not: with the pilot leading, the tracks the garden's FINE had
+    # music goes on. Each works alone; together they did not: with the pilot leading, the tracks the garden's OUTRO had
     # taken out came back with the pilot's next sections - one that left at the same boundary as a section's group is
-    # that section's to bring back, and PIENO's DROP brings every track in - while the pad said "all out" and the
-    # garden did nothing more. So while the pilot leads there is one FINE, its own: the seat (sagga_giardino.py) does
-    # not hand the garden a tap on pad 16 - it asks the pilot for its FINE - and tells the mind what the pilot is at
-    # ("pilota": guida, fine). The mind: pad 16 shows the pilot's FINE; a FINE of the garden's own that is on when the
-    # pilot begins to lead is over (a new garden: the piece that begins has its voices); and when the pilot's FINE
+    # that section's to bring back, and the DROP section's DROP (the move) brings every track in - while the pad said "all out" and the
+    # garden did nothing more. So while the pilot leads there is one OUTRO, its own: the seat (sagga_giardino.py) does
+    # not hand the garden a tap on pad 16 - it asks the pilot for its OUTRO - and tells the mind what the pilot is at
+    # ("pilota": guida, fine). The mind: pad 16 shows the pilot's OUTRO; an OUTRO of the garden's own that is on when the
+    # pilot begins to lead is over (a new garden: the piece that begins has its voices); and when the pilot's OUTRO
     # comes with the next phrase, or plays - asked from either pad, from a pad of row 1 with the pilot off, or the
-    # plan's own last phrase - THE GARDEN HOLDS STILL, as with GELA: nothing is born, nothing comes in or goes to rest
+    # plan's own last phrase - THE GARDEN HOLDS STILL, as with FREEZE: nothing is born, nothing comes in or goes to rest
     # in the phrase that ends the piece, and the voices do not grow older. When the piece is over it goes on.
     def on_pilota(self, x):
         if not isinstance(x, dict):
@@ -444,14 +446,14 @@ class Giardino:
         guida = bool(x.get("guida"))
         fine = x.get("fine") if x.get("fine") in (1, 2) else 0
         if guida and not self.guida and self.rules[R_FINE]:
-            self._new_garden("the pilot leads: the garden's own FINE is over - a new garden (FINE is the pilot's while it leads)")
+            self._new_garden("the pilot leads: the garden's own OUTRO is over - a new garden (OUTRO is the pilot's while it leads)")
         if bool(fine) != bool(self.chiusura):
-            self.say("the pilot's FINE %s: the garden holds still until the piece is over" % ("comes" if fine == 1 else "plays") if fine
-                     else "the pilot's FINE is over: the garden goes on")
+            self.say("the pilot's OUTRO %s: the garden holds still until the piece is over" % ("comes" if fine == 1 else "plays") if fine
+                     else "the pilot's OUTRO is over: the garden goes on")
         self.guida, self.chiusura = guida, fine
 
     def _new_garden(self, why):
-        """FINE off: every track of the garden's begins again (the pad's second tap; 0.46.1: the pilot begins to lead)"""
+        """OUTRO off: every track of the garden's begins again (the pad's second tap; 0.46.1: the pilot begins to lead)"""
         self.rules[R_FINE], self.finita = False, False
         for g in self.orto.values():
             g.update(self._plot())
@@ -516,7 +518,7 @@ class Giardino:
                 by_garden = c0 is not None and c0["fase"] in ("pronto", "coda") and new["pattern"] == c0["slot"]
                 # 0.46.2: A RETURN ONLY THOUGHT OF IS NOT THE GARDEN'S DOING. The STATO of a phrase's line comes before
                 # its TRACCE, and at that line the mind prepares a voice's next one. A young voice the player sends back
-                # at that very line (INDIETRO), or a bar or two later (a launch of the pattern before), while the next
+                # at that very line (BACK), or a bar or two later (a launch of the pattern before), while the next
                 # one the mind has thought of is the RETURN of the pattern that voice had replaced (a track with two
                 # patterns: the likely one - about one time in seven with a hat): until 0.46.1 the mind took the
                 # pattern's coming back for its own return - what was sent back became a seed of the garden's, and the
@@ -528,7 +530,7 @@ class Giardino:
                     by_garden = False
                     g["child"] = None
                 # 0.45p: a voice of the garden's taken away in its first two phrases, the pattern it replaced back in its
-                # place and not by the garden's doing: the player sent it back (INDIETRO, a launch) - it is no seed
+                # place and not by the garden's doing: the player sent it back (BACK, a launch) - it is no seed
                 sent_back = mine and not by_garden and g["voice"].get("firma") and g["voice"].get("prima") == new["pattern"] \
                     and g["voice"]["age"] <= 2
                 if sent_back and g["voice"]["how"] == "ritorno":
@@ -573,7 +575,7 @@ class Giardino:
                 g["voice"] = self._adopt(t, new["pattern"])
                 self.say("T%d: woken by hand" % (t + 1))
             elif changed or (g["voice"] is not None and new["pattern"] != g["voice"]["slot"]):
-                # the hands brought another pattern (a launch, a scene, INDIETRO): that voice is no more, and a child
+                # the hands brought another pattern (a launch, a scene, BACK): that voice is no more, and a child
                 # that waited to take its place is let go - the last word is the player's (one asked for with a tap stays)
                 g["voice"] = None
                 if c is not None and not g["asked"]:
@@ -629,14 +631,14 @@ class Giardino:
                 self._prepare(r)
             return
         if r == R_FINE:
-            if self.guida:                                # 0.46.1: (the seat asks the pilot for its FINE and never sends this)
-                self.say("FINE is the pilot's while it leads")
+            if self.guida:                                # 0.46.1: (the seat asks the pilot for its OUTRO and never sends this)
+                self.say("OUTRO is the pilot's while it leads")
             elif self.rules[R_FINE]:                      # again: a new garden
                 self._new_garden("a new garden")
             else:
                 self.rules[R_FINE] = True
                 self.fine_left = self.cfg["fine_frasi"]
-                self.say("FINE: the garden withers in %d phrases - leads, percussion, hats, snare, bass, kick, the chords last" % self.fine_left)
+                self.say("OUTRO: the garden withers in %d phrases - leads, percussion, hats, snare, bass, kick, the chords last" % self.fine_left)
             return
         self.rules[r] = not self.rules[r]
 
@@ -687,7 +689,7 @@ class Giardino:
     def _phrase(self):
         """a new phrase began"""
         self.phrase_no += 1
-        frozen = self.rules[R_GELA] or bool(self.chiusura)   # (0.46.1: the pilot's FINE comes or plays: as GELA)
+        frozen = self.rules[R_GELA] or bool(self.chiusura)   # (0.46.1: the pilot's OUTRO comes or plays: as FREEZE)
         for t in sorted(self.orto, key=lambda q: (self._step(q) or 0, q)):   # (0.45: the low steps of the ladder first)
             g = self.orto[t]
             v = g["voice"]
@@ -807,7 +809,7 @@ class Giardino:
         garden's has in the phrase to come: small when it is born, less before it goes (0.45: VIGORE)"""
         # 0.45: who rests is told to rest on, phrase by phrase, whatever else happens (VIG_REST)
         rest = set(t for t, g in self.orto.items() if g["riposo"] is not None)
-        if self.rules[R_GELA] or self.chiusura:            # (0.46.1: ... or the pilot's FINE comes or plays: nothing new for the ending)
+        if self.rules[R_GELA] or self.chiusura:            # (0.46.1: ... or the pilot's OUTRO comes or plays: nothing new for the ending)
             self._breath({}, rest)
             return
         tr = self.tracce["tracks"]
@@ -826,7 +828,7 @@ class Giardino:
                     alive.sort(key=lambda q: (FINE_ORDER.get(tr[q]["family"], 3), self._long(q), q))
                     for t in alive[:k]:
                         self.out.append(("mossa", MV_OUT, t, 0))
-                        self.say("FINE: T%d goes out" % (t + 1))
+                        self.say("OUTRO: T%d goes out" % (t + 1))
                     if depth and left > 1:                 # 0.45: the ones that go next wither in the phrase to come
                         for t in alive[k:k + -(-(len(alive) - k) // (left - 1))]:
                             if HABITS[self._habit(t)][1]:
@@ -849,7 +851,7 @@ class Giardino:
             x = tr[t]
             if rp is not None:
                 # 0.45: a voice that rests - its rest over, the canopy lets it sprout: its next one comes in (none could be
-                # made, or AUTOSEMINA is off: it wakes as it was). The pilot's section may still say no (ESITO 1): it waits
+                # made, or AUTO is off: it wakes as it was). The pilot's section may still say no (ESITO 1): it waits
                 waited = rp["frasi"] + 1 - rp["per"]
                 if waited < 0 or x["state"] != TS_OUT or not self._canopy(t, waited):
                     continue
@@ -890,7 +892,7 @@ class Giardino:
             if not self._heard(t):
                 continue                                  # (nothing is born by itself where it is not heard)
             if not auto and v is not None:
-                continue                                  # (AUTOSEMINA off: a voice stays until the player asks)
+                continue                                  # (AUTO off: a voice stays until the player asks)
             if v is not None and v["riposa"]:
                 continue                                  # (it goes out to rest first: below)
             if v is not None and v["age"] < v["vita"] - 1:
@@ -1087,7 +1089,7 @@ class Giardino:
                 "firma": S.firma(loop), "parents": list(parents), "gen": gen, "h0": int(h0 or len(S.hits(loop)))}
 
     def _long(self, t):
-        """0.45p: how long the notes of what track t plays are (FINE: the pad leaves after the stabs)"""
+        """0.45p: how long the notes of what track t plays are (OUTRO: the pad leaves after the stabs)"""
         m = self.mirror.get((self.gen, t, self.tracce["tracks"][t]["pattern"]))
         return S.durata(S.loop_of(m["data"], m["start"], m["length"], m["sz"])) if m else 0.0
 
@@ -1191,7 +1193,7 @@ class Giardino:
         if not pool:
             if self.v4 and living is None and not x["notes"] and x["state"] in (TS_EMPTY, TS_PROPOSED):
                 # 0.45: nothing on the track and nothing in the humus for it - the journey's own proposal for its role is
-                # asked for (PROPONI): the genre's part, as a tap on the track in the MOSSE makes one. By the canopy -
+                # asked for (PROPONI): the genre's part, as a tap on the track in the MOVES makes one. By the canopy -
                 # the low steps of the ladder first -, two asked at a time (the FM-1 answers a few moves a bar)
                 if not self._canopy(t, g["attesa"]):
                     g["attesa"] += 1

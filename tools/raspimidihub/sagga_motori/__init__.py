@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""SAGGA MOTORI - a RaspiMIDIHub controller for SAGGA SEQ 0.12: the tracks as engines, one row each (0.28: twelve).
+"""SAGGA ENGINES - a RaspiMIDIHub controller for SAGGA SEQ 0.12: the tracks as engines, one row each (0.28: twelve).
+(0.47: its name - SAGGA MOTORI until 0.46. The folder is still sagga_motori: it is the page's kind in RaspiMIDIHub,
+and a page that is there, its cells and what it remembers hang on it.)
 
 A row a track: MUTE (channel 14, CC 48 + t), PATTERN 1-8 (channel 13, CC 33 + t: at the QUANTISE moment), LENGTH 1-64
 (channel 13, CC 49 + t: at the bar line while it plays), RETRIG (channel 14, CC 90 + t: from its first step), KILL
@@ -21,7 +23,7 @@ from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, Knob, LayoutCell, LayoutGrid, Radio
 
 # ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
-# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# TALL is the page until 0.34.1: four cells a row (Engines: five) and many rows - a phone held upright. WIDE is for a
 # tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
 # the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
 # with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
@@ -71,7 +73,7 @@ def _wide(cells, rows, cols, labels=None, wrap=()):
     return out
 # ---- (the end of the lines that are the same in every SAGGA page) ------------------------------------------------
 
-CH13 = 12                                 # MIDI channel 13 (0-based): the MOSSE (VIAGGIO until 0.29) and the 0.12 commands
+CH13 = 12                                 # MIDI channel 13 (0-based): the MOVES (VIAGGIO until 0.29) and the 0.12 commands
 CH14 = 13                                 # MIDI channel 14: SAGGA REMOTE
 
 PATTERN_LABELS = ["P%d" % (i + 1) for i in range(8)]
@@ -128,18 +130,18 @@ except Exception:                         # (never: the tests draw every page bo
 class SaggaMotori(ControllerBase):
     """SAGGA SEQ's twelve tracks: mute, pattern, length, retrig, kill; the tablet's track and its mode."""
 
-    NAME = "SAGGA Motori"
+    NAME = "SAGGA Engines"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): the 12 tracks - mute, pattern, length, retrig, kill - and the tablet's track and its mode"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.34.2"
+    VERSION = "0.47.0"
     HELP = """\
 WIDE (0.34.2): the page is drawn for a tablet held sideways - a COLUMN a track, track 1 on the left: a row of MUTES, of
 PATTERNS (PAT), of LENGTHS (LEN), of RETRIGS, of KILLS; under them the tablet's track. For a phone held upright the
 Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA pages back: a row a track.
 A track has: MUTE (at the QUANTISE moment when MUTE QUEUE is on), PATTERN 1-8 (it changes at the QUANTISE moment:
 AUTO = the end of the track's loop), LENGTH 1-64 (while it plays: at the bar line), RETRIG (the track from its first
-step on its next step), KILL (silent while on). TRACK picks the tablet's track (the one SAGGA Live, Mod and Break work
-on; the FM-1 keeps its own and its screen says TAB T5), MODE its mode (FREE, IN KEY, DRUM; 0.37: no TAPE, no BREAK); DICE rolls its
+step on its next step), KILL (silent while on). TRACK picks the tablet's track (the one SAGGA Live and Mod work
+on; the FM-1 keeps its own and its screen says TAB T5), MODE its mode (FREE, IN KEY, DRUM); DICE rolls its
 pattern (KEEP DICE keeps it, UNDO puts it back).
 Channel 13: CC 33-44 patterns, 49-60 lengths, 69 dice, 112 track, 113 mode. Channel 14: CC 48-59 mutes, 64-75 kills,
 90-101 retrig, 36 UNDO, 85 KEEP (0.28: twelve tracks). The FM-1 needs SAVE K2 = REMOTE 13 + 14; wire OUT to the FM-1 (USB PORTS 2: port 2)."""

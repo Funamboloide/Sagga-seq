@@ -559,7 +559,7 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
           'a bridge that does not start again: said, the word is written (%s %r)' % (code, body[:80]))
     check(not GB.pilot_wanted(pr), '... and the bridge will read it as off')
     os.environ['SAGGA_GRID_STATE'] = gstate
-    pil = dict(on=True, armed=False, minutes=20, section='PIENO', coming='RESPIRO', phrase=4, phrases=40, playing=True)
+    pil = dict(on=True, armed=False, minutes=20, section='DROP', coming='BREAK', phrase=4, phrases=40, playing=True)
     json.dump(dict(mode='grid', since=1.0, pid=os.getpid(), pilota=pil), open(gstate, 'w'))
     g = json.loads(get('/api/state').read())['grid']
     check(g['pilota'] == pil, "the bridge's state: what the pilot does reaches the page (%s)" % g.get('pilota'))
@@ -567,8 +567,8 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     check(json.loads(get('/api/state').read())['grid']['pilota'] is None, '... not from a bridge that is gone')
     del os.environ['SAGGA_GRID_STATE']
     page = get('/').read().decode()
-    check('IL PILOTA' in page and "pilota('acceso')" in page and "pilota('spento')" in page and 'id="ilst"' in page and 'REGIA' in page,
-          'the page has the pilot: what it does, the two buttons, where it is steered (the REGIA view)')
+    check('IL PILOTA' in page and "pilota('acceso')" in page and "pilota('spento')" in page and 'id="ilst"' in page and 'AUTO' in page,
+          'the page has the pilot: what it does, the two buttons, where it is steered (the AUTO view)')
     # 0.43: the garden - on or off as the pilot, what it does from the bridge's state, what the page asks it in a file
     # of the bridge's control folder
     ran = []
@@ -602,7 +602,7 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     code, body = post_g('/api/giardino/cmd', {'cmd': 'raccogli', 'traccia': 9})
     check(code == 409 and not os.listdir(ctl), 'no bridge with a garden: nothing asked (%s)' % code)
     gd = dict(on=True, playing=True, rules=[12, 13], finita=False, old_fm1=False, ricicla=False, set=dict(since=1700000000.0),
-              tracks=[dict(t=5, role='basso', slot=2, age=1, life=5, gen=2, how='3 mosse del vento', parents=['T6 basso'])],
+              tracks=[dict(t=5, role='basso', slot=2, age=1, life=5, gen=2, how='3 variazioni', parents=['T6 basso'])],
               humus=dict(count=40, kept=2, old=0, origins={'finito': 30, 'raccolto': 2},
                          newest=[dict(id='71b96b0e81', name='T9 accordi', origin='raccolto', kept=True, deaths=1, gen=0, old=False, hits=4, length=32)]))
     json.dump(dict(mode='grid', since=1.0, pid=os.getpid(), giardino=gd), open(gstate, 'w'))
@@ -1395,6 +1395,66 @@ def t_celle():
     check(not [n for n in os.listdir(pr) if n.endswith('.sgq')] and st.projects() == [], 'its memory is no project of the library')
 
 
+def t_pages_047():
+    print("0.47: install_hub.sh and the tablet's pages in RaspiMIDIHub - the Break page taken out (DELETE its instance, its "
+          "folder away), a page called SAGGA Motori N renamed SAGGA Engines N (PATCH name), one named by hand left alone; the "
+          "slicer and BREAK IN SLICE gone from the page; Nuovo makes the set")
+    import http.server
+    sh = open(os.path.join(HUB, 'install_hub.sh')).read()
+    a, b = sh.find("    python3 - <<'PY' || true\n"), sh.find("\nPY\n")
+    check(a > 0 and b > a and sh.find('rm -rf "$PLUG/sagga_break"') > b and 'rm -f /opt/sagga/hub/sagga_slicer.py' in sh
+          and 'sagga_slicer.py' not in sh.replace('rm -f /opt/sagga/hub/sagga_slicer.py', ''),
+          'install_hub.sh: the pages\' step, then the Break folder away; the slicer not installed, an old one removed')
+    snippet = sh[a:b].split('\n', 1)[1]
+    rows = [{"id": "sagga_remote-1", "type": "sagga_remote", "name": "SAGGA Remote 1", "status": "running"},
+            {"id": "sagga_break-3", "type": "sagga_break", "name": "SAGGA Break 1", "status": "running"},
+            {"id": "sagga_motori-2", "type": "sagga_motori", "name": "SAGGA Motori 1", "status": "running"},
+            {"id": "sagga_motori-7", "type": "sagga_motori", "name": "le mie tracce", "status": "running"},
+            {"id": "sagga_break-9", "type": "sagga_break", "name": "tagli", "status": "stopped"}]
+    calls = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _do(self):
+            n = int(self.headers.get('Content-Length', '0') or 0)
+            body = json.loads(self.rfile.read(n).decode()) if n else None
+            calls.append((self.command, self.path, body))
+            out = json.dumps(rows if (self.command, self.path) == ('GET', '/api/plugins/instances') else {"status": "ok"}).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+        do_GET = do_PATCH = do_DELETE = do_POST = _do
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        env = dict(os.environ, SAGGA_RMH_API='http://127.0.0.1:%d' % srv.server_address[1])
+        r = subprocess.run([sys.executable, '-'], input=snippet, capture_output=True, text=True, env=env, timeout=30)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    check(r.returncode == 0 and calls[:1] == [('GET', '/api/plugins/instances', None)], 'the step asks RaspiMIDIHub for its pages (%s %s)' % (r.returncode, r.stderr[-200:]))
+    check(sorted(c[1] for c in calls if c[0] == 'DELETE') == ['/api/plugins/instances/sagga_break-3', '/api/plugins/instances/sagga_break-9'],
+          'every page of the kind sagga_break is taken out, whatever its name (%s)' % [c[:2] for c in calls if c[0] == 'DELETE'])
+    check([c[1:] for c in calls if c[0] == 'PATCH'] == [('/api/plugins/instances/sagga_motori-2', {"name": "SAGGA Engines 1"})],
+          'SAGGA Motori 1 is renamed SAGGA Engines 1; a page named by hand keeps its name (%s)' % [c[1:] for c in calls if c[0] == 'PATCH'])
+    check(len(calls) == 4 and 'taken out' in r.stdout and 'SAGGA Engines 1 now' in r.stdout, 'nothing else is asked, and the log says what was done (%s)' % r.stdout.strip()[-200:])
+    # RaspiMIDIHub not answering: the step says so and the install goes on (the folder goes all the same)
+    r = subprocess.run([sys.executable, '-'], input=snippet, capture_output=True, text=True, env=dict(os.environ, SAGGA_RMH_API='http://127.0.0.1:9'), timeout=30)
+    check(r.returncode == 0 and 'does not answer' in r.stdout, 'RaspiMIDIHub does not answer: said, and no error (%s)' % (r.stdout.strip()[-120:] or r.stderr[-120:]))
+    # the page and its kinds
+    check('BREAK IN SLICE' not in FW.PAGE and '/api/slice' not in FW.PAGE and not hasattr(FW, 'sagga_slicer') and not hasattr(FW, 'slice_request')
+          and not os.path.exists(os.path.join(HUB, 'sagga_slicer.py')), '0.47: BREAK IN SLICE is gone from the page, with its slicer')
+    plug = os.path.join(ROOT, 'tools', 'raspimidihub')
+    check(not os.path.exists(os.path.join(plug, 'sagga_break')) and 'NAME = "SAGGA Engines"' in open(os.path.join(plug, 'sagga_motori', '__init__.py')).read(),
+          '0.47: no sagga_break among the pages; the kind sagga_motori is called SAGGA Engines')
+    check('Engines' in FW.PAGE and 'Mot' + 'ori' not in FW.PAGE and 'come lo fa l\'FM-1' in FW.PAGE,
+          '0.47: the page says Engines, and that Nuovo makes a project as the FM-1 does')
+
+
 def t_garden_page():
     """0.43: the page's own script draws IL GIARDINO from a state of the bridge (node runs it with a make-believe page):
     what it says, the voices of the tracks, the humus, and every button's onclick is JavaScript that parses"""
@@ -1408,7 +1468,7 @@ def t_garden_page():
     js = js[:-len('tick();setInterval(tick,2000);pats();progs();abl();')]
     gd = dict(on=True, playing=True, rules=[12, 14], finita=False, old_fm1=False, ricicla=False, set=dict(since=1700000000.0), phrase_bars=8,
               memoria=dict(fm1=True, frasi=32, scia=37, riciclati=0),
-              tracks=[dict(t=0, role='cassa', slot=1, age=2, life=5, gen=2, how='3 mosse del vento', parents=['T1 cassa', "T3 <b>hat"]),
+              tracks=[dict(t=0, role='cassa', slot=1, age=2, life=5, gen=2, how='3 variazioni', parents=['T1 cassa', "T3 <b>hat"]),
                       dict(t=5, role="bas'so", slot=3, age=0, life=4, gen=0, how='quello che suonava', parents=[], next='in coda', back=0),
                       dict(t=8, role='accordi', wait='humus'),
                       dict(t=9, role='accordi', next='nasce')],
@@ -1439,7 +1499,7 @@ def t_garden_page():
         # 0.45: the life of a voice - the climate's sliders, what each track is in the band, where its voice is in its life
         'life': dict(grid=dict(mode='grid', alive=True, giardino=dict(
             gd, vita=True, clima=dict(acqua=0.5, vento=0.3, incrocio=0.35, innesto=0.25, riposo=0.5, respiro=0.75, memoria=0.5),
-            tracks=[dict(t=2, role='hat', habit='erba', slot=1, age=0, life=5, gen=1, how='2 mosse del vento', parents=[], phase='cresce', rest_after=1),
+            tracks=[dict(t=2, role='hat', habit='erba', slot=1, age=0, life=5, gen=1, how='2 variazioni', parents=[], phase='cresce', rest_after=1),
                     dict(t=7, role='lead', habit='fiori', rests=2, next='pronta'),
                     dict(t=8, role='accordi', habit='fiori', slot=0, age=3, life=4, gen=0, how='quello che suonava', parents=[], phase='appassisce'),
                     dict(t=10, role='lead', habit='fiori', wait='energia'),
@@ -1484,10 +1544,10 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
         return
     out = json.loads(r.stdout.strip().splitlines()[-1])
     g = out['grows']
-    check('cresce' in g['st'] and 'T1 T6 T9 T10' in g['st'] and 'gelato' in g['st'] and 'senza vento' in g['st'] and 'autosemina spenta' not in g['st']
-          and 'ricicla' not in g['st'],
-          'growing: what it does, on which tracks, frozen, no wind (%s)' % g['st'])
-    check('<b>T1</b> <small>cassa</small> P2 <small>3 mosse del vento &middot; generazione 2 &middot; frase 3 di 5 &middot; da T1 cassa + T3 &lt;b&gt;hat</small>' in g['v']
+    check('<b>attivo</b>' in g['st'] and 'T1 T6 T9 T10' in g['st'] and '&middot; FREEZE' in g['st'] and 'MUTATE spento' in g['st'] and 'AUTO spento' not in g['st']
+          and 'ricicla' not in g['st'] and 'gelato' not in g['st'] and 'senza vento' not in g['st'] and 'vista AUTO' not in g['st'],
+          'growing: what it does, on which tracks, FREEZE on, MUTATE off - by their names of 0.47 (0.43-0.46: gelato, senza vento) (%s)' % g['st'])
+    check('<b>T1</b> <small>cassa</small> P2 <small>3 variazioni &middot; generazione 2 &middot; frase 3 di 5 &middot; da T1 cassa + T3 &lt;b&gt;hat</small>' in g['v']
           and "traccia:1})" in g['v'] and "traccia:6})" in g['v'] and "bas'so" in g['v'],
           "a voice of the garden: its pattern, how it was born, its generation, its life, its parents - shown as text; RACCOGLI with the track's number (%s)" % g['v'])
     check('P4 <small>quello che suonava &middot; frase 1 di 4</small> <small>&rarr; torna P1: in coda</small>' in g['v'],
@@ -1504,44 +1564,44 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
                                          'respiro': [75, '75%'], 'memoria': [50, '32 frasi (256 battute)']} and lf['c'].count('type="range"') == 7
           and "gcmd({cmd:'clima',riposo:this.value/100})" in lf['c'] and "gcmd({cmd:'clima',memoria:this.value/100})" in lf['c'],
           '0.45 the climate: the sliders where the garden has them (0.46: seven), each moved asks the garden (%s)' % lf['sl'])
-    check(lf['note'] == 'memoria: la scia dell\'FM-1 ricorda 37 frasi',
+    check(lf['note'] == 'memoria: la cronologia dell\'FM-1 ricorda 37 frasi',
           '0.46 the journey\'s memory: how many phrases stay whole - in phrases and in bars of this phrase length - and what the FM-1\'s trail holds (%s)' % lf['note'])
     mm = out['memory']
     check(mm['sl']['memoria'] == [25, '16 frasi (128 battute)']
-          and mm['note'] == 'memoria: la scia dell\'FM-1 ricorda 41 frasi &middot; in questo set 5 pattern del giardino hanno lasciato il posto a uno nuovo',
+          and mm['note'] == 'memoria: la cronologia dell\'FM-1 ricorda 41 frasi &middot; in questo set 5 pattern del giardino hanno lasciato il posto a uno nuovo',
           '... a quarter: 16 phrases; and how many of its own patterns the garden replaced this set (%s | %s)' % (mm['sl']['memoria'], mm['note']))
     m1 = out['memory one']
     check(m1['sl']['memoria'] == [0, '0 frasi'] and '1 frase &middot; in questo set 1 pattern del giardino ha lasciato' in m1['note'],
           '... none to keep, one phrase in the trail, one replaced: said in the singular (%s | %s)' % (m1['sl']['memoria'], m1['note']))
     ma = out['memory all']
-    check(ma['sl']['memoria'] == [100, 'tutto'] and ma['note'] == 'memoria: tutto il viaggio resta intero; a traccia piena tornano i pattern che la traccia ha',
+    check(ma['sl']['memoria'] == [100, 'tutto'] and ma['note'] == 'memoria: tutte le frasi suonate restano intere; a traccia piena tornano i pattern che la traccia ha',
           '... the slider at its top: all of the journey - a full track gets back what it has (%s | %s)' % (ma['sl']['memoria'], ma['note']))
     mo = out['memory old fm1']
     check('prima della 0.46' in mo['note'] and 'Aggiornalo alla <b>0.46</b>' in mo['note'] and '0.45</b>' not in mo['note'],
           '... an FM-1 of 0.45: the page says the memory is not there and what the garden does instead (%s)' % mo['note'])
-    check('<b>T3</b> <small>hat &middot; erba</small> P2 <small>2 mosse del vento &middot; generazione 1 &middot; frase 1 di 5 &middot; <b>cresce</b> &middot; poi riposa</small>' in lf['v'],
+    check('<b>T3</b> <small>hat &middot; pause corte</small> P2 <small>2 variazioni &middot; generazione 1 &middot; frase 1 di 5 &middot; <b>fade in</b> &middot; poi una pausa</small>' in lf['v'],
           '... a voice that grows, what its track is in the band, that it will rest (%s)' % lf['v'][:400])
-    check('<b>T8</b> <small>lead &middot; fiori</small>  <small><b>riposa</b> ancora 2 frasi</small> <small>&rarr; un pattern nuovo: pronta</small>' in lf['v']
-          and '<b>appassisce</b>' in lf['v'] and "aspetta l'energia" in lf['v'] and 'niente ancora' not in lf['v']
+    check('<b>T8</b> <small>lead &middot; pause lunghe</small>  <small><b>in pausa</b> ancora 2 frasi</small> <small>&rarr; un pattern nuovo: pronta</small>' in lf['v']
+          and '<b>fade out</b>' in lf['v'] and "aspetta l'energia" in lf['v'] and 'niente ancora' not in lf['v']
           and 'frase 2 di 12 &middot; da' not in lf['v'] and '<b>fiorisce</b>' not in lf['v'],
           '... one that rests and what comes after it, one that withers, one that waits for the energy; a voice in bloom says nothing more')
-    check('<b>T7</b> <small>arp &middot; fiori</small>  <small><b>riposa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: c\'&egrave; un solo (o un BREAK)' in lf['v'],
+    check('<b>T7</b> <small>arp &middot; pause lunghe</small>  <small><b>in pausa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: c\'&egrave; un solo (o un BREAK)' in lf['v'],
           '... one whose rest is over and that waits for a solo of the player\'s to end: its next one is ready, and the page says why it does not come in')
-    check('<b>T12</b> <small>arp &middot; fiori</small>  <small><b>riposa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: l\'FM-1 non la fa entrare adesso (una sezione del pilota' in lf['v'],
+    check('<b>T12</b> <small>arp &middot; pause lunghe</small>  <small><b>in pausa</b></small> <small>&rarr; un pattern nuovo: pronta</small> <small>aspetta: l\'FM-1 non la fa entrare adesso (una sezione del pilota' in lf['v'],
           '... and one the FM-1 does not let in while a section of the pilot\'s keeps its group out (0.45.1)')
     lo = out['life old fm1']
     check('0.44' in lo['note'] and 'Aggiornalo alla <b>0.45</b>' in lo['note'] and 'Aggiornalo alla <b>0.46</b>' in lo['note']
           and out['off']['cd'] == 'none' and out['just started']['cd'] == 'none',
           '... an FM-1 of 0.44: the page says what the garden cannot do with it; no garden, no status yet: no sliders (%s)' % lo['note'])
     rc = out['recycles']
-    check('ricicla' not in rc['st'] and 'finito' in rc['st'] and 'senza vento' not in rc['st'] and 'gelato' not in rc['st'],
-          'FINE done: said (0.46: "ricicla" is no state of the page any more) (%s)' % rc['st'])
+    check('ricicla' not in rc['st'] and 'OUTRO finito' in rc['st'] and 'MUTATE spento' not in rc['st'] and 'FREEZE' not in rc['st'],
+          'OUTRO done: said (0.46: "ricicla" is no state of the page any more) (%s)' % rc['st'])
     check(out['off']['st'].startswith('<b>spento</b>') and not out['off']['v'] and not out['off']['h'], 'off: says so, nothing else')
     check('non gira' in out['no bridge']['st'], 'no bridge: says so')
     check('prima della 0.44: aggiornalo' in out['old fm1']['st'] and 'prima della' not in g['st'] and 'prima della 0.44: aggiornalo' in out['old fm1']['pilot'],
           "an FM-1 before 0.44: the garden's box and the pilot's say to update it")
     js_ = out['just started']
-    check('aspetta PLAY' in js_['st'] and 'nessuna traccia' in js_['st'] and 'senza vento' not in js_['st'] and 'autosemina' not in js_['st'] and not js_['v'] and not js_['h'],
+    check('aspetta PLAY' in js_['st'] and 'nessuna traccia' in js_['st'] and 'vista AUTO' in js_['st'] and 'MUTATE spento' not in js_['st'] and 'AUTO spento' not in js_['st'] and not js_['v'] and not js_['h'],
           "the garden just started (the worker has said nothing yet): waiting, and no rule said to be off (%s)" % js_['st'])
     hr = out['humus regista']
     check('disinstalla.sh' in hr['st'] and 'disinstalla.sh' in hr['pilot'] and not hr['v'],
@@ -1553,7 +1613,7 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
 
 def main():
     for t in (t_packets, t_c_header, t_pc_link, t_fw_page, t_patterns, t_vocabolario, t_progressions, t_update_delete, t_banco, t_celle,
-              t_garden_page):
+              t_pages_047, t_garden_page):
         try:
             t()
         except Exception as e:

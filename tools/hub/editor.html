@@ -102,7 +102,7 @@ document.addEventListener('click', ev => {                  // 0.20: an arrow of
 });
 const VOICE = ['CLOSE','INV 1','INV 2','DROP 2','OPEN'];
 const FOLLOW = ['HOLD','RETRIG','LEGATO','MELODY','SMOOTH'];   // 0.25 MELODY: a tune - it stays where it is written, its strong notes go to the chord
-const MASTERF = ['TEMPO','MORPH','FILTER','ENERGY'];   // (0.32: ENERGY, the MOSSE's)
+const MASTERF = ['TEMPO','MORPH','FILTER','ENERGY'];   // (0.32: ENERGY, the MOVES page's)
 const REMOTE = ['OFF','CH 14','13 + 14'];
 const KB = ['OFF','TRANSPOSE','TRANS <C3','CHORDS','CHORD <C3'];   // 0.26: its chords are the harmony (all the keys, or the ones below C3)
 const CLOCK = ['MASTER','SLAVE'];
@@ -117,6 +117,8 @@ const ON = 1, SET = 2, LOCK = 4, XOFF = 8, TIE = 16, SLIDE = 32, F_CHAIN = 0x10,
 const GHOST = 64;                                     // 0.24: a COPY - the pattern going round again in a track longer than it (the FM-1 and the Pi's converter keep them)
 const NONE = 255;
 const TABS = [['tracce','Tracce'],['traccia','Traccia'],['lane','Lane'],['tape','Tape'],['scene','Scene'],['song','Song'],['catene','Catene'],['lfo','LFO'],['progetto','Progetto']];
+// 0.47: the Tape tab is there only for a project that has a TAPE track (one made before 0.37, a MIDI file): neither the FM-1 nor this page makes a new one
+const hasTape = () => !!P && P.track.some(c => c.flags & 0x20);
 const NAME_OK = /[A-Z0-9 \-_.+#&!'()\/:]/;
 const TICKS16 = 96;                                   // tape ticks a 16th (384 a beat)
 
@@ -350,7 +352,8 @@ function setBeats(mask) { for (let k = 0; k < 4; k++) set('metre', '-', 'bar_bea
 // ---- the tabs
 function render() {
   pvCache = null;                                     // (0.25: the copies before Save are worked out again)
-  $('tabs').innerHTML = TABS.map(([k, n]) => '<span class="tab' + (V.tab === k ? ' on' : '') + '" onclick="V.tab=\'' + k + '\';keepView();render()">' + n + '</span>').join('');
+  if (V.tab === 'tape' && P && !hasTape()) V.tab = 'tracce';      // (0.47: a view kept on a tab this project has not)
+  $('tabs').innerHTML = TABS.filter(([k]) => k !== 'tape' || hasTape()).map(([k, n]) => '<span class="tab' + (V.tab === k ? ' on' : '') + '" onclick="V.tab=\'' + k + '\';keepView();render()">' + n + '</span>').join('');
   if (!P) return;
   V.t = Math.min(NT - 1, Math.max(0, V.t)); V.pat = Math.min(7, Math.max(0, V.pat)); V.s = Math.min(63, Math.max(0, V.s));
   V.tt = Math.min(NT - 1, Math.max(0, V.tt)); V.lane = Math.min(NLANES - 1, Math.max(0, V.lane));   // (0.28: a view kept from sixteen tracks)
@@ -703,7 +706,7 @@ function rProgetto() {
     L('le scene portano il metro', bit('ext', '-', 'scene_metre_on', '-', 1)) +
     '</div><h3>I SYNTH SUI CANALI</h3><div class="grid">';
   for (let ch = 0; ch < 16; ch++) o += L('canale ' + (ch + 1), sel(p, '-', 'device', ch, N.device || []));
-  o += '</div><small>Nel progetto anche: ' + P.snaps.filter(x => x).length + ' snapshot e lo stato delle MOSSE (energia, frase): l\'editor non li tocca.</small>';
+  o += '</div><small>Nel progetto anche: ' + P.snaps.filter(x => x).length + ' snapshot e lo stato di MOVES (energia, frase): l\'editor non li tocca.</small>';
   return o;
 }
 
@@ -792,7 +795,7 @@ function rTape() {
     '<label class="tg"><input type="checkbox"' + (V.snap ? ' checked' : '') + ' onchange="V.snap=this.checked;keepView()"> griglia 1/16</label>' +
     '<button class="sec" onclick="V.zoom=Math.max(4,V.zoom-3);keepView();render()">−</button><button class="sec" onclick="V.zoom=Math.min(40,V.zoom+3);keepView();render()">+</button>' +
     '<button class="warn" onclick="tapeClear()">Svuota la traccia</button></div>';
-  if (!(c.flags & 0x20)) o += '<p class="dim">T' + (t + 1) + ' non è una traccia TAPE: le note si scrivono, ma suonano solo con il modo TAPE (scheda Traccia, o HOME 4 K1 sull\'FM-1).</p>';
+  if (!(c.flags & 0x20)) o += '<p class="dim">T' + (t + 1) + ' non è una traccia TAPE: scritte qui le note non suonano. Scegli sopra una traccia TAPE.</p>';
   const bg = 'background-image:linear-gradient(90deg,#333 1px,transparent 1px),linear-gradient(90deg,#1e1e1e 1px,transparent 1px),repeating-linear-gradient(180deg,#141414 0 ' + RH + 'px,#101010 ' + RH + 'px ' + 2 * RH + 'px);' +
     'background-size:' + barSteps() * Z + 'px 100%,' + (barBeats() === 0x1111 || barSteps() % 4 === 0 && barWayNow() === 0 ? 4 : 2) * Z + 'px 100%,100% ' + 2 * RH + 'px';   // (0.25: the metre's bar; quarters, or eighths)
   o += '<div class="rollw"><div class="keys">';
@@ -885,7 +888,7 @@ window.addEventListener('beforeunload', ev => { if (changes.size) { ev.preventDe
 $('follow').checked = !!V.follow; $('listen').checked = !!V.listen;
 render();
 function openTape() {                                 // the Tape tab, on a TAPE track if the one shown is not (and there is one)
-  if (!HASH_TAPE || !P) return;
+  if (!HASH_TAPE || !hasTape()) return;
   V.tab = 'tape'; V.tsel = -1;
   if (!(P.track[V.tt].flags & 0x20)) { const k = P.track.findIndex(c => c.flags & 0x20); if (k >= 0) V.tt = k; }
   keepView(); render();

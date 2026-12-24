@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /*
- * SAGGA 0.12 - the remote's second channel: what the Pi's new pages (SAGGA Motori, Break, Mod) send on MIDI channel 13,
+ * SAGGA 0.12 - the remote's second channel: what the Pi's new pages (SAGGA Engines and Mod; SAGGA Break until 0.46) send on MIDI channel 13,
  * beside VIAGGIO's CC 1-32 (sagga_viaggio.c: vg_remote_cc hands CC 33 and up here). Included by dinghy.c after
  * sagga_viaggio.c. The channel is VIAGGIO's remote channel (SAVE K2: REMOTE 13 + 14).
  *
@@ -72,7 +72,7 @@ static void remote13_cc(uint8_t cc, uint8_t v)
     switch (cc) {
     case 65u: if (!on) brk_black_up(0); else if (track_break(t)) brk_black(t, 0); return;   /* (the off counts whatever track is selected now) */
     case 71u: if (!on) brk_black_up(1); else if (track_break(t)) brk_black(t, 1); return;
-    case 72u: if (track_break(t)) brk_chop_apply(t, (uint8_t)(v < SQ_BRK_CHOPS ? v : v / 8u)); else status_msg("CHOP: HOME 4 K1 MAKES THE TRACK A BREAK"); return;   /* (0-15, or 0-127 / 8) */
+    case 72u: if (track_break(t)) brk_chop_apply(t, (uint8_t)(v < SQ_BRK_CHOPS ? v : v / 8u)); else status_msg(modes_legacy ? "CHOP: HOME 4 K1 MAKES THE TRACK A BREAK" : "NOT A BREAK TRACK"); return;   /* (0-15, or 0-127 / 8; 0.37: none is made, 0.47: said here too) */
     case 73u: cfg->brk_cfg = SQ_BRK_PACK(SQ_BRK_SL(cfg->brk_cfg), SQ_BRK_ROLL(cfg->brk_cfg), v < 8u ? v : (uint32_t)v * 8u / 128u); status_num("DICE SWAPS % ", (uint32_t)SQ_BRK_SWAP(cfg->brk_cfg) * 100u / 7u); return;
     case 74u: cfg->brk_cfg = SQ_BRK_PACK(SQ_BRK_SL(cfg->brk_cfg), v < 8u ? v : (uint32_t)v * 8u / 128u, SQ_BRK_SWAP(cfg->brk_cfg)); status_num("DICE ROLLS ", SQ_BRK_ROLL(cfg->brk_cfg)); return;
     case 75u: cfg->brk_cfg = SQ_BRK_PACK(v < 3u ? v : v < 43u ? 0u : v < 86u ? 1u : 2u, SQ_BRK_ROLL(cfg->brk_cfg), SQ_BRK_SWAP(cfg->brk_cfg)); status_num("BREAK SLICES ", SQ_BRK_SLICES(SQ_BRK_SL(cfg->brk_cfg))); return;

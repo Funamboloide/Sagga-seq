@@ -22,8 +22,12 @@ import os
 import time
 import urllib.request
 
-PAGE_NAMES = {"sagga_remote": "SAGGA Remote", "sagga_mutes": "SAGGA Mutes", "sagga_motori": "SAGGA Motori",
-              "sagga_break": "SAGGA Break", "sagga_mod": "SAGGA Mod", "sagga_live": "SAGGA Live", "sagga_bsp": "SAGGA BeatStep"}
+# 0.47: SAGGA Motori is called SAGGA Engines (its kind in RaspiMIDIHub keeps its name, sagga_motori: the page's identity,
+# its cells and what it remembers hang on it) and SAGGA Break is gone: the installer takes its page out of RaspiMIDIHub,
+# and the keeper forgets its cells (RETIRED) - they are never remembered, never put back
+PAGE_NAMES = {"sagga_remote": "SAGGA Remote", "sagga_mutes": "SAGGA Mutes", "sagga_motori": "SAGGA Engines",
+              "sagga_mod": "SAGGA Mod", "sagga_live": "SAGGA Live", "sagga_bsp": "SAGGA BeatStep"}
+RETIRED = ("sagga_break",)
 MEMORY_FILE = "/boot/firmware/sagga/celle-fm1.json"
 SYSFS_USB = "/sys/bus/usb/devices"
 
@@ -250,8 +254,8 @@ def describe(conns, by, fm, pages_only=False, others_only=False):
             continue
         other = by.get(dst if src == fmc else src) or {}
         page = other.get("plugin_type") in PAGE_NAMES
-        if (pages_only and not page) or (others_only and page) or is_launchpad(other):
-            continue
+        if (pages_only and not page) or (others_only and page) or is_launchpad(other) or other.get("plugin_type") in RETIRED:
+            continue                              # (0.47: a page that is SAGGA's no more - one still there is not kept)
         cell = {"fm1_src": src == fmc, "fm1_port": c["src_port"] if src == fmc else c["dst_port"],
                 "other_port": c["dst_port"] if src == fmc else c["src_port"],
                 "other": other.get("stable_id"), "other_name": other.get("name", "?"), "other_type": other.get("plugin_type"),
@@ -334,9 +338,12 @@ class Keeper:
             with open(path) as f:
                 data = json.load(f) or {}
             for c in data.get("celle") or []:
+                if c.get("other_type") in RETIRED:
+                    continue                      # 0.47: (SAGGA Break is gone: its cells are forgotten, not waited for)
                 self.mem[cell_key(c)] = {"cell": c, "broken": True, "tried": None}   # (what happened while nobody watched?)
             # (a memory of 0.20.9 has no pages: the ones here at the first look had their cells then, or lost them by hand)
-            self.pages = set(data["pagine"]) if isinstance(data.get("pagine"), list) else None
+            self.pages = ({p for p in data["pagine"] if not str(p).startswith(tuple("plugin-%s-" % r for r in RETIRED))}
+                          if isinstance(data.get("pagine"), list) else None)
             self._saved = self._dump()
         except (OSError, ValueError, KeyError, TypeError):
             pass

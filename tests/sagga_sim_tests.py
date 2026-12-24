@@ -251,7 +251,7 @@ class Log:
                                              r"rec (-?\d+) STATES:([EPIO]{12}) QUEUE:((?: \S+)*) TRAIL (\d+) PATTERNS:(\d{12}) SCENES \d+ SONG (\d+)(?: JRN (\d))?$", text, re.M)]
         for v, m in zip(self.viaggio, re.finditer(r"^\s*\d+ ms  viaggio .* JRN (\d)$", text, re.M)):
             v["journey"] = int(m.group(1))                              # 0.12: the journey runs (the panel may be the studio's)
-        # 0.44: with a dump, the trail's phrases (oldest first) and the song as SALVA VIAGGIO left it
+        # 0.44: with a dump, the trail's phrases (oldest first) and the song as SAVE THE SET left it
         self.vtrail = [dict(t=int(m.group(1)), i=int(m.group(2)), mute=int(m.group(3), 16), patterns=[int(c) for c in m.group(4)])
                        for m in re.finditer(r"^\s*(\d+) ms  vtrail (\d+) mute ([0-9A-F]{4}) patterns:(\d{12})$", text, re.M)]
         self.vsong = [dict(t=int(m.group(1)), i=int(m.group(2)), scene=int(m.group(3)), bars=int(m.group(4)), mute=int(m.group(5), 16),
@@ -3897,7 +3897,7 @@ BAR_MS = 16 * STEP_MS                                       # 1875 ms at 128 BPM
 
 
 def vg_on(s, t, remote=True):
-    """0.17: SEL + GLO, a tap: PERF on its third page, the MOSSE (the journey always runs: there is no VIAGGIO mode).
+    """0.17: SEL + GLO, a tap: PERF on its third page, the MOVES (the journey always runs: there is no VIAGGIO mode).
     remote: SAVE + K2 first, the remote on 13 + 14: channel 13 has the journey's tracks (CC 1-16 a tap on the track, CC 32
     the track queued in / out), what the white keys did in VIAGGIO mode until 0.16"""
     if remote:
@@ -3908,7 +3908,7 @@ def vg_on(s, t, remote=True):
 
 
 def vg_studio(s, t):
-    """0.17: SEL + GLO again on the MOSSE: the studio (PERF off); the journey goes on"""
+    """0.17: SEL + GLO again on the MOVES: the studio (PERF off); the journey goes on"""
     s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL)
     return t + 160
 
@@ -3938,7 +3938,7 @@ def vg_queue_track(s, t, i):
 
 
 def t09_viaggio_phrase():
-    group("0.9 VIAGGIO (0.17: the MOSSE): a proposal, the queue, the boundary, NOW, the trail")
+    group("0.9 VIAGGIO (0.17: the MOVES): a proposal, the queue, the boundary, NOW, the trail")
     s = Script()
     t = vg_on(s, 100)
     s.at(t, "dump", 0)
@@ -3955,14 +3955,14 @@ def t09_viaggio_phrase():
     log = run(s, t0 + 5 * BAR_MS)
     v = log.viaggio
     check(v[0]["on"] == 1 and v[0]["states"] == "E" * 12 and v[0]["bars"] == 16 and v[0]["energy"] == 50 and v[0]["genre"] == 0,
-          "SEL + GLO: the MOSSE, every track empty, 16-bar phrase, energy 50, TECHNO (the project's genre) (%s)" % v[0])
-    check(log.states[0]["msg"].startswith("MOSSE: BLACK = MOVES"), "the screen says how (%s)" % log.states[0]["msg"])
+          "SEL + GLO: the MOVES, every track empty, 16-bar phrase, energy 50, TECHNO (the project's genre) (%s)" % v[0])
+    check(log.states[0]["msg"].startswith("MOVES: BLACK KEYS AT THE PHRASE"), "the screen says how (0.47: the page is MOVES - MOSSE until 0.46) (%s)" % log.states[0]["msg"])
     check(v[1]["states"].startswith("P") and log.states[1]["msg"].startswith("T1 KICK P2") and log.dumps[1]["on"].count("x") == 0,
           "a tap on an empty track: a proposal in pattern 2 (the playing one stays empty), the track is PROPOSED (%s)" % log.states[1]["msg"])
     check(v[2]["queue"] == ["IN/0/1"] and log.states[2]["msg"] == "QUEUED: T1 IN", "CC 32: IN queued (%s)" % v[2]["queue"])
     check(log.dumps[1]["pen"] == 60, "0.33: the empty track keeps its note, C4 - a drum's note is the track's (until 0.32 it took the kick's "
           "General MIDI note, 36) (%s)" % log.dumps[1]["pen"])
-    check(v[3]["bars"] == 4 and log.states[3]["msg"] == "PHRASE: BARS 4", "GLO 3 (the MOSSE), K2: a 4-bar phrase")
+    check(v[3]["bars"] == 4 and log.states[3]["msg"] == "PHRASE: BARS 4", "GLO 3 (the MOVES), K2: a 4-bar phrase")
     n = log.notes(ch=0, after=t0)
     check(not [x for x in n if x[0] < t0 + 4 * BAR_MS - 5] and n and near(n[0][0], t0 + 4 * BAR_MS, 20),
           "nothing until the boundary; at bar 5 the kick comes in (first note at +%.0f ms)" % ((n[0][0] - t0) if n else -1))
@@ -3993,7 +3993,7 @@ def t09_viaggio_phrase():
     check(v[2]["queue"] == ["IN/1/255"] and log.states[2]["msg"] == "CANCELLED FILL", "black 10: the FILL is cancelled, track 2 still waits (%s)" % v[2]["queue"])
     check(v[3]["states"].startswith("II") and v[3]["trail"] == 1 and v[3]["bar"] == 0, "at the boundary track 2 joins (%s)" % v[3]["states"])
     check(log.notes(ch=1, after=t0 + 4 * BAR_MS) and not log.notes(ch=1, after=t0, before=t0 + 4 * BAR_MS - 5), "... and plays from bar 5 only")
-    # a tap on IN: no silence; the MOSSE are PERF: a white key mutes; SEL + GLO again: the studio, the journey goes on
+    # a tap on IN: no silence; the MOVES are PERF: a white key mutes; SEL + GLO again: the studio, the journey goes on
     s = Script()
     t = vg_on(s, 100)
     t = vg_queue_track(s, t, 0)
@@ -4011,21 +4011,21 @@ def t09_viaggio_phrase():
     check(v[0]["states"].startswith("I") and v[0]["queue"] == [] and log.states[0]["msg"] == "NOW: DONE", "NOW while stopped: the queue runs at once")
     check(v[1]["states"].startswith("I") and log.states[1]["msg"] == "T1 IN" and v[1]["mute"] == 0,
           "a tap on a track that is IN never silences it (%s)" % log.states[1]["msg"])
-    check(v[2]["on"] == 1 and v[2]["mute"] == 2, "on the MOSSE the white keys are PERF's mutes (%04X)" % v[2]["mute"])
+    check(v[2]["on"] == 1 and v[2]["mute"] == 2, "on the MOVES the white keys are PERF's mutes (%04X)" % v[2]["mute"])
     check(v[3]["on"] == 0 and v[3]["journey"] == 1 and log.states[3]["msg"].startswith("STUDIO"), "SEL + GLO again: the studio, the journey goes on (%s)" % log.states[3]["msg"])
     check(len(log.notes(ch=0, after=t0 + BAR_MS + 800)) > 0, "track 1 keeps playing")
 
 
 def vg_track_in_now(s, t, i):
-    """track i queued, then NOW (black 11 on the MOSSE) while stopped: the track is IN at once (a proposal of its role)"""
+    """track i queued, then NOW (black 11 on the MOVES) while stopped: the track is IN at once (a proposal of its role)"""
     t = vg_queue_track(s, t, i)
     s.tap_key(t, bk(10))
     return t + 100
 
 
 def t09_viaggio_moves():
-    group("0.9 VIAGGIO: energy, HALF / DOUBLE, BREAK, OUT with a fade, THIN / SWELL, DROP, RISER, FILL, INDIETRO, SALVA VIAGGIO")
-    # the energy: K1 on the MOSSE (GLO 3); 100 = velocity +20, 0 = -20; the glide over the phrase
+    group("0.9 VIAGGIO: energy, HALF / DOUBLE, BREAK, OUT with a fade, THIN / SWELL, DROP, RISER, FILL, BACK, SAVE THE SET")
+    # the energy: K1 on the MOVES (GLO 3); 100 = velocity +20, 0 = -20; the glide over the phrase
     def energy_run(e):
         s = Script()
         t = vg_on(s, 100)
@@ -4168,7 +4168,7 @@ def t09_viaggio_moves():
     n7 = len(log.notes(ch=0, after=t0 + 7 * BAR_MS - 10, before=t0 + 8 * BAR_MS - 10))
     n6 = len(log.notes(ch=0, after=t0 + 6 * BAR_MS - 10, before=t0 + 7 * BAR_MS - 10))
     check(n6 == 4 and n7 == 2, "0.37: the RISER's last half bar, the kick rests (the FILL adds no kick) - %d hits, then %d" % (n6, n7))
-    # INDIETRO: black 9 queues BACK (0.9-0.16: OCT-); at the boundary the phrase before comes back (track 2 out again)
+    # BACK: black 9 queues BACK (0.9-0.16: OCT-); at the boundary the phrase before comes back (track 2 out again)
     s = Script()
     t = vg_on(s, 100)
     t = vg_track_in_now(s, t, 0)
@@ -4181,7 +4181,7 @@ def t09_viaggio_moves():
     s.tap_key(t0 + 4 * BAR_MS + 500, bk(8))                  # BACK 2? only one phrase in the trail: stays 1
     s.at(t0 + 4 * BAR_MS + 600, "dump", 0)
     s.at(t0 + 8 * BAR_MS + 100, "dump", 0)
-    s.press(t0 + 8 * BAR_MS + 300, SAVE); s.tap_key(t0 + 8 * BAR_MS + 330, wk(15)); s.release(t0 + 8 * BAR_MS + 400, SAVE)   # SALVA VIAGGIO
+    s.press(t0 + 8 * BAR_MS + 300, SAVE); s.tap_key(t0 + 8 * BAR_MS + 330, wk(15)); s.release(t0 + 8 * BAR_MS + 400, SAVE)   # SAVE THE SET
     s.at(t0 + 8 * BAR_MS + 500, "dump", 0)
     log = run(s, t0 + 8 * BAR_MS + 600)
     v = log.viaggio
@@ -4227,7 +4227,7 @@ def t09_viaggio_loop_genre_remote():
     looped = moments(log.notes(ch=1, after=t0 + 8 * BAR_MS, before=t0 + 12 * BAR_MS))
     check(len(played) == 4 and len(looped) == 4 and all(near(b - a, 4 * BAR_MS, STEP_MS) for a, b in zip(played, looped)),
           "phrase 3 plays the four notes where they were played (%s -> %s)" % ([x - t0 for x in played], [x - t0 for x in looped]))
-    # GENRE (GLO 3 K3), KEY (K4) and PROG (PRESETS on the MOSSE, the HARMONY on) queued while it plays, applied at the
+    # GENRE (GLO 3 K3), KEY (K4) and PROG (PRESETS on the MOVES, the HARMONY on) queued while it plays, applied at the
     # boundary; stopped: at once
     s = Script()
     t = harm_knobs(s, 100, [(K1, 1)])                              # the HARMONY on (0.17: off, PRESETS makes the progression READY)
@@ -4267,7 +4267,7 @@ def t09_viaggio_loop_genre_remote():
     check(v[0]["states"] == "E" * 12 and v[1]["states"].startswith("P") and log.states[1]["msg"].startswith("T1 KICK P2"),
           "channel 13 does nothing until SAVE + K2 says 13 + 14; then CC 1 taps track 1 (%s)" % log.states[1]["msg"])
     check(v[2]["queue"] == ["IN/1/255", "FILL/0/0"] and v[3]["queue"] == ["IN/1/255"], "CC 32 = 8 queues track 2, CC 17 a FILL, CC 29 cancels it (%s)" % v[2]["queue"])
-    # the SEED: SEL + PLAY on the MOSSE while stopped throws the dice on genre, key and tempo
+    # the SEED: SEL + PLAY on the MOVES while stopped throws the dice on genre, key and tempo
     s = Script()
     t = vg_on(s, 100)
     s.press(t, SEL); s.tap_btn(t + 30, PLAY); s.release(t + 100, SEL)
@@ -4277,11 +4277,11 @@ def t09_viaggio_loop_genre_remote():
 
 
 def t09_profiles_persist():
-    group("0.9: the profiles (SAVE + K4: FULL, SEMPLICE, PALCO), the settings and the project keep the journey across a power cycle")
+    group("0.9: the profiles (SAVE + K4: FULL, SIMPLE, STAGE), the settings and the project keep the journey across a power cycle")
     d = tempfile.mkdtemp()
     flash = os.path.join(d, "flash.bin")
     s = Script()
-    s.press(100, SAVE); s.enc(130, K4, 2); s.release(200, SAVE)      # PALCO (0.27: past SEMPLICE)
+    s.press(100, SAVE); s.enc(130, K4, 2); s.release(200, SAVE)      # STAGE (0.27: past SIMPLE)
     s.at(300, "dump", 0)
     s.press(400, SEQ); s.tap_key(430, wk(0)); s.release(500, SEQ)   # a SEQ tool: not in this profile
     s.at(550, "dump", 0)
@@ -4292,7 +4292,7 @@ def t09_profiles_persist():
     s.tap_btn(t + 400, SAVE)
     log = run(s, t + 1500, flash)
     v = log.viaggio
-    check(v[0]["on"] == 1 and log.states[0]["msg"] == "PROFILE PALCO", "SAVE + K4: PALCO, the MOSSE at once (%s)" % log.states[0]["msg"])
+    check(v[0]["on"] == 1 and log.states[0]["msg"] == "PROFILE STAGE", "SAVE + K4: STAGE (0.47 - PALCO until 0.46), the MOVES at once (%s)" % log.states[0]["msg"])
     check(log.states[1]["msg"].startswith("NOT IN THIS PROFILE") and v[1]["states"] == "E" * 12, "SEQ + a key: refused (%s)" % log.states[1]["msg"])
     check(v[2]["states"].startswith("I") and v[2]["target"] == 80, "track 1 in, energy 80 (%s)" % v[2]["target"])
     check(len(log.saves) == 1 and "settings saved" in log.text, "the project and the settings are saved")
@@ -4302,7 +4302,7 @@ def t09_profiles_persist():
     log = run(s, 300 + BAR_MS, flash)
     v = log.viaggio
     check(v[0]["on"] == 1 and v[0]["states"].startswith("I") and v[0]["target"] == 80 and v[0]["energy"] == 80 and v[0]["bars"] == 16,
-          "after the power cycle: the MOSSE, track 1 IN, energy 80, 16 bars (%s)" % v[0])
+          "after the power cycle: the MOVES, track 1 IN, energy 80, 16 bars (%s)" % v[0])
     check(log.notes(ch=0, after=300), "and the kick plays")
     s = Script()
     s.press(100, SAVE); s.enc(130, K4, -2); s.release(200, SAVE)     # FULL again
@@ -4333,13 +4333,13 @@ def t09_grid_viaggio():
     s.pad(t, 15, 7); t += 100                                # the phrase playing: nothing
     s.pad(t, 14, 7); t += 100                                # one back: the trail is empty
     s.at(t, "dump", 0)
-    t = view(s, t, GC_VPERF)                                 # PERF again (no regista: no REGIA view)
+    t = view(s, t, GC_VPERF)                                 # PERF again (no regista: no AUTO view)
     log = run(s, t + 500)
     v = log.viaggio
     check(v[0]["journey"] == 1 and v[0]["states"].startswith("P") and log.states[0]["msg"].startswith("T1 KICK P2"), "a tap on the track row: a proposal (%s)" % log.states[0]["msg"])
     check(v[1]["queue"] == ["IN/1/255"] and v[1]["target"] == 53 and v[1]["energy"] == 53, "row 3 queues track 2, FILL cancelled by pad 16 of row 4, row 5 sets the energy (%s %s)" % (v[1]["queue"], v[1]["target"]))
     check(v[2]["queue"] == [] and v[2]["states"][:2] == "PI" and log.states[2]["msg"] == "NOW: DONE", "row 1 (NOW) while stopped: track 2 is in (%s)" % v[2]["states"][:2])
-    check(log.states[3]["msg"] == "THE TRAIL IS SHORTER", "row 8: no phrase to go back to yet (%s)" % log.states[3]["msg"])
+    check(log.states[3]["msg"] == "THE HISTORY IS SHORTER", "row 8: no phrase to go back to yet (%s)" % log.states[3]["msg"])
     pads, ctls = log.leds(until=t1 + 50)
     check(pads[16 + 0] == GL_CURSOR and pads[16 + 1] == GL_ON and pads[16 + 2] == GL_FAINT, "row 2: track 1 proposed and selected, track 2 in, track 3 empty (%s)" % [pads.get(16 + i) for i in range(3)])
     check(pads[4 * 16 + 8] == GL_ON and pads[4 * 16 + 9] == GL_FAINT, "row 5: the energy bar up to pad 9")
@@ -4482,7 +4482,7 @@ def t09_review_fixes():
     s = Script(); s.at(200, "dump", 0)
     log = run(s, 400, flash)
     check(log.viaggio[0]["mute"] == 0, "after the power cycle nothing is muted (%04X)" % log.viaggio[0]["mute"])
-    # PALCO refuses the editing knobs too
+    # STAGE refuses the editing knobs too
     s = Script()
     s.press(100, SAVE); s.enc(130, K4, 2); s.release(200, SAVE)
     s.at(250, "dump", 0)
@@ -4490,7 +4490,7 @@ def t09_review_fixes():
     s.at(450, "dump", 0)
     log = run(s, 600)
     check(log.states[1]["msg"].startswith("NOT IN THIS PROFILE") and log.states[1]["pulses"] == log.states[0]["pulses"] and log.states[1]["flags"] == log.states[0]["flags"],
-          "PALCO: SEQ + K1 refused (%s)" % log.states[1]["msg"])
+          "STAGE: SEQ + K1 refused (%s)" % log.states[1]["msg"])
 
 
 
@@ -5200,7 +5200,7 @@ def t010_viaggio2():
     s.at(t, "dump", 1)
     log = run(s, t + 100)
     check(cfgs(log)[0]["role"] == 2 and log.states[0]["msg"] == "T2 ROLE SNARE", "grid SHIFT + track pad twice: T2 ROLE SNARE (%s)" % log.states[0]["msg"])
-    # MOVES AT (0.17: ALG on the MOSSE; 0.10-0.16 K2 in VIAGGIO mode): BAR: an IN lands at the next bar, not the
+    # MOVES AT (0.17: ALG on the MOVES; 0.10-0.16 K2 in VIAGGIO mode): BAR: an IN lands at the next bar, not the
     # phrase; BEAT: at the next beat
     s = Script()
     t = vg_on(s, 100)
@@ -5865,7 +5865,7 @@ def t011_in_time_after():
 # the sessions of tests/sagga_explore.py that found a track out of time (the explorer's own words for the gestures)
 EXPLORER_SESSIONS = [
     ("vuoto, in play", ["HOME 1 K2 +1", "HOME 1 SEL+K4 +1", "SEQ+nero 1", "SEQ 6 K1 -1"]),   # a dice put back after a length at the bar
-    ("MOSSE in play", ["EDIT+bianco 15", "tocca SAVE", "FX K2 +1", "LFO 2 PRESETS -1", "HOME 5 K3 -1", "ARP+bianco 2",
+    ("MOVES in play", ["EDIT+bianco 15", "tocca SAVE", "FX K2 +1", "LFO 2 PRESETS -1", "HOME 5 K3 -1", "ARP+bianco 2",
                          "SEL+nero 10", "ARP+GLO", "HOME 2 ALG +1", "HOME 5 SELECT +1", "SEQ+SEL+bianco 3", "SEQ 3 SEL+K1 +1",
                          "SEL+bianco 9", "SEL+FX", "ENV+SAVE", "ARP+bianco 5", "SEQ 5 SEL+SELECT +1", "ENV 4 SELECT +1",
                          "HOME 1 K3 -1", "GLO 3 SEL+PRESETS -1", "tocca OCT+", "SAVE+OCT-", "ARP 2 PRESETS -1",
@@ -5877,12 +5877,12 @@ EXPLORER_SESSIONS = [
     ("note lunghe e loop fra due step, in play", ["FX+nero 4", "SEQ 5 SELECT -1", "SEL+FX, poi tieni bianco 3 + bianco 6",
                                                   "ARP 6 K2 -1", "tocca PLAY", "SEL+PLAY"]),   # STOP in a DJ LOOP, CONTINUE
     ("progressione USER, FOLLOW RETRIG, 3+3+2, in play", ["SEQ+nero 1", "HOME 4 K1 +1", "SEQ 6 SEL+K2 +1"]),   # a dice put back over TAPE
-    ("MOSSE in play", ["SAVE, SAVE (salva)", "GLO 3 ALG +1", "SEL+SAVE"]),   # RELOAD of a track whose loop VIAGGIO changed
+    ("MOVES in play", ["SAVE, SAVE (salva)", "GLO 3 ALG +1", "SEL+SAVE"]),   # RELOAD of a track whose loop VIAGGIO changed
     ("vuoto, fermo", ["HOME 2 K1 +1", "SEL+PLAY"]),                               # a direction changed while stopped, CONTINUE
     ("vuoto, fermo", ["SEQ+SEL+nero 2", "HOME 5 ALG +1", "SEQ 2 SEL+K1 -1", "SEL+PLAY"]),   # settings put back while stopped, CONTINUE
     # 0.12: the new pages and gestures in a row
     ("BREAK sulla traccia 1, band in play", ["ARP+nero 1", "ARP+bianco 5", "SEQ 7 K1 +1", "ARP+nero 6", "SEQ+nero 1", "ARP+nero 7", "tieni REC", "SEL+PLAY"]),
-    ("MOSSE in play", ["SEL+GLO", "EDIT+bianco 3", "SEL+GLO", "GLO+SEL+OCT+", "SEL, tieni GLO", "tocca PLAY", "SEL+PLAY"]),
+    ("MOVES in play", ["SEL+GLO", "EDIT+bianco 3", "SEL+GLO", "GLO+SEL+OCT+", "SEL, tieni GLO", "tocca PLAY", "SEL+PLAY"]),
 ]
 
 
@@ -6046,7 +6046,7 @@ def t012_blocks():
 
 
 def t012_studio_viaggio():
-    group("0.12 / 0.17: the studio and the journey on the same tracks - SEL+GLO = the MOSSE (PERF page 3) and back, the journey always runs; hand edits set the states")
+    group("0.12 / 0.17: the studio and the journey on the same tracks - SEL+GLO = the MOVES (PERF page 3) and back, the journey always runs; hand edits set the states")
     s = Script()
     t = vg_on(s, 100)
     t = vg_track_in_now(s, t, 0); t = vg_track_in_now(s, t, 1)
@@ -6058,17 +6058,17 @@ def t012_studio_viaggio():
     s.at(t, "dump", 0)
     s.press(t, GLO); s.tap_key(t + 30, wk(1)); s.release(t + 100, GLO); t += 160   # GLO + white 2: track 2 muted by hand: OUT
     s.at(t, "dump", 0)
-    t = vg_on(s, t + 50, remote=False)                       # SEL + GLO: the MOSSE again, the same journey
+    t = vg_on(s, t + 50, remote=False)                       # SEL + GLO: the MOVES again, the same journey
     s.at(t, "dump", 0)
     s.at(t0 + BAR_MS + 200, "dump", 0)                       # the phrase went on meanwhile
     log = run(s, t0 + BAR_MS + 300)
     v = log.viaggio
     d = log.dumps
-    check(v[0]["on"] == 1 and v[0]["journey"] == 1 and v[0]["states"][:2] == "II", "the MOSSE: the panel and the journey (%s %s)" % (v[0]["on"], v[0]["states"][:2]))
+    check(v[0]["on"] == 1 and v[0]["journey"] == 1 and v[0]["states"][:2] == "II", "the MOVES: the panel and the journey (%s %s)" % (v[0]["on"], v[0]["states"][:2]))
     check(v[1]["on"] == 0 and v[1]["journey"] == 1 and log.states[1]["msg"].startswith("STUDIO"), "SEL+GLO tap: the studio's keyboard, the journey goes on (%s)" % log.states[1]["msg"])
     check(d[2]["hash"] != d[1]["hash"] and v[2]["states"][:2] == "II" and v[2]["journey"] == 1, "a white key writes a step of the track, the states stay (%s)" % v[2]["states"][:2])
     check(v[3]["states"][:2] == "IO" and v[3]["mute"] == 2, "GLO + white 2 mutes track 2 by hand: its state is OUT (%s)" % v[3]["states"][:2])
-    check(v[4]["on"] == 1 and v[4]["journey"] == 1 and v[4]["states"][:2] == "IO" and log.states[4]["msg"].startswith("MOSSE"), "SEL+GLO tap again: the MOSSE, the same journey (%s)" % v[4]["states"][:2])
+    check(v[4]["on"] == 1 and v[4]["journey"] == 1 and v[4]["states"][:2] == "IO" and log.states[4]["msg"].startswith("MOVES"), "SEL+GLO tap again: the MOVES, the same journey (%s)" % v[4]["states"][:2])
     check(v[5]["bar"] >= 1, "the phrase went on meanwhile (bar %s)" % v[5]["bar"])
     # the states follow the hand: an EMPTY track written in the studio while the journey runs is IN; cleared, EMPTY again
     s = Script()
@@ -6746,9 +6746,15 @@ def t012_window():
     s.at(1300, "ui"); s.at(1300, "dump", 0)
     log = run(s, 1400)
     sc = log.screens()
-    check(wins(log) == [-1, -1, ENV] and len(sc) == 3 and sc[0]["lines"][2].startswith("PERF SCENE") and sc[1]["lines"][2].startswith("GLO 2/5 TRACK LIVE") and sc[2]["lines"][2].startswith("ENV"),
-          "GLO tapped: PERF, no window; OCT+: GLO 2/5; ENV tapped: its window, PERF off (%s %s)" % (wins(log), [x["lines"][2][:14] for x in sc]))
+    check(wins(log) == [-1, -1, ENV] and len(sc) == 3 and sc[0]["lines"][2].startswith("PERF SCENE") and sc[1]["lines"][2].startswith("PERF 2/5 TRACK LIVE") and sc[2]["lines"][2].startswith("ENV"),
+          "GLO tapped: PERF, no window; OCT+: PERF 2/5 (0.47 - it said GLO 2/5 in PERF too); ENV tapped: its window, PERF off (%s %s)" % (wins(log), [x["lines"][2][:14] for x in sc]))
     check(log.states[1]["msg"] == "PERF WHITE KEYS: SOLO", "PERF + SEL + OCT+: the whites solo (%s)" % log.states[1]["msg"])
+    # 0.47: the second page says whose it is: PERF's in PERF (above; 0.25-0.46 said "GLO 2/5" there too), GLO's while GLO is held
+    s = Script()
+    s.press(300, GLO); s.tap_btn(500, OCT_UP, hold=20); s.at(700, "ui"); s.release(900, GLO)
+    log = run(s, 1100)
+    sc = log.screens()
+    check(len(sc) == 1 and sc[0]["lines"][2].startswith("GLO 2/5 TRACK LIVE"), "0.47: GLO held, OCT+: the page is GLO 2/5 (%s)" % [x["lines"][2][:20] for x in sc])
     # a tap with another button held, or with a knob turned, is not a tap: HOME + SEQ (SEQ pressed with HOME held), SEQ + K1
     s = Script()
     s.press(100, HOME); s.tap_btn(150, SEQ); s.release(300, HOME)
@@ -7190,6 +7196,18 @@ def exports(log):
         r = rx.feed(m)
         if r and r[0] == "image":
             out.append(sgq_read(r[1]))
+    return out
+
+
+def export_images(log):
+    """0.47: every project the FM-1 sent out in the run, as the bytes of its image (exports: the same, read by the converter)"""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import sagga_grid_bridge as B
+    rx, out = B.DumpReceiver(), []
+    for _, m in log.sysex:
+        r = rx.feed(m)
+        if r and r[0] == "image":
+            out.append(bytes(r[1]))
     return out
 
 
@@ -7824,7 +7842,7 @@ def t016_ready_elsewhere():
 
 # ------------------------------------------------------------------------------------------------ 0.17
 def t017_mosse():
-    group("0.17 the MOSSE: no VIAGGIO mode; the journey always runs (energy 50 changes nothing), its moves on the black keys of GLO / PERF page 3, the trail always kept")
+    group("0.17 the MOVES: no VIAGGIO mode; the journey always runs (energy 50 changes nothing), its moves on the black keys of GLO / PERF page 3, the trail always kept")
     # two tracks written in the studio, nothing opened: they play as written; GLO held on page 3 + black 2: a BREAK at the
     # phrase's end; SAVE + white 16: what was played becomes scenes and the song
     s = Script()
@@ -7854,9 +7872,9 @@ def t017_mosse():
           and log.notes(ch=1, after=t0 + 4 * BAR_MS + 10, before=t0 + 5 * BAR_MS - 10), "bar 5: track 2 alone (%04X)" % v[2]["mute"])
     check(v[3]["mute"] == 0 and log.notes(ch=0, after=t0 + 5 * BAR_MS + 10), "bar 6: both again (%04X)" % v[3]["mute"])
     check(v[4]["song"] >= 1 and v[4]["trail"] >= 2 and log.states[4]["msg"].startswith("SET SAVED"),
-          "SAVE + white 16 with the MOSSE never opened: the phrases played are scenes and the song (%s)" % log.states[4]["msg"])
+          "SAVE + white 16 with the MOVES never opened: the phrases played are scenes and the song (%s)" % log.states[4]["msg"])
     # SEL + GLO: PERF on page 3; the black keys are the moves there (black 10 cancels the last), the scenes on pages 1-2;
-    # SEL + GLO from another page: the MOSSE again; on them: the studio
+    # SEL + GLO from another page: the MOVES again; on them: the studio
     s = Script()
     t = s.steps(100, [0, 4, 8, 12])
     t = vg_on(s, t, remote=False)
@@ -7870,24 +7888,24 @@ def t017_mosse():
     t = pg(s, t, GLO, 0)                                     # GLO page 1 (PERF stays on)
     s.press(t, SEL); s.tap_key(t + 30, bk(0)); s.release(t + 100, SEL); t += 160   # SEL + black 1: scene 1 stored
     s.at(t, "dump", 0)
-    t = vg_on(s, t, remote=False)                            # SEL + GLO on page 1: the MOSSE
+    t = vg_on(s, t, remote=False)                            # SEL + GLO on page 1: the MOVES
     s.at(t, "ui")
     t = vg_studio(s, t)
     s.at(t, "dump", 0)
     log = run(s, t + 200)
     v = log.viaggio
     sc = log.screens()
-    check(sc and sc[0]["lines"][2].startswith("PERF 3/5 MOSSE  AT PHRASE") and sc[0]["cells"][0] == ("ENERGY", "50"),
-          "SEL + GLO: PERF 3/5 MOSSE, the energy at 50 (%s %s)" % (sc[0]["lines"][2] if sc else None, sc[0]["cells"][0] if sc else None))
+    check(sc and sc[0]["lines"][2].startswith("PERF 3/5 MOVES  AT PHRASE") and sc[0]["cells"][0] == ("ENERGY", "50"),
+          "SEL + GLO: PERF 3/5 MOVES, the energy at 50 (%s %s)" % (sc[0]["lines"][2] if sc else None, sc[0]["cells"][0] if sc else None))
     check(v[0]["queue"] == ["FILL/0/0"] and log.states[0]["msg"] == "QUEUED: FILL", "black 1: FILL queued (%s)" % v[0]["queue"])
     check(v[1]["queue"] == [] and log.states[1]["msg"] == "CANCELLED FILL", "black 10: the last move cancelled (%s)" % log.states[1]["msg"])
     kl = log.key_leds()
     check(len(kl) == 2 and kl[0][1][BLACK[0]] == "X" and kl[0][1][BLACK[9]] == "X" and kl[0][1][BLACK[1]] != "X"
           and kl[1][1][BLACK[0]] != "X" and kl[1][1][BLACK[9]] != "X", "the black keys light what waits: FILL and black 10, then nothing (%s)" % [x[1] for x in kl])
     check(v[2]["queue"] == [] and log.states[2]["msg"] == "SCENE STORED 1", "page 1: SEL + black 1 stores scene 1, as ever (%s)" % log.states[2]["msg"])
-    check(len(sc) == 2 and sc[1]["lines"][2].startswith("PERF 3/5 MOSSE"), "SEL + GLO from page 1: the MOSSE (%s)" % (sc[1]["lines"][2] if len(sc) == 2 else sc))
-    check(v[3]["on"] == 0 and v[3]["journey"] == 1 and log.states[3]["msg"].startswith("STUDIO"), "SEL + GLO on the MOSSE: the studio (%s)" % log.states[3]["msg"])
-    # PRESETS on the MOSSE with the HARMONY off: the progression READY (as ARP 3 K2 since 0.16), not switched on
+    check(len(sc) == 2 and sc[1]["lines"][2].startswith("PERF 3/5 MOVES"), "SEL + GLO from page 1: the MOVES (%s)" % (sc[1]["lines"][2] if len(sc) == 2 else sc))
+    check(v[3]["on"] == 0 and v[3]["journey"] == 1 and log.states[3]["msg"].startswith("STUDIO"), "SEL + GLO on the MOVES: the studio (%s)" % log.states[3]["msg"])
+    # PRESETS on the MOVES with the HARMONY off: the progression READY (as ARP 3 K2 since 0.16), not switched on
     s = Script()
     t = vg_on(s, 100, remote=False)
     s.enc(t, E_PRE, 1); t += 60
@@ -7993,7 +8011,7 @@ def t018_live_page():
     t = remote13_on(s, 100)
     t = usb2(s, t)
     t1 = t
-    s.raw(t, "midi 0xBC 112 2 2"); t += 40                            # TRACK 3 (SAGGA Live / Motori / Mod)
+    s.raw(t, "midi 0xBC 112 2 2"); t += 40                            # TRACK 3 (SAGGA Live / Engines / Mod)
     s.raw(t, "midi 0xBB 3 1 2"); t += 40                              # PATTERN 2 (stopped: at once)
     s.raw(t, "midi 0xBB 20 1 2"); t += 40                             # ARP UP
     s.raw(t, "midi 0xBB 44 127 2"); t += 40                           # MUTE 5
@@ -8409,7 +8427,7 @@ def t029_more():
 
 
 def t029_viaggio_progs():
-    group("0.29 the grid's MOSSE view (VIAGGIO until 0.29), row 7: pads 1-8 the genre's eight progressions, 9-12 yours, 13 DICE/PI (named as the "
+    group("0.29 the grid's MOVES view (VIAGGIO until 0.29), row 7: pads 1-8 the genre's eight progressions, 9-12 yours, 13 DICE/PI (named as the "
           "dice's slot: it read the first user slot's name)")
     s = Script()
     s.raw(100, "attach")
@@ -9002,7 +9020,7 @@ def t023_theory():
         return rows[part] if part else rows
 
     def onoff(r): return "".join("." if c in ".-" else "x" for c in r)
-    def lib64(s, t):                                            # 0.24: the length is the track's: every track 64 steps (the MOSSE's LONGER,
+    def lib64(s, t):                                            # 0.24: the length is the track's: every track 64 steps (the MOVES page's LONGER,
         t = vg_on(s, t, remote=False)                           #  twice - stopped: at once), four bars: the answers, the fill
         for _ in range(2):
             s.press(t, SEL); s.tap_key(t + 30, bk(5)); s.release(t + 100, SEL); t += 160
@@ -9041,7 +9059,7 @@ def t023_theory():
         check(msgs[0] == "TECHNO BAND #1: 10 TRACKS" and h0["style"] == 0 and h0["src"] == 0, "the SOURCE on LIBRARY: the library's band, nothing of the engines' (%s, %s)" % (msgs[0], h0))
         check(d0["on"] == onoff(lib_text("TECHNO", "KICK", 0)[0][:16]), "... the library's kick (%s)" % d0["on"])
         sc = log.screens()
-        check(sc and sc[0]["cells"][0] == ("> SOURCE", "THEORY") and sc[0]["cells"][1] == ("NEXT SEED", "1") and sc[0]["lines"][2].startswith("SEQ 8/8 TECHNO KICK SEED 1"),
+        check(sc and sc[0]["cells"][0] == ("> SOURCE", "THEORY") and sc[0]["cells"][1] == ("NEXT SEED", "1") and sc[0]["lines"][2].startswith("SEQ 7/7 TECHNO KICK SEED 1"),
               "SEQ 8: SOURCE THEORY, the next seed, the part it will make (%s, %s)" % (sc[0]["cells"] if sc else None, sc[0]["lines"][2] if sc else None))
         e = at(log, 0, 1)[1]["now"]
         want = text("TECHNO", 0, e, n=16)                       # (a new project's tracks: 16 steps, one bar)
@@ -9273,7 +9291,7 @@ def t023_theory_genres():
         return out[0], [l.split("\t") for l in out[1:]]
 
     def onoff(r): return "".join("." if c in ".-" else "x" for c in r)
-    def lib64(s, t):                                            # 0.24: the length is the track's: every track 64 steps (the MOSSE's LONGER,
+    def lib64(s, t):                                            # 0.24: the length is the track's: every track 64 steps (the MOVES page's LONGER,
         t = vg_on(s, t, remote=False)                           #  twice - stopped: at once), four bars: the answers, the fill
         for _ in range(2):
             s.press(t, SEL); s.tap_key(t + 30, bk(5)); s.release(t + 100, SEL); t += 160
@@ -9447,7 +9465,7 @@ def t023_theory_free():
         return rows[part] if part and not parts else rows
 
     def onoff(r): return "".join("." if c in ".-" else "x" for c in r)
-    def lib64(s, t):                                            # 0.24: the length is the track's: every track 64 steps (the MOSSE's LONGER,
+    def lib64(s, t):                                            # 0.24: the length is the track's: every track 64 steps (the MOVES page's LONGER,
         t = vg_on(s, t, remote=False)                           #  twice - stopped: at once), four bars: the answers, the fill
         for _ in range(2):
             s.press(t, SEL); s.tap_key(t + 30, bk(5)); s.release(t + 100, SEL); t += 160
@@ -9496,7 +9514,7 @@ def t023_theory_free():
         msgs = [x["msg"] for x in log.states]
         sc = log.screens()
         roles = [c["role"] for c in cfgs(log)]
-        check(len(sc) == 2 and sc[0]["cells"][0] == ("> SOURCE", "FREE") and sc[0]["lines"][2].startswith("SEQ 8/8 FREE KICK SEED 1"),
+        check(len(sc) == 2 and sc[0]["cells"][0] == ("> SOURCE", "FREE") and sc[0]["lines"][2].startswith("SEQ 7/7 FREE KICK SEED 1"),
               "SEQ 8 K1, two clicks: SOURCE FREE; the part BEAT will make is FREE's (%s, %s)" % (sc[0]["cells"][0] if sc else None, sc[0]["lines"][2] if sc else None))
         check("SOURCE FREE: MADE BY THE RULES OF NO GENRE" in msgs or any(l.startswith("SOURCE FREE") for l in sc[0]["lines"]), "... and the screen says what FREE is (%s)" % (sc[0]["lines"][3] if sc else None))
         check("FREE BAND SEED 1: 8 TRACKS" in msgs and roles[:12] == [1, 2, 3, 4, 0, 5, 0, 23, 6, 0, 7, 0],
@@ -9520,7 +9538,7 @@ def t023_theory_free():
                   "... which is the engines' variation %d of it by the rules of no genre, and not the pattern as it was (%s)" % (hr["var"], hr))
         m = [x for x in msgs if x.startswith("DICE PROG ")]
         check(len(m) == 1 and m[0].startswith("DICE PROG FREE: "), "DICE PROG: a progression by the rules of no genre, not REGGAETON's (%s)" % m)
-        check(sc[1]["cells"][0] == ("> SOURCE", "THEORY") and sc[1]["lines"][2].startswith("SEQ 8/8 REGGAETON HAT SEED 2"),
+        check(sc[1]["cells"][0] == ("> SOURCE", "THEORY") and sc[1]["lines"][2].startswith("SEQ 7/7 REGGAETON HAT SEED 2"),
               "the SOURCE back on THEORY: the genre was there all along, BEAT will make its part - the HAT, the selected track's instrument (0.33) (%s)" % sc[1]["lines"][2])
 
         # ---- on a band of a genre (TECHNO, made by the engines): the SOURCE on FREE, BEAT on the BANK gives every track
@@ -9634,7 +9652,7 @@ def t023_theory_free():
         m = [x for x in msgs if x.startswith("DICE PROG ")]
         check(at(log, 0, 0)[1]["style"] == 1 and "TECHNO BAND SEED 1: 10 TRACKS" in msgs and m and all(x.startswith("DICE PROG FREE: ") for x in m),
               "the harmony FREE, the SOURCE on THEORY: the band is TECHNO's, DICE PROG rolls a progression of no genre (%s)" % m[:1])
-        check("GENRE FREE: THEORY MAKES PARTS OF NO GENRE" in msgs and sc and sc[-1]["cells"][0] == ("> SOURCE", "THEORY") and sc[-1]["lines"][2].startswith("SEQ 8/8 FREE KICK SEED 2"),
+        check("GENRE FREE: THEORY MAKES PARTS OF NO GENRE" in msgs and sc and sc[-1]["cells"][0] == ("> SOURCE", "THEORY") and sc[-1]["lines"][2].startswith("SEQ 7/7 FREE KICK SEED 2"),
               "the GENRE mode FREE with the SOURCE on THEORY: the engines make parts of no genre, the screen says so (%s, %s)" % (sc[-1]["cells"][0] if sc else None, sc[-1]["lines"][2] if sc else None))
         d, h = at(log, 0, 3)
         check("FREE LEAD SEED 2" in msgs and h["style"] == 23 and h["func"] == 24 and h["seed"] == 1 and d["on"] == onoff(text("FREE", 1, h["now"], part="LEAD", mate=("TECHNO", 0, "STAB"))),   # (0.25: it answers the band's STAB, the first track of chords)
@@ -10265,7 +10283,7 @@ def t024_copies():
 
 
 def t024_longer_shorter():
-    group("0.24 LONGER / SHORTER (the MOSSE: SEL + DOUBLE / SEL + HALF; the grid: SHIFT + the pad): every track twice / half as long, in time; and back as it was")
+    group("0.24 LONGER / SHORTER (the MOVES: SEL + DOUBLE / SEL + HALF; the grid: SHIFT + the pad): every track twice / half as long, in time; and back as it was")
     BAR = 16 * STEP_MS
     M16 = list(range(16))
     def mossa(s, t, i): s.press(t, SEL); s.tap_key(t + 30, bk(i)); s.release(t + 100, SEL); return t + 160
@@ -11071,7 +11089,7 @@ def t026_engines():
     FREE = ["KICK", "SNARE", "HAT", "PERC", "BASS", "CHORD", "ARP", "LEAD"]
     FTK = set_tracks(FREE)                                       # 0.33: the track of each part, in the set
     def band(s, t): s.press(t, SEQ); s.tap_key(t + 30, bk(6), hold=700); s.release(t + 800, SEQ); return t + 900
-    def longer2(s, t):                                           # every track four bars (the MOSSE's LONGER, twice)
+    def longer2(s, t):                                           # every track four bars (the MOVES page's LONGER, twice)
         t = vg_on(s, t, remote=False)
         for _ in range(2):
             s.press(t, SEL); s.tap_key(t + 30, bk(5)); s.release(t + 100, SEL); t += 160
@@ -12226,11 +12244,11 @@ def t027_who_acts():
     th = msg_after(lambda s, t: (s.tap_key(t, bk(6)), t + 100)[1], lambda s, t: vg_on(s, t, remote=False))
     sw = msg_after(lambda s, t: (s.tap_key(t, bk(7)), t + 100)[1], lambda s, t: vg_on(s, t, remote=False))
     check(th == "QUEUED: THIN - THE WHOLE SET, 2 TRACKS OUT" and sw == "QUEUED: SWELL - THE WHOLE SET, 2 TRACKS IN",
-          "the MOSSE's THIN and SWELL: the whole set (%r, %r)" % (th, sw))
+          "the MOVES page's THIN and SWELL: the whole set (%r, %r)" % (th, sw))
 
 
 def t027_semplice():
-    group("0.27 THE PROFILE SEMPLICE (SAVE 1 K4: FULL, SEMPLICE, PALCO): the lab's pages are hidden - SEQ 2 (the "
+    group("0.27 THE PROFILE SIMPLE (SAVE 1 K4: FULL, SIMPLE, STAGE): the lab's pages are hidden - SEQ 2 (the "
           "algorithms) and SEQ 3 (EVOLVE) - while nothing of theirs plays; nothing is switched off; FULL shows them all")
 
     def walk(s, t, n):                                                 # SEQ held: OCT+ n times, the page shown each time
@@ -12245,7 +12263,7 @@ def t027_semplice():
         s.pages[SEQ] = 0
         return t + 80
     s = Script()
-    s.press(100, SAVE); s.enc(130, K4, 1); s.release(200, SAVE)        # SEMPLICE
+    s.press(100, SAVE); s.enc(130, K4, 1); s.release(200, SAVE)        # SIMPLE
     s.at(250, "dump", 0)
     t = walk(s, 300, 3)
     t = seq_page(s, t, 0, keys=[bk(8)])                                # EVOLVE on: its page comes back
@@ -12255,16 +12273,16 @@ def t027_semplice():
     t = walk(s, t, 3)
     log = run(s, t + 200)
     pr = [int(x["G"]["seqp"]) for x in probes(log)]
-    check(states(log)[0]["msg"] == "PROFILE SEMPLICE: SEQ 2 AND 3 HIDDEN WHILE OFF", "SAVE 1 K4 one step: SEMPLICE, and what it hides (%r)" % states(log)[0]["msg"])
-    check(pr[:4] == [3, 4, 5, 0], "SEMPLICE: OCT+ from SEQ 1 goes to EXPO (SEQ 4), past the algorithms and EVOLVE; OCT- back to SEQ 1 (%s)" % pr[:4])
+    check(states(log)[0]["msg"] == "PROFILE SIMPLE: SEQ 2 AND 3 HIDDEN WHILE OFF", "SAVE 1 K4 one step: SIMPLE (0.47 - SEMPLICE until 0.46), and what it hides (%r)" % states(log)[0]["msg"])
+    check(pr[:4] == [3, 4, 5, 0], "SIMPLE: OCT+ from SEQ 1 goes to EXPO (SEQ 4), past the algorithms and EVOLVE; OCT- back to SEQ 1 (%s)" % pr[:4])
     check(pr[4:8] == [2, 3, 4, 0], "EVOLVE playing: its page SEQ 3 is there again (%s)" % pr[4:8])
     check(pr[-4:] == [1, 2, 3, 0], "FULL: every page, as ever (%s)" % pr[-4:])
-    # an algorithm playing on the track (started in FULL): in SEMPLICE its page SEQ 2 stays, and it goes on playing
+    # an algorithm playing on the track (started in FULL): in SIMPLE its page SEQ 2 stays, and it goes on playing
     s = Script()
     t = s.steps(100, [0, 4, 8, 12])
     t = seq_page(s, t, 1, encs=[(K1, 1)], keys=[wk(5)])                # TURING READY, and on (white 6 on SEQ 2)
     t = seq_page(s, t, 0)                                              # (back on SEQ 1)
-    s.press(t, SAVE); s.enc(t + 30, K4, 1); s.release(t + 100, SAVE); t += 150   # SEMPLICE
+    s.press(t, SAVE); s.enc(t + 30, K4, 1); s.release(t + 100, SAVE); t += 150   # SIMPLE
     t = walk(s, t, 3)
     s.at(t, "dump", 0)
     log = run(s, t + 100)
@@ -12445,7 +12463,7 @@ def t0321_chord_names():
 
 
 def t0321_knobs_far():
-    """0.32.1: the MOSSE's knobs (GLO 3: the genre, the key, the progression) go round their lists however far they are
+    """0.32.1: the MOVES page's knobs (GLO 3: the genre, the key, the progression) go round their lists however far they are
     turned. The key's wrap held for two turns of the twelve down: 127 clicks down in one go (no hand does it - the
     explorer's knob all the way) left a root that is no note, 249, and it went to the page as a byte MIDI has not; the
     genre and the progression stayed in their lists, on the wrong item"""
@@ -12457,7 +12475,7 @@ def t0321_knobs_far():
     log = run(s, t + 200)
     G = [p["G"] for p in probes(log)]
     ok = len(G) == 4
-    check(ok, "the MOSSE's knobs: 4 probes (%d)" % len(G))
+    check(ok, "the MOVES page's knobs: 4 probes (%d)" % len(G))
     if not ok:
         return
     check(G[0]["root"] == "5" and G[0]["msg"] == "KEY 1: F CHROMA" and G[1]["root"] == "0",
@@ -12767,7 +12785,7 @@ def t030_tape():
 def t031_panel():
     group("0.31 THE KEYS THAT DID NOTHING (since 0.28 the tracks are twelve), ON THE PANEL: in the bank of 9-12 black 5-8 are "
           "the mutes of tracks 9-12; HOME + white 13-16 the page of steps; PERF's white 13-16 the GROUPS - the drums, the bass, "
-          "the melodic ones, ALL (SEL: their solo), on the MOSSE's page too; the remote's CC 60-63, 76-79, 102-105 the groups' "
+          "the melodic ones, ALL (SEL: their solo), on the MOVES page too; the remote's CC 60-63, 76-79, 102-105 the groups' "
           "mutes, KILLs and RETRIG; LFO 2 K2 past T12: an LFO on a group")
     s = Script()
     t = band_hold(s, 100)                                   # a TECHNO band, the set (0.34): the drums T1-T5, the bass T6 T7 (BASS, RUMBLE), the rest
@@ -12792,7 +12810,7 @@ def t031_panel():
     s.press(t, SEL); s.tap_key(t + 30, wk(14)); s.release(t + 100, SEL); t += 160; s.at(t, "probe"); t += 40   # [10] SEL + 15: the melodic ones' solo
     s.press(t, SEL); s.tap_key(t + 30, wk(15)); s.release(t + 100, SEL); t += 160; s.at(t, "probe"); t += 40   # [11] SEL + 16: no solo
     s.tap_btn(t, GLO); t += 80
-    s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL); t += 160   # the MOSSE's page
+    s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL); t += 160   # the MOVES page
     s.tap_key(t, wk(13)); t += 80; s.at(t, "probe"); t += 40      # [12] white 14: the bass
     s.tap_key(t, wk(15)); t += 80                                 # (ALL)
     s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL); t += 160
@@ -12836,7 +12854,7 @@ def t031_panel():
           "... white 13 dark (the drums quiet), 14 lit, 16 dark (not every track plays) (%s)" % (leds[2:3],))
     check((G[10]["solo"], G[10]["msg"]) == ("0780", "SOLO: MELODIC") and (G[11]["solo"], G[11]["msg"]) == ("0000", "NO SOLO"),
           "PERF SEL + white 15: the melodic ones (T8-T11: what is no drum and no bass) in solo; SEL + 16: no solo (%s %s)" % ((G[10]["solo"], G[10]["msg"]), (G[11]["solo"], G[11]["msg"])))
-    check(gm(12) == ("0060", "BASS MUTED"), "on the MOSSE's page the whites are PERF's: white 14, the bass (%s)" % (gm(12),))
+    check(gm(12) == ("0060", "BASS MUTED"), "on the MOVES page the whites are PERF's: white 14, the bass (%s)" % (gm(12),))
     check(gm(13) == ("081F", "DRUMS MUTED") and gm(14) == ("0000", "ALL TRACKS AUDIBLE"), "the remote's CC 60: the drums; 63: ALL ON (%s %s)" % (gm(13), gm(14)))
     check([G[i]["rkill"] for i in (15, 16, 17)] == ["0060", "0FFE", "0000"],
           "CC 77 held: KILL the bass; with CC 79: all but the tablet's track (T1) too; let go: nothing (%s)" % [G[i]["rkill"] for i in (15, 16, 17)])
@@ -12889,7 +12907,7 @@ def t031_lfo_group():
 def t031_grid():
     group("0.31 THE GRID'S PADS THAT DID NOTHING: the bank of 9-12 - buttons 12-15 the mutes of 9-12, PERF rows 5-8 the 32 scenes, "
           "the 16 snapshots and the twelve mutes with the GROUPS, DRUM rows 5-8 the force of the steps, EUCLID rows 5-8 the "
-          "rotation and the family; the rows of the tracks' pads 13-16 the groups (FX LOOP and KILL, MOSSE dice and in / out, "
+          "rotation and the family; the rows of the tracks' pads 13-16 the groups (FX LOOP and KILL, MOVES dice and in / out, "
           "BEAT's CUSTOM scope, the LFO's target, FOLLOW); PROJ row 4 the channels; BEAT page 2 pads 11-12 a genre at random and "
           "THEORY as written (0.23-0.34: the SOURCE); and two fixes: CC's lanes 7-8 lit, BEAT row 3's HARMONY and bars back")
     s = Script()
@@ -12941,7 +12959,7 @@ def t031_grid():
     shift(s, t, 1); s.pad(t + 10, 13, 5); shift(s, t + 90, 0); t += 120; P("k4")    # again: off
     s.at(t, "pad", 15, 5, 100); t += 80; P("k5")                           # pad 16 held: all but T10
     s.at(t, "pad", 15, 5, 0); t += 60
-    t = view(s, t, GC_VPERF); t = view(s, t, GC_VPERF); t = view(s, t, GC_VPERF)   # PERF, SONG, MOSSE
+    t = view(s, t, GC_VPERF); t = view(s, t, GC_VPERF); t = view(s, t, GC_VPERF)   # PERF, SONG, MOVES
     s.pad(t, 12, 2); t += 100; P("q1"); s.at(t, "dump", 0); t += 40       # row 3 pad 13: the drums in / out
     s.pad(t, 14, 1); t += 100; P("dice")                                   # row 2 pad 15: the dice for the melodic ones
     t = view(s, t, GC_VTRACK, alt=True)                                    # BEAT
@@ -13015,7 +13033,7 @@ def t031_grid():
           "... the bass's KILL lit (PLAY), the drums' pad orange; row 4 pad 16 white (every track) (%s)" % ([p.get(i) for i in (5 * 16 + 13, 5 * 16 + 12, 3 * 16 + 15)],))
     q = log.viaggio[-1]["queue"] if log.viaggio else []
     check(re.match(r"^QUEUED: DRUMS (OUT|IN), 6 TRACKS$", g("q1", "msg") or "") is not None and len(q) == 6,
-          "MOSSE row 3 pad 13: the six drum tracks in the queue (T1-T5 and the ride's T12), out or in (%s %s)" % (g("q1", "msg"), q))
+          "MOVES row 3 pad 13: the six drum tracks in the queue (T1-T5 and the ride's T12), out or in (%s %s)" % (g("q1", "msg"), q))
     check(g("dice", "msg") == "THE DICE: MELODIC, 4 TRACKS", "row 2 pad 15: the dice for the melodic ones (T8-T11: no drum, no bass) (%s)" % g("dice", "msg"))
     check(g("cu1", "cmask", "msg") == ("0A1F", "SCOPE + DRUMS") and g("cu2", "cmask", "msg") == ("0200", "SCOPE - DRUMS"),
           "BEAT, scope CUSTOM, row 5 pad 13: the drums in the scope (with T10), again out (%s %s)" % (g("cu1", "cmask", "msg"), g("cu2", "cmask", "msg")))
@@ -13221,7 +13239,7 @@ def t032_panel():
     check(g("rst0") == "RESET LFO? AGAIN: 3" and g("rst0b") == "RESET LFO? AGAIN: 2" and r0["lfo"][1] == e("paste")["lfo"][1] and r0["lfo"][2] != new["lfo"][2],
           "0.32.1: RESET asked for LFO 3, LFO 2 chosen, black 11 again: it asks for LFO 2 - neither is reset (0.32: LFO 2 was) (%s %s)" % (g("rst0"), g("rst0b")))
     check(g("mk") == "MASTER KNOB: ENERGY" and g("e50") == "ENERGY 50: THE WHOLE SET" and g("e50", "en") == "50" and g("e100", "en") == "100",
-          "the MASTER knob's fourth job: the ENERGY of the MOSSE, 0-100 (%s %s %s)" % (g("mk"), g("e50"), g("e100", "en")))
+          "the MASTER knob's fourth job: the ENERGY of the MOVES, 0-100 (%s %s %s)" % (g("mk"), g("e50"), g("e100", "en")))
     check(g("exp") == "EXPORT: THE PROJECT TO THE PI" and E[-1]["live"]["master_fn"] == 3,
           "SAVE + white 11: the project to the Pi, an EXPORT (%s)" % g("exp"))
     loads = [(tm, m[5:7]) for tm, m in log.sysex if m[4] == 0x22]
@@ -13461,7 +13479,7 @@ def t032_grid2():
           "pad 7: the entry's tempo is the tempo now; pad 9 SONG TEMPO (%s %s %s %s)" % (g("bpm1"), g("stempo"), g("bpm2"), se))
     check(g("nobpm") == "SONG 2: NO TEMPO OF ITS OWN" and e("x2")["song_e"][1] == {"scene": 1, "bars": 8, "bpm": 0} and e("d4")["song_e"][1]["bars"] == 1,
           "pad 8: no tempo of its own; pad 11 its bars x 2 (8); pad 10 / 2 down to 1 (%s %s)" % (e("x2")["song_e"][1], e("d4")["song_e"][1]))
-    check(g("set") == "NOTHING IN THE TRAIL YET" and g("end") == "SONG: THE NEW ENTRY 4" and L("end", 14, 3) == GL_WHITE,
+    check(g("set") == "NOTHING IN THE HISTORY YET" and g("end") == "SONG: THE NEW ENTRY 4" and L("end", 14, 3) == GL_WHITE,
           "pad 12: SAVE THE SET (no trail yet: it says so); pad 15: the free entry after the last (%s %s)" % (g("set"), g("end")))
     check(g("first0") == "SONG IS OFF (PAD 1)" and g("song2", "spos") == "1" and g("first", "spos") == "0" and g("first", "son") == "1",
           "pad 16: the song from its first entry (off: it says so) (%s %s %s)" % (g("first0"), g("song2", "spos"), g("first", "spos")))
@@ -13543,8 +13561,8 @@ def t032_grid2():
 
 def t032_grid3():
     group("0.32 THE GRID'S PADS THAT DID NOTHING SINCE BEFORE: LIB rows 5-7 (112 files, 0.5-0.31: 64) and row 8 (FIRST, AS "
-          "SAVED, the pattern and the progression to the Pi, the files loaded last); MOSSE row 4 the phrase, row 6 MOVES AT, the "
-          "genre and the key, row 7 HARMONY, LOCK, its bars; REGIA rows 2-8 the MOSSE's; FOLLOW's pads 11-16 of rows 5-8")
+          "SAVED, the pattern and the progression to the Pi, the files loaded last); MOVES row 4 the phrase, row 6 MOVES AT, the "
+          "genre and the key, row 7 HARMONY, LOCK, its bars; AUTO rows 2-8 the MOVES page's; FOLLOW's pads 11-16 of rows 5-8")
     img = sgq_image([])
     s = Script()
     s.raw(100, "attach")
@@ -13604,10 +13622,10 @@ def t032_grid3():
     check(all(g(k).startswith("TO THE PI: ") or g(k) in ("NOTHING WRITTEN TO SAVE", "NO PART: GIVE THE TRACK A ROLE (HOME 4 K2)") for k in ("pat", "prog")),
           "pads 6 / 7: the track's pattern and the progression to the Pi, as SEQ + SAVE, ARP + SAVE (%s %s)" % (g("pat"), g("prog")))
     check(g("gone") == "NOT ON THE PI NOW: F001", "a file loaded before that the Pi has no more: said so (%s)" % g("gone"))
-    # MOSSE: the phrase, MOVES AT, the genre and the key; HARMONY, LOCK, its bars. REGIA: the same rows
+    # MOVES: the phrase, MOVES AT, the genre and the key; HARMONY, LOCK, its bars. AUTO: the same rows
     s = Script()
     s.raw(100, "attach")
-    t = view(s, 200, GC_VPERF); t = view(s, t, GC_VPERF); t = view(s, t, GC_VPERF)   # MOSSE
+    t = view(s, 200, GC_VPERF); t = view(s, t, GC_VPERF); t = view(s, t, GC_VPERF)   # MOVES
     marks, n, at = {}, [0], {}
     pad(11, 3, "b4"); s.at(t, "dump", 0); t += 20; mark("b4")              # row 4 pad 12: a phrase of 4 bars
     pad(13, 3, "b16"); s.at(t, "dump", 0); t += 20
@@ -13619,7 +13637,7 @@ def t032_grid3():
     s.tap_btn(t, PLAY); t += 200
     pad(13, 6, "h1"); pad(14, 6, "lock"); pad(15, 6, "bars"); mark("harm") # row 7 pads 14-16: HARMONY, LOCK, the bars
     s.raw(t, "sx 7D 53 47 54 01 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00"); t += 50   # a regista on the Pi
-    t = view(s, t, GC_VPERF)                                               # REGIA
+    t = view(s, t, GC_VPERF)                                               # AUTO
     pad(12, 3, "rb8"); s.at(t, "dump", 0); t += 20; mark("regia")          # its row 4 pad 13: a phrase of 8
     s.at(t, "pad", 1, 1, 100); t += 700; P("rdice"); s.at(t, "pad", 1, 1, 0); t += 100   # row 2 pad 2 held: T2's dice
     pad(0, 0, "rule")
@@ -13628,11 +13646,11 @@ def t032_grid3():
     G = [p["G"] for p in pr]
     v = log.viaggio
     ok = len(G) == n[0] and len(v) == 4
-    check(ok, "MOSSE: %d probes, 4 dumps (%d %d)" % (n[0], len(G), len(v)))
+    check(ok, "MOVES: %d probes, 4 dumps (%d %d)" % (n[0], len(G), len(v)))
     if not ok:
         return
     check((g("b4"), v[0]["bars"], g("b16"), v[1]["bars"]) == ("PHRASE: BARS 4", 4, "PHRASE: BARS 16", 16) and L("b4", 11, 3) == GL_WHITE and L("b4", 12, 3) == GL_BLUE,
-          "MOSSE row 4 pads 12-14: the phrase of 4, 8, 16 bars (as GLO 3 K2) (%s %s %s)" % (g("b4"), g("b16"), [v[0]["bars"], v[1]["bars"]]))
+          "MOVES row 4 pads 12-14: the phrase of 4, 8, 16 bars (as GLO 3 K2) (%s %s %s)" % (g("b4"), g("b16"), [v[0]["bars"], v[1]["bars"]]))
     check([g(k) for k in ("qbar", "qbeat", "qph")] == ["MOVES AT EVERY BAR", "MOVES AT EVERY BEAT", "MOVES AT THE PHRASE BOUNDARY"] and L("q", 8, 5) == GL_WHITE and L("q", 9, 5) == GL_DIM,
           "row 6 pads 9-11: MOVES AT every bar, every beat, the phrase (%s)" % [g(k) for k in ("qbar", "qbeat", "qph")])
     q = v[2]["queue"]
@@ -13644,8 +13662,8 @@ def t032_grid3():
           and L("harm", 13, 6) == GL_ON and L("harm", 14, 6) == GL_ORANGE,
           "row 7 pad 14: HARMONY on / off; 15 LOCK; 16 its bars a chord (%s)" % [(g(k, "harm"), g(k, "hlock"), g(k, "hbars")) for k in ("h1", "lock", "bars")])
     check(g("rb8") == "PHRASE: BARS 8" and v[3]["bars"] == 8 and L("regia", 12, 3) == GL_WHITE and L("regia", 0, 0) == GL_ON and L("regia", 1, 0) == GL_DIM
-          and L("regia", 2, 0) == GL_PLAY and g("rule") == "REGIA RULE 1" and (g("rdice") or "").startswith("T2 ") and " DICE" in (g("rdice") or ""),
-          "REGIA rows 2-8 are the MOSSE's (0.9-0.31: dark), a track pad held its dice too; row 1 the regista's rules (%s %s %s %s)" % (g("rb8"), v[3]["bars"], g("rdice"), g("rule")))
+          and L("regia", 2, 0) == GL_PLAY and g("rule") == "AUTO PAD 1" and (g("rdice") or "").startswith("T2 ") and " DICE" in (g("rdice") or ""),
+          "AUTO rows 2-8 are the MOVES page's (0.9-0.31: dark), a track pad held its dice too; row 1 the regista's rules (%s %s %s %s)" % (g("rb8"), v[3]["bars"], g("rdice"), g("rule")))
     # FOLLOW, a knob that is no track's: ARP 5 (USER PROG) K4 its shape, ARP 6 K3 the chord's length - the pads past the black keys
     s = Script()
     s.raw(100, "attach")
@@ -13837,7 +13855,7 @@ def t033_knobs_light_nothing():
 
 def t033_save_perf():
     group("0.33 SAVE asks for a second within ONE second (three until 0.32); GLO alone is PERF with the SCENES on the black keys, also "
-          "after the MOSSE")
+          "after the MOVES")
     d = tempfile.mkdtemp()
     fl = os.path.join(d, "flash.bin")
     s = Script()
@@ -13852,7 +13870,7 @@ def t033_save_perf():
           "SAVE, then SAVE a second and a half later: asked again, nothing saved; within the second: saved (%s, %d saves)" % (m, len(log.saves)))
     sc = log.screens()
     check(sc and not any("AGAIN" in l for l in sc[0]["lines"]), "the question leaves the screen when it is no more (%s)" % (sc[0]["lines"][3:5] if sc else None))
-    # GLO alone after the MOSSE: the scenes
+    # GLO alone after the MOVES: the scenes
     s = Script()
     t = s.steps(100, [0, 4, 8, 12])
     s.tap_btn(t, GLO); t += 150                                              # PERF, page 1
@@ -13860,7 +13878,7 @@ def t033_save_perf():
     s.press(t, SEL); s.tap_key(t + 30, bk(1)); s.release(t + 100, SEL); t += 160   # scene 2: T1 muted
     s.tap_key(t, wk(0)); t += 100                                            # T1 plays
     s.tap_btn(t, GLO); t += 150                                              # the studio
-    t = vg_on(s, t, remote=False)                                            # SEL + GLO: the MOSSE
+    t = vg_on(s, t, remote=False)                                            # SEL + GLO: the MOVES
     s.at(t, "ui"); t += 30
     t = vg_studio(s, t)                                                      # SEL + GLO: the studio
     s.tap_btn(t, GLO); t += 150                                              # GLO alone
@@ -13869,8 +13887,8 @@ def t033_save_perf():
     s.at(t, "dump", 0); t += 30
     log = run(s, t + 200)
     sc, v = log.screens(), log.viaggio
-    check(len(sc) == 2 and sc[0]["lines"][2].startswith("PERF 3/5 MOSSE") and sc[1]["lines"][2].startswith("PERF SCENE"),
-          "after the MOSSE, GLO alone opens PERF on its scenes (until 0.32: on the MOSSE again - the black keys were still the moves) (%s)"
+    check(len(sc) == 2 and sc[0]["lines"][2].startswith("PERF 3/5 MOVES") and sc[1]["lines"][2].startswith("PERF SCENE"),
+          "after the MOVES, GLO alone opens PERF on its scenes (until 0.32: on the MOVES again - the black keys were still the moves) (%s)"
           % [x["lines"][2] for x in sc])
     check(v and v[-1]["mute"] == 1 and v[-1]["queue"] == [], "... and black 2 brings scene 2 back - no move queued (mute %04X, %s)" % (v[-1]["mute"] if v else 0, v[-1]["queue"] if v else None))
 
@@ -13904,6 +13922,26 @@ def t033_set():
           "0.34: ... each instrument on the channel it had when track N was channel N (0.33): the kick 1, the snare 4, the hat 5, the percussion "
           "6, the top 7, the bass 2, the second bass 3, the others their track's - the tracks changed places, the machines play what they played (%s)"
           % [r[k]["ch"] for k in range(1, 13)])
+    # ---- 0.47: the Pi's Nuovo is this project. The converter's "set" (tools/sgqmid/sagga_sgqjson.c project_set: what the
+    # page's Nuovo makes) against the FM-1's own new project, exported: the same image but for the project's id (bytes 4-7:
+    # the FM-1 gives each project its own). Until 0.46 Nuovo was the converter's "new", the blank image a project is read
+    # onto - sixteen steps, track N on channel N, no instrument
+    s = Script()
+    s.raw(300, "sx 7D 53 47 01")
+    log = run(s, 2500, std=True)
+    imgs = export_images(log)
+    d = tempfile.mkdtemp()
+    subprocess.run([sgq_tool(), "set", os.path.join(d, "s.sgq")], check=True)
+    subprocess.run([sgq_tool(), "new", os.path.join(d, "n.sgq")], check=True)
+    st, bl = open(os.path.join(d, "s.sgq"), "rb").read(), open(os.path.join(d, "n.sgq"), "rb").read()
+    check(len(imgs) == 1 and len(imgs[0]) == len(st) and imgs[0][:4] == st[:4] and imgs[0][8:] == st[8:],
+          "0.47: the converter's set (the Pi's Nuovo) is the FM-1's new project, byte for byte but for the project's id (%s; %d and %d bytes; they differ at %s)"
+          % (len(imgs), len(imgs[0]) if imgs else 0, len(st), [i for i in range(min(len(st), len(imgs[0]) if imgs else 0)) if st[i] != imgs[0][i]][:12]))
+    js, jb = sgq_read(st), sgq_read(bl)
+    check(bl[8:] != st[8:] and [x["length"] for x in jb["track"]] == [16] * 12 and [x["channel"] for x in jb["track"]] == list(range(12))
+          and [x["role"] for x in jb["track"]] == [0] * 12 and [x["channel"] for x in js["track"]] == SET_CHANNEL,
+          "... and the converter's \"new\" is still the blank one an image is read onto (DA ABLETON starts from it): 16 steps, track N on channel N, no instrument (%s %s)"
+          % ([x["length"] for x in jb["track"]][:3], [x["channel"] for x in js["track"]]))
     # ---- BEAT: the selected track's instrument, a phrase of two bars
     s = Script()
     s.tap_key(300, bk(2)); t = 400                                           # track 3
@@ -14248,7 +14286,7 @@ def t033_panel():
     check(len(pr) == 3 and pr[0]["G"]["sel"] == "3" and pr[0]["T3"]["pat"] == "4" and pr[0]["G"]["msg"] == "T3 PATTERN 4",
           "the SEQ window open, HOME held: white 3 the track, black 4 its pattern 4 - at once, stopped (%s %s %s)"
           % ((pr[0]["G"]["sel"], pr[0]["T3"]["pat"], pr[0]["G"]["msg"]) if pr else (None,) * 3))
-    check(sc and sc[0]["lines"][2].startswith("SEQ 1/8"), "... and the window is still there when HOME goes (%s)" % (sc[0]["lines"][2] if sc else None))
+    check(sc and sc[0]["lines"][2].startswith("SEQ 1/7"), "... and the window is still there when HOME goes (%s)" % (sc[0]["lines"][2] if sc else None))
     check(len(leds) == 2 and leds[0][BLACK[3]] == "X" and leds[0][WHITE[2]] == "X" and leds[0][BLACK[0]] == ".",
           "HOME held: the track's key lit on the whites, the pattern's on the blacks (%s)" % leds[:1])
     check(len(pr) == 3 and pr[1]["T3"]["pat"] == "4" and pr[1]["G"]["msg"] == "T3 PATTERN 1 AT THE QUANTISE" and pr[2]["T3"]["pat"] == "1",
@@ -14655,7 +14693,7 @@ def t039_same_every_bar():
 
 
 def t039_genre_knob_only_browses():
-    group("0.39 THE GENRE KNOB ONLY BROWSES: with DENSITY at +20, LISTEN at 60 or the MOSSE's ENERGY at 65, SEQ + PRESETS "
+    group("0.39 THE GENRE KNOB ONLY BROWSES: with DENSITY at +20, LISTEN at 60 or the MOVES page's ENERGY at 65, SEQ + PRESETS "
           "turned to another genre and back changes nothing of what plays - each track is bent by the rules of the genre "
           "its part was loaded from (0.35-0.38: by the knob's genre - every track changed as it turned)")
     def scroll(s, t0):
@@ -14672,10 +14710,10 @@ def t039_genre_knob_only_browses():
         check(len(pr) == 2 and pr[1]["G"]["genre"] == "3" and a == b and na == nb and sum(len(x) for x in a.values()) > 40,
               "%s, the knob from TECHNO to HOUSE while it plays: the loop after is the loop before, note for note (genre %s; %s)" % (
                   what, pr[1]["G"].get("genre") if len(pr) == 2 else None, [ch for ch in a if a[ch] != b[ch]]))
-    # the MOSSE's energy
+    # the MOVES page's energy
     s = Script()
     t = tl_band(s)
-    s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL); t += 200     # the MOSSE
+    s.press(t, SEL); s.tap_btn(t + 30, GLO); s.release(t + 100, SEL); t += 200     # the MOVES
     for _ in range(15):
         s.enc(t, K1, 1); t += 130
     s.tap_btn(t + 50, GLO); t += 200
@@ -14686,7 +14724,7 @@ def t039_genre_knob_only_browses():
     a, b = tl_got(log, t0, 1), tl_got(log, t0, 4)
     W = tl_written(tl_play()[0])
     check(a == b and a != W and all(set(W[ch]) <= set(a[ch]) for ch in W),
-          "the MOSSE on, ENERGY up: the hats and the percussion busier - and the same after the knob has browsed to HOUSE (%s)" % (
+          "the MOVES on, ENERGY up: the hats and the percussion busier - and the same after the knob has browsed to HOUSE (%s)" % (
               [(ch, len(W[ch]), len(a[ch]), len(b[ch])) for ch in W],))
 
 
@@ -14767,7 +14805,7 @@ def t039_glo_theory():
     check((pr[0]["tld"], pr[0]["tll"], pr[0]["tlm"], pr[0]["tlt"], pr[0]["tls"]) == ("60", "20", "8", "44", "7") and pr[1]["tls"] == "1"
           and pr[1]["msg"] == "THEORY ACTS ON: DRUMS",
           "... the project's four (%s); ALG on that page: THEORY ACTS ON DRUMS (%s)" % ((pr[0]["tld"], pr[0]["tll"], pr[0]["tlm"], pr[0]["tlt"]), pr[1]["msg"]))
-    check(sc[1]["cells"] == sc[0]["cells"] and sc[1]["lines"][2].startswith("SEQ 8/8 THEORY: DRUMS"), "SEQ 8 shows the same four (%s)" % (sc[1]["lines"][2],))
+    check(sc[1]["cells"] == sc[0]["cells"] and sc[1]["lines"][2].startswith("SEQ 7/7 THEORY: DRUMS"), "SEQ 7 (0.47 - SEQ 8 while page 7 was the BREAK's) shows the same four (%s)" % (sc[1]["lines"][2],))
     check(sc[2]["lines"][2] == "PERF 5/5 THEORY DRUMS (ALG)" and sc[2]["cells"][0] == ("DENSITY", "+6") and pr[2]["tld"] == "56",
           "PERF (GLO tapped): page 5 without holding - K1 two clicks down: DENSITY +6 (%s %s)" % (sc[2]["lines"][2], sc[2]["cells"][0]))
     check(sc[3]["lines"][2].startswith("PERF+SEL TRACK LIVE") and pr[3]["tll"] == "20", "PERF + SEL + a knob is TRACK LIVE as on every page: LISTEN stays 20 (%s)" % pr[3]["tll"])
@@ -16119,13 +16157,13 @@ def t037_modes():
     sc = log.screens()
     h = [x["lines"][2] for x in sc]
     check(len(sc) == 2 and "SEQ 7/8" in h[0] and sc[0]["cells"][0][0].endswith("CHOP"), "a BREAK selected: SEQ 7 BREAK is there (%s %s)" % (h[:1], sc[0]["cells"][:1] if sc else sc))
-    check(len(sc) == 2 and "SEQ 8/8" in h[1], "another track: from SEQ 6 the next page is SEQ 8 (%s)" % h[1:])
+    check(len(sc) == 2 and "SEQ 7/7" in h[1], "another track: from SEQ 6 the next page is THEORY, and it is SEQ 7 of 7 (0.47: until 0.46 \"SEQ 8/8\", with a 7 nobody saw) (%s)" % h[1:])
     check(m[2:] == ["D", "D"], "the TAPE's K1 turned: DRUM, and it does not come back (%s)" % m[2:])
 
 
 
 def vg_band4(s, t):
-    """0.37: the MOSSE, and four tracks IN at once: T1 KICK, T3 BASS, T4 PERC, T5 SNARE (the genre's proposals)"""
+    """0.37: the MOVES, and four tracks IN at once: T1 KICK, T3 BASS, T4 PERC, T5 SNARE (the genre's proposals)"""
     t = vg_on(s, t)
     for i in (0, 2, 3, 4):
         t = vg_track_in_now(s, t, i)
@@ -16496,10 +16534,10 @@ def t043_frames():
 
 
 def t043_regia_rows():
-    group("0.43 TWO ROWS OF RULES: 32 LEDs from the Pi light rows 1 and 2 of the REGIA view, a pad of row 2 is rule "
-          "17-32 (REGIA TASTO 16-31); 16 LEDs: one row again, row 2 the MOSSE's")
+    group("0.43 TWO ROWS OF RULES: 32 LEDs from the Pi light rows 1 and 2 of the AUTO view, a pad of row 2 is rule "
+          "17-32 (REGIA TASTO 16-31); 16 LEDs: one row again, row 2 the MOVES page's")
     def nav(s, t):
-        for k in range(4):                                             # PERF, SONG, MOSSE, REGIA
+        for k in range(4):                                             # PERF, SONG, MOVES, AUTO
             s.at(t, "ctl", GC_VPERF, 127); s.at(t + 40, "ctl", GC_VPERF, 0); t += 100
         return t
     g = Script()
@@ -16510,7 +16548,7 @@ def t043_regia_rows():
     g.pad(t + 100, 3, 1)                                               # row 2, pad 4: rule 20
     t2 = t + 400
     g.at(t2, "sx", "7D 53 47 54 " + " ".join(["00"] * 16))           # one row again
-    g.pad(t2 + 200, 5, 1)                                              # row 2 is the MOSSE's: no rule
+    g.pad(t2 + 200, 5, 1)                                              # row 2 is the MOVES page's: no rule
     log = run(g, t2 + 600, std=True)
     pads, _ = log.leds(until=t + 90)
     check([pads.get(i) for i in (0, 2, 17, 19)] == [GL_ON, GL_PLAY, GL_PLAY, GL_ON],
@@ -16675,7 +16713,7 @@ def t044_garden_pattern():
     ans = t036_answers(log)
     first = [a for tm, a in ans if tm < pr[0]["t"]]
     check(first == [[0, 0, 65, i] for i in range(6)], "six pieces answered 0, the pattern chosen P2 (1 | 64) - %s" % first)
-    check(pr[0]["T1"]["pon"] == "8/8/0/0/0/0/0/0" and pr[0]["T1"]["pat"] == "1" and pr[0]["G"]["msg"] == "GARDEN: T1 P2 SOWN",
+    check(pr[0]["T1"]["pon"] == "8/8/0/0/0/0/0/0" and pr[0]["T1"]["pat"] == "1" and pr[0]["G"]["msg"] == "GARDEN: T1 P2 WRITTEN",
           "... it is in P2, P1 plays on (%s %r)" % (pr[0]["T1"]["pon"], pr[0]["G"]["msg"]))
     es = t044_esiti(log)
     check(es[:1] == [(3, 0, 0)] and log.viaggio[0]["queue"] == ["SWAP/0/1"], "MOSSA SWAP T1: queued (ESITO %s, the queue %s)" % (es[:1], log.viaggio[0]["queue"]))
@@ -16811,7 +16849,7 @@ def t044_garden_trail():
     check(full == [[6, 0, 127, 0]] and pr[1]["T1"]["pat"] == "4" and pr[1]["T1"]["pon"] == "8/2/1/1/1/1/1/1",
           "P4 plays, P2 and P3 played, the rest is the player's: P 126 has no room - nothing written (%s %s)" % (full, pr[1]["T1"]["pon"]))
     rec = [a for tm, a in ans if tc + 90 <= tm < tc + 240]
-    check(len(rec) == 6 and all(a[:3] == [0, 0, 65] for a in rec) and pr[2]["T1"]["pon"] == "8/2/1/1/1/1/1/1" and pr[2]["G"]["msg"] == "GARDEN: T1 P2 SOWN",
+    check(len(rec) == 6 and all(a[:3] == [0, 0, 65] for a in rec) and pr[2]["T1"]["pon"] == "8/2/1/1/1/1/1/1" and pr[2]["G"]["msg"] == "GARDEN: T1 P2 WRITTEN",
           "P 127 takes the oldest of its own, P2 (%s %s %r)" % (rec[:1], pr[2]["T1"]["pon"], pr[2]["G"]["msg"]))
     busy = [a for tm, a in ans if tc + 335 <= tm < tc + 358 and a[1] == 1 and a[2] >= 64]
     edit = [a for tm, a in ans if tc + 295 <= tm < tc + 480 and a[1] == 1 and a[2] < 64]
@@ -17075,7 +17113,7 @@ def t045_ladder_vigour():
 
 
 def t045_vigour_trail():
-    group("0.45 THE TRAIL KEEPS THE VIGOUR: each phrase remembers where it took every track; INDIETRO puts it back with the "
+    group("0.45 THE TRAIL KEEPS THE VIGOUR: each phrase remembers where it took every track; BACK puts it back with the "
           "phrase - and a track that comes in by hand, with no order, comes in at full voice")
     s = Script()
     t = t043_hello(s, 100)
@@ -17090,7 +17128,7 @@ def t045_vigour_trail():
     s.at(at(0, 3), "sx", t045_vigore({2: t045_vig(-40, -40)}))              # phrase 2: the hat at -40
     s.at(at(1, 3), "sx", t045_vigore({2: t045_vig(None, 0)}))               # phrase 3: back to 0
     s.at(at(2, 1), "dump", 0)                                               # [0] on its way
-    s.tap_key(at(2, 2), bk(8))                                              # INDIETRO: phrase 2 again
+    s.tap_key(at(2, 2), bk(8))                                              # BACK: phrase 2 again
     s.at(at(3, 0), "dump", 0)                                               # [1] the hat at -40, as phrase 2 left it
     t = vg_queue_track(s, at(3, 1), 2)                                      # the hands: the hat out at the boundary ...
     s.at(at(3, 3), "sx", t045_vigore({2: t045_vig(None, -20)}))             # (an order for a track that is not there: it waits with it)
@@ -17099,7 +17137,7 @@ def t045_vigour_trail():
     log = run(s, at(5, 1), std=True)
     v = log.vvig
     check(len(v) == 3 and -40 < v[0]["cur"][2] < 0 and v[0]["to"][2] == 0, "phrase 3: the hat on its way back (%s)" % (v[0]["cur"][2] if v else None))
-    check(v[1]["cur"][2] == -40 and v[1]["to"][2] == -40, "INDIETRO: phrase 2 again - the hat at -40, as that phrase left it (%s/%s)" % (v[1]["cur"][2], v[1]["to"][2]))
+    check(v[1]["cur"][2] == -40 and v[1]["to"][2] == -40, "BACK: phrase 2 again - the hat at -40, as that phrase left it (%s/%s)" % (v[1]["cur"][2], v[1]["to"][2]))
     tv = [x["vig"][2] for x in log.vtvig if x["t"] == v[1]["t"]]
     check(tv == [0, -40], "the trail after it: phrase 1 the hat at 0, phrase 2 at -40 - phrase 3 forgotten (%s)" % tv)
     check(v[2]["cur"][2] == 0 and v[2]["to"][2] == 0, "taken out and brought in again by hand: at full voice (%s/%s)" % (v[2]["cur"][2], v[2]["to"][2]))
@@ -17427,7 +17465,7 @@ def t046_memoria():
     s.at(at(9, 0), "dump", 0)                                                # [2]
     sow(at(9, 1, 100), {22, 23}, 64)                                         # no phrase need stay: P3
     s.at(at(9, 1, 300), "dump", 0)                                           # [3]
-    s.press(at(9, 2, 100), SAVE); s.tap_key(at(9, 2, 130), wk(15)); s.release(at(9, 2, 200), SAVE)   # SALVA VIAGGIO: six scenes
+    s.press(at(9, 2, 100), SAVE); s.tap_key(at(9, 2, 130), wk(15)); s.release(at(9, 2, 200), SAVE)   # SAVE THE SET: six scenes
     s.at(at(9, 2, 300), "dump", 0)                                           # [4]
     s.at(at(9, 2, 400), "sx", t044_mossa(3, 0, 2))                           # SWAP: the new P3 plays phrase 10
     # phrase 10: every other pattern of the garden's is in a scene of the song
@@ -17449,7 +17487,7 @@ def t046_memoria():
           "garden's was heard in those phrases; nothing written (%s %s)" % (full, pr[0]["T1"]["pon"]))
     rec = [a for tm, a in ans if at(7, 1, 100) <= tm < at(7, 1, 290)]
     check(len(rec) == 6 and all(a[:3] == [0, 0, 65] for a in rec) and pr[1]["T1"]["pon"] == "8/2/3/3/3/3/3/3"
-          and pr[1]["G"]["msg"] == "GARDEN: T1 P2 SOWN, THE TRAIL KEEPS 5",
+          and pr[1]["G"]["msg"] == "GARDEN: T1 P2 WRITTEN, HISTORY KEEPS 5",
           "P 65 (2 phrases stay whole): the new pattern takes P2's place, the one heard longest ago, and the screen says what the "
           "trail keeps (%s %s %r)" % (rec[:1], pr[1]["T1"]["pon"], pr[1]["G"]["msg"]))
     check(v[1]["trail"] == 5 and T1(v[1]["t"]) == [3, 4, 5, 6, 7],
@@ -17464,7 +17502,7 @@ def t046_memoria():
           "the trail starts after it (%s, %s)" % ([a[2] & 7 for a in lru[:1]], T1(v[3]["t"])))
     song = [x for x in log.vsong if x["t"] == v[4]["t"]]
     check(v[4]["song"] == 6 and [x["patterns"][0] for x in song] == [4, 5, 6, 7, 8, 2] and log.states[-1]["msg"] is not None,
-          "SALVA VIAGGIO: six scenes, the six phrases the trail has - every one a pattern that still is what was heard (%s)" % [x["patterns"][0] for x in song])
+          "SAVE THE SET: six scenes, the six phrases the trail has - every one a pattern that still is what was heard (%s)" % [x["patterns"][0] for x in song])
     held = [a for tm, a in ans if at(10, 1, 100) <= tm < at(10, 1, 190)]
     check(held == [[6, 0, 127, 0]] and v[5]["patterns"][0] == "3",
           "phrase 10, the new P3 plays: every other pattern of the garden's is in a scene of the song - no room, what was saved "
@@ -17473,9 +17511,9 @@ def t046_memoria():
 
 
 def t0461_back_wins():
-    group("0.46.1 THE WAY BACK IS THE PLAYER'S: an INDIETRO in the queue and, after it, the Pi's own move for a track (the "
+    group("0.46.1 THE WAY BACK IS THE PLAYER'S: a BACK in the queue and, after it, the Pi's own move for a track (the "
           "garden's next pattern, its rest) - the phrase comes back as it was heard, the Pi's move is not run on top of it "
-          "and the Pi may ask again; the Pi's move before the INDIETRO is undone by it; the same move asked again by hand "
+          "and the Pi may ask again; the Pi's move before the BACK is undone by it; the same move asked again by hand "
           "is the hand's, and runs")
     s = Script()
     t = t043_hello(s, 100)
@@ -17505,17 +17543,17 @@ def t0461_back_wins():
     s.at(at(3, 0), "dump", 0)                                               # [2] phrase 3: the phrase called back, whole
     s.at(at(3, 2), "sx", t044_mossa(3, 2, 2))                               # the Pi asks again
     s.at(at(4, 0), "dump", 0)                                               # [3] phrase 4: P3
-    # phrase 4: the Pi's move BEFORE the way back - to P2, then the hands' INDIETRO of one phrase (phrase 3: P1)
+    # phrase 4: the Pi's move BEFORE the way back - to P2, then the hands' BACK of one phrase (phrase 3: P1)
     s.at(at(4, 1), "sx", t044_mossa(3, 2, 1))
     s.tap_key(at(4, 2), bk(8))
     s.at(at(4, 2, 700), "dump", 0)                                          # [4]
     s.at(at(5, 0), "dump", 0)                                               # [5] phrase 5: P1 again
-    # phrase 5: a rest asked by the Pi after an INDIETRO (to phrase 4's ... the trail's last: P1 too) is not run
+    # phrase 5: a rest asked by the Pi after a BACK (to phrase 4's ... the trail's last: P1 too) is not run
     s.tap_key(at(5, 1), bk(8))
     s.at(at(5, 2), "sx", t044_mossa(0x45, 2))
     s.at(at(5, 2, 700), "dump", 0)                                          # [6]
     s.at(at(6, 0), "dump", 0)                                               # [7] phrase 6: the hat is in, nobody rests
-    # phrase 6: the hat out by hand; phrase 7: INDIETRO, the Pi's IN after it - and the hands ask the same IN: it is theirs
+    # phrase 6: the hat out by hand; phrase 7: BACK, the Pi's IN after it - and the hands ask the same IN: it is theirs
     vg_queue_track(s, at(6, 1), 2)
     s.tap_key(at(7, 1), bk(8))                                              # (back to phrase 6: the hat in, P1)
     s.at(at(7, 2), "sx", t044_mossa(1, 2, 1))                               # the Pi: the hat in with P2
@@ -17556,7 +17594,7 @@ def t0461_energy_lent():
     s.at(t, "sx", t044_mossa(0x44, 127)); t += 60                           # nothing lent yet: nothing done
     s.at(t, "dump", 0); t += 60                                             # [1]
     s.at(t, "sx", t044_mossa(0x44, 35)); t += 60                            # the regista: 35 ...
-    s.at(t, "sx", t044_mossa(0x44, 0)); t += 60                             # ... and 0 (a FINE)
+    s.at(t, "sx", t044_mossa(0x44, 0)); t += 60                             # ... and 0 (an OUTRO)
     s.at(t, "dump", 0); t += 60                                             # [2]
     s.at(t, "sx", t044_mossa(0x44, 127)); t += 60                           # given back
     s.at(t, "dump", 0); t += 60                                             # [3]
@@ -17600,7 +17638,7 @@ def t0461_energy_lent():
 
 def t0461_dimmi():
     group("0.46.1 DIMMI (MOSSA 71): a bridge that starts again under an FM-1 that already talks to a regista is told the "
-          "STATO and the TRACCE once more, stopped or playing, with nothing changed - its hello alone (the REGIA's LEDs) "
+          "STATO and the TRACCE once more, stopped or playing, with nothing changed - its hello alone (the AUTO's LEDs) "
           "brings nothing, as until 0.46.0")
     s = Script()
     t = t043_hello(s, 100)
@@ -17717,7 +17755,7 @@ def t0461_save_own():
     t = band(s)
     s.at(t, "sx", t044_mossa(0x44, 20)); t += 60
     s.at(t, "sx", t044_mossa(0x40, 4)); t += 60
-    s.tap_key(t, bk(10)); t += 150                                           # the hands' NOW (black 11): RESPIRO's kick and hat are out
+    s.tap_key(t, bk(10)); t += 150                                           # the hands' NOW (black 11): BREAK's kick and hat are out
     s.at(t, "dump", 0); t += 60                                              # [0]
     s.raw(t, "sx 7D 53 47 01"); t += 900                                     # the EXPORT
     s.at(t, "dump", 0); t += 60                                              # [1]
@@ -17750,8 +17788,8 @@ def t0461_save_own():
 
 def t0461_section_as_it_is():
     group("0.46.1 A SEZIONE'S IN BRINGS THE TRACK IN AS IT IS AT THE BOUNDARY: the pilot's section brings a group back and an "
-          "INDIETRO before it in the queue has given the track another pattern - the pattern of the phrase called back "
-          "plays, not the one the track had when the section was asked for; with no INDIETRO: as ever; an IN asked by "
+          "BACK before it in the queue has given the track another pattern - the pattern of the phrase called back "
+          "plays, not the one the track had when the section was asked for; with no BACK: as ever; an IN asked by "
           "hand for that track is the hand's")
     s = Script()
     t = t043_hello(s, 100)
@@ -17775,11 +17813,11 @@ def t0461_section_as_it_is():
     s.at(at(2, 3), "sx", t044_mossa(0x40, 7))                               # ... and the section that brings the drums back, after it
     s.at(at(2, 3, 700), "dump", 0)                                          # [0]
     s.at(at(3, 0), "dump", 0)                                               # [1] phrase 3: phrase 0 again - the hat's P1
-    # no INDIETRO: the drums out and back, the hat with the pattern it has (P1 now)
+    # no BACK: the drums out and back, the hat with the pattern it has (P1 now)
     s.at(at(3, 3), "sx", t044_mossa(0x40, 4))
     s.at(at(4, 3), "sx", t044_mossa(0x40, 7))
     s.at(at(5, 0), "dump", 0)                                               # [2] phrase 5: everybody, the hat's P1
-    # the section's IN, and then the hands ask the hat in themselves, with another pattern (a pad of the MOSSE's row 6: P2)
+    # the section's IN, and then the hands ask the hat in themselves, with another pattern (a pad of the MOVES page's row 6: P2)
     s.at(at(5, 3), "sx", t044_mossa(0x40, 4))
     s.at(at(6, 2), "sx", t044_mossa(0x40, 7))
     s.at(at(6, 2, 600), "sx", t044_mossa(1, 2, 1))                          # (the same move with a pattern named: MOSSA IN, P2)
@@ -17801,9 +17839,9 @@ def t0461_section_as_it_is():
 
 def t0463_stop_line():
     group("0.46.3 THE PHRASE THAT ENDED AT THE STOP IS IN THE TRAIL: STOP AT THE END OF THE BAR on a phrase's line - the "
-          "hand's (the remote's CC 87, FX + black 10), the Pi's (MOSSA STOP: the pilot's FINE) - pushes the phrase that was "
+          "hand's (the remote's CC 87, FX + black 10), the Pi's (MOSSA STOP: the pilot's OUTRO) - pushes the phrase that was "
           "heard whole, and SAVE + white 16 has it as the song's last scene (until 0.46.2 the piece was saved without its "
-          "last phrase); a stop at the end of a bar INSIDE a phrase is as it was; INDIETRO while stopped there is what it "
+          "last phrase); a stop at the end of a bar INSIDE a phrase is as it was; BACK while stopped there is what it "
           "was (the phrase before, and no further than the trail goes); a CONTINUE does not push the phrase twice; a PLAY "
           "begins a phrase that is not in the trail")
     def play(stop_bar, how, after=None):
@@ -17827,10 +17865,10 @@ def t0463_stop_line():
         te = int(t0 + (stop_bar + 1) * BAR_MS + 200)            # after that line
         s.at(te, "dump", 0)
         t = te + 100
-        if after == "back":                                     # INDIETRO, then NOW: stopped, the queue runs at once
+        if after == "back":                                     # BACK, then NOW: stopped, the queue runs at once
             s.tap_key(t, bk(8)); s.tap_key(t + 150, bk(10)); t += 300
             s.at(t, "dump", 0); t += 100
-        if after == "back2":                                    # INDIETRO twice: further than the trail goes
+        if after == "back2":                                    # BACK twice: further than the trail goes
             s.tap_key(t, bk(8)); s.tap_key(t + 150, bk(8)); t += 300
             s.at(t, "dump", 0); t += 100
             s.tap_key(t, bk(9)); t += 150                       # (cancelled)
@@ -17840,7 +17878,7 @@ def t0463_stop_line():
         if after in ("play", "cont"):                           # PLAY again, or CONTINUE (the remote's): a bar and a half ...
             if after == "play":
                 s.tap_btn(t, PLAY)
-                s.tap_key(t + 300, bk(8))                       # ... INDIETRO queued: at the boundary
+                s.tap_key(t + 300, bk(8))                       # ... BACK queued: at the boundary
             else:
                 remote(s, t, 21)
             s.at(int(t + 1.5 * BAR_MS), "dump", 0)
@@ -17872,35 +17910,35 @@ def t0463_stop_line():
           "(trail %d, %s)" % (v[1]["trail"], song))
     log, v, song, te = play(7, "hand", after="back")
     check(v[1]["trail"] == 2 and v[2]["trail"] == 1 and v[2]["states"][:2] == "IO" and log.states[2]["msg"] == "NOW: DONE" and song == [(4, 2)],
-          "INDIETRO and NOW while stopped on the line: the phrase BEFORE the one that ended is back (track 2 out), and the one "
-          "that ended is forgotten - what INDIETRO did there before (trail %d -> %d, %s, %r, the song %s)" % (
+          "BACK and NOW while stopped on the line: the phrase BEFORE the one that ended is back (track 2 out), and the one "
+          "that ended is forgotten - what BACK did there before (trail %d -> %d, %s, %r, the song %s)" % (
               v[1]["trail"], v[2]["trail"], v[2]["states"][:2], log.states[2]["msg"], song))
     log, v, song, te = play(5, "hand", after="back")            # ... and inside a phrase, as ever: the phrase before the one cut short
     check(v[1]["trail"] == 1 and v[2]["trail"] == 1 and v[2]["states"][:2] == "IO",
-          "... stopped inside a phrase, INDIETRO is what it was: the phrase before, the trail as long (%d -> %d, %s)" % (
+          "... stopped inside a phrase, BACK is what it was: the phrase before, the trail as long (%d -> %d, %s)" % (
               v[1]["trail"], v[2]["trail"], v[2]["states"][:2]))
     log, v, song, te = play(7, "hand", after="back2")
     check(v[2]["queue"] == ["BACK/1/0"] and log.states[2]["msg"] == "QUEUED: BACK 1 PHRASE",
-          "INDIETRO twice while stopped on the line: one phrase back and no further - the trail's head is the phrase that "
+          "BACK twice while stopped on the line: one phrase back and no further - the trail's head is the phrase that "
           "stands (%s %r)" % (v[2]["queue"], log.states[2]["msg"]))
     log, v, song, te = play(3, "hand", after="back2")           # the first phrase ended at the stop: nothing before it
-    check(v[1]["trail"] == 1 and v[1]["queue"] == ["IN/1/255"] and v[2]["queue"] == ["IN/1/255"] and log.states[2]["msg"] == "THE TRAIL IS EMPTY"
+    check(v[1]["trail"] == 1 and v[1]["queue"] == ["IN/1/255"] and v[2]["queue"] == ["IN/1/255"] and log.states[2]["msg"] == "THE HISTORY IS EMPTY"
           and song == [(4, 2)],
           "the set's first phrase ended by the stop: it is in the trail and in the song - what was queued for the boundary still "
-          "waits (the next PLAY's) - and INDIETRO has nothing before it (trail %d, %s, %r, the song %s)" % (
+          "waits (the next PLAY's) - and BACK has nothing before it (trail %d, %s, %r, the song %s)" % (
               v[1]["trail"], v[2]["queue"], log.states[2]["msg"], song))
     log, v, song, te = play(7, "hand", after="grid")
     pads, ctls = log.leds(until=te + 90)
     row8 = [pads.get(7 * 16 + x) for x in (13, 14, 15)]
     check(v[1]["trail"] == 2 and row8 == [GL_OFF, GL_DIM, GL_PLAY] and pads.get(3 * 16 + 14) == GL_VIOLET
-          and log.states[2]["msg"] == "THE TRAIL IS SHORTER" and not v[2]["queue"],
+          and log.states[2]["msg"] == "THE HISTORY IS SHORTER" and not v[2]["queue"],
           "the grid's trail while stopped on the line: this phrase and ONE to go back to, as before - the head is the phrase "
-          "that stands; two back: THE TRAIL IS SHORTER (row 8 %s, INDIETRO %s, %r)" % (row8, pads.get(3 * 16 + 14), log.states[2]["msg"]))
+          "that stands; two back: THE HISTORY IS SHORTER (row 8 %s, BACK %s, %r)" % (row8, pads.get(3 * 16 + 14), log.states[2]["msg"]))
     log, v, song, te = play(7, "hand", after="play")
     check(v[1]["trail"] == 2 and v[2]["trail"] == 2 and v[2]["queue"] == ["BACK/1/0"] and v[2]["states"][:2] == "II" and v[2]["bar"] == 1,
           "PLAY after it: a third phrase plays, not in the trail yet (trail %d, bar %d, the queue %s)" % (v[2]["trail"], v[2]["bar"], v[2]["queue"]))
     check(v[3]["trail"] == 2 and v[3]["states"][:2] == "II" and not v[3]["queue"] and song == [(4, 2), (4, 0)],
-          "... and its INDIETRO at the boundary brings back the phrase the stop had ended - both in -, not the one before it: "
+          "... and its BACK at the boundary brings back the phrase the stop had ended - both in -, not the one before it: "
           "that phrase is one of the journey's (trail %d, %s, the song %s)" % (v[3]["trail"], v[3]["states"][:2], song))
     log, v, song, te = play(7, "hand", after="cont")
     check(v[2]["trail"] == 2 and v[2]["bar"] == 1 and v[2]["states"][:2] == "II" and log.notes(after=te + 150, before=te + 150 + BAR_MS),

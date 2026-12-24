@@ -9,7 +9,7 @@
 #define SQ_TRACK_BITS ((1u << SQ_TRACKS) - 1u)   /* 0.28: a bit for each track */
 #define SQ_PATTERNS 8u
 #define SQ_STEPS    64u
-#define SQ_SCENES   32u      /* 0.9: sixteen (SGQ8 images carry eight; SALVA VIAGGIO fills them from the trail); 0.30: 32, four
+#define SQ_SCENES   32u      /* 0.9: sixteen (SGQ8 images carry eight; SAVE THE SET fills them from the trail); 0.30: 32, four
                               * banks of eight (an image keeps the first 16 where 0.29 reads them, the rest in chunk 6) */
 #define SQ_SCENES8  8u       /* ... what a 0.8 image holds, and what the panel's black keys reach without the bank */
 #define SQ_SNAPS    16u      /* SNAPSHOTS: the whole live state, eight of them (0.8); 0.30: sixteen, two banks of eight */
@@ -414,7 +414,7 @@ typedef struct __attribute__((packed)) {
     uint8_t song_tempo;          /* 0.10: 1: a song entry with a tempo sets it */
     uint8_t reserved[3];
 } sq_live_t;                     /* 20 bytes */
-enum { SQ_MK_TEMPO = 0, SQ_MK_MORPH, SQ_MK_FILTER, SQ_MK_ENERGY, SQ_MKS };   /* 0.32: ENERGY (the MOSSE's), the grid's PROJ row 5 pad 4 */
+enum { SQ_MK_TEMPO = 0, SQ_MK_MORPH, SQ_MK_FILTER, SQ_MK_ENERGY, SQ_MKS };   /* 0.32: ENERGY (the MOVES page's), the grid's PROJ row 5 pad 4 */
 enum { SQ_RM_OFF = 0, SQ_RM_14, SQ_RM_13_14, SQ_RMS };
 #define SQ_KTRANS_MAX 12
 #define SQ_CC_LEAD_MAX 30u
@@ -918,7 +918,7 @@ uint8_t sq_song_locate(const sq_song_t *sg, const uint8_t *scene_metre, uint8_t 
  * The set is made of phrases of SQ_PHRASE bars. Every track is VUOTA (nothing written), PROPOSTA (it has phrases that do
  * not play), DENTRO (it plays) or FUORI (it played, and is muted). What you decide goes into the queue and happens at the
  * next phrase boundary (NOW: at the next bar). The energy, 0..100, moves the density, the velocity, the filter, the
- * colour of the chords; it glides along the phrase. The trail remembers every phrase: INDIETRO brings one back. */
+ * colour of the chords; it glides along the phrase. The trail remembers every phrase: BACK brings one back. */
 #define SQ_PHRASE_MAX 16u
 #define SQ_MOVES     16u             /* the queue */
 #define SQ_TRAIL     128u            /* phrases remembered */
@@ -942,7 +942,7 @@ enum { SQ_MV_NONE = 0,
        SQ_MV_LOOP,               /* a: track; b: 0 the whole phrase, 1 four bars repeated */
        SQ_MV_KEY,                /* a: root 0..11; b: scale */
        SQ_MV_ENERGY,             /* a: the target 0..100 */
-       SQ_MV_BACK,               /* INDIETRO: a phrases back in the trail */
+       SQ_MV_BACK,               /* BACK: a phrases back in the trail */
        SQ_MV_LONGER, SQ_MV_SHORTER,   /* 0.24: every track twice / half as long (its patterns go round again in it, or wait after it) */
        SQ_MOVE_KINDS };
 typedef struct __attribute__((packed)) { uint8_t kind, a, b; } sq_move_t;
@@ -989,13 +989,13 @@ void sq_trail_init(sq_trail_t *t);
 void sq_trail_push(sq_trail_t *t, sq_phrase_t *ring, const sq_phrase_t *ph);
 /* the phrase `back` phrases ago (0 = the last one pushed), or 0 if there is none */
 const sq_phrase_t *sq_trail_get(const sq_trail_t *t, const sq_phrase_t *ring, uint32_t back);
-void sq_trail_drop(sq_trail_t *t, uint32_t n);     /* INDIETRO: the last n phrases leave the trail */
+void sq_trail_drop(sq_trail_t *t, uint32_t n);     /* BACK: the last n phrases leave the trail */
 /* 0.46 THE JOURNEY'S MEMORY: how many phrases ago pattern `pat` of track `track` was last HEARD (the track not muted
  * in that phrase) - 0: in the last one pushed; SQ_TRAIL_NEVER: in none the trail has */
 #define SQ_TRAIL_NEVER 255u
 uint8_t sq_trail_last(const sq_trail_t *t, const sq_phrase_t *ring, uint32_t track, uint8_t pat);
 void sq_trail_keep(sq_trail_t *t, uint32_t n);     /* ... and only the last n phrases stay: the older ones are forgotten */
-/* SALVA VIAGGIO: the `cap` phrase states that lasted longest (runs of equal phrases count as one, their bars added):
+/* SAVE THE SET: the `cap` phrase states that lasted longest (runs of equal phrases count as one, their bars added):
  * out[i] = index in the trail (0 = oldest kept), bars[i] = how many bars; returns how many */
 uint32_t sq_trail_scenes(const sq_trail_t *t, const sq_phrase_t *ring, uint8_t phrase_bars, uint32_t cap,
                          uint8_t *out, uint8_t *bars);
@@ -1071,7 +1071,7 @@ typedef struct { const char *name; const char *text; uint8_t steps; } sq_afro_t;
 const sq_afro_t *sq_afro(uint8_t i);
 
 /* the profiles (sagga_viaggio.c has the table; this is the shape): what the firmware shows and allows */
-enum { SQ_PROF_FULL = 0, SQ_PROF_PALCO, SQ_PROF_SEMPLICE, SQ_PROFILES };   /* 0.27: SEMPLICE, the lab's pages hidden (the knob: FULL, SEMPLICE, PALCO) */
+enum { SQ_PROF_FULL = 0, SQ_PROF_PALCO, SQ_PROF_SEMPLICE, SQ_PROFILES };   /* 0.27: SIMPLE, the lab's pages hidden (the knob: FULL, SIMPLE, STAGE) */
 
 /* 0.8 SNAPSHOT: everything that is not the notes. The patterns playing, the mutes and solos, the macros, the key and
  * TRANSPOSE, the HARMONY, every track's settings (channel, loop, swing, MIDI FX, EUCLID, algorithm, the CC lanes' base

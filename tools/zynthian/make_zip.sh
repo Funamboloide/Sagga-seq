@@ -17,7 +17,7 @@ mkdir -p "$D/firmware/src" "$D/firmware/gen" "$D/tools/zynthian" "$D/tools/hub" 
 cp firmware/src/*.c firmware/src/*.h "$D/firmware/src/"
 cp firmware/gen/*.h "$D/firmware/gen/"
 cp tools/zynthian/*.c tools/zynthian/*.h tools/zynthian/*.sh tools/zynthian/*.py tools/zynthian/*.service tools/zynthian/*.html "$D/tools/zynthian/"
-for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_break sagga_bsp; do   # (SAGGA's pages: sagga_pagine.py)
+for p in sagga_remote sagga_live sagga_motori sagga_mod sagga_mutes sagga_bsp; do   # (SAGGA's pages: sagga_pagine.py; 0.47: no sagga_break)
     mkdir -p "$D/tools/raspimidihub/$p"
     cp "tools/raspimidihub/$p/__init__.py" "$D/tools/raspimidihub/$p/"
 done

@@ -22,7 +22,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N, FAILS = [0], []
-TABS = ["REMOTE", "LIVE", "MOTORI", "MOD", "MUTES", "BREAK", "BEATSTEP"]
+TABS = ["REMOTE", "LIVE", "ENGINES", "MOD", "MUTES", "BEATSTEP"]      # (0.47: ENGINES was MOTORI; BREAK is gone)
 
 
 def check(cond, what):
@@ -167,7 +167,7 @@ def main():
     try:
         state = os.path.join(d, "state")
         z = Pages(state, os.path.join(d, "out1.log"))
-        check([p["tab"] for p in z.pages] == TABS, "the seven pages, in the tabs' order (%s)" % [p["tab"] for p in z.pages])
+        check([p["tab"] for p in z.pages] == TABS, "the six pages, in the tabs' order (%s)" % [p["tab"] for p in z.pages])
         page = z.get("/").decode()
         check("/api/state" in page and "/api/set" in page and "PANIC" in page, "GET / is the pages' page (pagine.html)")
 
@@ -191,7 +191,7 @@ def main():
             inside = all(1 <= c["col"] and c["col"] + c["span_cols"] - 1 <= w["cols"] and 1 <= c["row"] <= w["rows"] for c in w["cells"])
             check(inside, "%s: every wide cell inside its %d x %d" % (p["tab"], w["cols"], w["rows"]))
             total += len(own)
-        check(total > 300, "the six grids: %d cells" % total)
+        check(total == 293, "the five grids: %d cells (0.47: 321 with the Break page's 28)" % total)
 
         # ---- every cell of every page: what it sends is SAGGA SEQ's (channels 12-14, CCs and notes), nothing else
         bad, quiet = [], []

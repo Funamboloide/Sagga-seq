@@ -6,7 +6,7 @@ What ends in the set feeds what is born in it. Every pattern that sounded and th
 track went silent, a hand wrote over it - is a SEED of the humus, exactly as it was. On the tracks you give it the
 garden lets a new pattern be born from those seeds and from what the track plays, the SAGGA way: a PROPOSAL in a free
 pattern of the track (never over what you wrote), brought in by the journey's own queue at the phrase's boundary - in
-the trail, under INDIETRO, in SALVA VIAGGIO. Nothing comes from outside: everything the garden grows is yours.
+the trail, under BACK, in SAVE THE SET. Nothing comes from outside: everything the garden grows is yours.
 (0.43's garden grew HUMUS's own species and wrote them over the pattern that played: see the notes of 0.44.)
 
 The mind is giardino/giardino.py, the seeds and how one is born giardino/semi.py: see there. This file is the rest:
@@ -19,10 +19,10 @@ The mind is giardino/giardino.py, the seeds and how one is born giardino/semi.py
     its rules - in a small file that lives as long as the Pi is on (--state, /run/sagga-giardino.json): a worker that
     starts within a quarter of an hour of the last one takes it up again, so a restart of the bridge (the page's
     "Riavvia il grid", a Launchpad's cable) does not take the tracks away from the garden.
-  * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the REGIA view (the pilot
+  * the SEAT: the bridge's side (sagga_grid_bridge.py). It joins the regista on row 2 of the AUTO view (the pilot
     has row 1), hands the worker every STATO, TRACCE, TOCCATA, tap and answer, and does what the worker asks with the
     regista's protocol 3 (the FM-1 of 0.44): LEGGI a pattern, sow one (SysEx 33 with P 126 / 127), a MOSSA into the
-    journey's queue, its LEDs; 0.45, protocol 4: RIPOSO and PROPONI (two MOSSE more), VIGORE (SysEx 5B); 0.46, protocol
+    journey's queue, its LEDs; 0.45, protocol 4: RIPOSO and PROPONI (two MOVES more), VIGORE (SysEx 5B); 0.46, protocol
     5: a sowing says how many phrases of the trail stay whole (P 64..125). A worker that ends or hangs never stops the
     bridge: the garden is off, the page says so.
     The hub's page asks for things through CONTROL_DIR/giardino-cmd.json.
@@ -56,8 +56,8 @@ CMD_FILE = "giardino-cmd.json"                   # the hub's page asks (in CONTR
 SAVE_EVERY_S = 600.0                             # the humus written while the music plays, at most this often
 STOPPED_SAVE_S = 2.0                             # 0.46.1: ... and while nothing plays: what changed is written when two seconds
                                                  # go by with nothing said, or this long after the last writing
-ROW = 1                                          # the REGIA view's row 2
-FINE_PAD = 15                                    # ... its pad 16: FINE (giardino.R_FINE)
+ROW = 1                                          # the AUTO view's row 2
+FINE_PAD = 15                                    # ... its pad 16: OUTRO (giardino.R_FINE)
 OUTBOX_MAX = 400                                 # lines for the worker that may wait (a worker that does not read)
 MIN_PROTOCOL = 3                                 # the regista's protocol the garden needs (the FM-1 of 0.44: STATO's version)
 STATE_FILE = "/run/sagga-giardino.json"          # 0.46.1: what the garden is doing, for a restart of the bridge (the bridge names it)
@@ -296,7 +296,7 @@ def worker(folder, rd=None, wr=None, clock=time.monotonic, write=None, nice=True
 
 # --------------------------------------------------------------------------------------------- the bridge's seat
 class GardenSeat:
-    """the garden in the bridge: a player of its Regista on row 2 of the REGIA view, the worker behind it"""
+    """the garden in the bridge: a player of its Regista on row 2 of the AUTO view, the worker behind it"""
 
     def __init__(self, regista, folder, control_dir, log=print, popen=None, clock=time.monotonic, state_path=None, seed=None):
         self.regista, self.folder, self.control, self.log, self.clock = regista, folder, control_dir, log, clock
@@ -308,8 +308,8 @@ class GardenSeat:
         self.lines = queue.Queue()
         self.outbox = queue.Queue(maxsize=OUTBOX_MAX)
         self.cmd_at = 0.0
-        self.pilot = None                        # 0.46.1: the pilot is in the bridge too (link_pilot): (what it is at, ask its FINE)
-        self.pilot_said = None                   # ... what the worker was told of it last: (it leads, its FINE)
+        self.pilot = None                        # 0.46.1: the pilot is in the bridge too (link_pilot): (what it is at, ask its OUTRO)
+        self.pilot_said = None                   # ... what the worker was told of it last: (it leads, its OUTRO)
         popen = popen or subprocess.Popen
         self.proc = popen([sys.executable, "-u", os.path.abspath(__file__), "--worker", "--folder", folder]
                           + (["--state", state_path] if state_path else [])    # 0.46.1: (what it is doing, kept for a restart)
@@ -346,16 +346,16 @@ class GardenSeat:
         except queue.Full:
             self._dead("the garden does not answer (a worker that hangs)")
 
-    # 0.46.1, ONE FINE WHEN THE PILOT LEADS (giardino.py: on_pilota has the why). The bridge links the two when both
-    # are there: state() -> (the pilot leads, its FINE: 0 no, 1 it comes with the next phrase, 2 it plays), fine() asks
-    # the pilot for its FINE as its own pad does. The worker is told what the pilot is at whenever it changes - before
+    # 0.46.1, ONE OUTRO WHEN THE PILOT LEADS (giardino.py: on_pilota has the why). The bridge links the two when both
+    # are there: state() -> (the pilot leads, its OUTRO: 0 no, 1 it comes with the next phrase, 2 it plays), fine() asks
+    # the pilot for its OUTRO as its own pad does. The worker is told what the pilot is at whenever it changes - before
     # the STATO that may be the phrase's last bar, so that the mind holds still for the boundary it is about to fill
     def link_pilot(self, state, fine):
         self.pilot = (state, fine)
         self._pilot_sync()
 
     def _pilot_sync(self):
-        """the worker told what the pilot is at, if it changed -> (it leads, its FINE)"""
+        """the worker told what the pilot is at, if it changed -> (it leads, its OUTRO)"""
         if self.pilot is None:
             return (False, 0)
         try:
@@ -363,7 +363,7 @@ class GardenSeat:
             cur = (bool(leads), fine if fine in (1, 2) else 0)
         except OSError:
             raise
-        except Exception:                        # (a mistake there is the pilot's guard's to say: the garden's own FINE again)
+        except Exception:                        # (a mistake there is the pilot's guard's to say: the garden's own OUTRO again)
             cur = (False, 0)
         if cur != self.pilot_said:
             self.pilot_said = cur
@@ -383,8 +383,8 @@ class GardenSeat:
         self._send({"k": "tracce", "tr": tr})
 
     def on_key(self, r):
-        if r == FINE_PAD and self._pilot_sync()[0]:   # 0.46.1: the pilot leads - one FINE, its own: the pad asks for it
-            self.log("garden: FINE with the pilot leading: the pilot's FINE is asked for")
+        if r == FINE_PAD and self._pilot_sync()[0]:   # 0.46.1: the pilot leads - one OUTRO, its own: the pad asks for it
+            self.log("garden: OUTRO with the pilot leading: the pilot's OUTRO is asked for")
             self.pilot[1]()
             self._pilot_sync()
             return
@@ -431,7 +431,7 @@ class GardenSeat:
             except ValueError:
                 continue
             self._do(msg)
-        self._pilot_sync()                       # 0.46.1: (the pilot turned on or off, its FINE asked from its own row)
+        self._pilot_sync()                       # 0.46.1: (the pilot turned on or off, its OUTRO asked from its own row)
         if self.control and now - self.cmd_at >= 0.5:
             self.cmd_at = now
             self._hub_cmd()

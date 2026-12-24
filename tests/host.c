@@ -292,7 +292,7 @@ static uint32_t host_sx_n, host_sx_dead;
  * frame_poll.h): a frame that comes whole while one still waits is NOT taken (sx_collect = !sx_ready) and counted
  * (usb.sx_missed, DIAG's). Until 0.46.3 a frame given here was the app's at once, so two in a row were both taken: the
  * Pi's regista, pilot and garden sent theirs back to back and no test saw what the first run of 0.46.3 on the user's
- * FM-1 showed - the pilot's ENERGIA lost after a FILL and a SEZIONE (RESPIRO's 40 in five phrases of six), a SEZIONE and
+ * FM-1 showed - the pilot's ENERGIA lost after a FILL and a SEZIONE (BREAK's 40 in five phrases of six), a SEZIONE and
  * an ADESSO lost at the pilot's start, the garden's REGIA LED lost beside a LEGGI (the pad never red), a VIGORE.
  * With the slot: a frame waits for the next pass of the main loop (platform_poll: one call a pass), and one that comes
  * before that pass is lost and counted, as there (frames given in the same millisecond: only the first; the FM-1 loses

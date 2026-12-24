@@ -1,4 +1,4 @@
-# SAGGA SEQ 0.46
+# SAGGA SEQ 0.47
 
 A MIDI-only performance sequencer for the M-VAVE FM-1, built on Dinghy's platform. No synthesis: the FM-1 sends
 notes, CCs and clock over USB to a hub (RaspiMIDIHub on a Raspberry Pi) that feeds the instruments. **Twelve
@@ -8,41 +8,70 @@ entries**, sixteen LFOs, **sixteen keys**, eight project slots, a library of **2
 of two bars), **THEORY** - four knobs that bend every part while it plays, by its genre's rules: thinner or fuller,
 parts that answer each other, a drift that comes home, notes nearer the chord or farther -, a bar in **any
 metre** and tracks in **five or seven against four**, a **click** with a count-in, the keyboard's chords as the harmony,
-its pedal and wheels recorded, and **the journey**: every set is cut into phrases, the **MOSSE** (PERF's third page)
+its pedal and wheels recorded, and **the journey**: every set is cut into phrases, the **MOVES** (PERF's third page)
 queue moves for the phrase's end (or the bar, or the beat), and what you played can become a song. With two Launchpads through the Pi it becomes a 16 x 8
 grid sequencer ([SAGGA-GRID.md](SAGGA-GRID.md)); almost everything is also on the FM-1's own panel.
 
-The screen says `SAGGA SEQ 0.46.3` for three seconds after power-on: that is how you know the update took.
+The screen says `SAGGA SEQ 0.47.0` for three seconds after power-on: that is how you know the update took.
 
 This page is the reference: every control, every message. [MAPPA-GENERATORI.md](MAPPA-GENERATORI.md) (Italian) is the map of everything that makes or changes a pattern - which to use for what. The manual (Italian, a Claude Doc the author keeps) builds
 a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three parts (the FM-1, the Pi, the grid);
 [storia/NOVITA.md](storia/NOVITA.md) is what each version brought, from 0.8 to 0.31.
 
-## What is new in 0.46
+## What is new in 0.47
 
-**0.46.4** ([RELEASE-NOTES-0.46.4.md](../RELEASE-NOTES-0.46.4.md), Italian) is the Pi alone - the firmware is 0.46.3's,
+**0.47.0** ([RELEASE-NOTES-0.47.0.md](../RELEASE-NOTES-0.47.0.md), Italian), the FM-1 and the Pi: **the names everybody
+uses**. What each thing does is as it was; this page and the others say the new names also where they tell what an
+older version did.
+
+| until 0.46 | since 0.47 | where |
+|---|---|---|
+| MOSSE | **MOVES** | PERF 3 (`PERF 3/5 MOVES`), the grid's view, HOME 4's line, PICK's |
+| REGIA | **AUTO** | the grid's view of the pilot and the garden (`AUTO PAD n` for a tap; it was `REGIA RULE n`) |
+| PALCO, SEMPLICE | **STAGE**, **SIMPLE** | the profiles, SAVE + K4 |
+| INDIETRO | **BACK** | the move, in these pages (the screen always said `QUEUED: BACK 1 PHRASE`) |
+| SALVA VIAGGIO | **SAVE THE SET** | SAVE + white 16, in these pages (the screen says `SET SAVED`) |
+| the trail | **HISTORY** | the phrases BACK can bring back, on the screen (`THE HISTORY IS EMPTY`; these pages go on saying the trail) |
+| SOWN | **WRITTEN** | the garden's pattern on the FM-1: `GARDEN: T3 P2 WRITTEN` |
+| ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE | **GROOVE, DROP, BREAK, BUILD, OUTRO** | the pilot's sections (AUTO row 1, the Pi's page) |
+| AUTOSEMINA, VENTO, GELA, FINE | **AUTO, MUTATE, FREEZE, OUTRO** | the garden's rules (AUTO row 2, pads 13-16) |
+| Acqua, Vento, Innesto, Riposo, Respiro | **Durata, Mutazione, Altre tracce, Pausa, Fade** | the garden's sliders on the Pi's page (Incrocio and Memoria stay; giardino.json keeps its keys) |
+| SAGGA Motori | **SAGGA Engines** | the tablet's page (its folder is still `sagga_motori`) |
+
+The SysEx names of the regista (STATO, FRASE, REGIA LED, MOSSA ...) are the protocol's and stay: nothing on the wire
+changed. **SEQ counts its pages as they are shown**: seven on every track that is no BREAK (`SEQ 1/7` .. `SEQ 7/7`,
+THEORY the last); until 0.46 it said `/8` and went from 6 to 8, past a page there for the BREAK tracks of old projects
+only. On such a track there are eight, as before. The second page of PERF says **`PERF 2/5`** in PERF (`GLO 2/5` with
+GLO held), as the others did. The Pi's **Nuovo** makes the project this firmware's NEW PROJECT makes (`sagga_sgqjson
+set`), not the blank image a project is read onto; BREAK IN SLICE and the tablet's Break page are gone; the editor
+shows its Tape tab for a project with a TAPE track only. The BREAK and TAPE engines are still here, for the projects
+that have such a track.
+
+## What was new in 0.46
+
+**0.46.4** ([RELEASE-NOTES-0.46.4.md](storia/RELEASE-NOTES-0.46.4.md), Italian) is the Pi alone - the firmware is 0.46.3's,
 unchanged, and the screen goes on saying 0.46.3: **every frame of the Pi's reaches the FM-1**. The FM-1 holds one SysEx
 frame for its main loop, and a frame that comes while the one before still waits there is dropped (below, "One frame at
 a time"). The bridge's regista, its pilot and its garden sent theirs back to back, and on the real FM-1 the later ones
-were sometimes lost: the pilot's energy for the RESPIRO and the FINE, the red pad of the garden's row, now and then a
+were sometimes lost: the pilot's energy for the BREAK and the OUTRO, the red pad of the garden's row, now and then a
 voice's vigour. From 0.46.4 the regista sends one frame at a time, the next when the FM-1 has answered, and a move
 nobody answers again. The test simulator holds one frame as the FM-1 does, and the banco reads the FM-1's count of the
 frames it did not take ([SAGGA-ESPLORATORE.md](SAGGA-ESPLORATORE.md)). The regista's protocol is still 6.
 
 **0.46.3** ([RELEASE-NOTES-0.46.3.md](storia/RELEASE-NOTES-0.46.3.md), Italian), the FM-1 and the Pi: **the phrase that
 ends at the stop is in the journey**. STOP AT THE END OF THE BAR (FX + black 10, the grid, the remote's CC 87, the Pi's
-MOSSA STOP - the pilot's FINE) stops the transport on the bar line, before the line's own work: when that line is a
+MOSSA STOP - the pilot's OUTRO) stops the transport on the bar line, before the line's own work: when that line is a
 phrase's boundary the phrase that was just heard whole used to be left out of the trail, so SAVE + white 16 after a
-piloted piece saved the song without its FINE, and the journey's memory did not count that phrase. Now it is written
+piloted piece saved the song without its OUTRO, and the journey's memory did not count that phrase. Now it is written
 in the trail there, as it was heard (before the stop applies what was queued; a BREAK that ends on that line is over
 first, as at a boundary). Nothing else of the boundary happens: the queue waits for the next PLAY. A stop inside a
 phrase - STOP AT THE END OF THE BAR asked before the phrase's last bar, PLAY, another master's stop - is as it was:
 that phrase is not in the trail. While it stands stopped on the line the trail's head is the phrase that stands, and
-the rest is as before: INDIETRO run there (NOW) brings back the phrase before it and forgets it, there is one phrase
-less to go back to (the panel's THE TRAIL IS EMPTY, the grid's row 8), a CONTINUE - whose first tick is that line
-again - does not write it twice. A PLAY begins a phrase that is not in the trail; an INDIETRO at its end brings back
+the rest is as before: BACK run there (NOW) brings back the phrase before it and forgets it, there is one phrase
+less to go back to (the panel's THE HISTORY IS EMPTY, the grid's row 8), a CONTINUE - whose first tick is that line
+again - does not write it twice. A PLAY begins a phrase that is not in the trail; a BACK at its end brings back
 the phrase the stop had ended (until 0.46.2: the one before it). Four rows of the sheet of the hand tests look at it,
-done by the machine: the pilot's FINE in the song, the hand's stop on a phrase's line and inside a phrase, INDIETRO
+done by the machine: the pilot's OUTRO in the song, the hand's stop on a phrase's line and inside a phrase, BACK
 after it. The regista's protocol is still 6.
 
 **0.46.2** ([RELEASE-NOTES-0.46.2.md](storia/RELEASE-NOTES-0.46.2.md), Italian) is the Pi alone - the firmware is 0.46.1's,
@@ -51,16 +80,16 @@ sessions in the two plans of the Pi's ESPLORATORE DEL BANCO ([SAGGA-ESPLORATORE.
 foglio"): the row's gestures as the test's events, what must be seen as data in the plan, looked at on the Pi as each
 session ends - a posto, NON a posto, non fatta. The banco runs the bridge's regista with the pilot, the garden and the
 Pi's patterns inside the round, in a folder of its own. And a correction to the garden's mind: a pattern of its own
-that the player sends back (INDIETRO, or a launch of the pattern before it) is the player's doing even when the mind
+that the player sends back (BACK, or a launch of the pattern before it) is the player's doing even when the mind
 had just thought of returning that very pattern - it used to take it for its own return, about one time in seven,
 and what was refused became a seed.
 
 **0.46.1** ([storia/RELEASE-NOTES-0.46.1.md](storia/RELEASE-NOTES-0.46.1.md), Italian) is the FM-1 and the Pi: corrections to the
-pilot and the garden. In the firmware: **the way back is the player's** - an INDIETRO in the queue is not followed, at
+pilot and the garden. In the firmware: **the way back is the player's** - a BACK in the queue is not followed, at
 that boundary, by the Pi's own moves for a track (the garden's next pattern, its rest): the phrase comes back as it was
 heard, and the Pi asks again; a SEZIONE's IN brings the track in with the pattern it has at the boundary. **The energy
 is lent**: the first time the regista sets the energy the FM-1 keeps the one the player had (and what the hands set
-meanwhile), and gives it back when asked - the pilot asks when it is turned off, and four bars after the end of a FINE
+meanwhile), and gives it back when asked - the pilot asks when it is turned off, and four bars after the end of an OUTRO
 (until now the energy stayed at 0). **Say it again**: a bridge that starts again under an FM-1 that already talked to
 one asks for the STATO and the TRACCE, and gets them at once (until now it was told nothing until a track changed: its
 garden stood still). **The stop is said**: a STATO when the transport stops. **A save keeps the journey as the player
@@ -77,11 +106,11 @@ was: at its seventh birth on a track it stopped inventing and brought back what 
 an evening, five with phrases of four bars. Now a full track goes on being written. The new pattern takes the place
 of **one the garden made** - never one you wrote, changed or kept, never one that plays or waits in the queue, never
 one a scene of the project plays, never one that any of the last *N* phrases heard - and of those **the one heard
-longest ago**; and **the trail forgets** the phrases up to the last one that heard it. So what INDIETRO brings back
+longest ago**; and **the trail forgets** the phrases up to the last one that heard it. So what BACK brings back
 and what SAVE THE SET saves is always what was heard, never an old phrase with a newer pattern in it (0.44's RICICLA,
 which this replaces, took the first of the round and left the trail as it was). *N* is the **Memoria** slider on the
 hub's page - the last 0 to 64 phrases, 32 as it comes; at its top nothing that played is ever written over, as until
-0.45. The screen says `GARDEN: T3 P4 SOWN, THE TRAIL KEEPS 37`; what gave its place is a seed in the garden's humus.
+0.45. The screen says `GARDEN: T3 P4 WRITTEN, HISTORY KEEPS 37`; what gave its place is a seed in the garden's humus.
 For this the FM-1 speaks the regista's **protocol 5**: SysEx 33 with P 64-125 says how many phrases stay whole, and
 STATO says how many the trail holds. Nothing else of the firmware changed; the projects are as they were
 ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1g).
@@ -101,10 +130,10 @@ that carries the pattern - played full, on a beat or an "and" - nor a kick on th
 them since 0.39: it works on the light hits, and the hits it adds are ghosts. Every track keeps **a line of its own**:
 a seed of another track is grafted only if it is of the same family and does the same job (about as busy, notes about
 as long). **A birth is heard**: a child the ear would take for a pattern the track already holds is not written -
-that pattern comes back instead, and the track's eight are not spent on copies. A child sent back with INDIETRO in
+that pattern comes back instead, and the track's eight are not spent on copies. A child sent back with BACK in
 its first phrases is no seed and does not come again. At most two of the garden's tracks change at a boundary, the
 kick and the basses never together. A voice lives by its role (the kick and the bass long, hats and percussion
-short). FINE is over in four phrases, by role: leads, percussion, hats, snare, basses, kick, the chords last.
+short). OUTRO is over in four phrases, by role: leads, percussion, hats, snare, basses, kick, the chords last.
 
 *The life of a voice* (with the FM-1 of 0.45: the regista's **protocol 4**). Until now a voice of the garden's never
 left silence behind it: its child took its place at the same boundary, whole. Now a voice comes in **small** - its
@@ -115,7 +144,7 @@ phrase; leads, arpeggios, voices and stabs (flowers) are the ones that are born 
 that the FM-1 gained three things. **The vigour of a track**: its own share of the journey's ENERGY (-40 .. +20),
 added to it for that track alone wherever the energy acts - THEORY's DENSITY, the velocity, the filter, the gate -
 gliding along the phrase; the regista orders it phrase by phrase (SysEx 5B VIGORE), a track nobody orders goes back to
-its full voice within a phrase, a track a hand changes is at full voice at once, and the trail keeps it (INDIETRO
+its full voice within a phrase, a track a hand changes is at full voice at once, and the trail keeps it (BACK
 puts it back). **RIPOSO**: an OUT after which the track *rests* - the pilot's DROP and sections leave it asleep; an
 IN (the garden's, yours), your own DROP, a mute taken off wake it. A rest, too, lasts only as long as the regista
 keeps it, a phrase at a time: the garden switched off, the bridge started again, the Pi unplugged - at the next
@@ -134,8 +163,8 @@ right: **the humus of the set**. 0.43's garden grew HUMUS's own material and wro
 outside UNDO, outside the journey's trail. Now what the garden grows is **yours**: every pattern that sounded and
 then ended (another took its place, its track went out, a hand wrote over it) is a seed, and on the tracks you give
 it a new pattern is born from those seeds the journey's own way - a **proposal** in a free pattern of the track,
-brought in by a **SWAP in the queue** at the phrase's boundary: the queue shows it, the trail remembers it, INDIETRO
-takes it back, SALVA VIAGGIO keeps it. Nothing is written over what you wrote or over what played: a track with no
+brought in by a **SWAP in the queue** at the phrase's boundary: the queue shows it, the trail remembers it, BACK
+takes it back, SAVE THE SET keeps it. Nothing is written over what you wrote or over what played: a track with no
 free pattern left gets nothing new - the patterns it has **come back** - so the evening stays whole in the project.
 **The pilot** leads with the journey's moves too (which groups play, FILL, RISER, DROP, the energy), no REMOTE to
 set, and a track your hands took out stays out through its sections. For both the FM-1 gained the regista's
@@ -149,16 +178,16 @@ open as they are; a 0.44 project opens in 0.41 ([SAGGA-GRID.md](SAGGA-GRID.md), 
 
 **0.43.0** ([storia/RELEASE-NOTES-0.43.0.md](storia/RELEASE-NOTES-0.43.0.md), Italian): **the wider phrase** - the
 regista's FRASE (SysEx 51) waits on every track, carries chords (up to six notes a step) and notes up to 64 steps
-long, and can ask not to be put on UNDO; STATO says the protocol; the grid's REGIA view has **two rows of rules**
+long, and can ask not to be put on UNDO; STATO says the protocol; the grid's AUTO view has **two rows of rules**
 when the Pi lights 32. Its garden (HUMUS's own engine on SAGGA's tracks) is the one 0.44 replaced.
 
 ## What is new in 0.41
 
 **0.42.0** ([storia/RELEASE-NOTES-0.42.0.md](storia/RELEASE-NOTES-0.42.0.md), Italian) is the Pi alone - the FM-1 stays at 0.41.1 -
 and one thing: **the pilot**, a regista in the grid's bridge that leads the form of a piece by itself for the minutes
-chosen (HUMUS's ARCO: two phrases ESSENZIALE, two PIENO, rounds of RESPIRO, TENSIONE and PIENO, then ESSENZIALE and
-FINE, where the transport stops), with this firmware's own remote - the groups' solos, FILL, RISER, DROP, the energy,
-STOP at the end of the bar (REMOTE 13 + 14). Off until the hub's page turns it on; the grid's REGIA view, row 1,
+chosen (HUMUS's ARCO: two phrases GROOVE, two DROP, rounds of BREAK, BUILD and DROP, then GROOVE and
+OUTRO, where the transport stops), with this firmware's own remote - the groups' solos, FILL, RISER, DROP, the energy,
+STOP at the end of the bar (REMOTE 13 + 14). Off until the hub's page turns it on; the grid's AUTO view, row 1,
 steers it ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1f; the regista's SysEx below).
 
 0.41.1 ([storia/RELEASE-NOTES-0.41.1.md](storia/RELEASE-NOTES-0.41.1.md), Italian) changes nothing that is played: a SysEx frame from the Pi
@@ -240,7 +269,7 @@ firmware, the Pi's side, the package for the Zynthian - and takes PROG away.
 THEORY most of all: its four knobs keep their names and their places, and what they do is made over.
 
 * **A bug: the genre knob changed what played.** THEORY bent every track by the rules of the genre ON THE KNOB (SEQ +
-  PRESETS), not of the genre the track's part came from: with DENSITY, LISTEN or the MOSSE's ENERGY off their middle,
+  PRESETS), not of the genre the track's part came from: with DENSITY, LISTEN or the MOVES page's ENERGY off their middle,
   turning the knob past other genres - loading nothing - changed what every track played. Now each track is bent by
   **the genre its part was loaded from**; a part written by hand, by the genre most of the band came from (no part
   loaded at all: the metre and the families, as GENRE FREE). The knob only browses.
@@ -251,7 +280,7 @@ THEORY most of all: its four knobs keep their names and their places, and what t
   ([THEORY](#theory-the-parts-bent-while-they-play) has the four knobs as they are now.)
   * **DENSITY**: a ghost goes before a hit, a hit before an accent, then the lighter place first; a hit it adds is a
     share of the pattern's **loudest** hit (it was a share of the hit before it: a "hit" after a ghost was a ghost) and
-    takes its notes from **its own bar**. The MOSSE's ENERGY and FILL move through the same order; a FILL rises to the
+    takes its notes from **its own bar**. The MOVES' ENERGY and FILL move through the same order; a FILL rises to the
     bar line.
   * **LISTEN**: no dice. A part leaves room on the lighter places first and answers **an eighth after** the one it
     answers, where its genre has it; the same every loop (it was a chance for every step, drawn again each phrase:
@@ -266,12 +295,12 @@ THEORY most of all: its four knobs keep their names and their places, and what t
     knob's place, all of them alike.
 * **THEORY on GLO too: page 5.** The four knobs act on every track, so they are where the set's other moves are: GLO
   held and OCT+ to page 5, or PERF (GLO tapped) - there the knobs work without holding anything. **ALG** on that page:
-  the tracks they act on. They are still on SEQ 8: the same four.
+  the tracks they act on. They are still on SEQ's last page (0.47: SEQ 7 - it was SEQ 8): the same four.
 * **MASTER AND SLAVE: who leads the harmony's genre.** Until 0.38 ANY pattern loaded brought its genre's progressions -
   a bass or a kick of another genre changed the chords' progression. Now only a track that **leads**: of its own, a
   track of chords (CHORD, STAB, PAD, PIANO); **ARP 3, SEL + K4** makes any track lead, or not (`T2 LEADS THE HARMONY'S
   GENRE`, `T9 LEAVES THE HARMONY'S GENRE AS IT IS`; with SEL held the fourth cell says `T LEADS` or `T LEAVES`). BAND,
-  GENRE LIVE, the MOSSE's genre and a snapshot bring their harmony as before; HARMONY LOCK still keeps it whatever
+  GENRE LIVE, the MOVES page's genre and a snapshot bring their harmony as before; HARMONY LOCK still keeps it whatever
   happens. While no leading track has a note, the last pattern loaded leads, as it always did.
 * A track that plays its part while you write an empty pattern of it (0.36) counted as empty: turning the genre knob
   renamed its instrument. It keeps its name now.
@@ -287,7 +316,7 @@ THEORY most of all: its four knobs keep their names and their places, and what t
 set, every view and every gesture are as they were; the genres are still 22, in the same order.
 
 * **DUB is genre 11**, EXPERIMENT's place - and a genre to choose again: SEQ + PRESETS (11 turns from TECHNO), GLO 3
-  K3, the MOSSE, **the grid's page 1, pad 12** (dark since 0.33, lit now). The one drop - the kick alone on the third
+  K3, the MOVES, **the grid's page 1, pad 12** (dark since 0.33, lit now). The one drop - the kick alone on the third
   beat, the rim with it (DUB's KICK #1) -, steppers and rockers; the bass that holds and walks, the skank of the chords
   on the offbeats, the cascara and the shaker, a melodica's lead, the pad. 70-95 BPM, swing 54, MINOR, DORIAN or
   PHRYGIAN, half-time, afro / latin percussion; the dice's neighbour REGGAETON. Its band: KICK RIM HAT PERC SHAKER OPEN
@@ -301,7 +330,7 @@ set, every view and every gesture are as they were; the genres are still 22, in 
 * Each has what every genre has: eight progressions (and the Pi's: DUB dark, sad, melancholy, dreamy; HYPERPOP
   euphoric, energetic, dreamy, sad), its GROOVE (DUB: the rim, the bass, the skank and the tops laid back, the hats
   human, the percussion AFRO; HYPERPOP: TRAP hats, the rest tight), its BREAK, THEORY's rules (counted from its library,
-  as every genre's since 0.33), its ladder for the journey (the table in [The journey and the MOSSE](#the-journey-and-the-mosse)).
+  as every genre's since 0.33), its ladder for the journey (the table in [The journey and the MOVES](#the-journey-and-the-mosse)).
 * **ELECTRO's best stay**: two of its bass lines are BAILE FUNK's SUB #8 and #9 and PHONK's SUB #7 and #12, two of its
   arpeggios TECHNO's ARP #3 and #4. The first variation of every part is the one it was; in those three parts some of
   the others moved a place or two, and their patterns on the Pi (#13 on) are made again.
@@ -331,13 +360,13 @@ over** (32, 37), **BEAT and COOK go on into the Pi's patterns** (9).
 
 * **The modes are FREE, IN KEY, DRUM** (HOME 4 K1, PICK, the grid's TRACK pad 14 and PROJ row 4, the tablet's CC 113).
   A TAPE or a BREAK track of a project made before - or of a MIDI file through the Pi - plays as it did and keeps what
-  it had (the tape's pages, SEQ 7 BREAK: there for a BREAK track only); its mode changed, it is one of the three and
-  stays so. The Pi's editor offers the three (and the track's own TAPE or BREAK); the slicer's notes say a DRUM track.
+  it had (the tape's pages, SEQ 7 BREAK: there for a BREAK track only - 0.47: and only there THEORY is still SEQ 8, of eight); its mode changed, it is one of the three and
+  stays so. The Pi's editor offers the three (and the track's own TAPE or BREAK). (0.47: the Pi's slicer, BREAK IN SLICE, and the tablet's Break page are gone.)
 * **The ENERGY over 50 is a charge, not more of everything**: the hats and the percussion busier (+40 at 100), the
   snare and the clap a ghost or two (+10), the kick, the bass, the chords and the tunes as written; the velocity up to
   +12 (until 0.36: +20), the filter open, the notes as long as written (until 0.36: +10 %), no seventh on the chords
   (TENSION gives them). Under 50 as before: every part thinner (never the kick), softer, shorter, darker.
-* **RISER** (black 3 on the MOSSE): in its bars - the last 4 of a phrase of 8 or 16, **the last 2 of a phrase of 4**
+* **RISER** (black 3 on the MOVES): in its bars - the last 4 of a phrase of 8 or 16, **the last 2 of a phrase of 4**
   (until 0.36: none) - the energy climbs to 100 and **the snare rolls**: the first track IN that is a SNARE (else a
   CLAP, else a RIM; a drum of 1/16) leaves its pattern for quarters, eighths, 16ths, then 16ths with the last beat in
   32nds, from soft to loud (a riser of 2: eighths, then 16ths and 32nds). `RISER: T5 ROLLS, ENERGY UP` (no snare IN:
@@ -391,7 +420,7 @@ the FM-1 plays, then load it so it comes in on time** (6). ([The pattern you wri
 after 0.34: THEORY was "the library again, but worse" - a SOURCE that made a part from a seed, numbers in the place of
 names, a VARIATION that did little and at random. What was wanted: to move a few technical parameters live and so
 change the patterns without writing them, a knob that changes all the tracks in a sensible way, parts that answer each
-other in rhythm and melody. Now **SEQ 8 is four knobs for every track at once** - DENSITY, LISTEN, MUTATE, TENSION -,
+other in rhythm and melody. Now **SEQ 8 (0.47: SEQ 7) is four knobs for every track at once** - DENSITY, LISTEN, MUTATE, TENSION -,
 and they bend what PLAYS - your patterns, the library's, the Pi's - by the rules of its genre, without writing a step.
 At the middle every part is as written. ([THEORY](#theory-the-parts-bent-while-they-play) says what each does.)
 
@@ -403,7 +432,7 @@ At the middle every part is as written. ([THEORY](#theory-the-parts-bent-while-t
   step away -, and come home when it is back at 0 (SEL + K3: at once).
 * **TENSION** (K4, -50 .. +50): the notes go to the chord or leave it - a chord takes its seventh and its ninth.
 * **SEL + K1**: the tracks the four act on - ALL, DRUMS, BASS, MELODIC, or two of them.
-* **The MOSSE's ENERGY and FILL move DENSITY's order** (until 0.34 they added and took hits at random, other ones
+* **The MOVES' ENERGY and FILL move DENSITY's order** (until 0.34 they added and took hits at random, other ones
   every loop): the energy on every track, the FILL in its bar, its second half most.
 * **WRITE LIVE** (SEQ + white 7) writes what DENSITY and MUTATE play.
 * **The tablet**: SAGGA Live's row of THEORY is DENSITY, LISTEN, MUTATE, TENSION (channel 12 CC 56-59, 0-100); the
@@ -422,7 +451,7 @@ the set in another order, and a library that thinks in two bars. Projects are as
 **0.34.2** ([RELEASE-NOTES-0.34.2.md](storia/RELEASE-NOTES-0.34.2.md)) is the Pi alone - the FM-1 stays at 0.34.1 - and one
 thing: **the six SAGGA pages of RaspiMIDIHub are WIDE**, for a tablet held sideways. RaspiMIDIHub draws a page as wide
 as its cells ask, 900 points at the most: a page of four columns is a strip in the middle of the screen, fourteen to
-nineteen rows long. Now SAGGA Live, Remote, Motori, Mod and Break are twelve cells a row (four to seven rows) and
+nineteen rows long. Now SAGGA Live, Remote, Engines, Mod and (until 0.46) Break are twelve cells a row (four to seven rows) and
 SAGGA Mutes sixteen (SAGGA Mutes Wide's page): the same cells and numbers, the wiring and the labels the hub keeps -
 only their places change ([tools/raspimidihub/README.md](../tools/raspimidihub/README.md) says where each one is). The
 tall pages are still there, for a phone held upright: the Pi's page, **LE PAGINE DEL TABLET**, Larghe / Strette (it
@@ -547,8 +576,8 @@ new project is 32 steps long: `5/32` until the track is made 16.) There is no cy
 
 **SAVE, LOAD, CLEAR: the second press within one second** (three until 0.32), and the question leaves the screen then.
 
-**GLO alone is PERF on its scenes**: after the MOSSE (SEL + GLO) a tap on GLO opens PERF's page 1, the black keys the
-scenes (it came back on the MOSSE's page until 0.32).
+**GLO alone is PERF on its scenes**: after the MOVES (SEL + GLO) a tap on GLO opens PERF's page 1, the black keys the
+scenes (it came back on the MOVES page until 0.32).
 
 **HOME held is the track and the pattern, in every window**: whites 1-12 the track (as since 0.28), **blacks 1-8 the
 selected track's pattern** (as PRESETS queues it; until 0.32 the tracks again). Blacks 9-11: the other bank, mute,
@@ -565,7 +594,7 @@ SEQ + white 6 work as before.
 NEXT)` - what the keys choose and how many of them are lit: for 0.6 s, a glance (the map of the keys, with what each is
 worth, comes after it as ever), and gone when SEL is let go.
 
-**EXPERIMENT is no genre to choose**: SEQ + PRESETS, the grid's genre pads (its pad is dark) and the MOSSE's genre pass
+**EXPERIMENT is no genre to choose**: SEQ + PRESETS, the grid's genre pads (its pad is dark) and the MOVES page's genre pass
 over it. Its patterns stay: a project made in it opens and plays. (0.38: EXPERIMENT left the library; DUB has its
 place, and is a genre to choose.)
 
@@ -632,7 +661,7 @@ it is:
   SAVE), **13 the progression** (as ARP + SAVE), **14 / 15 the Pi's setlist: the file before / after** the one loaded -
   the first press names it (`NEXT, AGAIN TO LOAD: 2 TWO`, the key blinking), the second within 3 s loads it (playing:
   at STOP). Dim while SAVE is held.
-* **The MASTER knob's fourth job: ENERGY** (SAVE + K1, or the grid's PROJ row 5 pad 4): the knob sets the MOSSE's
+* **The MASTER knob's fourth job: ENERGY** (SAVE + K1, or the grid's PROJ row 5 pad 4): the knob sets the MOVES page's
   energy 0-100 (`ENERGY 50: THE WHOLE SET`), as GLO 3 K1 does - playing it glides there. A 0.31 opens such a project
   with the knob on the TEMPO.
 * **The grid** (SAGGA-GRID.md has every pad):
@@ -660,10 +689,10 @@ it is:
   * **LIB**: **112 files**, rows 1-7 (64 until 0.31); row 8 pad 3 the **FIRST** file, 5 the file loaded **AS SAVED**
     (twice), 6 / 7 the pattern and the progression to the Pi, **10-15 the files loaded last** (10 the one loaded, 11-15
     the five before it; by name).
-  * **MOSSE** row 4 pads 12-14 the **phrase** of 4 / 8 / 16 bars; row 6 pads 9-11 **MOVES AT** the phrase / every bar /
+  * **MOVES** row 4 pads 12-14 the **phrase** of 4 / 8 / 16 bars; row 6 pads 9-11 **MOVES AT** the phrase / every bar /
     every beat, 12 / 13 the genre - / +, 14 / 15 the key - / + (playing: queued); row 7 pads 14-16 **HARMONY** on / off,
     **LOCK**, its bars a chord.
-  * **REGIA** rows 2-8: the MOSSE's (the regista's rules stay on row 1).
+  * **AUTO** rows 2-8: the MOVES page's (the regista's rules stay on row 1).
   * **FOLLOW** rows 5-8 pads 11-16, on a knob that is no track's: past the FM-1's black keys - items 27-32 of a list or
     a count (a USER PROG chord's shapes), the lengths 17 18 19 21 22 23 (a chord's length).
 * **The projects.** Nothing new in the image but the MASTER knob's fourth job (live.master_fn 3); a 0.31 opens it with
@@ -692,9 +721,9 @@ a button really held wins meanwhile. The rows below read the same way for a wind
 | SEQ | the 16 tools (WHEN / EVERY: when they happen; **0.12: UNDO held 0.6 s = REDO, COOK held = the random COOK**; **0.17: BEAT held = a PROPOSAL** in a free pattern; the tap acts when the key is let go) | dice SEQ CC LFO GROOVE ALL (**0.12: black 1 held = DICE PROG**), SCOPE, KIT (**held: BAND**), DRIFT, EVOLVE, FREEZE, REVERT | see SEQ pages (7) |
 | FX | the 16 effects while held (**0.33, FX 2 - OCT+: MIDI FX 1-11 of the track on / off**) | 1-8 LOOP (tap) / REPEAT (hold) 1/32 .. 4 bars, 9 RESTART, 10 STOP at the bar, 11 EXIT (a DJ loop, or the step loop of the selected track; SEL also held: the selected track only) | INTENSITY, GATE, SWING, FILTER (the macros, saved); **SEL + K1-K4 (0.12): the THROWS** (the same four, gliding back to 0 over a bar); FX + OCT-: to 0; **FX + OCT+ (0.33): FX 2, the MIDI FX** (K1 the effect, K2-K4 its values; there OCT+ again: ECHO ALL, OCT-: back - until 0.32 FX + OCT+ was ECHO ALL); **FX + ARP twice: BAKE**; **FX + HOME: PANIC** |
 | ARP | **0.12: the keys play the selected track** (its notes, a drum's hits), REC on: written; **on a BREAK track: the chops 1-16** (tapped: stays; held: while held, then back) | on a BREAK track: 1 ROLL, 2 ROLL 1/32 (held), 3 HALF, 4 DOUBLE, 5 BACKWARDS, 6 DICE, 7 RESET, 8 / 9 the chop after / before; **on a DRUM track, playing (0.13): 1-4 NOTE REPEAT 1/16, 1/32, 1/32T, 1/8 of the white held**; else the keys play | see ARP pages (6) |
-| SAVE | slot 1-8; **white 9 / 10 (0.30): the snapshots 1-8 / 9-16**; **0.32: white 11 EXPORT, 12 the track's pattern and 13 the progression to the Pi, 14 / 15 the Pi's setlist - the file before / after (the first press names it, the second loads it)**; **white 16: the set played becomes scenes and the song** (SAVE THE SET; SALVA VIAGGIO until 0.29) | **1-8 SNAPSHOT of the bank** (SEL also held: store), **9 CC CAPTURE, 10 SEND, 11 PATCHES** | see SAVE pages (5); PRESETS: the slot |
-| GLO (PERF) | **0.12: mute 1-12 in any mode** (0.28: twelve tracks) (PERF: SEL + OCT+ first: solo, SEL + OCT-: mute); **13-16 (0.31): the groups** DRUMS, BASS, MELODIC (quiet / back; solo: their solo), ALL (ALL ON; solo: no solo) | pages 1-2: scenes 1-8 of the cursor's bank (SEL: store), 9 all on, 10 only the selected, 11 invert; **page 3 (0.17): the MOSSE** (below) | see GLO pages (4); PRESETS: the scene cursor 1-32 (0.30; the black keys are its bank: 1-8, 9-16, 17-24, 25-32); **GLO + OCT- / OCT+ (PERF: OCT- / OCT+ alone): the pages; GLO + SEL + OCT- / OCT+: the track's octave** |
-| **MOSSE** (SEL + GLO: PERF on page 3; 0.17) | PERF's mutes (SEL: solo), and the groups on 13-16 (0.31) | the moves at the phrase's end: FILL, BREAK, RISER, DROP, HALF, DOUBLE (0.24, with SEL: SHORTER, LONGER - every track's length), THIN, SWELL, 9 INDIETRO, 10 the last cancelled, 11 NOW | K1 the energy, K2 the phrase, K3 the genre, K4 the key; **ALG MOVES AT**; SEL + ALG the tempo; **PRESETS the progression** (queued) |
+| SAVE | slot 1-8; **white 9 / 10 (0.30): the snapshots 1-8 / 9-16**; **0.32: white 11 EXPORT, 12 the track's pattern and 13 the progression to the Pi, 14 / 15 the Pi's setlist - the file before / after (the first press names it, the second loads it)**; **white 16: the set played becomes scenes and the song** (SAVE THE SET; SAVE THE SET until 0.29) | **1-8 SNAPSHOT of the bank** (SEL also held: store), **9 CC CAPTURE, 10 SEND, 11 PATCHES** | see SAVE pages (5); PRESETS: the slot |
+| GLO (PERF) | **0.12: mute 1-12 in any mode** (0.28: twelve tracks) (PERF: SEL + OCT+ first: solo, SEL + OCT-: mute); **13-16 (0.31): the groups** DRUMS, BASS, MELODIC (quiet / back; solo: their solo), ALL (ALL ON; solo: no solo) | pages 1-2: scenes 1-8 of the cursor's bank (SEL: store), 9 all on, 10 only the selected, 11 invert; **page 3 (0.17): the MOVES** (below) | see GLO pages (4); PRESETS: the scene cursor 1-32 (0.30; the black keys are its bank: 1-8, 9-16, 17-24, 25-32); **GLO + OCT- / OCT+ (PERF: OCT- / OCT+ alone): the pages; GLO + SEL + OCT- / OCT+: the track's octave** |
+| **MOVES** (SEL + GLO: PERF on page 3; 0.17) | PERF's mutes (SEL: solo), and the groups on 13-16 (0.31) | the moves at the phrase's end: FILL, BREAK, RISER, DROP, HALF, DOUBLE (0.24, with SEL: SHORTER, LONGER - every track's length), THIN, SWELL, 9 BACK, 10 the last cancelled, 11 NOW | K1 the energy, K2 the phrase, K3 the genre, K4 the key; **ALG MOVES AT**; SEL + ALG the tempo; **PRESETS the progression** (queued) |
 
 A group **held half a second** with nothing else shows the map of its keys on the screen's message lines, and what
 SEL + a key does for the knob in focus (in a window the map stays four seconds, then the key and genre lines come back).
@@ -714,7 +743,7 @@ too, that line says what PICK does, as before; SAVE (on its pages 2-5: page 1 sh
 | 7 TIMING | DELAY -30 .. +30 ms | CHAIN **OFF / P1+2 / LIST** (0.13) | **GROOVE** OFF HOUSE GARAGE DILLA AFRO SAMBA LAID BACK PUSH HUMAN TRAP (0.15) MALI DEMBOW BROKEN (0.29; a TAPE track: TAPE BARS 1-16) | **GROOVE AMT** 0-100 % (a TAPE track: TAPE QUANT 0-100 %) |
 | **8 CHAIN LIST** (0.13) | LENGTH 1-8 entries | ENTRY (the one the knobs set) | its PATTERN 1-8 | how many TIMES 1-8 |
 
-(VIAGGIO's knobs, HOME 8 until 0.11, are **GLO 3**: 0.17 the MOSSE.)
+(VIAGGIO's knobs, HOME 8 until 0.11, are **GLO 3**: 0.17 the MOVES.)
 
 **0.32.6, a step that starts early at a boundary.** A step that starts before its slot (a negative DELAY, NUDGE or
 humanise, the GROOVE or an LFO that pushes it) is decided a step ahead and goes out before its slot begins. Until
@@ -750,8 +779,8 @@ softest are dropped. **0.20**: nine effects (**0.29: eleven**, with ROLL and ACC
 | 4 EXPO | HITS 2-64 (SETTLE: RATE a beat) | CURVE -8 .. +8 (SETTLE: DEPTH) | SPAN STEP, BEAT, 2 BEATS, BAR, 2 BARS, 4 BARS | SHAPE OFF, RAMP, BOUNCE, SETTLE (**0.16: the one that starts it**; K1-K3 set it up while OFF) |
 | 5 EXPO 2 | VEL FLAT, FALL, RISE, BOUNCE, GRACE (the first hit at 75 %) | GATE 5-100 % | JITTER 0-50 % | NOTES CHORD, ARP, ARP +1 .. +3 OCT |
 | 6 TOOLS | random density 0-100 % | **WHEN**: NOW, BAR, 2, 4, 8, 16 BARS | **EVERY**: OFF, 1, 2, 4, 8, 16, 32 BARS | **GENRE**: FREE, ON, LIVE |
-| **7 BREAK** (0.12; **0.37: there for a BREAK track only** - one of a project made before: the panel makes none) | **CHOP**: the re-order written over the loop (16, one a white key: STRAIGHT .. BUILD; UNDO takes it back) | **ROLLS** 0-7: how many steps the dice rolls | **SWAP** 0-100 %: how much of the bar the dice re-orders | **SLICES** 8 / 16 / 32 |
-| **8 THEORY** (**0.35**, every track: [THEORY](#theory-the-parts-bent-while-they-play); **0.39: on GLO 5 too**) | **DENSITY** -50 .. +50 (0: as written; **SEL + K1: the tracks the four act on** - ALL, DRUMS, BASS, MELODIC, two of them) | **LISTEN** 0-100: the parts leave room to the one they answer and answer it | **MUTATE** 0-100: the parts drift a bar at a time (**SEL + K3: the drift goes, at once**) | **TENSION** -50 .. +50: the notes to the chord or away from it |
+| **7 BREAK** (0.12; **0.37: there for a BREAK track only** - one of a project made before: the panel makes none; **0.47: on any other track the page is not counted - SEQ has seven pages there, `SEQ 1/7` .. `SEQ 7/7`**) | **CHOP**: the re-order written over the loop (16, one a white key: STRAIGHT .. BUILD; UNDO takes it back) | **ROLLS** 0-7: how many steps the dice rolls | **SWAP** 0-100 %: how much of the bar the dice re-orders | **SLICES** 8 / 16 / 32 |
+| **THEORY** (**0.47: SEQ 7** on every track that is no BREAK - `SEQ 7/7 THEORY: ALL`; SEQ 8 until 0.46, and still on a BREAK track of an old project. **0.35**, every track: [THEORY](#theory-the-parts-bent-while-they-play); **0.39: on GLO 5 too**) | **DENSITY** -50 .. +50 (0: as written; **SEL + K1: the tracks the four act on** - ALL, DRUMS, BASS, MELODIC, two of them) | **LISTEN** 0-100: the parts leave room to the one they answer and answer it | **MUTATE** 0-100: the parts drift a bar at a time (**SEL + K3: the drift goes, at once**) | **TENSION** -50 .. +50: the notes to the chord or away from it |
 
 (The harmony, SEQ 4 and SEQ 8 until 0.11, is **ARP 3-6**.)
 
@@ -814,14 +843,14 @@ style. **0.35**: the parts are always loaded - [THEORY](#theory-the-parts-bent-w
 | HOME, SEQ, EDIT, ENV, LFO, FX | **tap (0.12): the window** of the button (closed by the same tap, or by another window; a button really held wins). **SEL + FX tapped: the next two steps are a LOOP** (FX alone in 0.11) |
 | OCT - / + | page of 16 steps; SEL: octave of the keys; HOME / ENV / LFO / SEQ / ARP / SAVE / **GLO** held, **or their window open**: the pages. A dice waiting: OCT+ keeps it, OCT- puts it back. **FX + OCT-: the macros to 0. FX + OCT+: ECHO ALL on / off** (off: the repeats waiting go too). **GLO + SEL held: the track an octave down / up**. **PERF: GLO's pages; SEL + OCT-: the white keys mute, SEL + OCT+: solo** |
 | SELECT encoder | the track (LFO held: the LFO; SEQ held: the BEAT function) |
-| ALG encoder | the cursor; **a dice waiting: the rolls**; SEL + ALG: tempo; HOME + ALG: loop start; SEQ + ALG: BEAT variation; **the MOSSE: MOVES AT** |
-| PRESETS encoder | the track's pattern (queued while playing; **0.17: a PROPOSAL waiting is queued first**); **SEL + PRESETS (0.36): the pattern WRITTEN** - the track plays on ([the pattern you write](#the-pattern-you-write-036)); PERF: the scene cursor (**the MOSSE: the progression**); SAVE + PRESETS: the slot; SEQ + PRESETS: the genre |
-| GLO | a tap: PERF on / off - **its window** (another window tapped leaves it; SEQ pressed leaves it). Held: its pages' knobs and the PERF keys. HOME + GLO: the song on / off. **SEL + GLO (0.17): PERF on page 3, the MOSSE; again: the studio** (0.12-0.16: VIAGGIO's keyboard; held: the journey off) |
+| ALG encoder | the cursor; **a dice waiting: the rolls**; SEL + ALG: tempo; HOME + ALG: loop start; SEQ + ALG: BEAT variation; **the MOVES: MOVES AT** |
+| PRESETS encoder | the track's pattern (queued while playing; **0.17: a PROPOSAL waiting is queued first**); **SEL + PRESETS (0.36): the pattern WRITTEN** - the track plays on ([the pattern you write](#the-pattern-you-write-036)); PERF: the scene cursor (**the MOVES: the progression**); SAVE + PRESETS: the slot; SEQ + PRESETS: the genre |
+| GLO | a tap: PERF on / off - **its window** (another window tapped leaves it; SEQ pressed leaves it). Held: its pages' knobs and the PERF keys. HOME + GLO: the song on / off. **SEL + GLO (0.17): PERF on page 3, the MOVES; again: the studio** (0.12-0.16: VIAGGIO's keyboard; held: the journey off) |
 | SAVE | tap, then again within **1 s (0.33; 3 s until 0.32)**: saved. HOME + SAVE, twice: load the slot (0.14: an empty slot = a new project). SEL + SAVE: RELOAD |
 | **FX + HOME** | **PANIC**: sustain up, All Notes Off, All Sound Off on every channel; again within 2 s: the transport stops too |
 | HOME + EDIT | the button lights: OFF, LOW, MID, HIGH, MAX (SAVE 3 K2 too) |
 | SAVE 3 SYSTEM | K1 one or two USB ports; **SEL + K1 twice: reconnect** (and the ports change); K2 the button lights |
-| MASTER knob | TEMPO 30 .. 300 BPM (the default), MORPH, FILTER or (0.32) **ENERGY**, the MOSSE's 0-100 (SAVE + K1). It takes over only after you move it; FILTER has a dead zone in the middle (0) |
+| MASTER knob | TEMPO 30 .. 300 BPM (the default), MORPH, FILTER or (0.32) **ENERGY**, the MOVES page's 0-100 (SAVE + K1). It takes over only after you move it; FILTER has a dead zone in the middle (0) |
 
 Conditions: ALL, 1:2, 2:2, 1:4, 2:4, 3:4, 4:4 (which loop of the track), FILL, !FILL, 1:3, 2:3, 3:3, 1:8, FIRST (the
 first loop after PLAY only), PRE (only after a step of the track that played), !PRE. Chance is per step. A step that
@@ -851,12 +880,12 @@ multiple, so 0 and the round values are always reached. Turned fast (detents und
 |---|---|---|---|---|
 | 1 LIVE | MORPH | MORPH TO (the scene) | TRANSPOSE (the key) | QUANTISE |
 | 2 TRACK LIVE | the track's pattern (queued) | its length | the scale | MUTE QUEUE |
-| 3 MOSSE (0.17; VIAGGIO until 0.16) | the energy (the target) | the phrase: 4, 8, 16 bars | the genre (queued while playing) | the key's root (queued while playing) |
+| 3 MOVES (0.17; VIAGGIO until 0.16) | the energy (the target) | the phrase: 4, 8, 16 bars | the genre (queued while playing) | the key's root (queued while playing) |
 | **4 THE METRE** (0.25) | **BAR**: 3-32 steps (16ths). Stopped: at once; playing: at the bar line (`BAR 14: 7/8 2+2+3 AT THE BAR`, the cell says `BAR >`) | **BEATS**: the ways that bar divides (14 steps: 2+2+3, 2+3+2, 3+2+2) | **SCENE METRE** (0.26): OFF / BRING IT - a scene stored keeps the metre, and brings it when recalled (the metre's name - 7/8, 5/4, 15/16 - is in the line under the cells: `GLO 4/5 METRE 7/8 = 2+2+3`) | (shows BAR.STEP: where the music is) |
-| **5 THEORY** (0.39: SEQ 8's four, every track) | **DENSITY** -50 .. +50 | **LISTEN** 0-100 | **MUTATE** 0-100 | **TENSION** -50 .. +50 |
+| **5 THEORY** (0.39: the four of SEQ's THEORY page, every track) | **DENSITY** -50 .. +50 | **LISTEN** 0-100 | **MUTATE** 0-100 | **TENSION** -50 .. +50 |
 
 In PERF mode (GLO tapped), **SEL + the knobs are TRACK LIVE** whatever page is shown, as in 0.11; SEL + ALG the tempo;
-**OCT- / OCT+ turn the pages** and **SEL + OCT- / OCT+** make the white keys mutes / solos. On page 3 (the MOSSE) ALG is
+**OCT- / OCT+ turn the pages** and **SEL + OCT- / OCT+** make the white keys mutes / solos. On page 3 (the MOVES) ALG is
 MOVES AT and PRESETS the progression; the black keys are the moves. Page 4 with PICK: the white and black keys are
 the bar's steps (white 1 = 3 steps), or the ways it divides. On page 5 (THEORY, 0.39) **ALG is the tracks the four act
 on**; with GLO held, SEL + K1 is that too and SEL + K3 sends the drift home (`GLO 5/5 THEORY: DRUMS (ALG)`; 0.40: the
@@ -866,7 +895,7 @@ line fits the screen for every name - `GLO 5/5 THEORY: DRUMS+MELODIC`).
 
 | page | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
-| 1 | MASTER knob function (TEMPO, MORPH, FILTER, **ENERGY**: 0.32) | the remote OFF / CH 14 / 13 + 14 | snapshots bring their tempo | the PROFILE: FULL, SEMPLICE, PALCO |
+| 1 | MASTER knob function (TEMPO, MORPH, FILTER, **ENERGY**: 0.32) | the remote OFF / CH 14 / 13 + 14 | snapshots bring their tempo | the PROFILE: FULL, SIMPLE, STAGE |
 | 2 | **CC LEAD** 0-30 ms | **SONG TEMPO** | **DEVICE** of the track's channel (GENERIC, ELEKTRON) | **LONG PATTERNS** (0.24; LIBRARY LEN until 0.23): on a track of four bars, COPY (the library's phrase of two bars, twice) / PHRASE (the phrase and the next variation's after it, the genre's fill at the end). **0.34**: a track of two bars gets the phrase as written either way |
 | 3 SYSTEM (0.12) | **USB PORTS** 1 / 2 (SEL + K1 twice: reconnect) | the button lights | | |
 | **4 LIVE IN** (0.13) | **MOTION** OFF / 1 / 2 / 4 BARS (REC + FX K: written) | **KEYBOARD** OFF / TRANSPOSE / TRANS <C3 (the MIDI IN transposes), **0.26: CHORDS / CHORD <C3** (its chords are the harmony) | **KEYB CH** ANY / 1-16 | **MIDI IN** REC ONLY / ALWAYS |
@@ -895,7 +924,7 @@ the twelve tracks (a tap: that track gets the value; SHIFT + a tap: the FM-1 goe
 | a list (a mode, a scale, a shape, a genre, a chop ...) | whites 1-16 = items 1-16, blacks 1-10 = items 17-26 |
 | a count (pulses, hits, a track, a scene, a pattern) | whites 1-16, blacks 17-26 |
 | a length in steps (LENGTH, a loop, a chord's 16ths) | whites 4, 8, 12 .. 64; blacks 3 5 6 7 9 10 11 13 14 15 (the polymeters) |
-| a root (the KEY, the MOSSE's key, a chord's root) | the key is the note: F3 .. G5, chromatic |
+| a root (the KEY, the MOVES page's key, a chord's root) | the key is the note: F3 .. G5, chromatic |
 | semitones or scale steps (TRANSPOSE, SHIFT, a CURVE) | F4 = 0, F3 = -12, G5 = +14 |
 | a percentage (heat, density, a gate, the energy ...) | whites 1-10 = 10 .. 100 %, blacks 1-10 = 5, 15 .. 95 % |
 | a note (EDIT + SEL: NOTE 1-4 of the step, the one in focus) | the key is the note, with the keyboard's octave (SEL + OCT); the gate and the condition stay on EDIT's knobs |
@@ -905,7 +934,7 @@ the twelve tracks (a tap: that track gets the value; SHIFT + a tap: the FM-1 goe
 
 **0.37: the panel makes no new BREAK track** (nor a TAPE): HOME 4 K1 chooses FREE, IN KEY, DRUM. What follows is for a
 BREAK track of a project made before, which plays as it did. Slices on a sampler are played by a DRUM track: its PEN
-note the first slice, the slices the notes from there up (the Pi's slicer says so in its LEGGIMI).
+note the first slice, the slices the notes from there up.
 
 A sampler (an M8, a Digitakt, Simpler ...) has the break on consecutive notes, a slice a note, from the track's **PEN**
 note (SEL + K4). A track in mode **BREAK** (HOME 4 K1) plays slices: every step is one (its number in the NOTE cell,
@@ -929,8 +958,8 @@ let go (another white meanwhile: its chop, the same pattern underneath); the cho
 1 ROLL and 2 ROLL 1/32 (the slice played last on this track, else the step that plays, again on every step boundary,
 with the swing, while held; each repeat rings for half its time), 3 HALF (every slice two steps), 4 DOUBLE, 5 BACKWARDS,
 6 DICE, 7 RESET (STRAIGHT), 8 / 9 the chop after / before. **The slices are played with REC armed** (no ARP): whites
-1-16, blacks 17-27 (a 32-slice break), written as you play (TAKE remembers them), and from the Pi's pads (SAGGA Break,
-channel 13 notes 36-51 or CC 76-91) and the grid's STEP view note row. With 8 or 32 SLICES the slices wrap on the
+1-16, blacks 17-27 (a 32-slice break), written as you play (TAKE remembers them), and from the remote (channel 13 notes 36-51 or CC 76-91: the tablet's Break
+page sent them until 0.46) and the grid's STEP view note row. With 8 or 32 SLICES the slices wrap on the
 notes the break has.
 
 ### TAKE and THROWS (from Skiff)
@@ -1010,7 +1039,7 @@ plays is steps START .. LENGTH of the pattern.
 | the loop's START moves | (HOME + ALG, the grid, a pattern that comes and puts it back on step 1, a snapshot): no copy stands for the step it stood for any more - the copies of the track's patterns are kept as steps, as they sound |
 | a pattern that comes | **keeps the track's length**: the library, the engines, the Pi's patterns, the dice, the proposals, GENRE LIVE. It is made for the track - 64 steps for a track of 64, 32 for one of 32 .. 63, 16 for a shorter one - and what the track has more is its copies, what it has less waits after the loop. Only a pattern that does not fit a bar (the bembé's twelve steps, a Pi pattern of 12 or 24) makes the track as long as itself; the Pi's regia brings its own bars |
 | LONG PATTERNS (SAVE 2 K4) | **0.34**: every library variation is a phrase of two bars. On a track of two bars it comes as written; on one of four: COPY, it repeats (its copies); PHRASE, the phrase and then the next variation's, the genre's fill at the end of the fourth bar. (Until 0.33 a variation of one bar repeated, or - PHRASE - took the next variation's bar with the fill as its last.) An old project's LIBRARY LEN 16 reads as COPY, 32 and 64 as PHRASE |
-| LONGER / SHORTER | the MOSSE's SEL + black 6 / SEL + black 5: every track twice / half as long, at the phrase's end. **0.25: the tablet's LONGER / SHORTER** (SAGGA Live, channel 12 CC 61 / 60): the same, at the next bar |
+| LONGER / SHORTER | the MOVES page's SEL + black 6 / SEL + black 5: every track twice / half as long, at the phrase's end. **0.25: the tablet's LONGER / SHORTER** (SAGGA Live, channel 12 CC 61 / 60): the same, at the next bar |
 | saved | the copies and the mark are saved (a list of which steps are copies: a copied rest takes no room). Steps kept after a loop take room in the project as any step |
 
 What each generator makes of a track longer than a bar:
@@ -1086,7 +1115,7 @@ A track has **one** swing and one GROOVE, whatever pattern it plays: a pattern t
 first plays. Back on the pattern of before, the feel is the last one brought (or set by hand): a snapshot keeps the
 swing with the patterns - [the limits](#limits-you-should-know).
 
-What plays stays on the pattern that plays: GENRE LIVE, THEORY's four knobs, the energy and the MOSSE, EVOLVE,
+What plays stays on the pattern that plays: GENRE LIVE, THEORY's four knobs, the energy and the MOVES, EVOLVE,
 EVERY's repeats, WRITE LIVE (it writes what is heard, into what plays), a scene stored (the patterns that play), a
 snapshot. The journey never takes the pattern written for a proposal or a LOOP.
 
@@ -1117,7 +1146,7 @@ project that never touches the page is as it was.
 | the beats (K2) | every way the bar divides in beats of 2 and 3 eighths (an odd bar: of 3, 4, 5 sixteenths), 217 in all: 14 steps are 2+2+3, 2+3+2 or 3+2+2; 16 are 4/4, or 8/8 as 3+3+2, 3+2+3, 2+3+3; 20 are 5/4 or six ways of 10/8; 12 are 3/4 (2+2+2) or 6/8 (3+3). The first way is the usual one. The beats move no track |
 | when | stopped: at once. Playing: at the next bar line of the bar that plays (`BAR 14: 7/8 2+2+3 AT THE BAR`, the cells show `BAR >`, `BEATS >`), and every track begins again on that line: the new metre is counted from its first bar |
 | the tracks | a track that is a number of bars long **follows**: 16 steps become 14, 32 become 28, 64 become 56 (in a bar of 20: 20, 40, 60 - three bars, the fourth does not fit 64 steps). Its patterns are not rewritten: a shorter track plays their first steps and keeps the rest after the loop, a longer one goes round in the steps it has more (their copies), and the old bar gives every pattern back whole. A track of any other length - 19 steps against the bar, your polymetre - stays as it is. A TAPE's loop is bars of the metre |
-| what waits for the bar | a LENGTH, a queued pattern or scene or snapshot or mute (QUANTISE BAR, 2, 4, 8 BARS; BEAT: the metre's next beat), the transpose, WHEN and EVERY, EVOLVE's bars, STOP at the bar, GENRE LIVE, a proposal, the song, the MOSSE's moves at the BAR and at the BEAT and their phrase (4, 8, 16 bars of the metre) |
+| what waits for the bar | a LENGTH, a queued pattern or scene or snapshot or mute (QUANTISE BAR, 2, 4, 8 BARS; BEAT: the metre's next beat), the transpose, WHEN and EVERY, EVOLVE's bars, STOP at the bar, GENRE LIVE, a proposal, the song, the MOVES page's moves at the BAR and at the BEAT and their phrase (4, 8, 16 bars of the metre) |
 | what is counted in bars | the harmony (a chord a bar of the metre; the rhythms 3+3+2, PUSH, TWO A BAR keep their places in it), LOOP and REPEAT's 1, 2, 4 bars, EXPO's BAR spans, MOTION's bars, TAPE BARS, the grid's and the editor's bars, the place the Pi's pages show |
 | a pattern that comes | **is made in the metre's bars.** The library's variations are written in 4/4: each beat of the bar that plays takes a beat of the written bar - the first the first, the last the last, the ones between the second and the third in turn - with as many of its steps as the beat has (a beat of three eighths: the quarter and its last two 16ths again). The engines make their patterns the same way, and theirs **follow a new metre**: made in 4/4 and the bar becomes 14, they are made again in 7/8 from their seed (one a pass; a pattern of theirs you changed by hand stays as you made it, in its own metre, and the ENERGY leaves it alone until the bar is that metre's again). RANDOM, COOK, the dice and the proposals work in the bar that plays |
 | the feel | GROOVE, ACCENT (BEAT, OFFBEAT, SYNC), DENSITY, the cook and EVOLVE read a step by its place in the metre's bar: the beat is the metre's beat |
@@ -1128,7 +1157,7 @@ project that never touches the page is as it was.
 
 **0.35; 0.39: made over.** Until 0.34 THEORY was a SOURCE of patterns: SEQ 8 K1 on THEORY, and BEAT, KIT, BAND made
 their parts from the rules of the genre and a seed. Since 0.35 it is four knobs for **every track at once** (or the ones
-SEL + K1 chooses), on **SEQ 8** and (0.39) on **GLO 5**, and they bend what PLAYS - your patterns, the library's, the
+SEL + K1 chooses), on **SEQ's last page** (SEQ 7 since 0.47; SEQ 8 until 0.46) and (0.39) on **GLO 5**, and they bend what PLAYS - your patterns, the library's, the
 Pi's - without writing a step. At their middle (DENSITY 0, LISTEN 0, MUTATE 0, TENSION 0) every part is as written,
 and a project that never turns them plays as it always did. The screen and the grid show what plays: a step THEORY adds
 in cyan, one it silences dim.
@@ -1154,7 +1183,7 @@ drawn: the same knobs give the same music, every loop.
 | **K4 TENSION** -50 .. +50 | 0: as written. **Down**, the notes go to the chord playing (a FOLLOW track's; else the key's first chord): a tune's strong notes first, then all of them; a chord loses the notes that are not the chord's (a minor seventh becomes its triad); a bass's strong notes go to the root. **Up**, they leave it as a player leaves it. A chord takes its seventh (off the beat from +13, every chord from +25) and its ninth (+38, +45). A **bass** keeps the note each bar begins with and its strong notes - the root is always heard -; from +15 the last note of its bar leans into the next (the step of the key before the note it goes to, as that note will play under the chord of then), from +36 another weak note now and then (3 in 10 at +50); a sub and a rumble hold their note. A **tune**: a weak note of the chord becomes the step before the note it goes to - a passing note, an approach; a note said twice turns to its neighbour - 6 in 10 at +50; from +37 a strong note now and then is the step above (an appoggiatura). The note a bar begins with stays, and one the line stops on, and one before a leap of more than a fifth. Tracks IN KEY or FOLLOW, never a drum; no key: the minor of the root, as FOLLOW's |
 | **SEL + K1** (GLO 5: **ALG**) | the tracks THEORY acts on: ALL, DRUMS, BASS, MELODIC, DRUMS+BASS, BASS+MELODIC, DRUMS+MELODIC (`THEORY ACTS ON: DRUMS`) |
 
-* **The MOSSE.** The ENERGY (GLO 3 K1, RISER, DROP, the grid's energy row, the remote) adds and takes hits in
+* **The MOVES.** The ENERGY (GLO 3 K1, RISER, DROP, the grid's energy row, the remote) adds and takes hits in
   DENSITY's order, whatever SEL + K1 says: under 50 every part thinner (-40 at 0, never a kick's hit taken); **0.37:
   over 50 only the hats and the percussion busier (+40 at 100) and the snare and the clap a little (+10)** - the kick,
   the bass, the chords and the tunes as written (0.35-0.36: +30 on every part). The FILL's bar plays more (+25 at
@@ -1180,18 +1209,18 @@ drawn: the same knobs give the same music, every loop.
   seed by the rules of its style, its variations, the energy filling and emptying it. They are on no panel now; their
   rules are the ones THEORY reads.
 
-## The journey and the MOSSE
+## The journey and the MOVES
 
 **The journey always runs** (0.17): there is nothing to switch on. **SEL + GLO** opens PERF on its third page, **the
-MOSSE**; SEL + GLO again goes back to the studio; GLO + OCT reaches the page too, and GLO held on it gives its black
+MOVES**; SEL + GLO again goes back to the studio; GLO + OCT reaches the page too, and GLO held on it gives its black
 keys from any mode. The white keys are PERF's mutes, as on every PERF page. The black keys light what waits in the
 queue (black 10: something to cancel; black 11 blinks while NOW waits for the bar).
 
 **The phrase.** 16 bars (GLO 3 K2: 4, 8, 16), counted from PLAY. At its end (the **boundary**) the queue runs, in
-the order it was filled, and the phrase is written into the trail. **MOVES AT** (ALG on the MOSSE) chooses when the
+the order it was filled, and the phrase is written into the trail. **MOVES AT** (ALG on the MOVES) chooses when the
 queue runs: the phrase boundary (the default), **every bar**, or **every beat** (you decide when things happen; the
 phrase still counts for FILL, RISER, DROP and the trail). The screen shows the energy, the bar of the phrase, the genre
-and key (with `>` when one is queued) and the queue; the grid's MOSSE view (VIAGGIO until 0.29) shows it all at once.
+and key (with `>` when one is queued) and the queue; the grid's MOVES view (VIAGGIO until 0.29) shows it all at once.
 
 **Roles.** A track's role (HOME 4 K2: KICK SNARE HAT PERC BASS CHORD ARP ..., or none) says what it is in the genre:
 the proposals follow it, THIN and SWELL read its place on the genre's ladder (a track with no role takes the next free
@@ -1204,7 +1233,7 @@ is muted). It follows the hands: a mute in PERF, a scene, a pattern changed, a r
   the phrase), and a **proposal** is made in SEQ: **SEQ + BEAT held 0.6 s** writes what BEAT would (SEQ's genre, part
   and variation) into a free pattern of the selected track, the one playing untouched; held again: the next
   variation; **PRESETS** queues the proposal waiting first, and it enters at the QUANTISE with its settings.
-* **On the grid's MOSSE view and the remote on channel 13** the journey has its tracks as VIAGGIO mode had them: a
+* **On the grid's MOVES view and the remote on channel 13** the journey has its tracks as VIAGGIO mode had them: a
   tap on an EMPTY track, a proposal from the library of the genre (`T1 KICK P2 READY`), with the track's role, else
   the next free one on the genre's ladder, and its note; a tap on a PROPOSED track goes through its proposals
   (`T1 KICK P3 (2/3)`); **held** (the grid, 0.45 s): the dice (another variant, maybe the genre's neighbour; for PERC in
@@ -1214,7 +1243,7 @@ is muted). It follows the hands: a mute in PERF, a scene, a pattern changed, a r
   or a proposal); on an IN track: OUT at the boundary, its last bar fading out; the opposite move cancels the queued
   one. SWAP queues the proposal chosen in place of what plays.
 
-**The moves** (the MOSSE's black keys; the grid's row 4; remote channel 13 CC 17-27, in the old order: 9 SWAP, 10 LOOP,
+**The moves** (the MOVES page's black keys; the grid's row 4; remote channel 13 CC 17-27, in the old order: 9 SWAP, 10 LOOP,
 11 NOW):
 
 | black | move | at the boundary |
@@ -1227,13 +1256,13 @@ is muted). It follows the hands: a mute in PERF, a scene, a pattern changed, a r
 | SEL + 5 / SEL + 6 | **SHORTER / LONGER** (0.24) | the LENGTH of every track, half or twice (not the speed): longer, each pattern goes round again in what its track has more; shorter, the tracks play their first half and the rest waits after the loop - LONGER brings it back as it was. A track that cannot (twice would pass 64 steps; an odd number of steps) stays as it is; not a TAPE track, not a track in a LOOP of the journey. Stopped: at once. The grid: SHIFT + the pads |
 | 7 | THIN | two tracks out: the two highest on the genre's ladder (never the last one); they fade in the last bar |
 | 8 | SWELL | two tracks back in, the nearest to the energy |
-| 9 | INDIETRO | the phrase before the one that ends plays again (patterns, mutes, key, genre, progression, energy; not the tempo); again before the boundary: one more back; with NOW (or stopped) it is the phrase before the one playing (0.9-0.16: OCT-) |
+| 9 | BACK | the phrase before the one that ends plays again (patterns, mutes, key, genre, progression, energy; not the tempo); again before the boundary: one more back; with NOW (or stopped) it is the phrase before the one playing (0.9-0.16: OCT-) |
 | 10 | cancel | the last move queued goes (0.9-0.16: OCT+) |
 | 11 | NOW | the queue runs at the next bar instead (stopped: at once) |
 | grid / CC 25 | SWAP | the selected track's proposal replaces what it plays |
 | grid / CC 26 | LOOP | from the boundary the keys play and record on the selected track (64 steps of 1/16, in key; on a drum track every white key is that drum; an external keyboard records there too); the next boundary closes it and it loops. With SHIFT on the grid: 4 bars repeated. The track's length and division come back when it leaves the loop (BACK, SWAP) and return with it; a loop nothing was played into is forgotten |
 
-GLO 3 K3 / K4 and PRESETS on the MOSSE queue a new GENRE, KEY, PROGRESSION (stopped: at once; the PROGRESSION with the
+GLO 3 K3 / K4 and PRESETS on the MOVES queue a new GENRE, KEY, PROGRESSION (stopped: at once; the PROGRESSION with the
 HARMONY off is READY, ARP 3 K1 starts it).
 
 **The energy** (GLO 3 K1, the grid's row 5, remote CC 3 on channel 14): 0-100, 50 is neutral (0.17: at 50 nothing changes). It moves velocity (-20 ..
@@ -1249,7 +1278,7 @@ velocity, its filter (lane 1), its gate, EXPO's hits. There is no knob for it: t
 by phrase (SysEx 5B), and that is how the garden's voices come in small, grow and wither. It glides along the phrase
 as the energy does. A track nobody orders goes back to its full voice within a phrase (a Pi that goes away, a garden
 switched off leave nobody small); a track that comes in by hand, by a DROP or by a section comes in at full voice; a
-track a hand changes or launches a pattern on is at full voice at once. The trail keeps every phrase's: INDIETRO puts
+track a hand changes or launches a pattern on is at full voice at once. The trail keeps every phrase's: BACK puts
 them back with the phrase.
 
 **A track that rests** (0.45): the regista may take a track out to *rest* (RIPOSO) - an OUT in the queue, as yours -
@@ -1294,28 +1323,28 @@ the energy back).
 | BAILE FUNK | REGGAETON | 54 | 0 25 30 10 20 60 70; afro / latin percussion |
 | MERENGUE | BATIDA | 50 | 0 40 5 10 25 35 55; afro / latin percussion |
 
-**SEL + PLAY** on the MOSSE while stopped: the SEED, a dice on the set genre, the key and a tempo of the genre.
+**SEL + PLAY** on the MOVES while stopped: the SEED, a dice on the set genre, the key and a tempo of the genre.
 
 **The trail and SAVE THE SET** (SALVA VIAGGIO until 0.29). Every phrase is kept (the last 128), always (0.17). **SAVE +
 white 16** makes the set a song: the runs of equal phrases become scenes 1.. (at most 32 - 0.30, 16 until 0.29 -, the
 shortest runs left out), the song plays them for as many bars as they lasted (`SET SAVED: 5 SCENES AND THE SONG`).
 Then save the project as usual. **0.46.3**: a phrase that ends where STOP AT THE END OF THE BAR stops the music - the
-last phrase of a piloted piece, its FINE - is in the trail and in the saved song (until 0.46.2 the trail, and the
+last phrase of a piloted piece, its OUTRO - is in the trail and in the saved song (until 0.46.2 the trail, and the
 song, ended with the phrase before it); a phrase the stop cut short is not. **0.46, the journey's memory**: when a pattern of the garden's takes the place of an
 older one of its own on a full track, the phrases up to the last one that heard the older pattern leave the trail
-(`GARDEN: T3 P4 SOWN, THE TRAIL KEEPS 37`): every phrase the trail has is one that can still be played as it was,
-and INDIETRO goes back no further. The patterns a scene of the project plays are never the ones that give their
+(`GARDEN: T3 P4 WRITTEN, HISTORY KEEPS 37`): every phrase the trail has is one that can still be played as it was,
+and BACK goes back no further. The patterns a scene of the project plays are never the ones that give their
 place: a set you saved stays what it was while the garden goes on.
 
 **The remote on channel 13** (SAVE + K2 on 13 + 14; with two USB ports on port 2): CC 1-12 a tap on track 1-12 (0.28; 13-16 nothing), CC
-17-27 the moves (FILL BREAK RISER DROP HALF DOUBLE THIN SWELL SWAP LOOP NOW), 28 INDIETRO, 29 cancel the last, 30 the
+17-27 the moves (FILL BREAK RISER DROP HALF DOUBLE THIN SWELL SWAP LOOP NOW), 28 BACK, 29 cancel the last, 30 the
 phrase's length (0-95 shorter, 96-127 longer), 31 the next progression, 32 track value / 8 queued in / out (0-95: tracks 1-12). A button:
 64-127.
 
-**The profiles** (SAVE + K4, in this order): FULL, SEMPLICE (0.27) and PALCO. SEMPLICE is FULL with SEQ's pages
+**The profiles** (SAVE + K4, in this order): FULL, SIMPLE (0.27) and STAGE. SIMPLE is FULL with SEQ's pages
 2 (the four algorithms) and 3 (EVOLVE) hidden while nothing of theirs plays: SEQ + OCT- / OCT+ skips them; an
 algorithm on the selected track brings SEQ 2 back, EVOLVE on brings SEQ 3, and nothing is switched off
-(`PROFILE SEMPLICE: SEQ 2 AND 3 HIDDEN WHILE OFF`). PALCO opens the MOSSE, shows HOME pages 1 and 3 only, refuses SEQ,
+(`PROFILE SIMPLE: SEQ 2 AND 3 HIDDEN WHILE OFF`). STAGE opens the MOVES, shows HOME pages 1 and 3 only, refuses SEQ,
 EDIT and ENV (the screen says so) and puts the remote on 13 + 14. The profile is kept in the FM-1's settings, not in
 the project: power-on comes back in it.
 
@@ -1411,12 +1440,12 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **51** | `t bars n (step note vel len)*n` | (from the Pi, FRASE) a phrase onto track t's playing pattern at the next bar (stopped: at once); bars 1-4 of 16 steps; len 1-100 the gate %, 0 = a long note; vel 0 = 100. UNDO takes it back; STEP LOCK steps stay. **0.43: a phrase waits on every track** (until 0.42 one in all: another track's in the same bar was told busy); entries of one step are **a chord** (up to six notes, the loudest's velocity, the longest's length; until 0.42 the last one stayed alone); **len 101 = 1.5 steps, 102-164 = 2-64 steps** (a step's own lengths; until 0.42 two steps at the most); **bars + 16: not put on UNDO** (a regista that writes all the time would fill it) |
 | **52** | `t code` | (to the Pi, RISPOSTA) 0 written, 1 busy (one waits on that track), 2 the track is locked (LOOP records on it, or every step locked), 3 the frame is broken (0.43: an unknown flag, a len over 164 too). 0.43: a RISPOSTA to send waits per track (until 0.42 one in all: the newest) |
 | **53** | `t` | (to the Pi, TOCCATA) a hand changed track t |
-| **54** | `led*16` or `led*32` | (from the Pi, REGIA LED) the 16 rules of the grid's REGIA view: 0 off, 1 on, 2 passing. **0.43: 32 - two rows of rules** (rows 1 and 2; the MOSSE's rows 3-8 under them); 16 again: one row |
+| **54** | `led*16` or `led*32` | (from the Pi, REGIA LED) the 16 rules of the grid's AUTO view: 0 off, 1 on, 2 passing. **0.43: 32 - two rows of rules** (rows 1 and 2; the MOVES page's rows 3-8 under them); 16 again: one row |
 | **55** | `r` | (to the Pi, REGIA TASTO) rule r tapped on the grid (0.43: 16-31 the second row) |
 | **56** | `gen (b0 b1 len-1 start div pen)*12` | (to the Pi, **0.44 TRACCE**) what every track plays, sent when it changed (looked at after every bar line, at PLAY, at a touch; twice a second while stopped). gen: the projects loaded since power-on (0-127, round). b0 = the pattern playing \| the journey's state << 3 (0 EMPTY, 1 PROPOSED, 2 IN, 3 OUT) \| 32 if the track is not heard (a mute, another's solo) \| 64 if it has no patterns (TAPE, BREAK); b1 = the group (0 DRUMS, 1 BASS, 2 MELODIC) \| the role's family << 2 (0 KICK 1 SNARE 2 HAT 3 PERC 4 BASS 5 CHORD 6 ARP) \| 32 if the pattern playing has notes; then the track's loop (length - 1, start, division) and its own note **0.45: b1 \| 64 - the track RESTS** (a RIPOSO took it out and nothing has brought it back) |
 | **57** | `t p` | (from the Pi, **0.44 LEGGI**) send me pattern p of track t (127: the one playing) |
 | **58** | `t p idx cnt sz s l div data... sum` | (to the Pi, **0.44 PATTERN**) piece idx of cnt of that pattern: the bytes SysEx 33 carries, 66 a piece (three whole steps) packed 8-to-7; s l div: the track's loop. A piece goes only when no other SysEx waits and 5 ms after the one before: the notes are never kept waiting more than one piece. cnt 0: it cannot be read |
-| **59** | `kind a b` | (from the Pi, **0.44 MOSSA**) a move into the journey's queue, as the hands queue it. kind: the journey's own - 1 IN (a the track, b the pattern, 127 its proposal), 2 OUT, 3 SWAP (a, b), 4 FILL, 5 BREAK (a the track that stays or 127, b the bars), 6 RISER, 7 DROP, 13 THIN, 14 SWELL, 17 ENERGY (a 0-100, at the boundary) - or 64 **SEZIONE** (a = the groups that play, 1 DRUMS + 2 BASS + 4 MELODIC: an OUT for every track in of the others, an IN for every track a SEZIONE had taken out - a track the hands took out stays out), 65 STOP at the end of the bar (a 1, 0 not any more), 66 TIENI (pattern b of track a is the player's: the garden never writes there again), 67 ADESSO (the queue at the next bar, as NOW), 68 ENERGIA (a 0-100, from now). An IN or a SWAP waiting for a track gives way to a pattern launched on that track before the boundary, and is refused while a launch waits there or while an OUT of that track is in the queue (it would bring the track back in) **0.45:** 69 **RIPOSO** (a the track): an OUT in the queue - and once out the track *rests*: the regista's own DROP and SWELL (this MOSSA's: b 1 in the queue) and a SEZIONE leave it out; an IN or a SWAP (the Pi's, the hands'), the hands' DROP, a mute taken off wake it - and the FM-1 itself does, at the first phrase boundary the Pi does not tell the track to rest on (5B's 126; the boundary a RIPOSO runs at is its own): back as it was, at full voice (a solo is on: when it is over; a SEZIONE keeps its group out: it is that section's from then on); on a track that is out already it rests from now. 2 OUT for a track that rests: it is out and rests no more - nobody wakes it. While a solo is on, the Pi's SWAP on a track that is in changes the pattern under the solo and its IN or SWAP for a track that is not in is not run at the boundary (the Pi asks again): nothing of the Pi's ends a solo but a SEZIONE that brings tracks in, and its DROP. While a SEZIONE keeps a group out and nothing in the queue brings it back, the Pi's IN or SWAP for a track of that group that is not in is refused (1). 70 **PROPONI** (a the track): the journey's own proposal for the track's role, as a tap on the track in the MOSSE makes one - only into an empty pattern; IN with b 127 brings it in **0.46.1 (protocol 6):** 68 ENERGIA with **a 127** gives back the energy the player had before the regista first set it (an ENERGIA, an ENERGY, its own DROP), or what the hands set since (the knob, the grid, the remote); nothing kept: nothing done. 71 **DIMMI**: a STATO and a TRACCE now, playing or stopped, whatever was sent last - for a bridge that starts again (an FM-1 before 0.46.1 answers 3). **The way back wins:** an INDIETRO in the queue - the Pi's own IN or SWAP for a track and the OUT of a RIPOSO that come after it are not run at that boundary; a SEZIONE's IN brings the track in with the pattern it has then |
+| **59** | `kind a b` | (from the Pi, **0.44 MOSSA**) a move into the journey's queue, as the hands queue it. kind: the journey's own - 1 IN (a the track, b the pattern, 127 its proposal), 2 OUT, 3 SWAP (a, b), 4 FILL, 5 BREAK (a the track that stays or 127, b the bars), 6 RISER, 7 DROP, 13 THIN, 14 SWELL, 17 ENERGY (a 0-100, at the boundary) - or 64 **SEZIONE** (a = the groups that play, 1 DRUMS + 2 BASS + 4 MELODIC: an OUT for every track in of the others, an IN for every track a SEZIONE had taken out - a track the hands took out stays out), 65 STOP at the end of the bar (a 1, 0 not any more), 66 TIENI (pattern b of track a is the player's: the garden never writes there again), 67 ADESSO (the queue at the next bar, as NOW), 68 ENERGIA (a 0-100, from now). An IN or a SWAP waiting for a track gives way to a pattern launched on that track before the boundary, and is refused while a launch waits there or while an OUT of that track is in the queue (it would bring the track back in) **0.45:** 69 **RIPOSO** (a the track): an OUT in the queue - and once out the track *rests*: the regista's own DROP and SWELL (this MOSSA's: b 1 in the queue) and a SEZIONE leave it out; an IN or a SWAP (the Pi's, the hands'), the hands' DROP, a mute taken off wake it - and the FM-1 itself does, at the first phrase boundary the Pi does not tell the track to rest on (5B's 126; the boundary a RIPOSO runs at is its own): back as it was, at full voice (a solo is on: when it is over; a SEZIONE keeps its group out: it is that section's from then on); on a track that is out already it rests from now. 2 OUT for a track that rests: it is out and rests no more - nobody wakes it. While a solo is on, the Pi's SWAP on a track that is in changes the pattern under the solo and its IN or SWAP for a track that is not in is not run at the boundary (the Pi asks again): nothing of the Pi's ends a solo but a SEZIONE that brings tracks in, and its DROP. While a SEZIONE keeps a group out and nothing in the queue brings it back, the Pi's IN or SWAP for a track of that group that is not in is refused (1). 70 **PROPONI** (a the track): the journey's own proposal for the track's role, as a tap on the track in the MOVES makes one - only into an empty pattern; IN with b 127 brings it in **0.46.1 (protocol 6):** 68 ENERGIA with **a 127** gives back the energy the player had before the regista first set it (an ENERGIA, an ENERGY, its own DROP), or what the hands set since (the knob, the grid, the remote); nothing kept: nothing done. 71 **DIMMI**: a STATO and a TRACCE now, playing or stopped, whatever was sent last - for a bridge that starts again (an FM-1 before 0.46.1 answers 3). **The way back wins:** a BACK in the queue - the Pi's own IN or SWAP for a track and the OUT of a RIPOSO that come after it are not run at that boundary; a SEZIONE's IN brings the track in with the pattern it has then |
 | **5A** | `kind a code` | (to the Pi, **0.44 ESITO**) what the MOSSA came to: 0 queued, 1 refused (the queue is full, the profile does not allow it, a launch or an OUT waits on that track), 2 an IN or a SWAP to an empty pattern, 3 the frame is broken **0.45:** of a PROPONI: 64 + the pattern the proposal went to (1: none made - no part for that role, no empty pattern) |
 | **5B** | `v*12` | (from the Pi, **0.45 VIGORE**) every track's vigour for the phrase to come, a byte a track: bits 0-3 where the phrase takes it (a signed nibble, in fives: -40 .. +20), bits 4-6 where it starts at the boundary (0: from where it is; 1-6: -40 -30 -20 -10 0 +10); 127: no order; 126: the track **rests on** through the boundary to come (it says nothing of its vigour: a later frame may). Taken at the next phrase boundary (stopped: at once). What the regista orders holds only as long as it goes on ordering it, a phrase at a time: a track with no order goes back to its full voice by the end of that phrase, a track that rests and was not told to rest on comes back in (59, RIPOSO). No answer |
 | **60** | `G P` | (to the Pi, 0.11) how many variations of genre G, part P (SQ_FUNC_*) do you keep? |
@@ -1429,7 +1458,7 @@ Every frame is `F0 7D 53 47 <cmd> ... F7`, all bytes 7-bit. With two USB ports, 
 | **67** | `G M n*2` | (from the Pi) that many |
 | **68** | `G M i*2 r (semi shape)*r` | (to the Pi) the i-th, in order of likeness to these r chords (the one playing) |
 | **69** | `G M i*2 n mood (semi shape dur push)*n` | (from the Pi) it: semi 0-11 the root above the key's, shape 6-40 a chord shape (5 + SQ_CH_*; 0.29: 36 shapes), dur 0-64 16ths, push 0-4; n 0: none |
-| **6A** | `G mood n (semi shape dur push)*n` | (to the Pi) keep this one (SEQ + SAVE on SEQ 4 / SEQ 8) |
+| **6A** | `G mood n (semi shape dur push)*n` | (to the Pi) keep this one (ARP + SAVE) |
 | **6B** | `G mood code i*2` | (from the Pi) kept as the i-th of its mood (0), could not write it (1), not a progression (2) |
 | **70** | `sub ...` | (from the PC, 0.11: the PC test, `firmware/src/sagga_test.c`) 0 HELLO; 1 OPEN (the screen asks, SEL on the FM-1 = yes); 2 BOOT (a reboot into the test: no project, no slot read or written, a hand on any key stops it); 3 GO; 4 EV `idx*2 n (t*4 kind a*2 b*2 gc*4)*n` (presses at t ms after GO: 1 press, 2 release, 3 knob `b` = detents + 8192, 4 MASTER, 5 keys `a \| b<<14`, 6 probe, 7 end); 5 CLOSE (a normal reboot); 6 AGAIN `idx*2`; 7 TAKEN `idx*2 n`; 8 DIAG (0.20.9); 9 QUIET (0.23.1: the session is over - the FM-1 stops, every note off, takes no more events and sends nothing more, so that DIAG's counts stand still) |
 | **71** | `sub ...` | (to the PC) the answers: 0 `state booted playing boots*2 vec*5 pc*5 ms*4 usb_ports profile version`; 1 `state` (1 asking, 2 yes, 3 no, 4 no answer, 5 playing); 2 `ok`; 3 `ms*4`; 4 `ok next*2 free`; 5 `ok`; 6 DONE `applied*2 late*2 lag*2 lost`; 7 ABORT; 8 DIAG (0.20.9) 19 numbers of 4 bytes, since the boot: the HELLOs and the test's frames that came in, the answers the USB had no room for, the ms of the main loop's first pass, the longest it stood still (ms); the USB's bus resets, SET_CONFIGURATIONs, the ms of the last, suspends, starts tried again, OUT packets taken, held back, malformed events, SysEx packets lost to the other port's SysEx, SysEx frames lost because the one before still waited for the main loop, IN packets sent, the most polls (2 kHz) one waited for the host, MIDI events dropped with the ring full; the ms now; **0.23.1, 16 more**: what the program handed to the USB on port 1, then on port 2 (each: clock ticks, note-ons, note-offs - a note-on of velocity 0 too -, control changes, the rest, the bytes of them all and of the SysEx frames), then the output ring's account (events put into IN packets, dropped unconfigured, thrown away by a bus reset, waiting now); 9 `ok` (QUIET) |
@@ -1466,7 +1495,7 @@ and the Pi's patterns' frames (30-35, 61-6B) are answers and requests with their
 **0.44: 33 with p = 126 or 127 is a pattern of the garden's.** The FM-1 chooses where it goes - one of the garden's own
 that never played, else an empty pattern; never a pattern the player wrote or changed (whatever goes on UNDO is the
 player's) -, does not put it on UNDO, and makes it the track's **proposal**. With 126 that is all: a track with no
-such place answers 6, and nothing that played is ever written over - the trail's phrases (INDIETRO, SALVA VIAGGIO)
+such place answers 6, and nothing that played is ever written over - the trail's phrases (BACK, SAVE THE SET)
 keep what they had. With 127 the FM-1 may then take a pattern the garden made on that track (until 0.45: the first of
 the round, and the trail was not told).
 
@@ -1482,7 +1511,7 @@ p: the bridge sends them only to one that says protocol 5.
 come with the bridge, off unless the hub's page turns them on. Since 0.44 both act through MOSSA - in the queue, at the
 boundary, in the trail - and need protocol 3; the garden's rests, vigour and proposals need protocol 4, its memory
 protocol 5; the pilot's energy given back and a bridge's DIMMI need protocol 6 (this firmware); with an older FM-1
-they do without them. Their rules and the REGIA view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
+they do without them. Their rules and the AUTO view's two rows: docs/SAGGA-GRID.md, 1.1f and 1.1g.
 
 `id` is the project's 32-bit id (made when a project is new), 7 bits a byte, LSB first: the Pi keeps the patches per
 project and snapshot. The image starts with `SGQB` (0.11; 0.10's `SGQA` is read too), at most 32,512 bytes: a header
@@ -1504,13 +1533,13 @@ put to what 0.10 did. SGQ3 .. SGQ9 images are refused.
 ## SAGGA REMOTE: the commands on MIDI channel 14
 
 Control Changes on channel 14 are commands (with two USB ports: on port 2, and channel 14 of port 1 is a track
-channel). A knob: 0-127. A button: 64-127 pressed, 0-63 let go. SAVE + K2: OFF, CH 14, 13 + 14 (the MOSSE and the
-pages on channel 13, see the journey and the MOSSE).
+channel). A knob: 0-127. A button: 64-127 pressed, 0-63 let go. SAVE + K2: OFF, CH 14, 13 + 14 (the MOVES and the
+pages on channel 13, see the journey and the MOVES).
 
 | CC | | CC | |
 |---|---|---|---|
 | 1 | MORPH position | 2 | MORPH TO scene 1-32 (0-31; 32-127: value / 4 - 0.30; until 0.29 0-15, or value / 8) |
-| **3** | **the MOSSE's energy** (0-127: 0-100) | | |
+| **3** | **the MOVES page's energy** (0-127: 0-100) | | |
 | 4 | EVOLVE amount | 5 | heat |
 | 6 | QUANTISE 0-6 (AUTO NOW BEAT BAR 2 4 8 BARS) | 7 | INTENSITY (64 = 0) |
 | 8 | GATE (64 = 0; 0 = -90 %, 127 = +100 %) | 9 | SWING (64 = 0, -25 .. +25) |
@@ -1534,9 +1563,9 @@ pages on channel 13, see the journey and the MOSSE).
 CC 120-127 are never commands: they are MIDI's channel mode messages (a PANIC's All Notes Off must not store a
 snapshot). The plugins for RaspiMIDIHub are in `tools/raspimidihub`.
 
-### Channel 13 (0.12): more commands beside the MOSSE's
+### Channel 13 (0.12): more commands beside the MOVES page's
 
-With REMOTE 13 + 14, channel 13's CC 1-32 are the MOSSE's (see the journey and the MOSSE) and **CC 33 and up** these; **notes** on channel
+With REMOTE 13 + 14, channel 13's CC 1-32 are the MOVES page's (see the journey and the MOVES) and **CC 33 and up** these; **notes** on channel
 13 play the selected track as the keys do with ARP held (on a BREAK, notes 36-51 are the slices 1-16), and **notes
 100-115 switch LFO 1-16 on (note on) and off (note off)**: SAGGA Mod's sixteen switches. A knob: 0-127 (a short list
 takes the value as the index when it is under its size, else value / its share). A button: 64-127 pressed, 0-63 let go.
@@ -1556,8 +1585,8 @@ takes the value as the index when it is under its size, else value / its share).
 | 115 | the set's genre 0-24 | 116 | the set's key, the root 0-11 |
 | 117 | the harmony's progression | 118 | HARMONY OFF / ON / LOCK |
 
-The pages: **SAGGA Motori** (the tracks: 33-64, 112, 113, 69 and channel 14's mutes, kills, RETRIG), **SAGGA Break**
-(65-91, 107; 0.21: its SWAP, ROLLS and SLICES knobs show the tablet's track's), **SAGGA Mod** (92-97, 101-106, 108-111, 114-118, and the notes 100-115: the sixteen LFO switches; 0.28.1: lanes 7 and 8
+The pages: **SAGGA Engines** (the tracks: 33-64, 112, 113, 69 and channel 14's mutes, kills, RETRIG), (SAGGA Break until 0.46:
+65-91, 107 - the FM-1 still takes them, no page sends them), **SAGGA Mod** (92-97, 101-106, 108-111, 114-118, and the notes 100-115: the sixteen LFO switches; 0.28.1: lanes 7 and 8
 on channel 12 CC 62 / 63).
 
 0.18: what channels 13 and 14 do on "the selected track" (the pads, the lanes, TAKE, MODE, the LFO chosen, BREAK) they
@@ -1670,7 +1699,7 @@ FM-1 (tools/raspimidihub/README.md). With one USB port nothing goes back (port 1
 * FILTER moves lane 1 of every track (put the synth's cutoff on lane 1); a lane with no base value is not moved.
 * The ornaments (HARM, ECHO) share 128 places: when they are full the faintest echo waiting gives way.
 * A snapshot keeps which pattern plays, not the pattern's steps.
-* The proposals (SEQ + BEAT held, the grid's MOSSE view, the remote) take free patterns of the track (8 per track):
+* The proposals (SEQ + BEAT held, the grid's MOVES view, the remote) take free patterns of the track (8 per track):
   when none is free the oldest proposal is replaced (SEQ + BEAT never takes a pattern written by hand). The trail
   lives in RAM: a power cycle starts it again (SAVE + white 16 before that).
 * The remote's scene CCs 40-47 are eight scenes, its snapshot CCs (12-19, 106-113) eight snapshots: the first eight,

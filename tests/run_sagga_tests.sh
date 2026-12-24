@@ -89,7 +89,7 @@ if python3 tools/gen_progs.py --check; then echo "gen_progs: the stock progressi
 step "bridge" tail 1 python3 tests/sagga_bridge_tests.py
 step "pilota" tail 1 python3 tests/sagga_pilota_tests.py                 # the pilot (0.42; 0.44: on the journey's moves): its plan, the real firmware
 step "giardino" tail 1 python3 tests/sagga_giardino_tests.py             # the garden (0.44: the humus of the set): its seeds, its mind, its process, and the
-                                                                          # real firmware and the Pi's side together - an evening of 72 bars up to SALVA VIAGGIO
+                                                                          # real firmware and the Pi's side together - an evening of 72 bars up to SAVE THE SET
 # 0.32.2: the bridge's way out. Stopped by the banco on the Pi it never ended (python-rtmidi closes an input holding the
 # interpreter and waits for the port's thread, which waits for the interpreter): the lock-up itself in forty lines of C,
 # the closings that do not lock up, the real program told to stop with ports that never finish closing
@@ -99,7 +99,6 @@ step "m8 link" tail 1 python3 tools/m8link/test_link.py
 step "hub" tail 1 python3 tests/sagga_hub_tests.py
 step "hwtest" tail 1 python3 tests/sagga_hwtest_tests.py
 step "sgqmid" tail 1 python3 tests/sagga_sgqmid_tests.py
-step "slicer" tail 1 python3 tests/sagga_slicer_tests.py               # 0.13 a break into slices (the hub page)
 step "editor" tail 1 python3 tests/sagga_editor_tests.py               # 0.14 the projects' web editor (converter, hub, bridge, page)
 step "zynthian" tail 1 python3 tests/sagga_zyn_tests.py                 # SAGGA SEQ on a Zynthian: the app on Linux, its web panel, the clock's time
 step "pagine" tail 1 python3 tests/sagga_pagine_tests.py                # ... and SAGGA's tablet pages there, without RaspiMIDIHub

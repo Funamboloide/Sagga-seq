@@ -215,7 +215,7 @@ static void save_fail(const char *why)
  * energy it borrowed (rg_energy_own: the player's waits there), the tracks a SEZIONE of the pilot's took out, the
  * tracks that rest by the garden's RIPOSO. While the Pi is there they come back by themselves; in a project saved in
  * the middle of it (with a garden on eleven tracks some voice always rests) and loaded another day nobody brings them
- * back: tracks out that the player never took out, the energy at a section's 35 or a FINE's 0. So the image is written
+ * back: tracks out that the player never took out, the energy at a section's 35 or an OUTRO's 0. So the image is written
  * with the player's energy and without the mutes of those tracks - as a save has always kept the mutes as they are
  * meant and not a BREAK's silence (project_prepare_save); a project that is loaded takes its tracks' states from its
  * mutes (vg_reset), so they come back in. A track the hands took out is saved out, as ever. Of the journey that plays

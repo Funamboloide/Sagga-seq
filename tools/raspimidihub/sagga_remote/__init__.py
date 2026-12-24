@@ -31,7 +31,7 @@ from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, Fader, Knob, LayoutCell, LayoutGrid, Radio
 
 # ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
-# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# TALL is the page until 0.34.1: four cells a row (Engines: five) and many rows - a phone held upright. WIDE is for a
 # tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
 # the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
 # with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
@@ -199,7 +199,7 @@ class SaggaRemote(ControllerBase):
     NAME = "SAGGA Remote"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): transport, LOOP / REPEAT, scenes, snapshots, MORPH, macros, TRANSPOSE on ch 14"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.34.2"
+    VERSION = "0.47.0"
     HELP = """\
 WIDE (0.34.2): the page is drawn for a tablet held sideways - twelve cells a row; the scenes in one line, MORPH a long
 fader, each STORE under its SNAP. For a phone held upright the Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA
@@ -224,10 +224,10 @@ SAVE K2 = REMOTE 13 + 14 on the FM-1 (with REMOTE 14 alone: the first eight). CC
 your synths send go into the snapshot playing (again: off). SEND SOUND: its CC values out again. PATCHES: the Pi keeps
 the synths' patches for it (patches.json on the Pi). HARMONY on / off, ECHO (every track), WRITE LIVE (what the live
 EUCLID and algorithms play goes into the patterns). TAKE (0.12, channel 13): what was played on the keys or the pads
-in the last loop of the tablet's track (TRACK on SAGGA Live, Motori or Mod) goes into its pattern.
+in the last loop of the tablet's track (TRACK on SAGGA Live, Engines or Mod) goes into its pattern.
 
-The tracks' mutes, kills and RETRIG are in the SAGGA Mutes plugin; 0.12 adds SAGGA Motori (the tracks as engines),
-SAGGA Break (the slices of a drum break) and SAGGA Mod (LFOs, lanes, throws, the MOSSE)."""
+The tracks' mutes, kills and RETRIG are in the SAGGA Mutes plugin; SAGGA Engines has the tracks as engines (mute,
+pattern, length, retrig, kill) and SAGGA Mod the LFOs, the lanes, the throws and the knobs of the MOVES page."""
 
     params = [
         Radio("bg", "Background", ControllerBase.BG_OPTIONS, default="Slate", config_only=True),

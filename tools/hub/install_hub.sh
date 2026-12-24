@@ -52,8 +52,9 @@ rm -rf /opt/sagga/giardino.new && cp -r "$HERE/giardino" /opt/sagga/giardino.new
 [ -f "$HERE/patches.json" ] && install -m 644 "$HERE/patches.json" /opt/sagga/ || true
 install -m 755 "$HERE/sagga_m8_host.py" /opt/sagga/
 install -m 755 "$HERE/hub/sagga_pc_host.py" "$HERE/hub/sagga_fw.py" "$HERE/hub/usbmidi_pkt.py" /opt/sagga/hub/
-install -m 644 "$HERE/hub/sagga_patterns.py" "$HERE/hub/sagga_progs.py" "$HERE/hub/sagga_slicer.py" "$HERE/hub/sagga_editor.py" "$HERE/hub/editor.html" "$HERE/hub/sagga_ableton.py" "$HERE/hub/sagga_celle.py" /opt/sagga/hub/   # (0.32.3: sagga_ableton.py, DA ABLETON)
+install -m 644 "$HERE/hub/sagga_patterns.py" "$HERE/hub/sagga_progs.py" "$HERE/hub/sagga_editor.py" "$HERE/hub/editor.html" "$HERE/hub/sagga_ableton.py" "$HERE/hub/sagga_celle.py" /opt/sagga/hub/   # (0.32.3: sagga_ableton.py, DA ABLETON)
 rm -f /opt/sagga/hub/roll.html                                 # 0.23.2: the piano roll of 0.11 is gone (the editor's Tape tab)
+rm -f /opt/sagga/hub/sagga_slicer.py                           # 0.47: BREAK IN SLICE is gone from the page, and its slicer with it
 for f in sagga_banco.py sagga_testport.py sagga_hw_test.py sagga_hw_explore.py sagga_righe.py banco_piano.json fm1_piano.json; do   # 0.20.3: the banco's explorer (0.46.2: sagga_righe.py, the rows of the sheet of the hand tests)
     [ -f "$HERE/hub/$f" ] && install -m 644 "$HERE/hub/$f" /opt/sagga/hub/ || true
 done
@@ -82,11 +83,57 @@ if [ -d "$HERE/sgqmid" ] && command -v cc >/dev/null 2>&1; then
     cc -std=c11 -O2 -I"$HERE/sgqmid" "$HERE/sgqmid/sagga_sgqjson.c" "$HERE/sgqmid/sagga_seq_core.c" "$HERE/sgqmid/sagga_beats.c" -o /opt/sagga/hub/sagga_sgqjson \
         && echo "sagga_sgqjson built" || echo "sagga_sgqjson did not build: the page's editor will say so"
 fi
-# 0.12: the SAGGA pages of RaspiMIDIHub's web interface (Remote, Mutes, Motori, Break, Mod), when the hub is on this Pi
+# 0.12: the SAGGA pages of RaspiMIDIHub's web interface (Remote, Mutes, Engines, Mod, Live), when the hub is on this Pi
 PLUG=$(python3 -c "import raspimidihub, os; print(os.path.join(os.path.dirname(raspimidihub.__file__), 'plugins'))" 2>/dev/null || true)
 if [ -n "$PLUG" ] && [ -d "$PLUG" ] && [ -d "$HERE/raspimidihub" ]; then
     rwroot
     for d in "$HERE"/raspimidihub/sagga_*/; do rm -rf "$PLUG/$(basename "$d")"; cp -r "$d" "$PLUG/"; done
+    # 0.47: two of the pages change, in RaspiMIDIHub itself - asked the way its own interface asks (its API on this Pi).
+    #  * SAGGA Break is gone (the break in slices: its track mode left the FM-1's panel in 0.37). A page of that kind is
+    #    taken out (DELETE /api/plugins/instances/<id>: it stops and its cells go), then the kind's folder. If
+    #    RaspiMIDIHub does not answer the folder goes all the same: at its next start RaspiMIDIHub skips a saved page
+    #    whose kind it has no more (its plugin host says "Failed to restore plugin", a warning) and the rest is as it was.
+    #  * SAGGA Motori is called SAGGA Engines. The kind keeps its folder, sagga_motori - the page's identity in
+    #    RaspiMIDIHub: its cells and what it remembers hang on it - and a page still called "SAGGA Motori N" takes the
+    #    new name (PATCH name: the cells are by the page's id, not by its name). One you named yourself keeps your name.
+    python3 - <<'PY' || true
+import json
+import os
+import re
+import urllib.request
+
+API = os.environ.get("SAGGA_RMH_API", "http://127.0.0.1")       # (the tests: a stand-in for RaspiMIDIHub)
+
+
+def call(method, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(API + path, data=data, method=method,
+                                 headers={"Content-Type": "application/json"} if data else {})
+    with urllib.request.urlopen(req, timeout=6) as r:
+        raw = r.read()
+    return json.loads(raw.decode() or "null") if raw else None
+
+
+try:
+    rows = call("GET", "/api/plugins/instances") or []
+except Exception as e:
+    rows = []
+    print("RaspiMIDIHub does not answer (%s): a Break page goes at its next start, a Motori page keeps its name until you rename it" % e)
+for row in rows if isinstance(rows, list) else []:
+    try:
+        name = str(row.get("name") or "")
+        if row.get("type") == "sagga_break":
+            call("DELETE", "/api/plugins/instances/%s" % row["id"])
+            print("the page %s taken out of RaspiMIDIHub (SAGGA Break is gone in 0.47)" % name)
+        elif row.get("type") == "sagga_motori":
+            m = re.fullmatch(r"SAGGA Motori( \d+)?", name)
+            if m:
+                call("PATCH", "/api/plugins/instances/%s" % row["id"], {"name": "SAGGA Engines" + (m.group(1) or "")})
+                print("the page %s is called SAGGA Engines%s now" % (name, m.group(1) or ""))
+    except Exception as e:
+        print("the page %s: %s" % (row.get("name"), e))
+PY
+    rm -rf "$PLUG/sagga_break"
     RMH_RESTART=1                                   # 0.20.2: at the very end (it puts the root back read-only)
     echo "the SAGGA pages installed in $PLUG (add them in the hub's interface, OUT to the FM-1)"
 else

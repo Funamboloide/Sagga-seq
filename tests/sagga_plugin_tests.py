@@ -33,7 +33,7 @@ CH12_CCS = set(range(1, 33)) | set(range(40, 62))                      # 0.18: t
 MOD_CH12 = {62, 63}                                                     # 0.28.1: SAGGA Mod's lanes 7 and 8 (sagga_tablet.c), on the tablet's channel
 MUTES_CH12 = set(range(64, 80))                                         # 0.33: SAGGA Mutes' solos - the tracks', the groups', none (sagga_tablet.c)
 REMOTE_CH12 = {37, 39}                                                  # 0.32.1: SAGGA Remote's banks of scenes and snapshots (sagga_tablet.c)
-PLUGINS = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_break", "sagga_mod", "sagga_live")
+PLUGINS = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_mod", "sagga_live")              # (0.47: sagga_break is gone; sagga_motori is SAGGA Engines)
 
 
 def stub_hub():
@@ -210,10 +210,11 @@ def structural():
                                                                         or (c.channel == 11 and c.cc in MUTES_CH12 and name == "sagga_mutes")
                                                                         or (c.channel == 12 and c.cc == 0 and c.param.name.startswith("lfo_sw")))]   # (the LFO switches send notes)
         check(not bad, "%s: every cell a CC the FM-1 answers on channel 13 or 14 (%s)" % (name, bad[:4]))
-        want = "0.35.0" if name == "sagga_live" else "0.34.2"
-        check(cls.VERSION == want and cls.NAME.startswith("SAGGA ") and len(cls.HELP) > 100 and "WIDE (0.34.2)" in cls.HELP,
-              "%s: name, version (0.34.2: the six pages wide; 0.35.0: SAGGA Live's THEORY), help - which says the page is wide and how to have "
-              "it tall (%s)" % (name, cls.VERSION))
+        want = "0.47.0"                               # (0.47: the names in their texts - Engines, the MOVES; 0.34.2 and SAGGA Live's 0.35.0 until 0.46)
+        check(cls.VERSION == want and cls.NAME.startswith("SAGGA ") and len(cls.HELP) > 100 and "WIDE (0.34.2)" in cls.HELP
+              and "MOSSE" not in cls.HELP + cls.DESCRIPTION and "Motori" not in cls.HELP + cls.DESCRIPTION and "Break" not in cls.HELP + cls.DESCRIPTION,
+              "%s: name, version (0.47.0: the names of 0.47 in every page's texts - no MOSSE, no Motori, no Break page), help - which says the page is "
+              "wide and how to have it tall (%s)" % (name, cls.VERSION))
         p = cls()
         trig = [c for c in cells if c.param.__class__.__name__ == "Button" and c.param.trigger]
         if trig:
@@ -234,15 +235,15 @@ def structural():
             p.panic()
             check(p.ccs == [(c.channel, c.cc, 127), (c.channel, c.cc, 0)] and p.get_param(c.param.name) is False, "%s: a held button stays until PANIC lets it go (%s)" % (name, p.ccs))
     # 0.12: the pages speak on channel 13 (0-based 12) where the firmware's new commands are
-    for name, ccs in (("sagga_motori", {33, 44, 49, 60, 112, 113, 69}), ("sagga_break", set(range(76, 92)) | {65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 107}),
+    for name, ccs in (("sagga_motori", {33, 44, 49, 60, 112, 113, 69}),
                       ("sagga_mod", {92, 93, 94, 95, 96, 97, 101, 106, 108, 111, 114, 115, 116, 117, 118})):
         m, cls = load_plugin(name)
         got = {c.cc for p in cls.params if p.__class__.__name__ == "LayoutGrid" for c in p.cells if c.channel == 12}
         check(ccs <= got, "%s: the channel 13 commands it needs (%s missing)" % (name, sorted(ccs - got)))
-    m, cls = load_plugin("sagga_break")
-    p = cls()
-    p.on_param_change("s4", True)
-    check(p.ccs == [(12, 80, 127), (12, 80, 0)], "SAGGA Break: pad 5 = CC 80 on channel 13, pressed then let go (%s)" % p.ccs)
+    # 0.47: SAGGA Break is gone, and the kind sagga_motori is called SAGGA Engines
+    m, cls = load_plugin("sagga_motori")
+    check(cls.NAME == "SAGGA Engines" and not os.path.exists(os.path.join(ROOT, "tools", "raspimidihub", "sagga_break")),
+          "0.47: the kind sagga_motori is called SAGGA Engines; no sagga_break (%s)" % cls.NAME)
     m, cls = load_plugin("sagga_mod")
     p = cls()
     p.on_param_change("th_int", 100)
@@ -312,8 +313,8 @@ def structural():
     p.on_param_change("p3", 5)
     p.on_param_change("l0", 32)
     p.on_param_change("m1", True)
-    check(p.ccs == [(12, 36, 5), (12, 49, 32), (13, 49, 127), (13, 49, 0)], "SAGGA Motori: track 4 pattern 6 (ch 13 CC 36), track 1 length 32, MUTE 2 on ch 14 (%s)" % p.ccs)
-    # 0.28: twelve tracks - Motori's rows, Live's TRACK and mutes, the Mutes page: tracks 1-12, nothing for 13-16
+    check(p.ccs == [(12, 36, 5), (12, 49, 32), (13, 49, 127), (13, 49, 0)], "SAGGA Engines: track 4 pattern 6 (ch 13 CC 36), track 1 length 32, MUTE 2 on ch 14 (%s)" % p.ccs)
+    # 0.28: twelve tracks - Engines's rows, Live's TRACK and mutes, the Mutes page: tracks 1-12, nothing for 13-16
     # (0.31: on the Mutes page the CCs of 13-16 are the four GROUPS, below)
     for name, want in (("sagga_motori", 12), ("sagga_live", 12), ("sagga_mutes", 12)):
         m2, cls2 = load_plugin(name)
@@ -529,9 +530,9 @@ def wide_tests():
 # label, channel, CC and kind): a page that is put back to tall is the page it was. 0.35: SAGGA Live's row 10 is THEORY's
 # four knobs (0.34.1: the engines' SOURCE, seeds and variation) - the rest of it as it was
 TALL_0341 = {"sagga_remote": (4, 19, 71, "9e5f8ae883943362"), "sagga_mutes": (4, 16, 64, "70d10520437e4d1a"), "sagga_motori": (5, 13, 65, "8431818682e84bd7"),
-             "sagga_break": (4, 7, 28, "a3c5b08980c4784e"), "sagga_mod": (4, 13, 39, "6e62eb16ddf1ea4b"), "sagga_live": (4, 14, 54, "5a72b9cfe244244f")}
+             "sagga_mod": (4, 13, 39, "6e62eb16ddf1ea4b"), "sagga_live": (4, 14, 54, "5a72b9cfe244244f")}
 MUTES_WIDE_033 = (16, 4, 64, "e6363ee4e9bef4e2")                         # SAGGA Mutes Wide as 0.33 drew it (its labels with plain spaces)
-WIDE_GRID = {"sagga_remote": (12, 7), "sagga_mutes": (16, 4), "sagga_motori": (12, 6), "sagga_break": (12, 4), "sagga_mod": (12, 5), "sagga_live": (12, 5)}
+WIDE_GRID = {"sagga_remote": (12, 7), "sagga_mutes": (16, 4), "sagga_motori": (12, 6), "sagga_mod": (12, 5), "sagga_live": (12, 5)}
 # How wide a label is, in points: a letter's width at the 12 points the hub writes a label with, measured in Chrome
 # with the hub's own style sheet and the system's font Inter (about an iPad's; Android's Roboto is some 6% narrower).
 # The sum is a little more than the real width (no kerning: at most 3 points more on the labels of 0.34.2)
@@ -652,27 +653,20 @@ def pages_tests():
           and row(["capture", "snd", "patches"]) == [(7, 9 + i) for i in range(3)],
           "SAGGA Remote wide: SNAPS (which eight) over SNAP 1; SNAP 1-8 in a line and each STORE under its SNAP; HARMONY, ECHO, WRITE LIVE, TAKE beside the snapshots, "
           "what is set up before (CC CAPTURE, SEND SOUND, PATCHES) in the last line")
-    # SAGGA Motori: a column a track
+    # SAGGA Engines: a column a track
     w = {c.param.name: c for c in mods["sagga_motori"].WIDE.cells}
     check(all((w["%s%d" % (x, t)].row, w["%s%d" % (x, t)].col) == (r + 1, t + 1) for r, x in enumerate("mplrk") for t in range(12))
           and [(w[n].row, w[n].col) for n in ("sel", "mode", "dice", "undo", "keep")] == [(6, i + 1) for i in range(5)]
           and w["p11"].param.label == "PAT 12" and w["l0"].param.label == "LEN 1" and w["p11"].param.labels == ["P%d" % (i + 1) for i in range(8)],
-          "SAGGA Motori wide: a column a track, track 1 on the left - a row of MUTES, of PATTERNS (PAT), of LENGTHS (LEN), of RETRIGS, of KILLS; the tablet's track under them")
+          "SAGGA Engines wide: a column a track, track 1 on the left - a row of MUTES, of PATTERNS (PAT), of LENGTHS (LEN), of RETRIGS, of KILLS; the tablet's track under them")
     # SAGGA Mod: the knobs in a line, the LFO switches in two lines of eight with the throws beside them, the lanes in two lines of four
     w = {c.param.name: c for c in mods["sagga_mod"].WIDE.cells}
     check([(w[n].row, w[n].col) for n in ("lfo", "lfo_on", "shape", "rate", "depth", "dest", "energy", "genre", "key", "prog", "harm")] == [(1, c) for c in (1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12)]
           and all((w["lfo_sw%d" % i].row, w["lfo_sw%d" % i].col) == (2 + i // 8, 1 + i % 8) for i in range(16))
           and [(w[n].row, w[n].col, w[n].span_cols) for n in ("th_int", "th_gate", "th_swing", "th_filt")] == [(2, 9, 2), (2, 11, 2), (3, 9, 2), (3, 11, 2)]
           and all((w["lane%d" % i].row, w["lane%d" % i].col, w["lane%d" % i].span_cols) == (4 + i // 4, 1 + 3 * (i % 4), 3) for i in range(8)),
-          "SAGGA Mod wide: the LFO's six knobs and the MOSSE's five in a line; L1-L8 and L9-L16 under the LFO's, the four THROWS beside them; the eight lanes in two "
+          "SAGGA Mod wide: the LFO's six knobs and the MOVES page's five in a line; L1-L8 and L9-L16 under the LFO's, the four THROWS beside them; the eight lanes in two "
           "lines of four, three places each")
-    # SAGGA Break: the pads where they were, twice as wide
-    w = {c.param.name: c for c in mods["sagga_break"].WIDE.cells}
-    t = {c.param.name: c for c in mods["sagga_break"].TALL.cells}
-    check(all((w["s%d" % i].row, w["s%d" % i].col, w["s%d" % i].span_cols) == (t["s%d" % i].row, 2 * t["s%d" % i].col - 1, 2) for i in range(16))
-          and (w["s0"].row, w["s0"].col) == (4, 1) and all(w[n].col >= 9 for n in w if not re.match(r"^s\d+$", n))
-          and [(w[n].row, w[n].col) for n in ("chop", "rolls", "swap", "slices")] == [(4, 9 + i) for i in range(4)] and w["back"].span_cols == 2,
-          "SAGGA Break wide: the sixteen pads four by four, slice 1 bottom left, as on the tall page - each two places wide; the moves beside them, the knobs in the last line")
     # SAGGA Mutes: SAGGA Mutes Wide's page, and SAGGA Mutes Wide the one 0.33 drew
     mw, wide = load_plugin("sagga_mutes_wide")
     gw = [p for p in wide.params if p.__class__.__name__ == "LayoutGrid"][0]

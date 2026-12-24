@@ -20,9 +20,9 @@ cosa cambia) e `build/explore/rapporto.json`.
    tablet e il grid insieme** (REMOTE 13 + 14, il grid, la band in play), con una e con due porte USB (con due i valori
    tornano al hub sulla porta 2). 0.23: **cinque con i motori THEORY**: una band TECHNO; una REGGAETON
    (regole scritte a mano dalla 0.29) con GENRE LIVE; SOURCE FREE (nessun genere) con pattern di quattro battute, ferma; una GQOM
-   (0.29; prima era AMAPIANO) con il tablet e il grid; una HOUSE sulle MOSSE, dove RISER, DROP e l'energia riempiono e svuotano quello che i motori hanno fatto.
+   (0.29; prima era AMAPIANO) con il tablet e il grid; una HOUSE su MOVES, dove RISER, DROP e l'energia riempiono e svuotano quello che i motori hanno fatto.
    0.24: **una con le lunghezze**: una band TECHNO con la traccia 1 da 32 step (la seconda battuta sono le copie del
-   pattern) e la traccia 9 da 19 (tre copie: il polimetro; dalla 0.33 la 9, perché nel set la band lascia vuota la 8), sulle MOSSE con le mosse **alla battuta**: così una mossa
+   pattern) e la traccia 9 da 19 (tre copie: il polimetro; dalla 0.33 la 9, perché nel set la band lascia vuota la 8), su MOVES con le mosse **alla battuta**: così una mossa
    chiesta (LONGER e SHORTER comprese) è già successa quando la sonda guarda, due battute dopo. Nelle altre situazioni
    le mosse aspettano la fine della frase, 16 battute, e la sonda le vede solo in coda. E ogni situazione che nel nome
    promette una lunghezza viene controllata prima di cominciare: la 0.24, alla prima stesura, aveva lasciato "pattern
@@ -41,7 +41,7 @@ cosa cambia) e `build/explore/rapporto.json`.
    MIDI 10 (SAVE 5); KEYBOARD su CHORDS (SAVE 4). Il nome della situazione promette che il LEAD e il BASS sono pattern
    fatti nel modo nuovo (`thv` 3), e viene controllato prima di cominciare.
    0.27: **una con le cose nuove**. Una band dei motori in un progetto **senza tonalità** (dove l'arpeggio andava una
-   quinta sopra), EVOLVE acceso sul banco ogni 16 battute con **RETURN 50**, il profilo **SEMPLICE** (le pagine SEQ 2 e
+   quinta sopra), EVOLVE acceso sul banco ogni 16 battute con **RETURN 50**, il profilo **SIMPLE** (le pagine SEQ 2 e
    SEQ 3 si vedono solo mentre suonano: qui SEQ 3 c'è, EVOLVE è acceso), in play. Il nome promette il profilo, EVOLVE
    e il RETURN, e viene controllato prima di cominciare.
    0.28: **una con le cose nuove**. Le tracce sono dodici: una band TECHNO, la **traccia 12** scelta (la banca 9-12, che
@@ -70,10 +70,10 @@ cosa cambia) e `build/explore/rapporto.json`.
    13-16, cambia i canali.
    0.32: **una, con i tasti che non facevano niente**: la manopola MASTER sull'ENERGIA (SAVE + K1), una band TECHNO,
    l'LFO 1 su VEL copiato (LFO + nero 7) e incollato sull'LFO 2 (LFO + bianco 2, LFO + nero 8), la lane 2 della vista
-   CC in rampa (riga 8 pad 7), su SLIDE (pad 4) e copiata (riga 5 pad 13), la frase di 8 battute (MOSSE, riga 4 pad 13)
+   CC in rampa (riga 8 pad 7), su SLIDE (pad 4) e copiata (riga 5 pad 13), la frase di 8 battute (MOVES, riga 4 pad 13)
    e le mosse a ogni battuta (riga 6 pad 10), il tempo 140 (PROJ, riga 7 pad 15) e MUTE QUEUE (riga 5 pad 11), il
    tablet e il grid, in play. Prima di cominciare la sonda controlla il tempo e l'LFO. Nei gesti sono entrati i 128 pad
-   della **vista LIB** (senza un Pi: chiedono, e lo dicono). La regola ARMONIA conosceva la vista MOSSE con il nome di
+   della **vista LIB** (senza un Pi: chiedono, e lo dicono). La regola ARMONIA conosceva la vista MOVES con il nome di
    prima (VIAGGIO, fino alla 0.29): con le mosse alla battuta i suoi pad delle progressioni, del genere e della chiave
    cambiano l'armonia dentro le due battute che la sonda guarda - a mano, come PRESETS e GLO 3 K3; i pad 14-16 della
    riga 7 (HARMONY, LOCK, le battute) sono ARP 3 K1 e K3, anche sotto LOCK.
@@ -164,7 +164,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   la DIREZIONE di una traccia la lasciava uno step fuori dalla battuta (3 gesti: SAVE + SEL + nero 1, HOME 2 K1, SAVE +
   nero 1). Non c'entrano i motori: succedeva in ogni situazione, dalla 0.11. Corretto; è il test
   `t023_snapshot_direction`. La regola MOTORI è stata provata rompendo apposta il servizio dei motori in una copia del
-  firmware: 17 errori sulle MOSSE, zero sul firmware vero.
+  firmware: 17 errori su MOVES, zero sul firmware vero.
   Il giro completo della 0.23, a errore corretto: 73.819 gesti da soli in 22 situazioni, 8.797 coppie, 200 sessioni
   da 60 gesti, nessun errore; la suite di nuovo con AddressSanitizer e UndefinedBehaviorSanitizer, nessun errore.
 
@@ -174,7 +174,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   errore. La regola è stata provata rompendo apposta il servizio delle copie in una copia del firmware: 150 sessioni
   corte, 5 errori COPIE (il primo: `copie fuori posto dopo due battute: T1 (dal gesto 34 ...)`), zero sul firmware
   vero; nella situazione nuova, con la stessa rottura, bastano i gesti da soli: 73 errori COPIE. La situazione nuova, al primo giro, ha fatto vedere due cose che le regole non conoscevano, tutte e due il
-  firmware come deve essere: sulle MOSSE **K3 è il genere**, una mossa, e l'armonia lo segue (finché le mosse
+  firmware come deve essere: su MOVES **K3 è il genere**, una mossa, e l'armonia lo segue (finché le mosse
   aspettavano la fine della frase nessuna sonda lo vedeva arrivare: adesso ARMONIA lo sa); e l'**inizio del loop**
   spostato e rimesso lascia le copie come step (è fra i "Visti e voluti" del rapporto). Un limite da sapere: un
   errore che vuole tre gesti precisi di fila (uno snapshot salvato, una lunghezza cambiata, lo snapshot richiamato)
@@ -226,7 +226,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   battuta, le risposte con le note): una situazione nuova (sopra), e SAVE ha una pagina in più da sfogliare. Il giro
   completo: **94.367 gesti da soli in 28 situazioni, 11.197 coppie, 200 sessioni da 60 gesti, nessun errore, niente da
   guardare**. Un falso allarme del giro della 0.25 è stato capito e tolto: nelle coppie, dopo un gesto che apre le
-  MOSSE, la manopola ALG non sfoglia niente: sceglie *quando* parte una mossa in coda (PHRASE, BAR, BEAT). L'esploratore
+  MOVES, la manopola ALG non sfoglia niente: sceglie *quando* parte una mossa in coda (PHRASE, BAR, BEAT). L'esploratore
   la trattava come "sfogliare" e segnalava che la musica era cambiata; adesso lì è un comando. Il piano per l'FM-1 vero
   che va nello zip del Pi prende **ogni** situazione una volta (il numero era scritto a mano, 24, e le ultime
   situazioni della 0.25 ne restavano fuori): 27 sessioni più 4 con il tablet. Il banco: 26.
@@ -235,9 +235,9 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   prove con AddressSanitizer e UndefinedBehaviorSanitizer: nessun errore. L'analizzatore statico di clang su tutto il
   firmware: quattro avvisi, nessuno vero (li ho guardati uno per uno).
 
-* **Sulla 0.27** (il profilo SEMPLICE, RANDOM come un dado, il RETURN di EVOLVE, chi sta agendo, l'arpeggio senza
+* **Sulla 0.27** (il profilo SIMPLE, RANDOM come un dado, il RETURN di EVOLVE, chi sta agendo, l'arpeggio senza
   tonalità): una situazione nuova (sopra). Il primo giro completo ha trovato **un errore vecchio**, della 0.24, in una
-  sessione della HOUSE dei motori sulle MOSSE, ridotta a tre gesti: la traccia uno step più corta del suo pattern
+  sessione della HOUSE dei motori su MOVES, ridotta a tre gesti: la traccia uno step più corta del suo pattern
   (HOME 1 K2 -1: il pattern aspetta intero dopo il loop, con il segno della sua fine), la finestra EDIT e OCT+ (il
   cursore sul segno), ENV 5 K1 -1. Due battute dopo le copie erano fuori posto (regola COPIE). ENV K1 girato verso il
   basso su un passo senza lock non scriveva niente, ma segnava il passo come scritto: il segno non era più un segno, e
@@ -254,7 +254,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   La fuzz con i rilevatori (UndefinedBehaviorSanitizer) ha trovato subito **un errore della 0.28 stessa**: in HOME e in
   PERF la striscia dello schermo disegnava le celle 13-16 come tracce, leggendo oltre le dodici (senza i rilevatori non
   si vedeva). Corretto: le celle 13-16 sono spente, e lo guarda il test `t028_panel`. Il primo giro completo ha segnato
-  una coppia sulle MOSSE (ARMONIA: GLO 3 SEL + K3, poi ALG): il genere chiesto con K3 aspetta la fine della frase, ALG
+  una coppia su MOVES (ARMONIA: GLO 3 SEL + K3, poi ALG): il genere chiesto con K3 aspetta la fine della frase, ALG
   porta le mosse alla battuta e il genere, con l'armonia che lo segue, arriva dentro le due battute della sonda. Il
   cambio è di K3, una mossa: è fra i "Visti e voluti". E i due valori nuovi della sonda, `poly` e `lx`, vedono lo step
   che una manopola ha scritto e riscritto (SET, un lock al valore di prima): come gli hash, RITORNO non li guarda. Il
@@ -294,11 +294,11 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
 * **Sulla 0.32** (i tasti e i pad che non facevano niente da sempre: con EDIT, ENV, LFO e SAVE tenuti i neri e i bianchi
   che restavano, la manopola MASTER sull'ENERGIA, e i pad spenti di quasi ogni vista del grid): una situazione nuova
   (sopra) e i pad della vista LIB nei gesti. Il primo giro completo ha segnato **26 volte ARMONIA, tutte sulla vista
-  MOSSE**: la regola la conosceva come VIAGGIO, il suo nome fino alla 0.29, e con le mosse alla battuta della
+  MOVES**: la regola la conosceva come VIAGGIO, il suo nome fino alla 0.29, e con le mosse alla battuta della
   situazione nuova i pad delle progressioni, del genere e della chiave cambiano l'armonia dentro le due battute che la
   sonda guarda; i pad nuovi HARMONY e LOCK la cambiano subito. È a mano: la regola ora lo sa. Rileggendo i pad è venuto
-  fuori anche un errore della 0.32 prima di uscire: su REGIA, che ha le righe delle MOSSE, un pad di traccia tenuto non
-  tirava i dadi (il servizio guardava solo la vista MOSSE). Corretto; lo guarda `t032_grid3`. Il giro completo:
+  fuori anche un errore della 0.32 prima di uscire: su AUTO, che ha le righe di MOVES, un pad di traccia tenuto non
+  tirava i dadi (il servizio guardava solo la vista MOVES). Corretto; lo guarda `t032_grid3`. Il giro completo:
   **123.748 gesti da soli in 34 situazioni, 13.594 coppie, 200 sessioni da 60 gesti, nessun errore, niente da
   guardare** (13 minuti con due processori). Le prove fisse della 0.32 (`t032_panel`, `t032_grid`, `t032_grid2`,
   `t032_grid3` e `t032_maps` nel simulatore, l'ENERGIA nel cuore, la 0.31 vera presa da git in
@@ -319,10 +319,10 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     (`FONDO`, 1050 gesti in più per situazione): con il firmware della 0.32 trova l'errore al primo giro (`MORTO`,
     `ARP 5 K4 +127`, nella situazione con la progressione USER).
   * **Il secondo errore, trovato dai gesti nuovi.** `GLO 3 K4 -127` nella situazione con due porte USB: `MIDI`, un byte
-    che il MIDI non ha (249) mandato alla pagina. La chiave delle MOSSE girava intorno alle dodici note con un conto
+    che il MIDI non ha (249) mandato alla pagina. La chiave di MOVES girava intorno alle dodici note con un conto
     che reggeva due ottave in giù; oltre, la radice non era più una nota. Nessuna mano gira 25 scatti in un solo giro
     di lettura dei tasti, e dal tablet il salto è al più di undici: l'ha trovato solo il gesto nuovo. Corretto, con il
-    genere e la progressione delle MOSSE (che restavano nella lista, ma sull'elemento sbagliato).
+    genere e la progressione di MOVES (che restavano nella lista, ma sull'elemento sbagliato).
   * **I controller del remoto al massimo.** Lo stesso pensiero dal lato del tablet: ogni controller (0-119) dei tre
     canali che l'FM-1 ascolta (12 la traccia del tablet, 13 le pagine, 14 il remoto) mandato a 127, il valore che una
     manopola delle pagine non manda mai e un controller tuo può mandare. 359 gesti nelle sette situazioni con il
@@ -374,7 +374,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   * **Un difetto vero, del Pi: i messaggi mandati insieme.** L'FM-1 tiene un SysEx alla volta per il suo ciclo
     (`firmware/src/usb.c`: `sx_ready`), e uno che arriva intero mentre quello di prima aspetta non lo prende: lo conta
     soltanto (`sx_missed`). Il regista, il pilota e il giardino mandavano i loro uno dietro l'altro. Persi: l'ENERGIA
-    del pilota dopo un FILL e una SEZIONE (il 40 del RESPIRO cinque volte su sei, lo 0 del FINE tre su quattro), una
+    del pilota dopo un FILL e una SEZIONE (il 40 del BREAK cinque volte su sei, lo 0 dell'OUTRO tre su quattro), una
     volta la SEZIONE e l'ADESSO dell'inizio del brano, il REGIA LED che fa rosso il pad del giardino ogni volta, un
     VIGORE due volte in 26 sessioni. Mai persi i pattern del giardino e le sue mosse: nelle 13 sessioni con il solo
     giardino le note sono le stesse del simulatore, 46.142 a prova (diversa solo la forza di 85). Il simulatore
@@ -446,7 +446,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   subito per la prova (il primo riavvio dell'FM-1 è partito 5 secondi dopo la risposta del Pi) ed è ripartito alla fine;
   la libreria aveva 13 file prima e 13 dopo (il backup del banco non ci è finito). **L'FM-1 fa quello che fa il simulatore in tutte e 33.** Il confronto
   segnava una cosa sola, ed era tempo:
-  * **SIMULATORE, b031** (il profilo SEMPLICE, la band dei motori con EVOLVE): dalla sonda dopo il DICE della pagina
+  * **SIMULATORE, b031** (il profilo SIMPLE, la band dei motori con EVOLVE): dalla sonda dopo il DICE della pagina
     SAGGA Break i pattern e l'accordo erano diversi. Il dice prende i suoi numeri dal ms in cui tira. L'FM-1 ha preso il
     messaggio un ms prima di un tick di clock e l'ha lavorato dopo il tick, nel giro del suo programma: il dice del
     simulatore tirato lì, un ms dopo e senza il tick, è il suo. Il confronto spostava i messaggi tenendo il loro tick, e
@@ -513,7 +513,7 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
   guardate una per una, **nessuna era un errore del firmware**:
   * s021 e b020: la sonda letta un tick di clock prima dal FM-1, proprio sul tick che cambia qualcosa (il pattern che
     una coda cambia sulla battuta; il THROW FILTER che scivola: -10 e -9). Alla sonda dopo, uguali.
-  * b027: il dado della pagina Motori. L'FM-1 prende un messaggio dall'USB e lo lavora nel suo giro del ciclo, fino a
+  * b027: il dado della pagina Engines. L'FM-1 prende un messaggio dall'USB e lo lavora nel suo giro del ciclo, fino a
     8-9 ms dopo (il simulatore: 1 ms); con il messaggio spostato così, il simulatore tira lo stesso dado.
   * b024: la traccia 5 in 7:4 dentro un loop DJ di un 16esimo, uno step indietro per cinque sonde di fila: il passo di
     un poliritmo comincia fra due tick, e l'FM-1 lo fa al suo giro, pochi ms dopo. Poi di nuovo uguali.

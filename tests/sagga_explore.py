@@ -252,7 +252,7 @@ GRID_VIEWS = {                                             # from STEP: the view
     "TRACK2": [(S.GC_VTRACK, 0), (S.GC_VTRACK, 0)], "TRACK3": [(S.GC_VTRACK, 0), (S.GC_VTRACK, 0), (S.GC_VTRACK, 0)],
     "BEAT": [(S.GC_VTRACK, 1)], "EUCLID": [(S.GC_VTRACK, 1), (S.GC_VTRACK, 1)], "PROJ": [(S.GC_REC, 1)],
     "FX": [(S.GC_UNDO, 1)],
-    "MOSSE": [(S.GC_VPERF, 0), (S.GC_VPERF, 0), (S.GC_VPERF, 0)],   # (0.22: PERF, SONG, then the VIAGGIO view - 0.30: MOSSE)
+    "MOVES": [(S.GC_VPERF, 0), (S.GC_VPERF, 0), (S.GC_VPERF, 0)],   # (0.22: PERF, SONG, then the VIAGGIO view - 0.30: MOSSE, 0.47: MOVES)
     "LIB": [(S.GC_REC, 1), (S.GC_REC, 1)],                         # (0.32: PROJ, then LIB - no Pi here: it asks, it says so)
 }
 
@@ -390,7 +390,7 @@ def catalogo(veloce=False, grid=False, tablet=False):
     out.append(g_mods_btn([S.GLO, S.SEL], S.OCT_UP))                        # 0.12: the live octave (a command: the music moves)
     out.append(g_mods_btn([S.GLO, S.SEL], S.OCT_DOWN))
     out.append(g_hold_btn(S.REC, 700))                                       # TAKE
-    out.append(g_hold_mod_btn(S.SEL, S.GLO, 700))                            # (0.12-0.16 the journey off; 0.17 the MOSSE)
+    out.append(g_hold_mod_btn(S.SEL, S.GLO, 700))                            # (0.12-0.16 the journey off; 0.17 the MOVES)
     for b in (S.ARP, S.SEQ):                                                 # (ARP held 0.7 s alone; SEQ + a key held: the hold variants)
         out.append(g_hold_btn(b, 700))
     for i, j in ((0, 3), (2, 5), (4, 11), (0, 15), (7, 8)):
@@ -452,13 +452,13 @@ def _play(s, t):
 
 
 def _mosse(s, t):
-    """SEL + GLO, a tap: the MOSSE (and the studio again)"""
+    """SEL + GLO, a tap: the MOVES (and the studio again)"""
     s.press(t, S.SEL); s.tap_btn(t + 30, S.GLO); s.release(t + 90, S.SEL)
     return t + 150
 
 
 def _longer(s, t, n):
-    """0.24: the MOSSE's LONGER (SEL + black 6) n times - stopped: at once - every track twice as long; the studio again"""
+    """0.24: the MOVES page's LONGER (SEL + black 6) n times - stopped: at once - every track twice as long; the studio again"""
     t = _mosse(s, t)
     for _ in range(n):
         s.press(t, S.SEL); s.tap_key(t + 30, S.bk(5)); s.release(t + 100, S.SEL); t += 160
@@ -514,7 +514,7 @@ def sit_user_prog(s):
 
 
 def sit_viaggio(s):
-    """0.17: SEL + GLO, the MOSSE (PERF page 3: the black keys are the journey's moves); until 0.16 VIAGGIO mode"""
+    """0.17: SEL + GLO, the MOVES (PERF page 3: the black keys are the journey's moves); until 0.16 VIAGGIO mode"""
     t = _band(s, 200)
     s.press(t, S.SEL); s.tap_btn(t + 30, S.GLO); s.release(t + 90, S.SEL); t += 150
     return _play(s, t)
@@ -616,7 +616,7 @@ def sit_tablet2(s):                                         # ... with USB PORTS
 
 
 def _theory(s, t, d=15, l=25, m=10, ten=10):
-    """0.35: THEORY's four knobs (SEQ 8, every track) - by default DENSITY +30, LISTEN 50, MUTATE 20, TENSION +20 -; back
+    """0.35: THEORY's four knobs (SEQ's last page, every track) - by default DENSITY +30, LISTEN 50, MUTATE 20, TENSION +20 -; back
     on SEQ 1. (0.23-0.34: SEQ 8 K1 put the SOURCE on THEORY - the engines made the patterns; they are on no panel now)"""
     t = S.pg(s, t, S.SEQ, 7, [(k, v) for k, v in ((S.K1, d), (S.K2, l), (S.K3, m), (S.K4, ten)) if v])
     return S.pg(s, t, S.SEQ, 0)
@@ -644,7 +644,7 @@ def sit_theory_live(s):
 
 
 def sit_theory_long(s):
-    """0.35: tracks of four bars (the MOSSE's LONGER, twice: the library's phrase and the next one), THEORY on the DRUMS
+    """0.35: tracks of four bars (the MOVES page's LONGER, twice: the library's phrase and the next one), THEORY on the DRUMS
     alone (SEL + K1) thinner - DENSITY -30 - and drifting, MUTATE 40; stopped. (0.23-0.34: the SOURCE on FREE, a band
     of the engines of no genre; `lens` is there so that a name cannot promise what a set-up does not make)"""
     t = _longer(s, 200, 2)
@@ -655,7 +655,7 @@ def sit_theory_long(s):
 
 
 def sit_theory_mosse(s):
-    """0.35: a HOUSE band, THEORY, the MOSSE (SEL + GLO): the journey's moves - RISER, DROP, the energy, a FILL - move
+    """0.35: a HOUSE band, THEORY, the MOVES (SEL + GLO): the journey's moves - RISER, DROP, the energy, a FILL - move
     DENSITY's order, on every track; in play"""
     t = _genre(s, 200, 3)
     t = _band(s, t)
@@ -678,7 +678,7 @@ def sit_theory_tablet(s):
 def sit_024_lengths(s):
     """0.24: the length is the track's. A TECHNO band (the library's patterns: 16 steps each); track 1 at 32 (its second
     bar the pattern's COPIES), track 9 at 19 (three copies: the polymetre; 0.33: the 9, the stab's - the band leaves the 8,
-    the lead's, empty in the set); the MOSSE with the moves AT THE BAR (ALG),
+    the lead's, empty in the set); the MOVES with the moves AT THE BAR (ALG),
     so that a move asked - LONGER and SHORTER too - is there when the probe looks, two bars on; in play"""
     t = _band(s, 200)
     t = S.pg(s, t, S.HOME, 0, [(S.K2, 16)])                 # track 1: LENGTH 32 (stopped: at once)
@@ -693,7 +693,7 @@ def sit_024_lengths(s):
 def sit_025_78(s):
     """0.25: THE METRE. A bar of 14 steps - 7/8 as 2+2+3 (GLO 4 K1 two down; stopped: at once) -; a TECHNO band in it,
     THEORY on it (0.35: its rules read in the bar; 0.25-0.34: the engines made the band in it); track 2 at 28 (two bars: the second the pattern's copies), track
-    9 at 19 (a polymetre against the 14; 0.33: the 9 - the 8 is empty in the set); the MOSSE with the moves AT THE BAR, so that what is asked is there when the
+    9 at 19 (a polymetre against the 14; 0.33: the 9 - the 8 is empty in the set); the MOVES with the moves AT THE BAR, so that what is asked is there when the
     probe looks; in play"""
     t = S.pg(s, 200, S.GLO, 3, [(S.K1, -2)])
     t = _band(s, t)
@@ -737,7 +737,7 @@ def sit_026(s):
 
 
 def sit_027(s):
-    """0.27: the profile SEMPLICE (SAVE 1 K4: the lab's pages hidden while off); a band with no key, THEORY's MUTATE on it
+    """0.27: the profile SIMPLE (SAVE 1 K4: the lab's pages hidden while off); a band with no key, THEORY's MUTATE on it
     (0.35; 0.27-0.34: a band of the engines); EVOLVE running with RETURN 50 (SEQ 3 SEL + K2: half way between EVOLVE and
     DRIFT), on the bank; in play"""
     t = _band(s, 200)
@@ -747,7 +747,7 @@ def sit_027(s):
                                                             # gesture is looked at: a change of its would be the gesture's) ...
     t = S.pg(s, t, S.SEQ, 2, [(S.K2, -10)], sel=True)       # ... RETURN 50
     t = S.pg(s, t, S.SEQ, 0, keys=[S.bk(8)])                # ... on
-    t = S.pg(s, t, S.SAVE, 0, [(S.K4, 1)])                  # SEMPLICE (SEQ 3 stays: EVOLVE runs)
+    t = S.pg(s, t, S.SAVE, 0, [(S.K4, 1)])                  # SIMPLE (SEQ 3 stays: EVOLVE runs)
     return _play(s, t + 100)
 
 
@@ -849,7 +849,7 @@ def sit_032(s):
     """0.32: the keys and pads that did nothing since before. REMOTE 13 + 14 (SAVE + K2): the tablet too; the MASTER knob
     on the ENERGY (SAVE + K1); a TECHNO band; LFO 1 on, VEL (LFO 2 K1), copied (LFO + black 7) and pasted on LFO 2 (LFO
     + white 2, LFO + black 8); the grid: CC lane 2 a ramp up (row 8 pad 7), its mode SLIDE (pad 4), copied (row 5 pad
-    13); MOSSE: a phrase of 8 bars (row 4 pad 13), MOVES AT EVERY BAR (row 6 pad 10); PROJ: the tempo 140 (row 7 pad
+    13); MOVES: a phrase of 8 bars (row 4 pad 13), MOVES AT EVERY BAR (row 6 pad 10); PROJ: the tempo 140 (row 7 pad
     15), MUTE QUEUE on (row 5 pad 11); the grid back on STEP; in play"""
     s.press(100, S.SAVE); s.enc(130, S.K2, 1); s.enc(160, S.K1, 3); s.release(200, S.SAVE)
     s.raw(240, "attach")
@@ -859,7 +859,7 @@ def sit_032(s):
     s.press(t, S.LFO); s.tap_key(t + 30, S.bk(6)); s.tap_key(t + 110, S.wk(1)); s.tap_key(t + 190, S.bk(7))
     s.release(t + 260, S.LFO); t += 320                                                      # COPY, LFO 2 on, PASTE
     t = S.pg(s, t, S.LFO, 0)
-    for view, pads in (("CC", ((1, 4), (6, 7), (3, 7), (12, 4))), ("MOSSE", ((12, 3), (9, 5))), ("PROJ", ((14, 6), (10, 4)))):
+    for view, pads in (("CC", ((1, 4), (6, 7), (3, 7), (12, 4))), ("MOVES", ((12, 3), (9, 5))), ("PROJ", ((14, 6), (10, 4)))):
         t = _grid_view(s, t, view)
         for x, y in pads:
             s.pad(t, x, y, hold=40); t += 80
@@ -938,7 +938,7 @@ SITUAZIONI = [
     Situazione("progressione USER, FOLLOW RETRIG, 3+3+2, in play", sit_user_prog),
     Situazione("GENRE LIVE, band in play", sit_genre_live),
     Situazione("BREAK sulla traccia 1, band in play", sit_break),
-    Situazione("MOSSE in play", sit_viaggio),
+    Situazione("MOVES in play", sit_viaggio),
     Situazione("PERF in play", sit_perf),
     Situazione("note lunghe e loop fra due step, in play", sit_note_loop, band=False),
     Situazione("0.13 CHAIN LIST, MOTION, KEYBOARD, SLIDE, in play", sit_013_live),
@@ -952,10 +952,10 @@ SITUAZIONI = [
     Situazione("0.35 THEORY: tracce di 4 battute, solo la batteria (DENSITY -30, MUTATE 40), fermo", sit_theory_long,
                lens={1: (64, 32), 2: (64, 32)}, want={"G": {"tld": 20, "tlm": 40, "tls": 1}}),
     Situazione("0.35 THEORY: GQOM, tablet e grid, le quattro manopole su, in play", sit_theory_tablet, grid=True, tablet=True, want={"G": TH_WANT}),
-    Situazione("0.35 THEORY: HOUSE, le MOSSE (RISER, DROP, energia, FILL) sull'ordine di DENSITY, in play", sit_theory_mosse, want={"G": TH_WANT}),
-    Situazione("0.24 le lunghezze: traccia 1 da 32 e traccia 9 da 19 con le copie, le MOSSE alla battuta, in play", sit_024_lengths,
+    Situazione("0.35 THEORY: HOUSE, MOVES (RISER, DROP, energia, FILL) sull'ordine di DENSITY, in play", sit_theory_mosse, want={"G": TH_WANT}),
+    Situazione("0.24 le lunghezze: traccia 1 da 32 e traccia 9 da 19 con le copie, le mosse alla battuta, in play", sit_024_lengths,
                lens={1: (32, 16), 2: (16, 16), 9: (19, 16)}),      # (0.33: the 9 - in the set TECHNO's band leaves the 8, the lead's, empty)
-    Situazione("0.25 il metro: 7/8 (2+2+3), band TECHNO con THEORY, traccia 2 da 28 e traccia 9 da 19, le MOSSE alla battuta, in play", sit_025_78,
+    Situazione("0.25 il metro: 7/8 (2+2+3), band TECHNO con THEORY, traccia 2 da 28 e traccia 9 da 19, le mosse alla battuta, in play", sit_025_78,
                lens={1: (14, 14), 2: (28, 14), 9: (19, 14)}),
     Situazione("0.25 il metro: 5/4, HOUSE band della libreria, armonia, traccia 1 da 40, in play", sit_025_54,
                lens={1: (40, 20), 2: (20, 20)}),
@@ -965,7 +965,7 @@ SITUAZIONI = [
                want={8: {"fm": 3, "follow": 1}, "G": {"harm": 1, "hlock": 0, "tlt": 80}}),
     Situazione("0.26 il metro di cinque: 5/4, band TRANCE, il LEAD in MELODY, LISTEN e TENSION, il CLICK su un canale MIDI, KEYBOARD CHORDS, le scene portano il metro, in play", sit_026,
                lens={1: (20, 20), 3: (20, 20)}, want={8: {"fm": 3}, "G": {"harm": 1, "tll": 80, "tlt": 70}}),
-    Situazione("0.27 il profilo SEMPLICE: band senza tonalita' con MUTATE, EVOLVE ogni 16 battute con RITORNO 50 sul banco, in play", sit_027,
+    Situazione("0.27 il profilo SIMPLE: band senza tonalita' con MUTATE, EVOLVE ogni 16 battute con RITORNO 50 sul banco, in play", sit_027,
                want={"G": {"prof": 2, "evo": 1, "ret": 50, "tlm": 30}}),
     Situazione("0.28 dodici tracce: la traccia 12 (la banca 9-12), un accordo di sei note, i lock delle lane 7 e 8, band in play", sit_028,
                want={12: {"poly": 6, "lx": 1}, "G": {"sel": 12}}),
@@ -975,7 +975,7 @@ SITUAZIONI = [
                grid=True, tablet=True, want={"G": {"scene": 31, "sbank": 8, "son": 1, "spos": 64, "slen": 70}}),
     Situazione("0.31 i gruppi e la banca 9-12: la traccia 10, la T9 muta dal bottone 12, un LFO VEL sul gruppo BASS, il LOOP senza la batteria, tablet e grid, band in play", sit_031,
                grid=True, tablet=True, want={"G": {"sel": 10, "mute": "0100", "lfot": 17, "lfod": 1, "lmask": "07E0"}}),      # (0.34: the set's tunes - tracks 6 to 11; 0.34.1: the 12 has techno's ride again, a drum)
-    Situazione("0.32 i tasti che non facevano niente: la manopola MASTER sull'ENERGIA, l'LFO 1 copiato sul 2, la lane 2 in rampa e SLIDE, la frase di 8, le MOSSE alla battuta, tempo 140, tablet e grid, band in play", sit_032,
+    Situazione("0.32 i tasti che non facevano niente: la manopola MASTER sull'ENERGIA, l'LFO 1 copiato sul 2, la lane 2 in rampa e SLIDE, la frase di 8, le mosse alla battuta, tempo 140, tablet e grid, band in play", sit_032,
                grid=True, tablet=True, want={"G": {"bpm": 140, "lfosel": 1, "lfod": 1}}),
     Situazione("0.32.1 le 32 scene e le 16 snapshot dal tablet: SCENES e SNAPS su 9-16, la scena 11 e la snapshot 10 dalla pagina Remote, tablet e grid, band in play", sit_0321,
                grid=True, tablet=True, want={"G": {"scene": 10, "snap": 9, "sbank": 8}}),   # (the panel's bank of snapshots went with the store)
@@ -1196,19 +1196,19 @@ def is_music(field):
 #  PROG until 0.39, does nothing now - nor does the grid's pad 11 of the tools); SEQ + SEL + black 1: DICE PROG, black 7: BAND; 0.12: the harmony is ARP 3 / 4 (HARMONY, HARMONY 2), the user progressions ARP 5
 #  / 6, PICK (ARP + SEL + a key) sets those knobs by key; GLO 3 K3 is the set's genre: a move (stopped it happens
 #  at once), and the harmony follows a genre that is played, as with a load; 0.16: EDIT + ARP copies the progression into a
-#  USER slot, which plays from then on; 0.17: PRESETS on the MOSSE (GLO 3) is the progression, a move of the set)
+#  USER slot, which plays from then on; 0.17: PRESETS on the MOVES (GLO 3) is the progression, a move of the set)
 HARM_OK = re.compile(r"^(EDIT\+ARP$|ARP [34] (SEL\+)?K[1-4]|ARP [3456]\+?SEL\+(bianco|nero) |ARP [56] |SEQ\+(SEL\+)?nero (1|5|7)$|SEQ\+(SEL\+)?bianco 10$|"
                      r"finestra SEQ\+nero (1|5|7)$|finestra SEQ\+bianco 10$|finestra ARP K[1-4] |grid PICK pad |"
-                     r"GLO 3 (SEL\+)?K3 |GLO 3 PRESETS |grid BEAT|grid PERF|grid SONG|grid (VIAGGIO|MOSSE|REGIA)|grid (SHIFT\+)?scena|grid pattern|grid TRACK (SHIFT\+)?pad 10,1$|"
+                     r"GLO 3 (SEL\+)?K3 |GLO 3 PRESETS |grid BEAT|grid PERF|grid SONG|grid (VIAGGIO|MOSSE|REGIA|MOVES|AUTO)|grid (SHIFT\+)?scena|grid pattern|grid TRACK (SHIFT\+)?pad 10,1$|"
                      r"HOME\+SAVE|SAVE, SAVE|tablet (DICE|BEAT)$|"       # (0.18: the tablet's DICE and BEAT are SEQ's)
                      r"tablet CH13 CC(31|11[578]) 127$|tablet CH14 CC(8[0-4]|117) 127$)")
-#   (0.32.1: the controllers at 127 - channel 13's 31 the MOSSE's next progression, 115 their genre, 117 the progression,
+#   (0.32.1: the controllers at 127 - channel 13's 31 the MOVES page's next progression, 115 their genre, 117 the progression,
 #    118 the HARMONY's state (the pages' knobs); channel 14's 80-84 the dice, 117 HARMONY on / off: by hand, from the tablet)
-#   (0.32: the view is MOSSE since 0.30 - "grid VIAGGIO" matched nothing since, unseen while a progression's pad there
+#   (0.32: the view is MOSSE since 0.30, MOVES since 0.47 - "grid VIAGGIO" matched nothing since, unseen while a progression's pad there
 #    waited for the phrase's end; the 0.32 situation moves at the bar. Its row 6 pads 12-13 are the genre - / + (as GLO 3
 #    K3), row 7 pads 1-13 the progressions (PRESETS), 14-16 HARMONY on / off, LOCK, the bars (ARP 3 K1, K3): by hand)
 HARM_OK_LOCK = re.compile(r"^(EDIT\+ARP$|ARP [34] (SEL\+)?K[1-4]|ARP [3456]\+?SEL\+(bianco|nero) |ARP [56] |SEQ\+SEL\+nero 1|HOME\+SAVE|SAVE, SAVE|finestra ARP K[1-4] |"
-                          r"grid (MOSSE|REGIA) pad 1[456],7$|tablet CH13 CC(31|11[78]) 127$|tablet CH14 CC117 127$)")
+                          r"grid (MOSSE|REGIA|MOVES|AUTO) pad 1[456],7$|tablet CH13 CC(31|11[78]) 127$|tablet CH14 CC117 127$)")
 # the gestures that may change a track's MIDI channel
 CH_OK = re.compile(r"^(HOME 1 (SEL\+)?K1|HOME\+SEL\+(bianco|nero) |HOME\+SAVE|finestra HOME K1 |grid TRACK3 (SHIFT\+)?pad \d+,8|grid (SHIFT\+)?scena|"
                    r"grid PICK pad \d+,1$|grid PROJ (SHIFT\+)?pad 1[3-6],4$)")
@@ -1280,10 +1280,10 @@ ACCETTATI = [
     # 0.25, seen with the first situation that leaves a melody's track selected: the pen is the last note set
     ("RITORNO", r"^EDIT SEL\+K[1-4] ", "0.25: la nota di uno step girata e rimessa lascia la PENNA su quella nota (la penna e' l'ultima nota "
      "scritta: SEL + K4); lo step e la musica sono quelli di prima (T.pen)", r"^T\d+\.pen "),
-    # 0.28, seen in a pair of the full round: the genre of the MOSSE (K3, a move, which HARM_OK knows) waits for the end
+    # 0.28, seen in a pair of the full round: the genre of the MOVES (K3, a move, which HARM_OK knows) waits for the end
     # of the phrase; ALG right after it brings the moves to the bar, so the genre - and the harmony that follows it -
     # arrives inside the two bars the probe looks at. The change is K3's
-    ("ARMONIA", r"^GLO 3 (SEL\+)?K3 [^,]*, poi (GLO 3 )?(SEL\+)?ALG ", "0.28: il genere delle MOSSE (K3, una mossa) aspetta la fine della "
+    ("ARMONIA", r"^GLO 3 (SEL\+)?K3 [^,]*, poi (GLO 3 )?(SEL\+)?ALG ", "0.28: il genere di MOVES (K3, una mossa) aspetta la fine della "
      "frase; ALG subito dopo porta le mosse alla battuta, e il genere - con l'armonia che lo segue - arriva dentro le due battute "
      "che la sonda guarda: il cambio e' di K3 (G.hgenre)", r"^G\.hgenre "),
 ]
@@ -1356,8 +1356,8 @@ def _check(sit, g, base, br, null, findings, off):
     harm = [(f, a, b) for f, a, b in after if f in ("G.hgenre", "G.hprog", "G.harm", "G.hlock")]
     locked = base["G"].get("hlock") == "1"
     live_genre = base["G"].get("gmode") == "2" and "PRESETS" in name     # (GENRE LIVE: a genre change reloads: wanted)
-    mosse_prog = base["G"].get("vg") == "1" and re.match(r"^PRESETS ", name)   # (0.17: on the MOSSE PRESETS is the progression, a move)
-    # 0.24: on the MOSSE K3 is the GENRE, a move too (GLO 3 K3 with GLO held, which HARM_OK knows): the harmony follows
+    mosse_prog = base["G"].get("vg") == "1" and re.match(r"^PRESETS ", name)   # (0.17: on the MOVES PRESETS is the progression, a move)
+    # 0.24: on the MOVES K3 is the GENRE, a move too (GLO 3 K3 with GLO held, which HARM_OK knows): the harmony follows
     # the set's genre unless it is locked. Nothing saw it until a situation had the moves AT THE BAR: at the phrase's end
     # (the others) a move asked is still in the queue when the probe looks, two bars on
     mosse_genre = base["G"].get("vg") == "1" and not locked and re.match(r"^K3 ", name)
@@ -1571,7 +1571,7 @@ def pass_coppie(sits, gestures, jobs, findings, rnd, n_pairs):
                                                                          (y.name.split(" ")[0] in ("SEQ", "HOME", "ARP", "LFO", "ENV", "SAVE", "GLO") and re.match(r"^\w+ \d", y.name))):   # (0.12: the window's DICE too; a page reached with OCT)
                 yy = Gesto(y.name, "dado", y.do, y.tags)                # (a dice waits: OCT keeps or puts it back, ALG goes through the rolls)
             elif after_a.get("G", {}).get("vg") == "1" and re.match(r"^ALG [+-]1$", y.name):
-                yy = Gesto(y.name, "comando", y.do, y.tags)             # (0.26: A opened the MOSSE - there ALG says WHEN a move waits for: a command, not a page turned)
+                yy = Gesto(y.name, "comando", y.do, y.tags)             # (0.26: A opened the MOVES - there ALG says WHEN a move waits for: a command, not a page turned)
             check_branch(sit, yy, after_a, br, alone, local, label="%s, poi %s" % (x.name, y.name), off=T_AFTER)
             count[0] += 1
         return local

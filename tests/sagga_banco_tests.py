@@ -114,7 +114,7 @@ class CountFM1(HX.CountMixin, BancoFM1):
 
 
 FM1, SYNTH, LP = 24, 28, 32
-PAGE_CLIENT = {"sagga_remote": 130, "sagga_mutes": 131, "sagga_motori": 132, "sagga_break": 133, "sagga_mod": 134, "sagga_live": 135}
+PAGE_CLIENT = {"sagga_remote": 130, "sagga_mutes": 131, "sagga_motori": 132, "sagga_mod": 134, "sagga_live": 135}
 
 
 def schema_of(name):
@@ -130,7 +130,7 @@ def schema_of(name):
 class FakeAPI:
     """RaspiMIDIHub's API as sagga_banco.py uses it: the devices, the cells, the pages (a PATCH presses a cell: the
     page's own code makes the messages, the matrix carries them to the FM-1 when the cell page -> FM-1 port 2 is there)"""
-    def __init__(self, dev, pages=("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_break", "sagga_mod"), own=None,
+    def __init__(self, dev, pages=("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_mod"), own=None,
                  routing="none", extra_conns=(), launchpad=False):
         self.dev, self.pages, self.own, self.routing = dev, list(pages), own or {}, routing
         self.patches, self.posts, self.deletes, self.synth_during = [], [], [], 0
@@ -366,11 +366,11 @@ def t_audit():
           "a page not added (seen), a synth that sends to the FM-1 (to look at) (%s)" % f)
     a = FakeAPI(dev, routing="all", extra_conns=[(FM1, 1, SYNTH, 0), (LP, 0, FM1, 1)], launchpad=True)
     a.conns.discard((PAGE_CLIENT["sagga_mutes"], 0, FM1, 1))
-    a.conns.discard((FM1, 1, PAGE_CLIENT["sagga_break"], 0))
+    a.conns.discard((FM1, 1, PAGE_CLIENT["sagga_mod"], 0))
     f, _ = R.audit(a, services={"sagga-grid-bridge": ("failed", "active")})
     txt = " | ".join("%s: %s" % x for x in f)
     for what, cond in (("Connect all", "Default routing" in txt), ("the cell Mutes -> FM-1 port 2", "manca la cella SAGGA Mutes -> FM-1 porta 2" in txt),
-                       ("the cell FM-1 -> Break", "manca la cella FM-1 porta 2 -> SAGGA Break" in txt and "DA GUARDARE: manca la cella FM-1" in txt),
+                       ("the cell FM-1 -> Mod", "manca la cella FM-1 porta 2 -> SAGGA Mod" in txt and "DA GUARDARE: manca la cella FM-1" in txt),
                        ("the Launchpad's cell", "ERRORE: il Launchpad ha una cella" in txt),
                        ("FM-1 port 2 to a synth", "ERRORE: la porta 2 dell'FM-1 va a MicroFreak" in txt),
                        ("the bridge's service", "sagga-grid-bridge e' failed" in txt)):
@@ -519,18 +519,19 @@ def t_lost_cells():
     dev = BancoFM1()
     api = LosingAPI(dev)
     before = set(api.conns)
+    two = 2 * len(api.pages)                         # (a page has two cells: to the FM-1 and back)
     rc, data, report, log, status, left = run_main(dev, api, FakeSystem())
-    check(rc == 0 and data and len(data["sessioni"]) == 2 and api.lost >= 20, "two sessions, the cells lost at each reboot (%s %s)" % (rc, api.lost))
+    check(rc == 0 and data and len(data["sessioni"]) == 2 and api.lost >= 2 * two, "two sessions, the cells lost at each reboot (%s %s)" % (rc, api.lost))
     check(api.conns == before and not left, "at the end the matrix as it was (%s)" % sorted(api.conns ^ before))
     for s_ in (data or {}).get("sessioni", []):
         hw = s_["fm1"]
-        check(hw["celle_fm1"]["rimesse"] == 10 and not hw["celle_fm1"]["non_tornano"],
-              "%s: the 10 cells of the pages put back before the session (%s)" % (s_["nome"], hw["celle_fm1"]))
+        check(hw["celle_fm1"]["rimesse"] == two and not hw["celle_fm1"]["non_tornano"],
+              "%s: the %d cells of the pages put back before the session (%s)" % (s_["nome"], two, hw["celle_fm1"]))
         via = [r for r in hw["reali_fatti"] if r[1] == "pagina"]
         check(len(via) == 3 and not hw["valori"]["sbagliati"], "%s: the pages through the hub, their values back (%s)" % (s_["nome"], hw["valori"]))
-    check("RaspiMIDIHub aveva perso 10 celle dell'FM-1 nel riavvio" in log and "VALORI" not in log and "il Pi le ha rimesse" in report,
+    check("RaspiMIDIHub aveva perso %d celle dell'FM-1 nel riavvio" % two in log and "VALORI" not in log and "il Pi le ha rimesse" in report,
           "said in the log and the report (%s)" % report[-300:])
-    check(data and data["fatti"].get("celle_rimesse") == 30, "the count in the raccolta: 2 sessions and the CLOSE (%s)" % (data or {}).get("fatti"))
+    check(data and data["fatti"].get("celle_rimesse") == 3 * two, "the count in the raccolta: 2 sessions and the CLOSE (%s)" % (data or {}).get("fatti"))
 
 
 def t_deaf_reboot():

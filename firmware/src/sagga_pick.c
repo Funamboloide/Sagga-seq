@@ -505,7 +505,7 @@ static void pick_map_lines(int g, char *l1, char *l2)
     p = put_s(l1, g == PG_ARP && track_break(selected_track) ? "W CHOP 1-16  B ROLL HALF DBL" :
                   g == PG_ARP && track_drum(selected_track) ? "W PLAY  B1-4 REPEAT (PLAYING)" :
                   g == PG_EDIT ? "B LCK CPY PST CLR PLN TIE SLD" :
-                  g == PG_GLO && perf_page == 2u ? "B FIL BRK RIS DRP HLF DBL ..." : L1[g]);   /* (0.13; 0.17 the MOSSE) */
+                  g == PG_GLO && perf_page == 2u ? "B FIL BRK RIS DRP HLF DBL ..." : L1[g]);   /* (0.13; 0.17 the MOVES) */
     *p = 0;
     p = put_s(l2, L2[g] && !(eff_held() & (1u << BTN_SEL)) ? L2[g] : pick_kind_help(&d));
     *p = 0;
@@ -520,7 +520,7 @@ static uint8_t pick_map_any(uint32_t held, char *l1, char *l2)
     if (held & (1u << BTN_SAVE)) { a = "W SLOT 9/10SNP 11-15 PI 16SET"; b = "B SNAP SEL+B STORE 9CAP 10SND"; }   /* (0.30: the bank; the set, was JOURNEY;
                                                                     * 0.32: 11-15 the Pi's - EXPORT, the pattern, the progression, the setlist) */
     else if (held & (1u << BTN_FX)) { a = "W: FX  B: LOOPS RESTART STOP"; b = "B11 EXIT  SEL+K: THROWS"; }
-    else if (held & (1u << BTN_SEL)) { a = "KEYS: STEP NOTE  OCT: OCTAVE"; b = "SEL+GLO: MOSSE  SEL+PLAY: GO"; }
+    else if (held & (1u << BTN_SEL)) { a = "KEYS: STEP NOTE  OCT: OCTAVE"; b = "SEL+GLO: MOVES  SEL+PLAY: GO"; }
     if (!a) return 0u;
     { char *p = put_s(l1, a); *p = 0; p = put_s(l2, b); *p = 0; }
     return 1u;

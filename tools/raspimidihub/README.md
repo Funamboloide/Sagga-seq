@@ -1,12 +1,17 @@
-# SAGGA Remote, Mutes, Motori, Break, Mod, Live, BeatStep: the RaspiMIDIHub plugins of SAGGA SEQ (0.12 - 0.35)
+# SAGGA Remote, Mutes, Engines, Mod, Live, BeatStep: the RaspiMIDIHub plugins of SAGGA SEQ (0.12 - 0.47)
+
+**0.47: two names.** SAGGA Motori is called **SAGGA Engines** - its folder is still `sagga_motori` (the page's kind in
+RaspiMIDIHub: a page that is there, its cells and what it remembers hang on it), and `install_hub.sh` renames a page
+still called "SAGGA Motori N". **SAGGA Break is gone** (the break in slices: its track mode left the FM-1's panel in
+0.37): `install_hub.sh` takes its page out of RaspiMIDIHub and removes the folder. The MOSSE are the **MOVES**.
 
 Six pages of the hub's web interface (and, 0.20, SAGGA BeatStep: below) (open them full screen on the phone or a tablet) that send SAGGA SEQ's commands
 to the FM-1 as Control Changes on MIDI channels 14, 13 and 12 (the map: docs/SAGGA-SEQ.md, "SAGGA REMOTE", "channel 13",
-"channel 12"). Channels 13 and 12 need **SAVE K2 = REMOTE 13 + 14** on the FM-1 (the default of the PALCO profile; the
+"channel 12"). Channels 13 and 12 need **SAVE K2 = REMOTE 13 + 14** on the FM-1 (the default of the STAGE profile; the
 0.12 pages all use it).
 
 **0.18: the tablet has a track of its own.** What the pages do on "the selected track" (the pads, the lanes, TAKE, the
-LFO, MODE, the break) they do on the tablet's track, chosen with TRACK (SAGGA Live, Motori, Mod: channel 13 CC 112);
+LFO, MODE) they do on the tablet's track, chosen with TRACK (SAGGA Live, Engines, Mod: channel 13 CC 112);
 the FM-1 keeps its own track, page and cursor (its screen says `TAB T5: ...` when the tablet did something). **And the
 FM-1 sends its values back** (USB PORTS 2: on its port 2): the knobs and switches of the pages move when the FM-1
 changes them.
@@ -20,7 +25,7 @@ Zynthian. docs/SAGGA-ZYNTHIAN.md; tests/sagga_pagine_tests.py.
 
 ## 0.35: SAGGA Live's THEORY
 
-SAGGA Live 0.35.0 (with an FM-1 0.35): the row of THEORY is **DENSITY, LISTEN, MUTATE, TENSION** - SEQ 8's four knobs
+SAGGA Live 0.35.0 (with an FM-1 0.35): the row of THEORY is **DENSITY, LISTEN, MUTATE, TENSION** - the four knobs of SEQ's THEORY page (SEQ 7 since 0.47)
 on the FM-1, for every track at once (channel 12 CC 56-59, the value 0-100; DENSITY and TENSION shown -50 .. +50,
 0 the parts as written). Until 0.34 the row was the engines' SOURCE, NEXT SEED, SEED and VARIATION: an FM-1 0.34 takes
 these numbers as those (wire this page to an FM-1 0.35). The other five pages are 0.34.2's.
@@ -38,20 +43,19 @@ short scroll away).
 |---|---|---|
 | **SAGGA Live** | 12 x 5 | the tall page's rows of four stay groups of four, three to a line, in the same order; MUTE 1-12 in one line at the bottom |
 | **SAGGA Remote** | 12 x 7 | line 1 the transport, FILL .. PANIC, EXIT LOOP .. MUTE QUEUE; line 2 the loops, the repeats, the tempo; line 3 SCENE - / + .. FREEZE and **the eight scenes**; line 4 SCENES (which eight), **MORPH six places long**, MORPH TO, the macros; line 5 SNAPS (which eight) and TRANSPOSE .. HEAT under the macros; line 6 **SNAP 1-8** with HARMONY, ECHO, WRITE LIVE, TAKE; line 7 **each STORE under its SNAP** with CC CAPTURE, SEND SOUND, PATCHES |
-| **SAGGA Motori** | 12 x 6 | **a column a track**, track 1 on the left: a row of MUTES, of PATTERNS (PAT), of LENGTHS (LEN), of RETRIGS, of KILLS; the tablet's track under them |
-| **SAGGA Mod** | 12 x 5 | the LFO's six knobs and the MOSSE's five in a line; L1-L8 and L9-L16 under them, the four THROWS beside; the eight lanes in two lines of four, each three places long |
-| **SAGGA Break** | 12 x 4 | the sixteen pads four by four as before (slice 1 bottom left), each two places wide; the moves, TAKE and the knobs beside them |
+| **SAGGA Engines** | 12 x 6 | **a column a track**, track 1 on the left: a row of MUTES, of PATTERNS (PAT), of LENGTHS (LEN), of RETRIGS, of KILLS; the tablet's track under them |
+| **SAGGA Mod** | 12 x 5 | the LFO's six knobs and the MOVES page's five in a line; L1-L8 and L9-L16 under them, the four THROWS beside; the eight lanes in two lines of four, each three places long |
 | **SAGGA Mutes** | 16 x 4 | SAGGA Mutes Wide's page: a row of MUTES, of SOLOS, of KILLS, of RETRIGS - the twelve tracks, then the four groups |
 
 **They are the same pages**: the same cells with the same names, channels and CCs, so the instances you have, their
 wiring in the matrix, the labels and bindings you gave a cell all stay - only the places change. A label must fit its
 cell in one line here (in two lines its knob would sit lower than its neighbours'; longer, it would lie over the next
 label), so a few are shorter on the wide pages: GRV AMT and FX AMT (Live); PLAY, STOP@BAR, MUTE Q, TRANSP., EVO AMT,
-CC CAPT., SEND SND (Remote); PAT and LEN (Motori); PROGR. (Mod); MEL, KILL ALL-T, RTRG (Mutes, as on SAGGA Mutes Wide).
+CC CAPT., SEND SND (Remote); PAT and LEN (Engines); PROGR. (Mod); MEL, KILL ALL-T, RTRG (Mutes, as on SAGGA Mutes Wide).
 Their places and labels were drawn and measured in a browser with RaspiMIDIHub's own style sheet (6.0.1), not on a
 tablet.
 
-**TALL**, the pages as they were until 0.34.1 (four cells a row; Motori five), is still in every page, for a phone held
+**TALL**, the pages as they were until 0.34.1 (four cells a row; Engines five), is still in every page, for a phone held
 upright: on the Pi's own page (port 8090), **LE PAGINE DEL TABLET**, *Larghe* / *Strette*. It writes the word in
 `/boot/firmware/sagga/pagine.txt` (`larghe`, or no file: wide; `strette`: tall) and starts RaspiMIDIHub again - a page
 is drawn when the hub starts, and all six go the same way. By hand: write the file, `sudo systemctl restart
@@ -78,17 +82,11 @@ lowest, and the list began with an empty name: 1 was shown blank and 2 read X1.
   0.28: twelve tracks (until 0.27: sixteen). **0.33: the SOLOS, under the mutes** - SOLO 1-12, SOLO DRUMS / BASS /
   MELODIC, NO SOLO: taps on MIDI channel 12 (CC 64-75, 76-78, 79 - channel 14 has no number left), heard by the FM-1
   with REMOTE 13 + 14 (SAVE + K2). The tall page is sixteen rows now: the mutes, the solos, the kills, the RETRIGs.
-* **SAGGA Motori** (0.12): a row a track on the tall page (0.28: twelve rows; wide: a column a track): MUTE, PATTERN 1-8 (at the QUANTISE moment), LENGTH 1-64 (at the bar), RETRIG,
+* **SAGGA Engines** (0.12): a row a track on the tall page (0.28: twelve rows; wide: a column a track): MUTE, PATTERN 1-8 (at the QUANTISE moment), LENGTH 1-64 (at the bar), RETRIG,
   KILL; under them the tablet's TRACK and its MODE (FREE, IN KEY, DRUM; 0.37: TAPE and BREAK no more), DICE, UNDO, KEEP DICE.
-* **SAGGA Break** (0.12): sixteen slice pads (slice 1 bottom left), ROLL and ROLL/2 (held), HALF, DOUBLE, BACKWARDS,
-  DICE, RESET, TAKE; the knobs CHOP (the library of sixteen re-orders, the FM-1's white keys), ROLLS, SWAP, SLICES (8 / 16
-  / 32). The tablet's track must be a BREAK: its PEN note is slice 1 on the sampler. **0.37: the FM-1 makes no new BREAK
-  tracks**: this page is for the BREAK track of a project made before (on any other track the pads play its notes from C1);
-  if you have none, take the page off the hub.
-  0.21: ROLLS, SWAP and SLICES show the tablet's track's (they follow TRACK and the FM-1, as the other pages' knobs).
 * **SAGGA Mod** (0.12): one LFO at a time (which, ON, SHAPE, RATE, DEPTH, DEST), the eight lanes of the tablet's
   track (their base, sent as you move it; 0.28.1: lanes 7 and 8, on channel 12 CC 62 / 63 - with an FM-1 0.28.1 or
-  later; SHAPE goes on to ENV and DEST to MOD ONLY, as on the FM-1), the four THROWS (the macros that spring back to 0 over a bar), the MOSSE's
+  later; SHAPE goes on to ENV and DEST to MOD ONLY, as on the FM-1), the four THROWS (the macros that spring back to 0 over a bar), the MOVES page's
   (VIAGGIO's until 0.29) ENERGY, GENRE, KEY, the harmony's PROGRESSION and state; under them **L1-L16, the sixteen LFOs on / off at once**
   (each a note on channel 13, 100 + the LFO; the hub shows a CC 0 binding on those cells: a placeholder the FM-1 ignores).
   0.13: RATE goes on to the triplets (1/4T, 1/8T, 1/16T, 1/32T), as the FM-1's LFO RATE does. 0.18: GENRE reaches
@@ -98,7 +96,7 @@ lowest, and the list began with an empty name: 1 was shown blank and 2 read X1.
   MODE, MUTE, SOLO, PATTERN, LENGTH, OCTAVE, RETRIG; SWING, GROOVE, GROOVE AMT, FOLLOW; ARP, OCTAVES, RATE (1/4, 1/2:
   a note every 4 / 2 steps), RUN; CHORD; MIDI FX (READY), FX AMOUNT, FX GO (0.19: the effect shown joins the track's chain, again: it leaves); ALGO (READY), A, B, C, ALGO GO; PULSES,
   ROTATION, EUCLID; COOK, BEAT, PROPOSAL, QUEUE; DICE, KEEP, BACK, UNDO (on that track only); **0.35: THEORY's four
-  knobs, for every track - DENSITY, LISTEN, MUTATE, TENSION** (the FM-1's SEQ 8; channel 12 CC 56-59, 0-100: DENSITY
+  knobs, for every track - DENSITY, LISTEN, MUTATE, TENSION** (the FM-1's THEORY page, SEQ 7; channel 12 CC 56-59, 0-100: DENSITY
   and TENSION are as written at 50 - the knob shows them -50 .. +50 as the FM-1 says them; 0.23-0.34: the engines'
   SOURCE, NEXT SEED, SEED and VARIATION); MUTE 1-12 (0.28: TRACK 1-12 too). The hub's PANIC leaves it alone (its
   switches are the FM-1's mutes). 0.23.1: A and B on a CELL say on the FM-1's screen what the rule makes of the track's
@@ -117,12 +115,12 @@ keep their place in the matrix.
 when the hub is on the same Pi; then only the matrix step below remains. By hand, copy the folders to the Pi (from the
 PC, in the folder where they are):
 
-    scp -r sagga_remote sagga_mutes sagga_mutes_wide sagga_motori sagga_break sagga_mod sagga_live sagga_bsp user@PI-ADDRESS:/tmp/
+    scp -r sagga_remote sagga_mutes sagga_mutes_wide sagga_motori sagga_mod sagga_live sagga_bsp user@PI-ADDRESS:/tmp/
 
 Then on the Pi:
 
     rw
-    sudo cp -r /tmp/sagga_remote /tmp/sagga_mutes /tmp/sagga_mutes_wide /tmp/sagga_motori /tmp/sagga_break /tmp/sagga_mod /tmp/sagga_live /tmp/sagga_bsp /usr/lib/python3/dist-packages/raspimidihub/plugins/
+    sudo cp -r /tmp/sagga_remote /tmp/sagga_mutes /tmp/sagga_mutes_wide /tmp/sagga_motori /tmp/sagga_mod /tmp/sagga_live /tmp/sagga_bsp /usr/lib/python3/dist-packages/raspimidihub/plugins/
     sudo systemctl restart raspimidihub
     ro
 

@@ -8,7 +8,7 @@
  *   K1 DENSITY  50 as written. Down, a part loses its light hits (the softest of the lightest places first, never its
  *               backbone); up, it plays where its genre plays it most (the rules counted from the library), a place it
  *               already plays in another bar first. One order for each part: what is there at 60 is there at 70.
- *               The MOSSE's ENERGY moves the same order, a FILL too - in its bar, its second half the most
+ *               The ENERGY of the MOVES moves the same order, a FILL too - in its bar, its second half the most
  *               (until 0.34 they added and took hits at random, another choice every loop).
  *   K2 LISTEN   0: every part by itself. Up, a part leaves room to the one it answers where that one plays, and
  *               answers it in the 16th or two after (the hat and the bass answer the kick, the percussion the snare,
@@ -70,7 +70,7 @@ static void tl_sync(uint32_t t)
 {
     if (tl_mut_pat[t] != tr[t].pattern) { tl_mut_n[t] = 0u; tl_mut_pat[t] = tr[t].pattern; }
 }
-/* the MOSSE's FILL bar: 1 its first half, 2 its second (0: not now) */
+/* the MOVES page's FILL bar: 1 its first half, 2 its second (0: not now) */
 static uint8_t tl_fill(void)
 {
     if (tl_writing || !vg_on() || !vg_fill || !vg_bars() || vg_bar + 1u < vg_bars()) return 0u;

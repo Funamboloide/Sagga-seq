@@ -7,7 +7,7 @@
 
 L'esploratore sull'FM-1 (tools/hwtest) fa le sue sessioni dal PC: il PC preme i tasti dell'FM-1 e fa anche da tablet e
 da grid. Questo le fa dal Pi, con le strade vere:
-  * le pagine SAGGA (Remote, Mutes, Motori, Break, Mod, Live) premute dentro RaspiMIDIHub, con la sua API: il comando
+  * le pagine SAGGA (Remote, Mutes, Engines, Mod, Live) premute dentro RaspiMIDIHub, con la sua API: il comando
     esce dalla pagina e arriva all'FM-1 dalla matrice, come quando tocchi il tablet;
   * il grid con il bridge vero (sagga_grid_bridge.py, quello installato) e due Launchpad finti: i pad entrano nel bridge,
     il bridge parla con l'FM-1, le luci che l'FM-1 rimanda arrivano al bridge (il servizio del bridge resta fermo
@@ -53,7 +53,7 @@ try:
 except ImportError:                 # (a Pi that has the banco and not this file: the sessions run, the rows are not looked at)
     R = None
 
-PAGES = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_break", "sagga_mod", "sagga_live")
+PAGES = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_mod", "sagga_live")     # (0.47: SAGGA Break is gone; sagga_motori is SAGGA Engines)
 PAGE_NAMES = K.PAGE_NAMES
 HubAPI = K.HubAPI
 is_fm1 = K.is_fm1
@@ -579,7 +579,7 @@ GARDEN_CLIMATE = ("acqua", "vento", "incrocio", "innesto", "riposo", "respiro", 
 
 class Regia:
     """0.46.2: THE BRIDGE'S REGISTA IN THE BANCO, with its players as the bridge's own main() seats them: the PILOT on row
-    1 of the REGIA view, the GARDEN (its worker, a process of its own) on row 2. The rows of the sheet from 0.42 on are
+    1 of the AUTO view, the GARDEN (its worker, a process of its own) on row 2. The rows of the sheet from 0.42 on are
     theirs, and until 0.46.1 only a person with the FM-1 in front could do them.
     What they send goes to the FM-1 on the test's port; what the FM-1 says to a regista (STATO, TRACCE, ESITO, a pattern
     read) comes here from the session's loop. Their files - the pilot's state, the garden's humus, its settings, what

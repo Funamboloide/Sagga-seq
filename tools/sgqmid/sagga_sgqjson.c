@@ -35,9 +35,11 @@
  *   sagga_sgqjson read IN.sgq                    the project as JSON on stdout: every field the editor knows, by name;
  *                                                the steps only where they differ from a new project's (sparse), the
  *                                                schema (each group's fields, sizes, signs) and a new project's step
- *   sagga_sgqjson apply BASE.sgq|new PATCH OUT.sgq   BASE (or a new project) with the changes of PATCH, put through
+ *   sagga_sgqjson apply BASE.sgq|new|set PATCH OUT.sgq   BASE (or a blank project, or the set) with the changes of PATCH, put through
  *                                                the firmware's sanitize, written as an image: what the FM-1 loads
- *   sagga_sgqjson new OUT.sgq                    a new project
+ *   sagga_sgqjson new OUT.sgq                    a blank project (what an image is read onto: track N on channel N)
+ *   sagga_sgqjson set OUT.sgq                    0.47: a NEW PROJECT as the FM-1 makes it, the set (project_set below);
+ *                                                apply takes "set" as BASE too: the page's Nuovo
  *   sagga_sgqjson patterns IN.sgq T,P ...        0.36: patterns as the FM-1 holds them (raw, hex), for the editor to send
  *                                                into the project that plays (cmd_patterns)
  *
@@ -60,9 +62,51 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sagga_seq_core.h"
+#include "sagga_beats.h"
 
 static sq_project_t proj, blank;
 static uint8_t img[1u << 16];
+
+/* 0.47: THE SET - the project the FM-1's own NEW PROJECT makes (firmware/src/sagga_gen.c: project_std, then
+ * std_genre_roles in the genre a blank project has). Until 0.46 the page's Nuovo was the blank image the core reads
+ * projects onto: sixteen steps, track N on channel N, no instrument - not what the FM-1 starts from, and BEAT, KIT and
+ * BAND had no home to write on. This is those two functions for a project with nothing written (the home of class cl is
+ * track cl + 1: the kick 1, the snare's 2, the hat 3, the percussion 4, the top 5, the bass 6, the second bass 7, the
+ * lead 8, the chords 9, the pad 10, the arp 11, a spare 12), each instrument on the channel it has there. The
+ * simulator's tests hold the two together: the FM-1's new project, exported, is this one field for field
+ * (tests/sagga_sim_tests.py) */
+static void project_set(sq_project_t *p)
+{
+    static const uint8_t ROLE[11] = {SQ_ROLE_KICK, SQ_ROLE_SNARE, SQ_ROLE_HAT, SQ_ROLE_PERC, SQ_ROLE_OHAT, SQ_ROLE_BASS,
+        SQ_ROLE_SUB, SQ_ROLE_LEAD, SQ_ROLE_CHORD, SQ_ROLE_PAD, SQ_ROLE_ARP};
+    static const uint8_t CHANNEL[SQ_TRACKS] = {0u, 3u, 4u, 5u, 6u, 1u, 2u, 7u, 8u, 9u, 10u, 11u};
+    static const uint8_t CLASS[SQ_ROLE_COUNT] = {255u, 0u /* KICK */, 1u /* SNARE */, 2u /* HAT */, 3u /* PERC */, 5u /* BASS */,
+        8u /* CHORD */, 10u /* ARP */, 1u /* CLAP */, 4u /* OPEN HAT */, 4u /* RIDE */, 3u /* SHAKER */, 3u /* CONGA */, 3u /* TOM */,
+        1u /* RIM */, 4u /* CRASH */, 3u /* COWBELL */, 6u /* RUMBLE */, 6u /* SUB */, 6u /* LOG DRUM */, 8u /* STAB */, 9u /* PAD */,
+        8u /* PIANO */, 7u /* LEAD */, 7u /* VOX */, 7u /* BALAFON */};
+    uint32_t t;
+    uint8_t cl;
+    sq_project_init(p);
+    for (t = 0; t < SQ_TRACKS; t++) {
+        sq_track_cfg_t *c = &p->track[t];
+        c->length = 32u;
+        c->role = t < 11u ? ROLE[t] : SQ_ROLE_NONE;
+        c->channel = CHANNEL[t];
+        c->flags = (uint8_t)((c->flags & ~(SQ_TF_SCALE | SQ_TF_DRUM | SQ_TF_FOLLOW)) |
+                             (c->role && sq_role_melodic(c->role) ? SQ_TF_SCALE | SQ_TF_FOLLOW : SQ_TF_DRUM));
+    }
+    p->gen.lib_len = SQ_LL_PHRASE;
+    for (cl = 0; cl < 11u; cl++) {                         /* each home named as the genre plays it (techno: the CLAP on 2, the RUMBLE on 7, the STAB on 9) */
+        uint8_t parts[SQ_PARTS_MAX], n = sq_genre_parts(p->gen.genre, parts), i, q = 255u;
+        for (i = 0; i < n; i++) {
+            uint8_t role = sq_func_role(parts[i]);
+            if (CLASS[role < SQ_ROLE_COUNT ? role : 0u] != cl) continue;
+            if (sq_part_main(p->gen.genre, parts[i])) { q = parts[i]; break; }
+            if (q == 255u) q = parts[i];
+        }
+        p->track[cl].role = q != 255u ? sq_func_role(q) : ROLE[cl];
+    }
+}
 
 typedef struct { const char *name; uint32_t off; uint8_t size, sign, n; } fd_t;     /* n: elements (1: a scalar) */
 typedef struct {
@@ -475,6 +519,7 @@ static int cmd_apply(const char *base, const char *patch, const char *out)
     FILE *f;
     int r;
     if (!strcmp(base, "new")) sq_project_init(&proj);
+    else if (!strcmp(base, "set")) project_set(&proj);     /* 0.47: the FM-1's new project */
     else if ((r = read_image(base, &proj)) != 0) return r;
     copies_before();
     f = fopen(patch, "r");
@@ -537,7 +582,8 @@ int main(int argc, char **argv)
     if (argc == 3 && !strcmp(argv[1], "read")) return cmd_read(argv[2]);
     if (argc == 5 && !strcmp(argv[1], "apply")) return cmd_apply(argv[2], argv[3], argv[4]);
     if (argc == 3 && !strcmp(argv[1], "new")) { sq_project_init(&proj); return write_image(argv[2]); }
+    if (argc == 3 && !strcmp(argv[1], "set")) { project_set(&proj); return write_image(argv[2]); }      /* 0.47 */
     if (argc >= 4 && !strcmp(argv[1], "patterns")) return cmd_patterns(argv[2], argc - 3, argv + 3);
-    fprintf(stderr, "usage: sagga_sgqjson read IN.sgq | apply BASE.sgq|new PATCH OUT.sgq | new OUT.sgq | patterns IN.sgq T,P...\n");
+    fprintf(stderr, "usage: sagga_sgqjson read IN.sgq | apply BASE.sgq|new|set PATCH OUT.sgq | new OUT.sgq | set OUT.sgq | patterns IN.sgq T,P...\n");
     return 1;
 }

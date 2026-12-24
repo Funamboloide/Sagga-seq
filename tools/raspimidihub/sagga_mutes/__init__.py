@@ -22,7 +22,7 @@ from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, LayoutCell, LayoutGrid, Radio
 
 # ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
-# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# TALL is the page until 0.34.1: four cells a row (Engines: five) and many rows - a phone held upright. WIDE is for a
 # tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
 # the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
 # with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
@@ -121,7 +121,7 @@ class SaggaMutes(ControllerBase):
     NAME = "SAGGA Mutes"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): mute, kill, retrigger the 12 tracks, on ch 14"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.34.2"
+    VERSION = "0.47.0"
     HELP = """\
 WIDE (0.34.2): the page is drawn for a tablet held sideways, as SAGGA Mutes Wide is - four rows of sixteen: the MUTES,
 the SOLOS, the KILLS, the RETRIGS (RTRG); in each the twelve tracks, then the groups (MEL: the melodic ones; KILL
@@ -133,7 +133,7 @@ track's solo on / off - only the tracks in solo play; SOLO DRUMS / BASS / MELODI
 is silent while the button is on, its notes stop at once. RETRIG 1-12: the track starts again from its first step on
 its next step (the others go on). Under each, the GROUPS (0.31): DRUMS (the DRUM tracks), BASS (a BASS, SUB, RUMBLE or
 LOG DRUM role), MELODIC (the others), ALL - MUTE a group (quiet if any of it plays, else back; ALL ON: every track
-audible), KILL a group (ALL BUT T: every track but the tablet's, the one TRACK picks on SAGGA Live or Motori), RETRIG
+audible), KILL a group (ALL BUT T: every track but the tablet's, the one TRACK picks on SAGGA Live or Engines), RETRIG
 a group. CC 48-63, 64-79 and 90-105 on MIDI channel 14; wire OUT to the FM-1."""
 
     params = [

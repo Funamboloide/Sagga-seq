@@ -97,19 +97,19 @@ def names(msgs):
 
 
 def t_plan():
-    check(P.plan(6) == ["ESSENZIALE", "ESSENZIALE", "PIENO", "PIENO", "ESSENZIALE", "FINE"], "six phrases: the intro and the end (%s)" % P.plan(6))
+    check(P.plan(6) == ["GROOVE", "GROOVE", "DROP", "DROP", "GROOVE", "OUTRO"], "six phrases: the intro and the end (%s)" % P.plan(6))
     check(P.plan(1) == P.plan(6), "less than six: six")
     check(all(len(P.plan(n)) == max(6, n) for n in range(1, 300)), "every arc is as long as asked for")
     p = P.plan(20)
-    check(P.summary(p) == "ESSENZIALE 2, PIENO 2, RESPIRO 1, TENSIONE 1, PIENO 3, RESPIRO 1, TENSIONE 1, PIENO 3, RESPIRO 1, "
-          "TENSIONE 1, PIENO 2, ESSENZIALE 1, FINE 1", "twenty: two rounds of the body and what is left as a third, shorter (%s)" % P.summary(p))
-    check(all(p2 == "PIENO" for n in range(1, 120) for p1, p2 in zip(P.plan(n), P.plan(n)[1:]) if p1 == "TENSIONE"),
-          "a TENSIONE is always followed by PIENO")
+    check(P.summary(p) == "GROOVE 2, DROP 2, BREAK 1, BUILD 1, DROP 3, BREAK 1, BUILD 1, DROP 3, BREAK 1, "
+          "BUILD 1, DROP 2, GROOVE 1, OUTRO 1", "twenty: two rounds of the body and what is left as a third, shorter (%s)" % P.summary(p))
+    check(all(p2 == "DROP" for n in range(1, 120) for p1, p2 in zip(P.plan(n), P.plan(n)[1:]) if p1 == "BUILD"),
+          "a BUILD is always followed by DROP")
     check(P.phrases_for(20, 1.875, 16) == 40 and P.phrases_for(5, 60.0 * 4 / 174, 16) == 14 and P.phrases_for(4, 1.875, 4) == 32,
           "minutes into phrases (20 at 128 BPM, 16 bars: 40; 5 at 174: 14; 4 in phrases of 4: 32)")
-    t = P.tail(7, after="TENSIONE")
-    check(t[0] == "PIENO" and len(t) == 7 and t[-2:] == ["ESSENZIALE", "FINE"], "a tail after a build: PIENO first, the end last (%s)" % t)
-    check(P.tail(1) == ["FINE"] and P.tail(2) == ["ESSENZIALE", "FINE"], "one phrase left: FINE; two: ESSENZIALE, FINE")
+    t = P.tail(7, after="BUILD")
+    check(t[0] == "DROP" and len(t) == 7 and t[-2:] == ["GROOVE", "OUTRO"], "a tail after a build: DROP first, the end last (%s)" % t)
+    check(P.tail(1) == ["OUTRO"] and P.tail(2) == ["GROOVE", "OUTRO"], "one phrase left: OUTRO; two: GROOVE, OUTRO")
 
 
 def t_run():
@@ -118,43 +118,43 @@ def t_run():
     r.stato(playing=False)
     r.p.on_key(0, r.t)
     first = names(r.sent)
-    check(r.p.on and r.p.section == "ESSENZIALE" and first == ["E35", "G-DB", "NOW"],
-          "on while stopped: ESSENZIALE at once - energy 35, the drums and the bass play, the queue now (%s)" % first)
-    check(P.summary(r.p.plan) == "ESSENZIALE 2, PIENO 2, RESPIRO 1, TENSIONE 1, PIENO 2, ESSENZIALE 1, FINE 1", "the plan (%s)" % P.summary(r.p.plan))
+    check(r.p.on and r.p.section == "GROOVE" and first == ["E35", "G-DB", "NOW"],
+          "on while stopped: GROOVE at once - energy 35, the drums and the bass play, the queue now (%s)" % first)
+    check(P.summary(r.p.plan) == "GROOVE 2, DROP 2, BREAK 1, BUILD 1, DROP 2, GROOVE 1, OUTRO 1", "the plan (%s)" % P.summary(r.p.plan))
     check(r.leds[-1][0] == 2 and r.leds[-1][1] == 1 and r.leds[-1][8] == 1 and r.leds[-1][13] == 1,
-          "LEDs: pad 1 passing (waiting for PLAY), 5 minutes, ESSENZIALE, the intro (%s)" % r.leds[-1])
+          "LEDs: pad 1 passing (waiting for PLAY), 5 minutes, GROOVE, the intro (%s)" % r.leds[-1])
     t_play = r.t
     del r.sent[:]
-    got, last = r.cross()                                 # phrase 1 (ESSENZIALE) into phrase 2 (ESSENZIALE)
-    check(names(got) == [] and r.p.pos == 1, "ESSENZIALE into ESSENZIALE: nothing sent (%s)" % names(got))
+    got, last = r.cross()                                 # phrase 1 (GROOVE) into phrase 2 (GROOVE)
+    check(names(got) == [] and r.p.pos == 1, "GROOVE into GROOVE: nothing sent (%s)" % names(got))
     check(r.leds[-1][0] == 1, "playing: pad 1 lit (%s)" % r.leds[-1])
     got, last = r.cross()
-    check(names(got) == ["DROP"], "into PIENO: a DROP at the last bar's start - it brings back what is out (%s)" % names(got))
+    check(names(got) == ["DROP"], "into DROP: a DROP at the last bar's start - it brings back what is out (%s)" % names(got))
     check(got[0][0] == last, "... queued at the last bar's first moment: the FM-1 runs it at the boundary (%.3f s after)" % (got[0][0] - last))
-    check(r.p.section == "PIENO" and r.p.pos == 2, "phrase 3: PIENO (%s %d)" % (r.p.section, r.p.pos))
+    check(r.p.section == "DROP" and r.p.pos == 2, "phrase 3: DROP (%s %d)" % (r.p.section, r.p.pos))
     got, _ = r.cross()
-    check(names(got) == ["FILL"], "PIENO into PIENO: a FILL (%s)" % names(got))
+    check(names(got) == ["FILL"], "DROP into DROP: a FILL (%s)" % names(got))
     got, _ = r.cross()
     check(names(got) == ["FILL", "G-M", "E40"] and all(t == got[0][0] for t, _ in got),
-          "PIENO into RESPIRO: a FILL, only the melodic ones, energy 40 - all at the last bar's start (%s)" % names(got))
-    check(r.leds[-1][10] == 1 and r.leds[-1][11] == 2 and r.leds[-1][14] == 1, "LEDs: RESPIRO lit, TENSIONE coming, the body (%s)" % r.leds[-1])
+          "DROP into BREAK: a FILL, only the melodic ones, energy 40 - all at the last bar's start (%s)" % names(got))
+    check(r.leds[-1][10] == 1 and r.leds[-1][11] == 2 and r.leds[-1][14] == 1, "LEDs: BREAK lit, BUILD coming, the body (%s)" % r.leds[-1])
     got, _ = r.cross()
     check(names(got) == ["G-DM", "E60", "RISER"],
-          "RESPIRO into TENSIONE: the drums and the melodic ones, energy 60, the RISER at its first bar (%s)" % names(got))
+          "BREAK into BUILD: the drums and the melodic ones, energy 60, the RISER at its first bar (%s)" % names(got))
     got, _ = r.cross()
-    check(names(got) == ["DROP"], "TENSIONE into PIENO: the DROP (%s)" % names(got))
+    check(names(got) == ["DROP"], "BUILD into DROP: the DROP (%s)" % names(got))
     got, _ = r.cross()
-    check(names(got) == ["FILL"], "PIENO into PIENO (%s)" % names(got))
+    check(names(got) == ["FILL"], "DROP into DROP (%s)" % names(got))
     got, _ = r.cross()
-    check(names(got) == ["FILL", "G-DB", "E35"], "PIENO into the end's ESSENZIALE (%s)" % names(got))
+    check(names(got) == ["FILL", "G-DB", "E35"], "DROP into the end's GROOVE (%s)" % names(got))
     check(r.leds[-1][15] == 1, "LEDs: the end (%s)" % r.leds[-1])
     got, _ = r.cross()
-    check(names(got) == ["G-M", "E0"], "ESSENZIALE into FINE: the melodic ones, energy down to 0 (%s)" % names(got))
+    check(names(got) == ["G-M", "E0"], "GROOVE into OUTRO: the melodic ones, energy down to 0 (%s)" % names(got))
     while r.bar % 16 != 15:
         r.play_bars(1)
     last = r.t
-    r.stato()                                             # FINE's last bar
-    check(names(r.since(last)) == ["STOP"], "FINE's last bar: STOP at the end of the bar (%s)" % names(r.since(last)))
+    r.stato()                                             # OUTRO's last bar
+    check(names(r.since(last)) == ["STOP"], "OUTRO's last bar: STOP at the end of the bar (%s)" % names(r.since(last)))
     r.run_to(r.t + r.bar_s + 0.5)                         # (the FM-1 stops: no STATO comes)
     check(names(r.since(last)) == ["STOP", "G-ALL", "NOW"] and not r.p.on and r.p.section is None,
           "... and the piece is over: every track back, the pilot off (%s)" % names(r.since(last)))
@@ -167,13 +167,13 @@ def t_start_playing():
     r.play_bars(3)                                        # bars 0-2 of a phrase of 8
     r.p.on_key(0, r.t)
     check(r.p.armed and names(r.sent) == [] and r.leds[-1][0] == 2, "on while it plays: armed, nothing sent yet, pad 1 passing")
-    check(r.leds[-1][8] == 2, "... ESSENZIALE passing (coming)")
+    check(r.leds[-1][8] == 2, "... GROOVE passing (coming)")
     r.play_bars(4)                                        # bars 3-6
     last = r.t
     r.play_bars(1)                                        # bar 7: the last
-    check(names(r.since(last)) == ["G-DB", "E35"], "the phrase's last bar: what ESSENZIALE needs (%s)" % names(r.since(last)))
+    check(names(r.since(last)) == ["G-DB", "E35"], "the phrase's last bar: what GROOVE needs (%s)" % names(r.since(last)))
     r.stato()
-    check(not r.p.armed and r.p.pos == 0 and r.p.section == "ESSENZIALE", "the next phrase: the plan's first")
+    check(not r.p.armed and r.p.pos == 0 and r.p.section == "GROOVE", "the next phrase: the plan's first")
     # in the last bar already, with time left: that boundary
     r2 = Rig(minutes=10, bars=8)
     r2.play_bars(7)                                       # bars 0-6
@@ -189,71 +189,71 @@ def t_pads():
     r.play_bars(1)
     r.p.on_key(0, r.t)
     r.cross()                                             # the plan's first phrase begins
-    r.cross()                                             # ... its second (ESSENZIALE)
+    r.cross()                                             # ... its second (GROOVE)
     r.play_bars(4)                                        # (in the middle of the phrase)
     check(r.p.pos == 1, "phrase %d of the plan" % (r.p.pos + 1))
     n0 = len(r.p.plan)
     r.p.on_key(1, r.t)                                    # 5 minutes from now
     left = len(r.p.plan) - (r.p.pos + 1)
-    check(r.p.minutes == 5 and left == P.phrases_for(5, r.bar_s, 16) and r.p.plan[:2] == ["ESSENZIALE", "ESSENZIALE"],
+    check(r.p.minutes == 5 and left == P.phrases_for(5, r.bar_s, 16) and r.p.plan[:2] == ["GROOVE", "GROOVE"],
           "5 minutes from now: %d phrases left (it was %d in all)" % (left, n0))
     check(r.leds[-1][1] == 1 and r.leds[-1][4] == 0, "the LEDs: 5 lit, 20 off")
-    r.p.on_key(10, r.t)                                   # RESPIRO at the next phrase
-    check(r.p.plan[r.p.pos + 1] == "RESPIRO" and r.leds[-1][10] == 2, "RESPIRO tapped: the next phrase (%s)" % r.p.plan[r.p.pos:r.p.pos + 3])
-    r.p.on_key(11, r.t)                                   # TENSIONE instead
-    check(r.p.plan[r.p.pos + 1:r.p.pos + 3] == ["TENSIONE", "PIENO"], "TENSIONE tapped: the next, and PIENO after it (%s)" % r.p.plan[r.p.pos:r.p.pos + 4])
+    r.p.on_key(10, r.t)                                   # BREAK at the next phrase
+    check(r.p.plan[r.p.pos + 1] == "BREAK" and r.leds[-1][10] == 2, "BREAK tapped: the next phrase (%s)" % r.p.plan[r.p.pos:r.p.pos + 3])
+    r.p.on_key(11, r.t)                                   # BUILD instead
+    check(r.p.plan[r.p.pos + 1:r.p.pos + 3] == ["BUILD", "DROP"], "BUILD tapped: the next, and DROP after it (%s)" % r.p.plan[r.p.pos:r.p.pos + 4])
     while r.bar % 16 != 15:
         r.play_bars(1)
     r.stato()                                             # the last bar: prepared
-    r.p.on_key(12, r.t)                                   # FINE now: the boundary is prepared, so at the phrase after
-    check(r.p.plan[r.p.pos + 1:] == ["TENSIONE", "FINE"], "FINE tapped in the last bar: after the TENSIONE (%s)" % r.p.plan[r.p.pos + 1:])
+    r.p.on_key(12, r.t)                                   # OUTRO now: the boundary is prepared, so at the phrase after
+    check(r.p.plan[r.p.pos + 1:] == ["BUILD", "OUTRO"], "OUTRO tapped in the last bar: after the BUILD (%s)" % r.p.plan[r.p.pos + 1:])
     r.run_to(r.t + r.bar_s)
     r.bar += 1
     r.stato()
-    check(r.p.section == "TENSIONE", "TENSIONE (%s)" % r.p.section)
+    check(r.p.section == "BUILD", "BUILD (%s)" % r.p.section)
     r.cross()
-    check(r.p.section == "FINE", "then FINE (%s)" % r.p.section)
+    check(r.p.section == "OUTRO", "then OUTRO (%s)" % r.p.section)
     r.p.on_key(0, r.t)                                    # off
     check(not r.p.on and names(r.sent[-2:]) == ["G-ALL", "NOW"] and r.leds[-1][0] == 0, "off: every track back at the next bar (%s)" % names(r.sent[-2:]))
 
 
 def t_pads_off():
-    """the pilot off: a section stays until another is tapped; TENSIONE goes into PIENO; FINE stops"""
+    """the pilot off: a section stays until another is tapped; BUILD goes into DROP; OUTRO stops"""
     r = Rig(bars=4)
     r.play_bars(1)
-    r.p.on_key(10, r.t)                                   # RESPIRO
-    check(not r.p.on and r.p.request == "RESPIRO" and r.leds[-1][10] == 2, "off: RESPIRO for the next phrase")
+    r.p.on_key(10, r.t)                                   # BREAK
+    check(not r.p.on and r.p.request == "BREAK" and r.leds[-1][10] == 2, "off: BREAK for the next phrase")
     r.play_bars(3)
     r.stato()
-    check(r.p.section == "RESPIRO" and r.p.request is None and names(r.sent) == ["G-M", "E40"], "RESPIRO (%s)" % names(r.sent))
+    check(r.p.section == "BREAK" and r.p.request is None and names(r.sent) == ["G-M", "E40"], "BREAK (%s)" % names(r.sent))
     r.run_to(r.t + r.bar_s); r.bar += 1
     r.play_bars(8)
-    check(r.p.section == "RESPIRO" and len(r.sent) == 2, "... and it stays (%s)" % names(r.sent))
+    check(r.p.section == "BREAK" and len(r.sent) == 2, "... and it stays (%s)" % names(r.sent))
     r.p.on_key(11, r.t)
     while r.bar % 4 != 0:
         r.play_bars(1)
     r.stato()
-    check(r.p.section == "TENSIONE" and names(r.sent)[-3:] == ["G-DM", "E60", "RISER"], "TENSIONE (%s)" % names(r.sent))
+    check(r.p.section == "BUILD" and names(r.sent)[-3:] == ["G-DM", "E60", "RISER"], "BUILD (%s)" % names(r.sent))
     r.run_to(r.t + r.bar_s); r.bar += 1
     r.play_bars(3)
     r.stato()
-    check(r.p.section == "PIENO" and names(r.sent)[-1:] == ["DROP"], "... then PIENO by itself (%s)" % names(r.sent)[-3:])
+    check(r.p.section == "DROP" and names(r.sent)[-1:] == ["DROP"], "... then DROP by itself (%s)" % names(r.sent)[-3:])
     r.run_to(r.t + r.bar_s); r.bar += 1
-    r.p.on_key(12, r.t)                                   # FINE
+    r.p.on_key(12, r.t)                                   # OUTRO
     r.play_bars(3)
     r.stato()
-    check(r.p.section == "FINE", "FINE (%s)" % r.p.section)
+    check(r.p.section == "OUTRO", "OUTRO (%s)" % r.p.section)
     r.run_to(r.t + r.bar_s); r.bar += 1
     r.play_bars(2)
     last = r.t
-    r.stato()                                             # FINE's last bar
+    r.stato()                                             # OUTRO's last bar
     r.run_to(r.t + r.bar_s + 0.5)
-    check(names(r.since(last)) == ["STOP", "G-ALL", "NOW"] and r.p.section is None, "FINE's end: STOP, then every track back (%s)" % names(r.since(last)))
+    check(names(r.since(last)) == ["STOP", "G-ALL", "NOW"] and r.p.section is None, "OUTRO's end: STOP, then every track back (%s)" % names(r.since(last)))
     # stopped: a section at once
     r2 = Rig()
     r2.stato(playing=False)
     r2.p.on_key(9, r2.t)
-    check(r2.p.section == "PIENO" and names(r2.sent) == ["G-ALL", "NOW"], "stopped, PIENO: at once (%s)" % names(r2.sent))
+    check(r2.p.section == "DROP" and names(r2.sent) == ["G-ALL", "NOW"], "stopped, DROP: at once (%s)" % names(r2.sent))
 
 
 def t_stop_and_restart():
@@ -280,7 +280,7 @@ def t_stop_and_restart():
     check(r2.p.pos == saved_pos + 2 and any("went by" in x for x in r2.logs), "two phrases went by: the plan moved on (%d -> %d)" % (saved_pos, r2.p.pos))
     sec = r2.p.plan[r2.p.pos]
     want = [[P.MV_SEZIONE, P.GROUPS[sec], 0], [P.MV_ADESSO, 0, 0]]
-    check([m for _, m in r2.sent][-2:] == want or (sec == "TENSIONE" and [m for _, m in r2.sent][-3:-1] == want),
+    check([m for _, m in r2.sent][-2:] == want or (sec == "BUILD" and [m for _, m in r2.sent][-3:-1] == want),
           "... and the groups of %s said again, whatever the last bridge had sent (%s)" % (sec, names(r2.sent)))
     # the bridge starts again while the FM-1 is stopped in the middle of a piece: at PLAY the groups are said again
     r4 = Rig(minutes=10, state=path, bars=8)
@@ -292,17 +292,36 @@ def t_stop_and_restart():
     r4.play_bars(1)
     sec = r4.p.section
     check([m for _, m in r4.sent] == [[P.MV_SEZIONE, P.GROUPS[sec], 0], [P.MV_ADESSO, 0, 0]], "PLAY: the groups of %s, the phrase again (%s)" % (sec, names(r4.sent)))
-    # the bridge starts again once FINE's stop was asked: the piece ends all the same
+    # the bridge starts again once OUTRO's stop was asked: the piece ends all the same
     with open(path) as f:
         d = json.load(f)
-    d.update(section="FINE", groups=P.MELODIC, stop_sent=True, plan=d["plan"][:d["pos"]] + ["FINE"])
+    d.update(section="OUTRO", groups=P.MELODIC, stop_sent=True, plan=d["plan"][:d["pos"]] + ["OUTRO"])
     with open(path, "w") as f:
         json.dump(d, f)
     r5 = Rig(minutes=10, state=path, bars=8)
     r5.t = r4.t + 1.0
     r5.p = P.Pilota(r5.send, r5.leds.append, log=r5.logs.append, state_path=path, clock=lambda: r5.t, wall=lambda: 1000.0 + r5.t)
     r5.run_to(r5.t + 2.5 * r5.p.bar_s)
-    check(not r5.p.on and names(r5.sent) == ["G-ALL", "NOW"], "FINE's stop asked before the restart: the piece over, every track back (%s)" % names(r5.sent))
+    check(not r5.p.on and names(r5.sent) == ["G-ALL", "NOW"], "OUTRO's stop asked before the restart: the piece over, every track back (%s)" % names(r5.sent))
+    # 0.47: a state 0.46 kept, with the sections under their old names (the bridge restarts with the update): taken up
+    # again under the new ones - the plan whole, the section, a section asked for
+    r6 = Rig(minutes=10, state=path, bars=8)
+    r6.stato(playing=False)
+    r6.p.on_key(0, r6.t)
+    r6.play_bars(8 + 2)
+    with open(path) as f:
+        d = json.load(f)
+    new_plan, back = list(d["plan"]), {v: k for k, v in P.OLD_NAMES.items()}
+    d.update(plan=[back[x] for x in d["plan"]], section=back[d["section"]], request="TENSIONE")
+    with open(path, "w") as f:
+        json.dump(d, f)
+    r7 = Rig(minutes=10, state=path, bars=8)
+    r7.t = r6.t + 1.0
+    r7.p = P.Pilota(r7.send, r7.leds.append, log=r7.logs.append, state_path=path, clock=lambda: r7.t, wall=lambda: 1000.0 + r7.t)
+    check(sorted(P.OLD_NAMES) == ["ESSENZIALE", "FINE", "PIENO", "RESPIRO", "TENSIONE"] and r7.p.on and r7.p.plan == new_plan
+          and r7.p.section == new_plan[d["pos"]] and r7.p.request == "BUILD",
+          "0.47: a state kept with the old names (ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE) is taken up again with the new ones (%s %s %s)"
+          % (r7.p.on, r7.p.section, r7.p.plan[:5]))
     # a lost STATO at the last bar: the section comes late, at the boundary
     r3 = Rig(minutes=10, bars=4)
     r3.stato(playing=False)
@@ -310,8 +329,8 @@ def t_stop_and_restart():
     del r3.sent[:]
     r3.play_bars(4 + 3)                                   # phrase 1, then bars 0-2 of phrase 2
     r3.run_to(r3.t + r3.bar_s); r3.bar += 1               # (bar 3's STATO lost)
-    r3.stato()                                            # phrase 3 (PIENO) begins
-    check(r3.p.section == "PIENO" and names(r3.sent) == ["E85", "G-ALL", "NOW"], "a lost last bar: PIENO late - its energy, every track back at the next bar (%s)" % names(r3.sent))
+    r3.stato()                                            # phrase 3 (DROP) begins
+    check(r3.p.section == "DROP" and names(r3.sent) == ["E85", "G-ALL", "NOW"], "a lost last bar: DROP late - its energy, every track back at the next bar (%s)" % names(r3.sent))
     # an FM-1 before 0.44 takes no MOSSA: the pilot does nothing, and says so
     r6 = Rig(minutes=5)
     r6.version = 2
@@ -324,7 +343,7 @@ def t_stop_and_restart():
 
 def t_energy_back():
     """0.46.1: THE ENERGY IS GIVEN BACK - the pilot asks the FM-1 of 0.46.1 (protocol 6) for the energy the player had
-    before it: a couple of bars after the end of FINE, at once when it is turned off; an older FM-1 is not asked"""
+    before it: a couple of bars after the end of OUTRO, at once when it is turned off; an older FM-1 is not asked"""
     r = Rig(minutes=5)
     r.version = 6
     r.stato(playing=False)
@@ -335,7 +354,7 @@ def t_energy_back():
     while r.bar % 16 != 15:
         r.play_bars(1)
     last = r.t
-    r.stato()                                             # FINE's last bar
+    r.stato()                                             # OUTRO's last bar
     r.run_to(r.t + r.bar_s + 0.5)                         # the FM-1 stops; the piece is over
     check(names(r.since(last)) == ["STOP", "G-ALL", "NOW"] and r.p.lent,
           "the piece is over: the tracks back at once - the energy not yet, what rings would open up (%s)" % names(r.since(last)))
@@ -352,32 +371,32 @@ def t_energy_back():
     r.version = 6
     r.stato(playing=False)
     r.p.on_key(0, r.t)
-    r.p.on_key(12, r.t)                                   # FINE asked for: the next phrase
+    r.p.on_key(12, r.t)                                   # OUTRO asked for: the next phrase
     r.cross()
     while r.bar % 16 != 15:
         r.play_bars(1)
     r.stato()
     r.run_to(r.t + 2.7 * r.bar_s)                         # over, and the silence was heard; the energy is due four bars from the end
     check(not r.p.on and not r.p.playing and r.p.lent and any(d[1] == "energy" for d in r.p.due),
-          "FINE asked for, the piece over: the energy is due (%s)" % r.p.due)
+          "OUTRO asked for, the piece over: the energy is due (%s)" % r.p.due)
     t0 = r.t
     r.p.on_key(0, r.t)                                    # ... and the pilot is turned on again before it came
     r.run_to(r.t + 6 * r.bar_s)
     check("E-BACK" not in names(r.since(t0)) and r.p.lent and names(r.since(t0))[:1] == ["E35"],
           "the pilot on again before that: its section's energy, and nothing given back meanwhile (%s)" % names(r.since(t0)))
-    # PLAY before the energy came back after a FINE (the pilot off): it comes back with the first bar
+    # PLAY before the energy came back after an OUTRO (the pilot off): it comes back with the first bar
     r5 = Rig(minutes=5)
     r5.version = 6
     r5.stato(playing=False)
     r5.p.on_key(0, r5.t)
-    r5.p.on_key(12, r5.t)                                 # FINE
+    r5.p.on_key(12, r5.t)                                 # OUTRO
     r5.cross()
     while r5.bar % 16 != 15:
         r5.play_bars(1)
     r5.stato()
     r5.run_to(r5.t + r5.bar_s + 0.2)
     r5.stato(playing=False)                               # (the FM-1 of 0.46.1 says the stop)
-    check(not r5.p.on and r5.p.lent and "E-BACK" not in names(r5.sent), "FINE, the stop said: the energy waits its four bars (%s)" % names(r5.sent)[-4:])
+    check(not r5.p.on and r5.p.lent and "E-BACK" not in names(r5.sent), "OUTRO, the stop said: the energy waits its four bars (%s)" % names(r5.sent)[-4:])
     r5.t += 1.0
     t0 = r5.t
     r5.bar = 0
@@ -392,13 +411,13 @@ def t_energy_back():
     t0 = r.t
     r.p.on_key(0, r.t); r.p.on_key(0, r.t)
     check(names(r.since(t0)).count("E-BACK") == 1, "on and off again: asked back once more (%s)" % names(r.since(t0)))
-    # a section tapped with the pilot off sets the energy too; PIENO comes with the DROP's
+    # a section tapped with the pilot off sets the energy too; DROP comes with the DROP's
     r = Rig(minutes=5)
     r.version = 6
     r.stato(playing=False)
-    r.p.on_key(9, r.t)                                    # PIENO, the pilot off, stopped
-    check(not r.p.lent or names(r.sent) != [], "a pad's PIENO while stopped (%s)" % names(r.sent))
-    r.p.on_key(10, r.t)                                   # RESPIRO: energy 40
+    r.p.on_key(9, r.t)                                    # DROP, the pilot off, stopped
+    check(not r.p.lent or names(r.sent) != [], "a pad's DROP while stopped (%s)" % names(r.sent))
+    r.p.on_key(10, r.t)                                   # BREAK: energy 40
     check(r.p.lent and "E40" in names(r.sent), "a pad's section with the pilot off sets the energy: lent (%s)" % names(r.sent))
     # an FM-1 before 0.46.1 keeps nothing: not asked, said once
     r = Rig(minutes=5)                                    # (version 3)
@@ -421,7 +440,7 @@ def t_energy_back():
         r2.t = r.t + 1.0
         r2.p = P.Pilota(r2.send, r2.leds.append, log=r2.logs.append, state_path=path, clock=lambda: r2.t, wall=lambda: 1000.0 + r2.t)
         check(r2.p.on and r2.p.lent, "the bridge started again while the pilot leads: the energy is still lent")
-        r.p.on_key(12, r.t)                               # FINE
+        r.p.on_key(12, r.t)                               # OUTRO
         r.cross()
         while r.bar % 16 != 15:
             r.play_bars(1)
@@ -473,7 +492,7 @@ def t_simulator():
     try:
         def setup():
             s = S.Script()
-            t = S.vg_on(s, 100)                           # the MOSSE, the remote on 13 + 14
+            t = S.vg_on(s, 100)                           # the MOVES, the remote on 13 + 14
             for i in range(7):                            # T1 KICK, T2 HAT, T3 BASS, T4 PERC, T5 SNARE, T6 CHORD, T7 ARP
                 t = S.vg_track_in_now(s, t, i)
             t = S.vg_bars4(s, t)                          # a phrase of 4 bars
@@ -486,7 +505,7 @@ def t_simulator():
         log = S.run(s, end)
         stato = [(tm, m) for tm, m in log.sysex if m[4] == 0x50]
         check(len(stato) >= 20, "the FM-1 sends STATO at every bar (%d)" % len(stato))
-        # the pilot on that stream (a plan of six: ESS, PIENO, RESPIRO, TENSIONE, PIENO, FINE), its sends at their ms
+        # the pilot on that stream (a plan of six: GROOVE, DROP, BREAK, BUILD, DROP, OUTRO), its sends at their ms
         sent = []
         clock = [0.0]
         pil = P.Pilota(lambda kind, a=0, b=0: sent.append((clock[0], [kind, a, b])), lambda v: None, log=lambda x: None, minutes=5,
@@ -511,7 +530,7 @@ def t_simulator():
             clock[0] = tsec
             if kind == "key0":
                 pil.start(clock[0])
-                pil.plan = ["ESSENZIALE", "PIENO", "RESPIRO", "TENSIONE", "PIENO", "FINE"]
+                pil.plan = ["GROOVE", "DROP", "BREAK", "BUILD", "DROP", "OUTRO"]
             else:
                 pil.on_stato(st, clock[0])
             pil.tick(clock[0])
@@ -527,13 +546,13 @@ def t_simulator():
         for ph in range(7):
             s.at(t0b + ph * 4 * BAR + 2 * BAR, "dump", 0)
             s.at(t0b + ph * 4 * BAR + 300, "dump", 0)                 # (what the screen says after the boundary)
-        s.at(t0b + 3 * 4 * BAR + 2 * BAR + 300, "dump", 0)            # (... and when TENSIONE's RISER starts)
+        s.at(t0b + 3 * 4 * BAR + 2 * BAR + 300, "dump", 0)            # (... and when BUILD's RISER starts)
         s.at(t0b + 6 * 4 * BAR + 3 * BAR, "dump", 0)                  # (0.46.1: three bars after the end, and five bars after it)
         s.at(t0b + 6 * 4 * BAR + 5 * BAR, "dump", 0)
         log2 = S.run(s, end)
         stato2 = [tm for tm, m in log2.sysex if m[4] == 0x50]
         drift = [abs(a - b) for a, (b, _) in zip(stato2, stato)]
-        check(len(stato2) >= 20 and max(drift) <= 3,       # (the pilot stops the piece at FINE's end: fewer bars than without it)
+        check(len(stato2) >= 20 and max(drift) <= 3,       # (the pilot stops the piece at OUTRO's end: fewer bars than without it)
               "the bar lines are the same with the pilot's moves (a STATO comes after the TRACCE of its bar: %d ms at the most)" % max(drift))
         es = [tuple(m[5:8]) for tm, m in log2.sysex if m[4] == 0x5A]
         check(len(es) == len(sent) and all(e[2] == 0 for e in es), "every MOSSA of the pilot's is done (%d of %d; refused: %s)" % (len(es), len(sent), [e for e in es if e[2]]))
@@ -544,27 +563,27 @@ def t_simulator():
             return sorted(set((st & 15) + 1 for tm, st, d1, d2 in log2.msgs if (st & 0xF0) == 0x90 and d2 and a <= tm < b))
         drums, bass, melo = [1, 2, 4, 5], [3], [6, 7]
         got = [chans(ph) for ph in range(6)]
-        check(got[0] == sorted(drums + bass), "phrase 1, ESSENZIALE: the drums and the bass (%s)" % got[0])
-        check(got[1] == sorted(drums + bass + melo), "phrase 2, PIENO: everything (%s)" % got[1])
-        check(got[2] == melo, "phrase 3, RESPIRO: only the melodic tracks (%s)" % got[2])
-        check(got[3] == sorted(drums + melo), "phrase 4, TENSIONE: the drums and the melodic ones, no bass (%s)" % got[3])
-        check(got[4] == sorted(drums + bass + melo), "phrase 5, PIENO again: everything (%s)" % got[4])
-        check(got[5] and set(got[5]) <= set(melo), "phrase 6, FINE: the melodic ones (%s)" % got[5])
+        check(got[0] == sorted(drums + bass), "phrase 1, GROOVE: the drums and the bass (%s)" % got[0])
+        check(got[1] == sorted(drums + bass + melo), "phrase 2, DROP: everything (%s)" % got[1])
+        check(got[2] == melo, "phrase 3, BREAK: only the melodic tracks (%s)" % got[2])
+        check(got[3] == sorted(drums + melo), "phrase 4, BUILD: the drums and the melodic ones, no bass (%s)" % got[3])
+        check(got[4] == sorted(drums + bass + melo), "phrase 5, DROP again: everything (%s)" % got[4])
+        check(got[5] and set(got[5]) <= set(melo), "phrase 6, OUTRO: the melodic ones (%s)" % got[5])
         v = [x for x in log2.viaggio if abs((x["t"] - t0b) % (4 * BAR) - 2 * BAR) < 50]   # (the dumps in the middle of each phrase)
         en = [x["target"] for x in v]
         check(en[:6] == [35, 85, 40, 60, 85, 0], "the energy each phrase aims at: 35, 85 (DROP), 40, 60, 85, 0 (%s)" % en)
         after = [tm for tm, st, d1, d2 in log2.msgs if (st & 0xF0) == 0x90 and d2 and tm > t0b + 6 * 4 * BAR + 50]
-        check(not after, "the transport stopped at the end of FINE: no note after it (%s)" % after[:3])
-        # 0.46.1: THE ENERGY IS GIVEN BACK - three bars after the end it is still FINE's 0 (what rings is left alone), four
+        check(not after, "the transport stopped at the end of OUTRO: no note after it (%s)" % after[:3])
+        # 0.46.1: THE ENERGY IS GIVEN BACK - three bars after the end it is still OUTRO's 0 (what rings is left alone), four
         # bars after the end the FM-1 has given back the one the player had before the pilot
         mine = parse(stato[0][1])["energy"]
         e1 = [x["target"] for x in log2.viaggio if abs(x["t"] - (t0b + 6 * 4 * BAR + 3 * BAR)) < 20]
         e3 = [x for x in log2.viaggio if abs(x["t"] - (t0b + 6 * 4 * BAR + 5 * BAR)) < 20]
         check(mine not in (0, 85) and e1 == [0] and e3 and e3[0]["target"] == mine and e3[0]["energy"] == mine,
-              "the piece over: three bars later the energy is still FINE's 0, five bars later it is the player's own again (%s, %s; it was %d)"
+              "the piece over: three bars later the energy is still OUTRO's 0, five bars later it is the player's own again (%s, %s; it was %d)"
               % (e1, [(x["energy"], x["target"]) for x in e3], mine))
         snare = sorted(tm for tm, st, d1, d2 in log2.msgs if st == 0x94 and d2 and t0b + 3 * 4 * BAR + 2 * BAR - 5 <= tm < t0b + 4 * 4 * BAR - 5)
-        check(len(snare) >= 20, "TENSIONE's last two bars: the RISER's roll on the snare (%d hits)" % len(snare))
+        check(len(snare) >= 20, "BUILD's last two bars: the RISER's roll on the snare (%d hits)" % len(snare))
         said = [x["rawmsg"] for x in log2.states]
         check(any(m.startswith("DROP:") for m in said) and any(m.startswith("RISER:") for m in said),
               "the FM-1's screen said the DROP and the RISER (%s)" % sorted(set(said)))

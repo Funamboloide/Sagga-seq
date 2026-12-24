@@ -8,13 +8,10 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Oggi l'FM-1 è alla **0.46.3** (`sagga-0.46.3.fwsc`) e il Pi alla **0.46.4** (`sagga-hub-0.46.4.zip`): la 0.46.4 cambia
-solo il Pi. (Di solito i due file hanno lo stesso numero, non sempre: la 0.46.2 pure cambiava solo il Pi, con l'FM-1
-alla 0.46.1; la
-0.45.1 pure, con l'FM-1 alla 0.45.0; la 0.42.0 pure, con l'FM-1 alla 0.41.1; così la 0.37.2 e la
-0.34.2, e dalla 0.32.2 alla 0.32.5 l'FM-1 era rimasto alla 0.32.1.) Il manuale d'uso è il documento "SAGGA SEQ 0.32.1 — Il manuale" (con le pagine della 0.33, della 0.34,
-della 0.35, della 0.36 e della 0.37); il riferimento
-completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
+Oggi l'FM-1 e il Pi sono tutti e due alla **0.47.0** (`sagga-0.47.0.fwsc` e `sagga-hub-0.47.0.zip`). Di solito i due
+file hanno lo stesso numero, non sempre: la 0.46.4 e la 0.46.2 cambiavano solo il Pi, e così la 0.45.1, la 0.42.0, la
+0.37.2, la 0.34.2 e quelle dalla 0.32.2 alla 0.32.5. Il manuale d'uso è il documento «SAGGA SEQ — Il manuale»; il
+riferimento completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
 
 ## Aggiornare (il caso normale)
@@ -78,19 +75,28 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.46.4 è solo del Pi** (`sagga-hub-0.46.4.zip`, AGGIORNA IL PI; l'FM-1 resta alla 0.46.3 e non va reinstallato):
+**La 0.47.0 è dell'FM-1 e del Pi**: prima `sagga-hub-0.47.0.zip` (AGGIORNA IL PI), poi `sagga-0.47.0.fwsc` (FIRMWARE).
+**Le cose si chiamano con i nomi che usano tutti**, e fanno quello che facevano. Sull'FM-1 e sul grid MOSSE è MOVES,
+REGIA è AUTO, i profili PALCO e SEMPLICE sono STAGE e SIMPLE. Le sezioni del pilota sono GROOVE, DROP, BREAK, BUILD,
+OUTRO; le regole del giardino AUTO, MUTATE, FREEZE, OUTRO, e i suoi cursori Durata, Mutazione, Incrocio, Altre tracce,
+Pausa, Fade, Memoria (i valori che avevi restano). Sul tablet la pagina Motori si chiama SAGGA Engines: l'aggiornamento
+cambia il nome alla pagina che hai (se il nome gliel'hai dato tu, resta il tuo). **Il break tagliato a fette non c'è
+più**: via il riquadro BREAK IN SLICE dalla pagina del Pi e la pagina SAGGA Break dal tablet, che l'aggiornamento toglie
+da RaspiMIDIHub con le sue celle. **Nuovo**, sulla pagina del Pi, fa un progetto come lo fa l'FM-1. I progetti non
+cambiano. Le prove del banco vogliono l'FM-1 alla 0.47.0. Per tornare indietro: `sagga-hub-0.46.4.zip` e
+`sagga-0.46.3.fwsc`.
+**La 0.46.4 era solo del Pi** (`sagga-hub-0.46.4.zip`, AGGIORNA IL PI; l'FM-1 restava alla 0.46.3):
 **i messaggi del Pi arrivano tutti all'FM-1**. L'FM-1 tiene un messaggio del Pi alla volta, e uno che arriva mentre
 quello di prima aspetta lo lascia cadere. Il pilota e il giardino li mandavano uno dietro l'altro: sull'FM-1 vero il
-RESPIRO non si svuotava, il FINE non scendeva a zero, il pad rosso del giardino non si accendeva. Adesso il Pi ne
+BREAK non si svuotava, l'OUTRO non scendeva a zero, il pad rosso del giardino non si accendeva. Adesso il Pi ne
 manda uno alla volta e aspetta la risposta dell'FM-1; una mossa senza risposta la rimanda. La prova del banco conta i
 messaggi che l'FM-1 non ha preso (`PRESI`, nel log e nel rapporto) e ha due righe in più: 48, e in tutto 111 su 148.
-Se hai già la 0.46.3 metti solo lo zip. Se sei più indietro, metti anche `sagga-0.46.3.fwsc`: le prove vogliono l'FM-1
-alla 0.46.3. I progetti non cambiano.
+I progetti non cambiano.
 **La 0.46.3 era dell'FM-1 e del Pi**: prima lo zip del Pi (AGGIORNA IL PI), poi `sagga-0.46.3.fwsc` (FIRMWARE).
-Una correzione sola: **la frase che finisce con lo stop è nel viaggio**. Quando lo stop a fine battuta (FX + nero 10,
-o il FINE del pilota) cadeva sulla fine di una frase, quella frase restava fuori: dopo un brano del pilota SAVE +
-bianco 16 salvava la canzone senza la frase del FINE. Adesso c'è (`SET SAVED: 6 SCENES AND THE SONG` dove diceva 5).
-Uno stop a metà frase, INDIETRO da fermo e la coda sono come prima. Dentro c'è tutta la 0.46.2. Le prove del Pi
+Una correzione sola: **la frase che finisce con lo stop è nella cronologia**. Quando lo stop a fine battuta (FX + nero 10,
+o l'OUTRO del pilota) cadeva sulla fine di una frase, quella frase restava fuori: dopo un brano del pilota SAVE +
+bianco 16 salvava la canzone senza la frase dell'OUTRO. Adesso c'è (`SET SAVED: 6 SCENES AND THE SONG` dove diceva 5).
+Uno stop a metà frase, BACK da fermo e la coda sono come prima. Dentro c'è tutta la 0.46.2. Le prove del Pi
 dalla 0.46.3 in poi vogliono l'FM-1 alla 0.46.3. I progetti non cambiano.
 **La 0.46.2 era solo del Pi** (`sagga-hub-0.46.2.zip`, AGGIORNA IL PI; l'FM-1 restava alla 0.46.1): **le prove a mano
 le fa la macchina**. 105 righe su 142 del foglio delle prove sono dentro le due prove dell'ESPLORATORE DEL BANCO: quelle del
@@ -98,18 +104,18 @@ pannello, del grid e del tablet nell'FM-1 completo, quelle del pilota, del giard
 log e il rapporto dicono riga per riga **a posto**, **NON a posto** o **non fatta**; nella tendina c'è **solo le righe
 del foglio** (18 minuti l'FM-1 completo, 36 il banco). Il giardino della prova lavora in una cartella a parte: il tuo
 humus e i tuoi cursori non vengono toccati. In più una correzione al giardino: un pattern che rimandi indietro con
-INDIETRO non finisce più, ogni tanto, nell'humus come seme.
+BACK non finisce più, ogni tanto, nell'humus come seme.
 **La 0.46.1 è dell'FM-1 e del Pi**: prima `sagga-hub-0.46.1.zip` (AGGIORNA IL PI), poi `sagga-0.46.1.fwsc` (FIRMWARE).
-Sono correzioni al pilota e al giardino, niente di nuovo da imparare: INDIETRO ti ridà la frase intera anche con il
-giardino; il pilota ti restituisce l'energia quando ha finito (prima restava a 0 dopo il FINE); se il grid riparte
+Sono correzioni al pilota e al giardino, niente di nuovo da imparare: BACK ti ridà la frase intera anche con il
+giardino; il pilota ti restituisce l'energia quando ha finito (prima restava a 0 dopo l'OUTRO); se il grid riparte
 il giardino ritrova da solo le sue tracce, e l'FM-1 gli ridice cosa suona (prima restava fermo finché una traccia
-non cambiava); una traccia piena continua a ricevere pattern nuovi anche con l'Acqua bassa; l'FM-1 dice al Pi quando
+non cambiava); una traccia piena continua a ricevere pattern nuovi anche con la Durata bassa; l'FM-1 dice al Pi quando
 fermi la musica. Mettili tutti e due: metà delle correzioni sta nell'FM-1 e metà nel Pi. I progetti non cambiano.
-**La 0.46.0** era **la memoria del viaggio**: un progetto ha otto pattern per traccia, e fino alla 0.45 il giardino alla settima
+**La 0.46.0** era **la Memoria del giardino**: un progetto ha otto pattern per traccia, e fino alla 0.45 il giardino alla settima
 nascita su una traccia smetteva di inventare (dopo una ventina di minuti; cinque con frasi di 4 battute). Adesso una
 traccia piena continua a ricevere pattern nuovi: il nuovo prende il posto di uno **del giardino** - mai uno tuo, mai
 uno che suona, mai uno che una scena usa, mai uno delle ultime frasi - quello che non si sente da più tempo, e la
-scia dell'FM-1 dimentica le frasi che lo avevano. Così INDIETRO e SALVA VIAGGIO ti ridanno sempre quello che hai
+cronologia dell'FM-1 dimentica le frasi che lo avevano. Così BACK e SAVE THE SET ti ridanno sempre quello che hai
 sentito. Quante frasi restano intere lo dice il cursore **Memoria** sulla pagina del Pi (di partenza 32; al massimo:
 tutto, com'era nella 0.45). Il tasto Ricicla non c'è più. Con il Pi alla 0.46 e l'FM-1 alla 0.45 tutto funziona come
 nella 0.45.1 (la memoria no, e la pagina lo dice); con l'FM-1 alla 0.46 e il Pi più vecchio è tutto come prima. I
@@ -117,20 +123,20 @@ progetti si aprono come sono, anche tornando indietro. Dentro c'è anche la corr
 simulatore con il firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri** ([SAGGA-GRID.md](SAGGA-GRID.md),
 1.1g; `tools/hub/LEGGIMI.md`; le note della versione).
 **La 0.45.1 era solo del Pi**: `sagga-hub-0.45.1.zip`, con l'FM-1 alla 0.45.0. Correggeva **l'altalena** del giardino
-della 0.45.0: con tante tracce date al giardino una voce appassiva lungo una frase e poi non usciva, tornava su e
-appassiva di nuovo (37 volte su 100 con undici tracce; con frasi di 4 battute era un tremolo). L'ha trovato e misurato
-chi ha scritto HUMUS, e la correzione è sua. Da allora una voce appassisce solo se la sua fine è prenotata, e al
+della 0.45.0: con tante tracce date al giardino una voce faceva fade out lungo una frase e poi non usciva, tornava su e
+lo rifaceva (37 volte su 100 con undici tracce; con frasi di 4 battute era un tremolo). L'ha trovato e misurato
+chi ha scritto HUMUS, e la correzione è sua. Da allora una voce fa fade out solo se la sua fine è prenotata, e al
 confine chi ha la fine prenotata esce per primo.
 **La 0.45.0 era dell'FM-1 e del Pi**: `sagga-hub-0.45.0.zip` e `sagga-0.45.0.fwsc`.
 Sono **le buone maniere del giardino e la vita delle voci**. Le buone maniere sono del solo Pi (vanno anche con l'FM-1
-alla 0.44): il vento non tocca più i colpi portanti di un pattern, ogni traccia tiene la sua linea, una nascita deve
-sentirsi (altrimenti torna un pattern che la traccia ha già), un figlio che rimandi con INDIETRO non torna più, al
-confine si muovono al massimo due tracce, FINE finisce in quattro frasi per ruolo. La vita delle voci vuole l'FM-1 alla
-0.45: una voce entra piccola e cresce, appassisce, esce e **riposa** qualche frase, poi entra la successiva; su un
+alla 0.44): la Mutazione non tocca più i colpi portanti di un pattern, ogni traccia tiene la sua linea, una nascita deve
+sentirsi (altrimenti torna un pattern che la traccia ha già), un figlio che rimandi con BACK non torna più, al
+confine si muovono al massimo due tracce, OUTRO finisce in quattro frasi per ruolo. La vita delle voci vuole l'FM-1 alla
+0.45: un pattern entra in fade in, fa fade out, esce, la traccia resta **in pausa** qualche frase e poi entra il successivo; su un
 progetto **vuoto** il giardino chiede a SAGGA le proposte del genere e il brano nasce dal silenzio. Sulla pagina del Pi
-il riquadro del giardino ha sei cursori, il **clima**: valgono subito e restano salvati (**Riposo** e **Respiro** a
+il riquadro del giardino ha sei cursori: valgono subito e restano salvati (**Pausa** e **Fade** a
 zero: il giardino com'era nella 0.44, con le buone maniere). Niente resta appeso: se spegni il giardino, riavvii il
-grid o il Pi si spegne, entro una frase le voci piccole tornano a voce piena e chi riposava rientra da solo. Con il Pi alla 0.45 e l'FM-1 alla 0.44 tutto funziona
+grid o il Pi si spegne, entro una frase chi era in fade torna a voce piena e chi era in pausa rientra da solo. Con il Pi alla 0.45 e l'FM-1 alla 0.44 tutto funziona
 tranne la vita delle voci, e la pagina lo dice; con l'FM-1 alla 0.45 e il Pi alla 0.44 è tutto come nella 0.44. I
 progetti si aprono come sono, anche tornando indietro: niente di questo sta nel progetto. Provata nel simulatore con il
 firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri**; le soglie (quanto piccola nasce una voce, quanto
@@ -141,9 +147,9 @@ della versione).
 con il Pi alla 0.44 e l'FM-1 più vecchio restano fermi, e la pagina del Pi dice di aggiornare l'FM-1. Porta **l'humus
 del set**: il giardino non fa più crescere materiale di HUMUS sopra il pattern che suona, ma fa nascere pattern nuovi
 da **quello che finisce nel tuo set** - ogni pattern che ha suonato e poi è finito è un seme - e li fa entrare come
-proposte del viaggio, con uno SWAP in coda al confine di frase: li vedi in coda, INDIETRO li toglie, SALVA VIAGGIO li
-tiene. Non scrive mai sopra i tuoi pattern né sopra quelli che hanno suonato. **Il pilota** guida con le mosse del
-viaggio: **non serve più il REMOTE su 13 + 14**. Tutti e due arrivano **spenti**, come prima: pagina del Pi, **IL
+proposte, con uno SWAP in coda al confine di frase: li vedi in coda, BACK li toglie, SAVE THE SET li
+tiene. Non scrive mai sopra i tuoi pattern né sopra quelli che hanno suonato. **Il pilota** guida con le mosse
+dell'FM-1: **non serve più il REMOTE su 13 + 14**. Tutti e due arrivano **spenti**, come prima: pagina del Pi, **IL
 GIARDINO → Acceso** e **IL PILOTA → Acceso** ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1f e 1.1g; `tools/hub/LEGGIMI.md`). Se
 avevi acceso il giardino della 0.43: resta acceso, ma riparte con l'humus vuoto (quello vecchio, fatto di semi di
 HUMUS, viene lasciato da parte) e `giardino.json`, se lo avevi scritto, ha parole nuove (le vecchie sono ignorate).
@@ -152,13 +158,13 @@ aprono come sono, anche tornando alla 0.41. Provata nel simulatore con il firmwa
 e sul grid veri**. **Se hai installato HUMUS REGISTA 1.0**: toglilo prima (dalla sua cartella, `sudo sh
 disinstalla.sh`), altrimenti il giardino e il pilota restano spenti (la pagina lo dice).
 **La 0.43.0 era dell'FM-1 e del Pi**: la frase del regista più larga (una per traccia nella stessa battuta, accordi,
-note lunghe fino a 64 step) e due righe di regole nella vista REGIA; il suo giardino (HUMUS dentro SAGGA) è quello che
+note lunghe fino a 64 step) e due righe di regole nella vista AUTO; il suo giardino (HUMUS dentro SAGGA) è quello che
 la 0.44 ha rifatto.
 **La 0.42.0 era solo del Pi**: installa `sagga-hub-0.42.0.zip` (AGGIORNA IL PI); l'FM-1 resta alla 0.41.1. Porta **il
 pilota**: il bridge del grid guida da solo la forma del brano, frase dopo frase, per i minuti che scegli (l'idea
-dell'ARCO di HUMUS: ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE). È **spento** finché non lo accendi: pagina del Pi, **IL
+dell'ARCO di HUMUS: GROOVE, DROP, BREAK, BUILD, OUTRO). È **spento** finché non lo accendi: pagina del Pi, **IL
 PILOTA → Acceso** (il grid si spegne un paio di secondi e riparte). Nella 0.42 e 0.43 sull'FM-1 il REMOTE doveva essere
-su **13 + 14** (dalla 0.44 non serve più), e sul grid lo comandi dalla vista **REGIA**, prima riga
+su **13 + 14** (dalla 0.44 non serve più), e sul grid lo comandi dalla vista **AUTO**, prima riga
 ([SAGGA-GRID.md](SAGGA-GRID.md), 1.1f). Spento, tutto è come nella 0.41.1. Il pilota è provato nel simulatore con il
 firmware vero, **non ancora sull'FM-1, sul Pi e sul grid veri**.
 **La 0.41.1 è dell'FM-1 e del Pi** (`sagga-hub-0.41.1.zip`, poi `sagga-0.41.1.fwsc`), e non è obbligatoria: è la 0.41.0
@@ -221,7 +227,7 @@ L'FM-1: **SEQ pagina 8 è THEORY**, quattro manopole per tutte le tracce insieme
 che piegano le parti mentre suonano, con le regole del genere, senza scrivere niente; al centro tutto suona come è
 scritto. Il SOURCE, il PROSSIMO SEME, il SEME e la VARIAZIONE dei motori non ci sono più: un progetto fatto dai motori
 si apre come uno della libreria, con i pattern come li avevi salvati (niente viene rifatto). L'ENERGIA e il FILL delle
-MOSSE aggiungono e tolgono colpi nell'ordine di DENSITY, non più a caso. Il Pi: la riga THEORY di **SAGGA Live** diventa
+MOVES aggiungono e tolgono colpi nell'ordine di DENSITY, non più a caso. Il Pi: la riga THEORY di **SAGGA Live** diventa
 DENSITY, LISTEN, MUTATE, TENSION (gli stessi CC 56-59: non c'è niente da ricollegare); aggiorna tutti e due insieme,
 perché una SAGGA Live 0.35 con un FM-1 0.34 muoverebbe i semi dei motori. I progetti salvati dalla 0.35 si aprono anche
 con la 0.34 (senza le quattro manopole).
@@ -260,7 +266,7 @@ sudo sh install_hub.sh --no-pc
 * Alla fine RaspiMIDIHub si riavvia (il suo WiFi può cadere per qualche secondo: l'installazione finisce lo stesso, il
   registro è in `/run/sagga-install.log`).
 
-Poi, nell'interfaccia di RaspiMIDIHub: **aggiungi le pagine SAGGA che vuoi** (SAGGA Live, Remote, Mutes, Motori, Break,
+Poi, nell'interfaccia di RaspiMIDIHub: **aggiungi le pagine SAGGA che vuoi** (SAGGA Live, Remote, Mutes, Engines,
 Mod; SAGGA BeatStep se hai una BeatStep Pro). **I collegamenti fra le pagine e l'FM-1 li mette il Pi**: qualche secondo
 dopo che hai aggiunto una pagina (con l'FM-1 acceso e USB PORTS 2), **LE CELLE DELL'FM-1** dice `pagina nuova,
 collegata`: il suo OUT verso la porta 2 dell'FM-1 (`Felucca MIDI 2`), la porta 2 verso il suo IN. Lo fa una volta per

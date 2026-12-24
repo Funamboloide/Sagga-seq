@@ -205,7 +205,7 @@ def t_valutatore():
     r = verdict(s3, r3, [["versione", {"v": "0.47.0", "o": ["test"]}]])
     check(r["esito"] == R.NON_A_POSTO, "versione: another")
     # the regia
-    st = lambda phase, slot, rests=None, led2=1: {"t": 0, "pilota": {"on": True, "section": "PIENO", "coming": None},
+    st = lambda phase, slot, rests=None, led2=1: {"t": 0, "pilota": {"on": True, "section": "DROP", "coming": None},
                                                  "giardino": {"on": True, "playing": True, "clima": {"acqua": 0.0}, "humus": {"count": 3},
                                                               "tracks": [dict({"t": 2, "phase": phase, "slot": slot}, **({"rests": rests} if rests is not None else {}))]},
                                                  "led": [[2] + [0] * 15, [0, 0, led2] + [0] * 13], "stato": {"queue": 0}}
@@ -213,13 +213,13 @@ def t_valutatore():
              "detti": [[100, "giardino", "garden: T3 is the garden's"], [2500, "giardino", "garden: T3: rests (1 phrase)"], [2600, "pagina", "riavvia "]]}
     s4, r4 = fake([(50, 0, P(1, "")), (2100, 100, P(1, "")), (7900, 390, P(1, ""))], music, regia=regia)
     for controls, want, what in (
-            ([["regia", {"sonda": 0, "chi": "pilota", "campo": "section", "op": "==", "v": "PIENO"}], ["regia", {"sonda": 0, "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0}],
+            ([["regia", {"sonda": 0, "chi": "pilota", "campo": "section", "op": "==", "v": "DROP"}], ["regia", {"sonda": 0, "chi": "giardino", "campo": "clima.acqua", "op": "==", "v": 0}],
               ["regia", {"sonda": 0, "chi": "led", "campo": "1.2", "op": "==", "v": 1}], ["regia", {"sonda": 1, "traccia": 3, "campo": "phase", "op": "==", "v": "appassisce"}],
               ["regia", {"sonda": 0, "traccia": 3, "c'e'": True}], ["regia", {"sonda": 0, "traccia": 5, "c'e'": False}],
               ["regia", {"sonda": 0, "traccia": 3, "campo": "rests", "op": "<=", "v": 1, "o_manca": True}],
               ["regia", {"sonda": 2, "chi": "giardino", "campo": "humus.count", "rispetto": 0}], ["regia", {"sonda": 0, "chi": "pilota", "campo": "coming", "op": "manca"}]],
              A_POSTO, "regia: the pilot, the garden, a track, the lights' row, against another probe, not there"),
-            ([["regia", {"sonda": 0, "chi": "pilota", "campo": "section", "op": "==", "v": "FINE"}]], R.NON_A_POSTO, "regia: another section"),
+            ([["regia", {"sonda": 0, "chi": "pilota", "campo": "section", "op": "==", "v": "OUTRO"}]], R.NON_A_POSTO, "regia: another section"),
             ([["regia", {"sonda": 0, "traccia": 5, "campo": "phase", "op": "==", "v": "cresce"}]], R.NON_A_POSTO, "regia: a track the garden has not"),
             ([["detto", {"chi": "giardino", "ha": "T3 is the garden's"}], ["detto", {"prima": 1, "chi": "giardino", "re": "rests \\("}],
               ["detto", {"prima": 1, "chi": "giardino", "ha": "is the garden's", "nessuno": True}], ["detto", {"chi": "giardino", "re": "garden:", "quanti": 2}]],

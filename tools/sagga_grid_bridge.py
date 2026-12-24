@@ -41,11 +41,11 @@ save a project as a new file or over one. With the FM-1 stopped, from the Pi (or
 
 0.42 THE PILOT (sagga_pilota.py, next to this file): with --pilota, or pilota.txt in --dump-dir saying "acceso" (the
 hub's page writes it), the bridge leads the form of a piece on the FM-1 - an arc of sections, phrase after phrase, for
-the minutes chosen; the grid's REGIA view, row 1, starts and steers it. 0.44: with the journey's own moves (MOSSA: which
+the minutes chosen; the grid's AUTO view, row 1, starts and steers it. 0.44: with the journey's own moves (MOSSA: which
 groups play, a FILL, a RISER, a DROP, the energy) - in the FM-1's queue, at the phrase's boundary, in its trail; no
 REMOTE to set (0.42-0.43 timed solos on the remote's channels from here).
 THE GARDEN (sagga_giardino.py and giardino/): with --giardino, or giardino.txt saying "acceso", in a process of its own;
-the REGIA view's row 2 is its tracks and rules. 0.44: THE HUMUS OF THE SET - every pattern that sounded and ended is a
+the AUTO view's row 2 is its tracks and rules. 0.44: THE HUMUS OF THE SET - every pattern that sounded and ended is a
 seed, and on the tracks you give it a new pattern is born from those seeds as a PROPOSAL of the journey, brought in by a
 SWAP at the phrase's boundary; nothing is written over what you wrote or over what played (0.43 grew HUMUS's own
 species over the pattern that played). Both need the FM-1 of 0.44 (the regista's protocol 3: TRACCE, LEGGI, MOSSA).
@@ -1301,7 +1301,7 @@ def pilot_wanted(folder):
 def pilot_leftover(path):
     """0.42: the bridge starts without the pilot (the hub's page turned it off) after the pilot ran -> (it ran, its
     section had taken tracks out). The FM-1 keeps them out (the music would go on with half of the tracks for no
-    reason one can see) and the LEDs of the REGIA view's row 1 (until it is turned off: it forgets a regista only
+    reason one can see) and the LEDs of the AUTO view's row 1 (until it is turned off: it forgets a regista only
     then): the bridge brings the tracks back (0.44: a MOSSA SEZIONE for every group, at the next bar; until 0.43
     they were solos) and darkens the row. The file is removed: it says so once.
     0.46.1: -> (it ran, its section had taken tracks out, it had set the energy): the energy the player had before
@@ -1342,7 +1342,7 @@ def _giardino_module():
 
 
 class PilotSeat:
-    """0.43: the pilot as one of the regista's players (row 1 of the REGIA view)"""
+    """0.43: the pilot as one of the regista's players (row 1 of the AUTO view)"""
 
     def __init__(self):
         self.guard = None
@@ -1404,21 +1404,21 @@ class PilotGuard:
 
     def idle(self, now, idle=None):
         """how long the loop may wait for a message: less than IDLE_S when the pilot has something due sooner (the end
-        of the piece, after FINE's stop)"""
+        of the piece, after OUTRO's stop)"""
         idle = IDLE_S if idle is None else idle
         w = self.call("wait", now)
         return idle if w is None else min(idle, max(0.0005, w))
 
 
-PILOT_FINE_KEY = 12                               # 0.46.1: the pilot's row, pad 13: FINE (sagga_pilota: 8 + SECTIONS.index(FINE))
+PILOT_FINE_KEY = 12                               # 0.46.1: the pilot's row, pad 13: OUTRO (sagga_pilota: 8 + SECTIONS.index(OUTRO); 0.47: its name - FINE until 0.46)
 
 
 def pilot_ending(st):
-    """0.46.1, ONE FINE WHEN THE PILOT LEADS (sagga_giardino.py, giardino.py: on_pilota): what the garden is told of
-    the pilot, from its status (PilotGuard.status) -> (it leads, its FINE: 0 no, 1 it comes with the next phrase, 2 it
-    plays). A pilot that failed leads nothing"""
+    """0.46.1, ONE OUTRO WHEN THE PILOT LEADS (sagga_giardino.py, giardino.py: on_pilota): what the garden is told of
+    the pilot, from its status (PilotGuard.status) -> (it leads, its OUTRO: 0 no, 1 it comes with the next phrase, 2 it
+    plays). A pilot that failed leads nothing. (0.47: the section and both pads are called OUTRO - FINE until 0.46)"""
     st = st if isinstance(st, dict) else {}
-    return (bool(st.get("on")), 2 if st.get("section") == "FINE" else 1 if st.get("coming") == "FINE" else 0)
+    return (bool(st.get("on")), 2 if st.get("section") == "OUTRO" else 1 if st.get("coming") == "OUTRO" else 0)
 
 
 def _patterns_module():
@@ -1505,7 +1505,7 @@ def _progs_module():
 
 class ProgLib:
     """0.11: the FM-1 asks for the Pi's chord progressions of a genre and a mood (firmware/src/sagga_pipat.c): how many,
-    the I-th in order of likeness to the chords it sends, and sends one to keep (SEQ + SAVE on SEQ 4 / SEQ 8). The files:
+    the I-th in order of likeness to the chords it sends, and sends one to keep (ARP + SAVE). The files:
     <folder>/<GENRE>.txt (sagga_progs.py). fm1_sysex() returns True if the message was one of these."""
 
     def __init__(self, folder, send_fm1, writer=None, log=print, stock=None):
@@ -2096,7 +2096,7 @@ def frase_frame(track, bars, steps, flags=0, version=1):
 
 
 def regia_led_frame(leds):
-    """SysEx 54: the LEDs of the REGIA view (0 off, 1 on, 2 passing): 16, row 1; 0.43: 32, rows 1 and 2 (an FM-1
+    """SysEx 54: the LEDs of the AUTO view (0 off, 1 on, 2 passing): 16, row 1; 0.43: 32, rows 1 and 2 (an FM-1
     before 0.43 takes the first 16)"""
     leds = [min(max(int(v), 0), 2) for v in list(leds)[:32]]
     return SX_HEAD + [SX_REGIA_LED] + leds + [0xF7]
@@ -2360,7 +2360,7 @@ def parse_stato(msg):
         d["snap"] = None
     d["version"] = body[15] if len(body) >= 16 else 1    # 0.43: the regista's protocol the FM-1 speaks (0.9-0.42: 1, no byte)
     d["ladder"] = list(body[16:23]) if len(body) >= 23 else None   # 0.45: the energy at which each role comes in (FAMILIES)
-    d["trail"] = body[23] if len(body) >= 24 else None    # 0.46: the phrases the FM-1's trail holds (INDIETRO, SALVA VIAGGIO)
+    d["trail"] = body[23] if len(body) >= 24 else None    # 0.46: the phrases the FM-1's trail holds (BACK, SAVE THE SET)
     return d
 
 
@@ -2371,7 +2371,7 @@ def parse_stato(msg):
 # after the other: the pilot a FILL, a SEZIONE and an ENERGIA at the last bar of a phrase; the garden a LEGGI or a piece
 # of a pattern with the REGIA LED that turns the pad red, two moves with a VIGORE. The simulator took every frame (the
 # tests gave it one at a time), so nothing showed until 0.46.3 ran on the user's FM-1 - the first run of anything after
-# 0.41.1 on the real one: the pilot's ENERGIA lost after the other two (RESPIRO's 40 in five phrases of six, FINE's 0 in
+# 0.41.1 on the real one: the pilot's ENERGIA lost after the other two (BREAK's 40 in five phrases of six, OUTRO's 0 in
 # three of four), once the SEZIONE and the ADESSO of its start, the garden's red pad every time, a VIGORE twice in
 # twenty-six sessions (a voice that did not wither for a phrase). What a lost frame does is what the phrase then does:
 # with exactly those frames left out the simulator did what the FM-1 had done, probe for probe.
@@ -2416,7 +2416,7 @@ def frame_answer(frame):
 class OneAtATime:
     """0.46.4: the regista's frames to the FM-1, one at a time (above). send(frame) - out now if nothing is out, else
     in its turn; heard(msg, now) - a SysEx of the FM-1's; tick(now). may_again(): a MOSSA nobody answered may be sent
-    again (the regista: the FM-1 has said it knows them). sent, again, lost: frames out, MOSSE sent again, MOSSE given
+    again (the regista: the FM-1 has said it knows them). sent, again, lost: frames out, moves sent again, moves given
     up; waited: the longest an answer took (s)"""
 
     def __init__(self, send, log=None, may_again=None, gap=ONE_GAP_S, wait=ONE_WAIT_S, tries=ONE_TRIES):
@@ -2512,7 +2512,7 @@ class Regista:
     changes a track, REGIA TASTO (55) when a rule is tapped on the grid; the bridge sends FRASE (51, a phrase onto a
     track at the next bar) and REGIA LED (54, the rules' LEDs). The FM-1 only talks once it has heard a FRASE or a
     REGIA LED. on_* hooks are for a regista running on the Pi (a script that imports the bridge).
-    0.43: PLAYERS. More than one regista at once - the pilot on the REGIA view's row 1, the garden on row 2: each
+    0.43: PLAYERS. More than one regista at once - the pilot on the AUTO view's row 1, the garden on row 2: each
     joins with its row and gets every STATO, RISPOSTA and TOCCATA and the taps of its own row's pads (0-15); its LEDs
     are its row's (led_row). With a player on row 2 the FM-1 is sent 32 LEDs (an FM-1 before 0.43 shows row 1 only).
     0.46.4: every frame it sends, and its reader's and its sower's, goes out ONE AT A TIME (OneAtATime, above): `send`
@@ -2564,7 +2564,7 @@ class Regista:
 
     # 0.43: the players
     def join(self, player, row):
-        """a player on row 0 (the REGIA view's row 1) or 1 (row 2). Its methods, each if it has it: on_stato(st),
+        """a player on row 0 (the AUTO view's row 1) or 1 (row 2). Its methods, each if it has it: on_stato(st),
         on_risposta(t, code), on_toccata(t), on_key(r) with r 0-15 on its row"""
         if row not in (0, 1) or row in self.players:
             raise ValueError("row %r is taken or is not a row" % (row,))
@@ -3177,7 +3177,7 @@ def main(argv=None, leave=None):
     pilot, pilot_gone = None, (False, False, False)
     refused = {}                                                   # 0.43: why the pilot or the garden, wanted, is off (the hub's page says it)
     pilot_state = os.environ.get("SAGGA_PILOTA_STATE") or PILOT_STATE
-    if not a.identify and (a.pilota or pilot_wanted(dump_dir)):    # 0.42: the pilot leads the regista's REGIA view
+    if not a.identify and (a.pilota or pilot_wanted(dump_dir)):    # 0.42: the pilot leads the regista's AUTO view
         try:
             P = _pilota_module()
         except ImportError:
@@ -3192,7 +3192,7 @@ def main(argv=None, leave=None):
                 pilot = PilotGuard(P.Pilota(regista.mossa, regista.join(seat, 0), log=print, state_path=pilot_state), regista.mossa,
                                    log=lambda text: print(text, file=sys.stderr))   # (0.44: it plays the journey's moves, MOSSA)
                 seat.guard = pilot
-                print("pilot: ready - the grid's REGIA view, pad 1 of row 1 (%d minutes)" % pilot.pilot.minutes)
+                print("pilot: ready - the grid's AUTO view, pad 1 of row 1 (%d minutes)" % pilot.pilot.minutes)
     elif not a.identify:
         pilot_gone = pilot_leftover(pilot_state)
     garden = None
@@ -3216,14 +3216,14 @@ def main(argv=None, leave=None):
                 try:
                     garden = G.GardenSeat(regista, dump_dir, CONTROL_DIR, log=lambda text: print(text, file=sys.stderr if "garden: the" in text else sys.stdout),
                                           state_path=garden_state)  # (0.46.1: its tracks and rules, across a restart of the bridge)
-                    print("garden: ready - the grid's REGIA view, row 2: the tracks it grows on (1-12)")
+                    print("garden: ready - the grid's AUTO view, row 2: the tracks it grows on (1-12)")
                 except (OSError, ValueError) as e:
                     print("garden: it does not start (%s: %s): the garden off" % (type(e).__name__, e), file=sys.stderr)
                     garden = None
                     refused["giardino"] = "%s: %s" % (type(e).__name__, e)
     if pilot is not None and garden is not None and hasattr(garden, "link_pilot"):
-        # 0.46.1: ONE FINE WHEN THE PILOT LEADS - the garden's pad 16 asks the pilot for its FINE, and the garden holds
-        # still while that FINE comes and plays (with both leading, the garden's own FINE was undone by the pilot's DROP)
+        # 0.46.1: ONE OUTRO WHEN THE PILOT LEADS - the garden's pad 16 asks the pilot for its OUTRO, and the garden holds
+        # still while that OUTRO comes and plays (with both leading, the garden's own OUTRO was undone by the pilot's DROP)
         garden.link_pilot(lambda: pilot_ending(pilot.status()), lambda: pilot.call("on_key", PILOT_FINE_KEY, time.monotonic()))
     try:                                                           # 0.11: the patterns of the genres
         patterns = PatternLib(os.path.join(dump_dir, "patterns"), send_fm1, writer=BootWriter(os.path.join(dump_dir, "patterns")),
@@ -3260,9 +3260,9 @@ def main(argv=None, leave=None):
         if a.identify:
             br.identify()
         if pilot is not None:
-            pilot.call("show", True)                   # 0.42: the regista's hello - the FM-1 sends STATO, its REGIA view comes
+            pilot.call("show", True)                   # 0.42: the regista's hello - the FM-1 sends STATO, its AUTO view comes
         elif pilot_gone[0]:
-            regista.led_row(0, [0] * 16)               # (the REGIA view's row 1 dark: the pilot is not there to answer it)
+            regista.led_row(0, [0] * 16)               # (the AUTO view's row 1 dark: the pilot is not there to answer it)
             if pilot_gone[1]:
                 regista.mossa(MV_SEZIONE, 7, 0)        # (0.44: every group plays - the tracks its section took out come back ...)
                 regista.mossa(MV_ADESSO, 0, 0)         # (... at the next bar; stopped: at once)

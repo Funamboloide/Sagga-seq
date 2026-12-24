@@ -280,21 +280,21 @@ def t_first_time():
 
 def t_new_page():
     group("0.21: the keeper - a SAGGA page added in RaspiMIDIHub gets its cells by itself, once; SAGGA BeatStep its OUT only; a 0.20.9 memory; USB PORTS 1")
-    BREAK, BSP = 140, 141
+    MOD, BSP = 140, 141
     with tempfile.TemporaryDirectory() as d:
         hub, clock = FakeHub(os.path.join(d, "sys")), Clock()
         k, _ = keeper(hub, d, clock)
         settle(k, clock, n=4)
         check(not hub.posts, "the pages that have their cells: nothing to do (%s)" % hub.posts)
-        hub.extra.append((BREAK, "SAGGA Break 1", "sagga_break", "plugin-b1"))
+        hub.extra.append((MOD, "SAGGA Mod 1", "sagga_mod", "plugin-m1"))
         k.poll()
         check(not hub.posts, "a new page: not before RaspiMIDIHub has had its seconds (%s)" % hub.posts)
         clock.t += 3
         settle(k, clock, n=3)
-        check(set(hub.posts) == {(BREAK, 0, FM1, 1), (FM1, 1, BREAK, 0)}, "SAGGA Break added: its OUT to the FM-1's port 2, port 2 to its IN (%s)" % sorted(hub.posts))
-        check(any("pagina nuova" in e[1] and "SAGGA Break 1" in e[1] for e in k.events), "the page says so (%s)" % k.events[-1:])
+        check(set(hub.posts) == {(MOD, 0, FM1, 1), (FM1, 1, MOD, 0)}, "SAGGA Mod added: its OUT to the FM-1's port 2, port 2 to its IN (%s)" % sorted(hub.posts))
+        check(any("pagina nuova" in e[1] and "SAGGA Mod 1" in e[1] for e in k.events), "the page says so (%s)" % k.events[-1:])
         hub.posts.clear()
-        del hub.conns[(FM1, 1, BREAK, 0)]            # taken away by hand, the FM-1 on
+        del hub.conns[(FM1, 1, MOD, 0)]              # taken away by hand, the FM-1 on
         settle(k, clock, n=4)
         check(not hub.posts, "taken away by hand afterwards: it stays away (%s)" % hub.posts)
         hub.extra.append((BSP, "SAGGA BeatStep 1", "sagga_bsp", "plugin-s1"))
@@ -305,7 +305,7 @@ def t_new_page():
         clock2 = Clock()
         k2, _ = keeper(hub, d, clock2)
         settle(k2, clock2, n=4)
-        check(not hub.posts and k2.pages == {"plugin-r1", "plugin-l1", "plugin-b1", "plugin-s1"}, "after a restart: nothing again (%s, %s)" % (hub.posts, sorted(k2.pages or [])))
+        check(not hub.posts and k2.pages == {"plugin-r1", "plugin-l1", "plugin-m1", "plugin-s1"}, "after a restart: nothing again (%s, %s)" % (hub.posts, sorted(k2.pages or [])))
     with tempfile.TemporaryDirectory() as d:         # a memory written by 0.20.9: no pages in it
         hub, clock = FakeHub(os.path.join(d, "sys")), Clock()
         del hub.conns[(FM1, 1, LIVE, 0)]             # (taken away by hand in 0.20.9's days)
@@ -314,9 +314,34 @@ def t_new_page():
         k, _ = keeper(hub, d, clock)
         settle(k, clock, n=4)
         check(not hub.posts, "a 0.20.9 memory: the pages that are here are not new (%s)" % hub.posts)
-        hub.extra.append((BREAK, "SAGGA Break 1", "sagga_break", "plugin-b1"))
+        hub.extra.append((MOD, "SAGGA Mod 1", "sagga_mod", "plugin-m1"))
         settle(k, clock, n=4)
-        check(set(hub.posts) == {(BREAK, 0, FM1, 1), (FM1, 1, BREAK, 0)}, "... and one added now is (%s)" % sorted(hub.posts))
+        check(set(hub.posts) == {(MOD, 0, FM1, 1), (FM1, 1, MOD, 0)}, "... and one added now is (%s)" % sorted(hub.posts))
+    # 0.47: SAGGA Break is SAGGA's no more. A memory that has its cells (a Pi updated from 0.46) forgets them at once - they
+    # are not waited for, not put back -, its page is not in the pages known; and a Break page still in RaspiMIDIHub (the
+    # installer could not take it out) gets no cells and is not remembered, even with its cells there
+    with tempfile.TemporaryDirectory() as d:
+        BRK = 142
+        hub, clock = FakeHub(os.path.join(d, "sys")), Clock()
+        old = [{"fm1_src": False, "fm1_port": 1, "other_port": 0, "other": "plugin-sagga_break-3", "other_name": "SAGGA Break 1", "other_type": "sagga_break"},
+               {"fm1_src": True, "fm1_port": 1, "other_port": 0, "other": "plugin-sagga_break-3", "other_name": "SAGGA Break 1", "other_type": "sagga_break"},
+               {"fm1_src": True, "fm1_port": 1, "other_port": 0, "other": "plugin-l1", "other_name": "SAGGA Live 1", "other_type": "sagga_live"}]
+        with open(os.path.join(d, "celle-fm1.json"), "w") as f:
+            json.dump({"celle": old, "pagine": ["plugin-r1", "plugin-l1", "plugin-sagga_break-3"]}, f)
+        k, _ = keeper(hub, d, clock)
+        check(C.RETIRED == ("sagga_break",) and "sagga_break" not in C.PAGE_NAMES and C.PAGE_NAMES["sagga_motori"] == "SAGGA Engines"
+              and all(m["cell"].get("other_type") != "sagga_break" for m in k.mem.values()) and len(k.mem) == 1 and k.pages == {"plugin-r1", "plugin-l1"},
+              "0.47: a memory with SAGGA Break's cells: forgotten as it is read - the other cells and pages kept (%s %s)" % (len(k.mem), sorted(k.pages or [])))
+        hub.extra.append((BRK, "SAGGA Break 1", "sagga_break", "plugin-sagga_break-3"))      # (still in RaspiMIDIHub, with a cell)
+        hub.conns[(BRK, 0, FM1, 1)] = {}
+        settle(k, clock, n=5)
+        check(not any(BRK in (c[0], c[2]) for c in hub.posts) and all(m["cell"].get("other_type") != "sagga_break" for m in k.mem.values())
+              and not any("sagga_break" in str(x) for x in (k.pages or [])),
+              "0.47: a Break page still in RaspiMIDIHub: no cell made for it, none of its remembered (%s)" % hub.posts)
+        with open(os.path.join(d, "celle-fm1.json")) as f:
+            saved = json.load(f)
+        check(not any(c.get("other_type") == "sagga_break" for c in saved["celle"]) and not any("sagga_break" in x for x in saved.get("pagine", [])),
+              "0.47: ... and the memory written again has nothing of it (%s)" % [c.get("other_name") for c in saved["celle"]])
     with tempfile.TemporaryDirectory() as d:         # USB PORTS 1: no cells by themselves; then 2: on port 2
         hub, clock = FakeHub(os.path.join(d, "sys")), Clock()
         hub.fm_ports = 1

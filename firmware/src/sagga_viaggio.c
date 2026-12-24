@@ -8,12 +8,12 @@
  * energy of the moment; the proposals are the track's patterns after the one that plays. The ENERGY (0..100) moves the
  * velocity, the filter, the gates, the density of the hits, the depth of the LFOs and the colour of the chords, gliding
  * along the phrase. The MOVES: FILL BREAK RISER DROP HALF DOUBLE THIN SWELL SWAP LOOP, TRANSPOSE, PROG, GENRE, KEY,
- * ENERGY, and INDIETRO through the TRAIL, which keeps every phrase. The grid's VIAGGIO view (sagga_grid.c), the remote
- * on channel 13. The profiles: what the firmware shows and allows (FULL, PALCO; 0.27: SEMPLICE).
+ * ENERGY, and BACK through the TRAIL, which keeps every phrase. The grid's VIAGGIO view (sagga_grid.c), the remote
+ * on channel 13. The profiles: what the firmware shows and allows (FULL, STAGE; 0.27: SIMPLE).
  *
  * 0.17: no VIAGGIO mode any more: the journey always runs (at energy 50 with nothing queued it changes nothing), the
  * trail always keeps the phrases (SAVE + white 16 makes them scenes and the song), the MOVES are on the black keys of
- * PERF's third page (the MOSSE: SEL + GLO opens it), and a PROPOSAL is made in SEQ (BEAT held) and queued with PRESETS.
+ * PERF's third page (the MOVES: SEL + GLO opens it), and a PROPOSAL is made in SEQ (BEAT held) and queued with PRESETS.
  */
 
 /* ---- the profiles */
@@ -22,20 +22,20 @@ typedef struct {
     uint8_t home_pages;          /* bit per HOME page 0..7 */
     uint32_t moves;              /* bit per SQ_MV_* */
     uint8_t edit_keys;           /* 1: SEQ tools, EDIT / ENV pages, step keys; 0: the panel plays the set only */
-    uint8_t viaggio_on;          /* 0.17: PERF on the MOSSE page when the profile is chosen */
+    uint8_t viaggio_on;          /* 0.17: PERF on the MOVES page when the profile is chosen */
     uint8_t remote_mode;         /* SQ_RM_* the profile prefers */
     uint8_t seq_hide;            /* 0.27: bit per SEQ page 0..7 that is hidden while what it starts is not playing */
 } vg_profile_t;
 #define VG_ALL_MOVES 0xFFFFFFFFu
 static const vg_profile_t VG_PROFILE[SQ_PROFILES] = {
     { "FULL",  0xFFu, VG_ALL_MOVES, 1u, 0u, SQ_RM_14, 0u },
-    /* PALCO: the set is played, not edited: no SEQ tools, no EDIT / ENV pages; HOME pages 1 (the channel), 3 (the key)
-     * and 8 (VIAGGIO); every move; the MOSSE from the start; the remote on 13 + 14. (The grid's views are not gated.) */
-    { "PALCO", 0x05u, VG_ALL_MOVES, 0u, 1u, SQ_RM_13_14, 0u },   /* 0.12: VIAGGIO's page is GLO 3, always allowed */
-    /* 0.27 SEMPLICE: everything of FULL, but the pages of the lab's generators are hidden - SEQ 2 (the four algorithms)
+    /* STAGE: the set is played, not edited: no SEQ tools, no EDIT / ENV pages; HOME pages 1 (the channel), 3 (the key)
+     * and 8 (VIAGGIO); every move; the MOVES from the start; the remote on 13 + 14. (The grid's views are not gated.) */
+    { "STAGE", 0x05u, VG_ALL_MOVES, 0u, 1u, SQ_RM_13_14, 0u },   /* 0.12: VIAGGIO's page is GLO 3, always allowed */
+    /* 0.27 SIMPLE: everything of FULL, but the pages of the lab's generators are hidden - SEQ 2 (the four algorithms)
      * and SEQ 3 (EVOLVE). Nothing is switched off: a page comes back while what it starts plays (an algorithm on the
      * selected track; EVOLVE) */
-    { "SEMPLICE", 0xFFu, VG_ALL_MOVES, 1u, 0u, SQ_RM_14, 0x06u },
+    { "SIMPLE", 0xFFu, VG_ALL_MOVES, 1u, 0u, SQ_RM_14, 0x06u },   /* (0.47: the profiles PALCO and SEMPLICE are called STAGE and SIMPLE on the screen) */
 };
 static uint8_t vg_profile = SQ_PROF_FULL;   /* kept in the settings (sagga_store.c) */
 static const vg_profile_t *vg_prof(void) { return &VG_PROFILE[vg_profile < SQ_PROFILES ? vg_profile : 0u]; }
@@ -43,7 +43,7 @@ static const char *vg_profile_name(void) { return vg_prof()->name; }
 static uint8_t vg_allows_move(uint8_t kind) { return (vg_prof()->moves >> (kind & 31u)) & 1u; }
 static uint8_t vg_allows_home(uint8_t page) { return (vg_prof()->home_pages >> (page & 7u)) & 1u; }
 static uint8_t vg_edit_keys(void) { return vg_prof()->edit_keys; }
-static uint8_t vg_seq_shown(uint8_t page)                 /* 0.27: SEMPLICE hides SEQ 2 and 3 while nothing of theirs plays */
+static uint8_t vg_seq_shown(uint8_t page)                 /* 0.27: SIMPLE hides SEQ 2 and 3 while nothing of theirs plays */
 {
     uint32_t k;
     if (page == 6u) return (modes_legacy || track_break(selected_track)) ? 1u : 0u;   /* 0.37: SEQ 7 BREAK, for a BREAK track only */
@@ -61,7 +61,7 @@ static sq_trail_t vg_trail;
 static sq_phrase_t vg_ring[SQ_TRAIL] __attribute__((section(".pool")));
 static uint8_t vg_bar;                      /* the bar of the phrase, 0..phrase_bars-1 */
 static uint8_t vg_ended;                    /* 0.46.3: stopped on a phrase's line: the phrase that ended is the trail's head (vg_stop_line) */
-/* the phrases INDIETRO can go back to: the trail's - but stopped on a phrase's line its head is the phrase that stands */
+/* the phrases BACK can go back to: the trail's - but stopped on a phrase's line its head is the phrase that stands */
 static uint8_t vg_back_max(void) { return (uint8_t)(vg_trail.n - ((vg_ended && vg_trail.n) ? 1u : 0u)); }
 static uint8_t vg_now;                      /* NOW: the queue runs at the next bar */
 static uint8_t vg_energy_from;              /* the energy the phrase started from (it glides to project.viaggio.energy) */
@@ -100,13 +100,13 @@ static sq_energy_fx_t vg_fx;                /* what the energy does now */
  * regista orders it (VIGORE, below), phrase by phrase; the hands never have to mind it: a track nobody orders goes
  * back to its full voice within a phrase, one that comes in - by hand, a DROP, a section - comes in at full voice unless
  * an order says where it starts, and a track a hand changes or launches a pattern on is at full voice at once. The
- * trail keeps it: INDIETRO puts it back, for the phrase it brings back. */
+ * trail keeps it: BACK puts it back, for the phrase it brings back. */
 static int8_t vg_vig_to[SQ_TRACKS];         /* where this phrase takes it */
 static int8_t vg_vig_from[SQ_TRACKS];       /* ... from where */
 static int8_t vg_vig_cur[SQ_TRACKS];        /* applied now */
 static uint8_t vg_vig_next[SQ_TRACKS];      /* the order that waits for the boundary: VIGORE's byte + 1 (0: none) */
 static uint16_t vg_vig_was;                 /* the tracks that were to be heard at the last bar line */
-static uint8_t vg_vig_held;                 /* INDIETRO has just put a phrase back: its vigours are that phrase's, held for it */
+static uint8_t vg_vig_held;                 /* BACK has just put a phrase back: its vigours are that phrase's, held for it */
 static sq_energy_fx_t vg_tfx[SQ_TRACKS];    /* what the energy does on each track now */
 #define VG_HOLD_MS 450u
 
@@ -226,7 +226,7 @@ static void vg_energy_apply(uint8_t e)
 }
 /* 0.45: the energy track t plays at */
 static uint8_t vg_energy_of(uint32_t t) { return (vg_on() && t < SQ_TRACKS) ? sq_energy_track(vg_energy_cur, vg_vig_cur[t]) : vg_energy_cur; }
-/* ... a track's vigour at once (a hand's doing, INDIETRO, another project): nothing waits for it any more */
+/* ... a track's vigour at once (a hand's doing, BACK, another project): nothing waits for it any more */
 static void vg_vig_now(uint32_t t, int32_t v)
 {
     if (t >= SQ_TRACKS) return;
@@ -383,11 +383,11 @@ static uint8_t vg_slot_busy(uint32_t t, uint8_t c)              /* a slot a prop
  * 0.46 THE JOURNEY'S MEMORY. A project holds eight patterns a track, and a garden that only writes where nothing
  * played stops inventing at its seventh birth. With `recycle`, a full track gives the new pattern the place of one
  * the garden made that nothing holds (it does not play, it is not the proposal, nothing in the queue brings it in),
- * that no scene of the project plays (a scene saved by hand, the scenes of SALVA VIAGGIO: what was saved stays what it
+ * that no scene of the project plays (a scene saved by hand, the scenes of SAVE THE SET: what was saved stays what it
  * was), and that none of the last `keep` phrases of the trail heard - and of those the one HEARD LONGEST AGO (one the
  * trail never heard first; the same: the first after the one playing, the round they were filled in). *cut is then
  * how many phrases of the trail stay true - the ones after the last that heard it; the caller makes THE TRAIL FORGET
- * the older ones (sq_trail_keep) when the pattern starts coming in: what INDIETRO brings back and what SALVA VIAGGIO
+ * the older ones (sq_trail_keep) when the pattern starts coming in: what BACK brings back and what SAVE THE SET
  * saves is what was heard, never an old phrase with a newer pattern in it (until 0.45 `recycle` took the first of the
  * round and left the trail as it was). SQ_TRAIL_NEVER: nothing to forget (rg_garden_begin does it) */
 static uint8_t rg_scene_held(uint32_t t)                         /* the patterns of track t that a scene of the project plays */
@@ -673,7 +673,7 @@ static uint16_t vg_sounding(void)
     return m;
 }
 static void vg_set_genre_apply(uint8_t g);
-static void vg_phrase_restore(const sq_phrase_t *ph)      /* INDIETRO: the phrase as it was (the tempo stays yours) */
+static void vg_phrase_restore(const sq_phrase_t *ph)      /* BACK: the phrase as it was (the tempo stays yours) */
 {
     uint32_t t;
     for (t = 0; t < SQ_TRACKS; t++) {
@@ -816,7 +816,7 @@ static uint8_t vg_silence_guard(uint16_t was_in)
     return 1u;
 }
 
-/* 0.24 LONGER / SHORTER (SEL + DOUBLE / SEL + HALF on the MOSSE, SHIFT + the pad on the grid): the LENGTH of every
+/* 0.24 LONGER / SHORTER (SEL + DOUBLE / SEL + HALF on the MOVES, SHIFT + the pad on the grid): the LENGTH of every
  * track at once, twice or half - not the speed. Longer: each pattern goes round again in what its track has more
  * (track_fit: its copies - or what was written there, or what a SHORTER had left waiting). Shorter: the tracks play
  * their first half, the rest waits after the loop and comes back with LONGER. A track that cannot (twice would pass
@@ -849,7 +849,7 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
     uint32_t i, t;
     uint16_t was_in = 0u;
     uint8_t had_break = vg_break_left ? 1u : 0u, had_moves = vg_q.n ? 1u : 0u;
-    uint8_t went_back = 0u;                                  /* 0.46.1: an INDIETRO of this queue has brought a phrase back */
+    uint8_t went_back = 0u;                                  /* 0.46.1: a BACK of this queue has brought a phrase back */
     vg_states_from_project();                                /* 0.17: the states as the hands left them (PERF, scenes, patterns) */
     for (t = 0; t < SQ_TRACKS; t++) if (vg_track_in(t)) was_in |= (uint16_t)(1u << t);
     for (i = 0; i < vg_q.n; i++) {
@@ -857,15 +857,15 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
         switch (m->kind) {
         case SQ_MV_IN: case SQ_MV_SWAP:
             if (m->kind == SQ_MV_SWAP && !(vg_track_in(m->a) || vg_state(m->a) == SQ_TS_OUT)) break;
-            /* 0.46.1: THE WAY BACK IS THE PLAYER'S. An INDIETRO before it in this queue has brought a phrase back: the
+            /* 0.46.1: THE WAY BACK IS THE PLAYER'S. A BACK before it in this queue has brought a phrase back: the
              * Pi's own move for the track (the garden's next pattern, queued in the phrase's last bar) is not run on
              * top of it - the phrase comes back as it was heard, and the Pi, whose pattern did not come in, asks again
-             * at the next boundary. (One before the INDIETRO in the queue has run and is undone by it; the same move
+             * at the next boundary. (One before the BACK in the queue has run and is undone by it; the same move
              * asked again by hand is the hand's - vg_queue - and runs.) Until 0.46.0 the garden's pattern took the
              * place of the one called back, on that track */
             if (went_back && m->a < SQ_TRACKS && rg_qpat[m->a] && m->b == (uint8_t)(rg_qpat[m->a] - 1u)) break;
             if (m->kind == SQ_MV_IN && m->a < SQ_TRACKS && (rg_sez_in & (1u << m->a))) {
-                /* 0.46.1: a SEZIONE's IN - the track comes back in as it is now: with the pattern an INDIETRO or a
+                /* 0.46.1: a SEZIONE's IN - the track comes back in as it is now: with the pattern a BACK or a
                  * scene before it in the queue gave it, not the one it had when the section was asked for */
                 rg_sez_in &= (uint16_t)~(1u << m->a);
                 vg_enter(m->a, tr[m->a].pattern);
@@ -992,15 +992,15 @@ static void vg_prepare_last_bars(void)
 }
 
 /* 0.46.3: THE PHRASE THAT ENDED AT THE STOP IS IN THE TRAIL. STOP AT THE END OF THE BAR - the hand's (FX + black 10,
- * the grid, the tablet) and the pilot's at the end of its FINE - stops the transport ON the bar line, before the line's
+ * the grid, the tablet) and the pilot's at the end of its OUTRO - stops the transport ON the bar line, before the line's
  * own work (dinghy.c: seq_clock_tick). When that line is a phrase's boundary, the phrase that had just been heard whole
- * was never pushed onto the trail: SAVE + white 16 after a pilot's FINE saved the piece WITHOUT ITS LAST PHRASE (the
- * song ended on the phrase before the FINE), and the journey's memory did not know that phrase's patterns had been
+ * was never pushed onto the trail: SAVE + white 16 after a pilot's OUTRO saved the piece WITHOUT ITS LAST PHRASE (the
+ * song ended on the phrase before the OUTRO), and the journey's memory did not know that phrase's patterns had been
  * heard. It is pushed here, as the boundary pushes it - as it was heard: before the stop applies what was queued.
  * Nothing else of the boundary happens: the queue stays as it is, for the next PLAY. A stop inside a phrase is as it
  * was: that phrase was not heard whole, and is not in the trail.
  * vg_ended: while it stands stopped there the trail's head is the phrase that ended, and everything else is as it was
- * before 0.46.3 - an INDIETRO run while stopped (NOW) counts from it as a boundary does (BACK 1: the phrase before it,
+ * before 0.46.3 - a BACK run while stopped (NOW) counts from it as a boundary does (BACK 1: the phrase before it,
  * and it is forgotten: what it did when that phrase was not in the trail); there is one phrase less to go back to
  * (vg_back_max: the grid's trail, THE TRAIL IS EMPTY); a CONTINUE, whose first tick is this line again, does not push
  * it twice (vg_bar_tick). PLAY begins a phrase that is not in the trail: the flag is gone. */
@@ -1090,13 +1090,13 @@ static void vg_quant_turn(int32_t d)
     project.viaggio.quant = change_u8(project.viaggio.quant, d, 0u, SQ_VQS - 1u);
     vg_msg2("MOVES ", VG_QN[project.viaggio.quant]);
 }
-static void vg_quant_set(uint8_t q)                     /* 0.32: the grid's MOSSE row 6, pads 9-11 */
+static void vg_quant_set(uint8_t q)                     /* 0.32: the grid's MOVES row 6, pads 9-11 */
 {
     project.viaggio.quant = q < SQ_VQS ? q : 0u;
     vg_msg2("MOVES ", VG_QN[project.viaggio.quant]);
     ui_dirty = grid_dirty = 1u;
 }
-static void vg_bars_set(uint8_t b)                      /* 0.32: the grid's MOSSE row 4, pads 12-14: a phrase of 4, 8, 16 bars */
+static void vg_bars_set(uint8_t b)                      /* 0.32: the grid's MOVES row 4, pads 12-14: a phrase of 4, 8, 16 bars */
 {
     project.viaggio.phrase_bars = b;
     if (vg_bar >= b) vg_bar = (uint8_t)(b - 1u);
@@ -1129,13 +1129,13 @@ static void vg_transport_stop(void)
     vg_exit = 0u; vg_fill = 0u; vg_riser = 0u;
 }
 
-/* 0.17 the MOSSE: PERF's third page (SEL + GLO; the profile PALCO starts there). The journey itself always runs. */
+/* 0.17 the MOVES: PERF's third page (SEL + GLO; the profile STAGE starts there). The journey itself always runs. */
 static uint8_t vg_mosse_shown(void) { return (perf_mode || (in_held() & (1u << BTN_GLO))) && perf_page == 2u ? 1u : 0u; }
 static void vg_mosse_open(void)
 {
     win_close();
     perf_mode = 1u; perf_page = 2u;
-    status_msg("MOSSE: BLACK = MOVES AT THE PHRASE, WHITE = MUTES");
+    status_msg("MOVES: BLACK KEYS AT THE PHRASE, WHITE = MUTES");   /* (0.47: the page is called MOVES - "MOSSE: BLACK = MOVES AT THE PHRASE, WHITE = MUTES" until 0.46) */
     ui_dirty = grid_dirty = 1u;
 }
 
@@ -1159,13 +1159,13 @@ static void vg_reset(void)
     rg_project_new();                                         /* 0.44: the regista is told (TRACCE's GEN); nothing is the garden's */
 }
 
-/* ---- SALVA VIAGGIO: the phrases that lasted longest become scenes, in a row, as the song */
+/* ---- SAVE THE SET: the phrases that lasted longest become scenes, in a row, as the song */
 static void vg_save_journey(void)
 {
     uint8_t sel[SQ_SCENES], bars[SQ_SCENES], n, k;
     char *p = msg_buf;
     n = (uint8_t)sq_trail_scenes(&vg_trail, vg_ring, vg_bars(), SQ_SCENES, sel, bars);
-    if (!n) { status_msg("NOTHING IN THE TRAIL YET"); ui_dirty = 1u; return; }
+    if (!n) { status_msg("NOTHING IN THE HISTORY YET"); ui_dirty = 1u; return; }
     for (k = 0; k < n; k++) {
         const sq_phrase_t *ph = sq_trail_get(&vg_trail, vg_ring, vg_trail.n - 1u - sel[k]);
         sq_scene_t *sc = &project.scene[k];
@@ -1247,15 +1247,15 @@ static void vg_black(uint8_t bi, uint8_t sel_held)
     }
 }
 static void vg_service(void) { vg_profile_service(); }
-static void vg_back(void)                                  /* OCT-: INDIETRO, in the queue */
+static void vg_back(void)                                  /* OCT-: BACK, in the queue */
 {
     int i = sq_queue_find(&vg_q, SQ_MV_BACK, 0u);
     uint8_t n = i >= 0 ? (uint8_t)(vg_q.m[i].a + 1u) : 1u;
-    if (!vg_back_max()) { status_msg("THE TRAIL IS EMPTY"); ui_dirty = 1u; return; }
+    if (!vg_back_max()) { status_msg("THE HISTORY IS EMPTY"); ui_dirty = 1u; return; }
     if (n > vg_back_max()) n = vg_back_max();
     if (!vg_queue(SQ_MV_BACK, n, 0u)) { char *p = msg_buf; p = put_s(p, "QUEUED: BACK "); p = put_u(p, n); p = put_s(p, n == 1u ? " PHRASE" : " PHRASES"); finish(p); status_msg(msg_buf); }
 }
-/* 0.17 the MOSSE's key lights: a move waiting in the queue lit (9: INDIETRO; 10: anything to cancel), NOW blinking
+/* 0.17 the MOVES page's key lights: a move waiting in the queue lit (9: BACK; 10: anything to cancel), NOW blinking
  * while it waits for the bar */
 static uint8_t vg_move_lit(int bi, uint8_t blink)
 {
@@ -1267,8 +1267,8 @@ static uint8_t vg_move_lit(int bi, uint8_t blink)
         if (vg_q.m[i].kind == kind || (kind == SQ_MV_HALF && vg_q.m[i].kind == SQ_MV_SHORTER) || (kind == SQ_MV_DOUBLE && vg_q.m[i].kind == SQ_MV_LONGER)) return 1u;
     return 0u;
 }
-/* 0.17 the MOSSE on the panel (PERF page 3, or GLO held on page 3): black 1 FILL, 2 BREAK (SEL: all, 2 bars), 3 RISER,
- * 4 DROP, 5 HALF, 6 DOUBLE, 7 THIN, 8 SWELL, 9 INDIETRO, 10 the last move cancelled, 11 NOW */
+/* 0.17 the MOVES on the panel (PERF page 3, or GLO held on page 3): black 1 FILL, 2 BREAK (SEL: all, 2 bars), 3 RISER,
+ * 4 DROP, 5 HALF, 6 DOUBLE, 7 THIN, 8 SWELL, 9 BACK, 10 the last move cancelled, 11 NOW */
 static void vg_move_black(int bi, uint8_t sel_held)
 {
     if (bi < 0 || bi > 10) return;
@@ -1349,7 +1349,7 @@ static void vg_prog_turn(int32_t d)                         /* the PRESETS encod
     if (!vg_queue(SQ_MV_PROG, cur, 0u)) vg_msg2(cur == SQ_PROG_PI ? "QUEUED: DICE/PI " : "QUEUED: PROG ", name);
 }
 
-/* ---- the remote on channel 13: CC 1-16 tap on the track, 17-27 the moves, 28 INDIETRO, 29 cancel, 30 the phrase,
+/* ---- the remote on channel 13: CC 1-16 tap on the track, 17-27 the moves, 28 BACK, 29 cancel, 30 the phrase,
  * 31 the progression; the energy is CC 3 of channel 14 (sagga_live.c) */
 static void remote13_cc(uint8_t cc, uint8_t v);           /* sagga_remote2.c: 0.12, CC 33 and up */
 static void vg_remote_cc(uint8_t cc, uint8_t v)
@@ -1378,18 +1378,18 @@ static void vg_profile_note(void)
 {
     const vg_profile_t *pr = vg_prof();
     vg_profile_dirty = 1u;
-    if (pr->viaggio_on) { perf_mode = 1u; perf_page = 2u; }      /* 0.17: the MOSSE */
+    if (pr->viaggio_on) { perf_mode = 1u; perf_page = 2u; }      /* 0.17: the MOVES */
     if (project.live.remote_mode != pr->remote_mode && pr->remote_mode == SQ_RM_13_14) {
         project.live.remote_mode = SQ_RM_13_14; project.live.remote_ch = 13u;
     }
     if (!vg_allows_home(home_page)) home_page = 0u;
-    if (vg_profile == SQ_PROF_SEMPLICE) vg_msg2("PROFILE SEMPLICE: ", "SEQ 2 AND 3 HIDDEN WHILE OFF");   /* 0.27 */
+    if (vg_profile == SQ_PROF_SEMPLICE) vg_msg2("PROFILE SIMPLE: ", "SEQ 2 AND 3 HIDDEN WHILE OFF");   /* 0.27 (0.47: SIMPLE - "SEMPLICE" until 0.46) */
     else vg_msg2("PROFILE ", pr->name);
 }
 static void vg_profile_boot(void)
 {
     const vg_profile_t *pr = vg_prof();
-    if (pr->viaggio_on) { perf_mode = 1u; perf_page = 2u; }      /* 0.17: the MOSSE */
+    if (pr->viaggio_on) { perf_mode = 1u; perf_page = 2u; }      /* 0.17: the MOVES */
     if (!vg_allows_home(home_page)) home_page = 0u;
 }
 static void vg_profile_service(void)                       /* the settings, when it is safe (nothing plays) */
@@ -1416,7 +1416,7 @@ static void vg_host_dump(void)
     printf("%6u ms  vvig", fm1_ms);
     for (k = 0; k < SQ_TRACKS; k++) printf(" %d/%d", (int)vg_vig_cur[k], (int)vg_vig_to[k]);
     printf(" rest %03X pend %03X sez %03X keep %03X\n", (unsigned)rg_rest, (unsigned)rg_rest_pend, (unsigned)rg_sez_out, (unsigned)rg_rest_keep);
-    /* 0.44 (the tests of the garden): the trail's phrases, oldest first, and the song as SALVA VIAGGIO left it */
+    /* 0.44 (the tests of the garden): the trail's phrases, oldest first, and the song as SAVE THE SET left it */
     for (k = 0; k < vg_trail.n; k++) {
         const sq_phrase_t *ph = sq_trail_get(&vg_trail, vg_ring, vg_trail.n - 1u - k);
         uint32_t t;
@@ -1457,14 +1457,14 @@ static void vg_host_dump(void)
  *   52 RISPOSTA FM-1 -> Pi  T CODE: 0 written, 1 busy (one is waiting on that track), 2 the track is locked (LOOP records
  *                           on it, or every step is STEP LOCK), 3 the frame is broken
  *   53 TOCCATA  FM-1 -> Pi  T: the track was changed by hand (its generation goes back to 0)
- *   54 REGIA LED Pi -> FM-1 L*16: 0 off, 1 on, 2 passing: the REGIA view of the grid. 0.43: L*32 - two rows of rules
- *                           (rows 1 and 2; the MOSSE's rows 3-8 under them); 16 again: one row, as until 0.42
+ *   54 REGIA LED Pi -> FM-1 L*16: 0 off, 1 on, 2 passing: the AUTO view of the grid. 0.43: L*32 - two rows of rules
+ *                           (rows 1 and 2; the MOVES page's rows 3-8 under them); 16 again: one row, as until 0.42
  *   55 REGIA TASTO FM-1 -> Pi  R: rule R tapped on the grid (0.43: 16-31 the second row)
  * 0.43: STATO ends with one byte more, the regista's protocol: 2 (0.9-0.42 had none: 1)
  *
  * 0.44, protocol 3 - THE HUMUS OF THE SET: the Pi sees what every track plays, reads a pattern while it plays, gives
  * the FM-1 a pattern of its own as a PROPOSAL of the journey and queues the journey's moves - so that what it does is
- * in the queue, at the phrase's boundary, in the trail (INDIETRO, SALVA VIAGGIO), as the hands' own moves are:
+ * in the queue, at the phrase's boundary, in the trail (BACK, SAVE THE SET), as the hands' own moves are:
  *   56 TRACCE   FM-1 -> Pi  GEN (B0 B1 LEN-1 START DIV PEN)*12, when it changed (looked at after every bar line, a track a
  *                           pass: it comes some ms after the STATO of its bar): GEN counts
  *                           the projects loaded (0-127, round); B0 = the pattern playing | the journey's state << 3 (0
@@ -1521,7 +1521,7 @@ static void vg_host_dump(void)
  *                           (or SWAP) for a track that is not in is not run ("T3 WAITS: A SOLO IS ON": the Pi asks
  *                           again). The same move asked again by hand is the hand's, and ends the solo as ever;
  *                           70 PROPONI (A the track): a proposal of the set's genre for the track's role, as a tap on
- *                           the track in the MOSSE makes one (vg_tira) - only into an EMPTY pattern (never over
+ *                           the track in the MOVES makes one (vg_tira) - only into an EMPTY pattern (never over
  *                           anything), the regista's own place from then on; ESITO's CODE is 64 + the pattern it went
  *                           to (1: nothing made - no part for that role, no empty pattern, a TAPE). MOSSA IN with B
  *                           127 brings it in
@@ -1551,7 +1551,7 @@ static void vg_host_dump(void)
  *                           71 DIMMI: say it again - a STATO and a TRACCE now, playing or stopped, whatever was sent
  *                           last (a bridge that starts again under an FM-1 that already talks to a regista). CODE 0
  *   50 STATO                also when the transport stops (PLAY 0): until 0.46.0 the Pi was not told
- *   the queue               an INDIETRO in the queue: the Pi's own IN or SWAP for a track, and the OUT of a RIPOSO, that
+ *   the queue               a BACK in the queue: the Pi's own IN or SWAP for a track, and the OUT of a RIPOSO, that
  *                           come after it are not run at that boundary (vg_run_queue) - the phrase comes back as it was
  *                           heard; the Pi sees that its pattern did not come in, and asks again. A SEZIONE's IN brings
  *                           the track in with the pattern it has at the boundary */
@@ -1738,10 +1738,10 @@ static void vg_state_sync(uint32_t t)
 static void vg_states_sync_all(void) { vg_states_from_project(); }
 static void regia_touched(uint8_t t) { if (t < SQ_TRACKS) { rg_touched |= (uint16_t)(1u << t); vg_state_sync(t); rg_tracce_due = 1u; vg_vig_hand(t); } }
 
-/* 0.17 SEL + GLO, a tap: PERF on the MOSSE page; again: the studio (the steps) */
+/* 0.17 SEL + GLO, a tap: PERF on the MOVES page; again: the studio (the steps) */
 static void vg_panel_toggle(void)
 {
-    if (perf_mode && perf_page == 2u) { perf_mode = 0u; status_msg("STUDIO (SEL+GLO: THE MOSSE)"); ui_dirty = grid_dirty = 1u; }
+    if (perf_mode && perf_page == 2u) { perf_mode = 0u; status_msg("STUDIO (SEL+GLO: THE MOVES)"); ui_dirty = grid_dirty = 1u; }
     else vg_mosse_open();
 }
 
@@ -2155,7 +2155,7 @@ static void rg_mossa_in(const uint8_t *p, uint32_t n)
         /* 0.46.1, protocol 6: THE ENERGY IS LENT. The first time the regista sets the energy (this, its ENERGY, its own DROP)
          * the FM-1 keeps the one the player had - and, while the regista has it, whatever the hands set since (the knob, the
          * grid, the remote); A 127 GIVES IT BACK, from now (nothing kept: nothing done). Until 0.46.0 a piece the pilot had
-         * ended left the energy where its last section had put it: at 0 after a FINE */
+         * ended left the energy where its last section had put it: at 0 after an OUTRO */
         if (a <= 100u) {
             uint8_t own = rg_energy_own != 255u ? rg_energy_own : project.viaggio.energy;
             code = 0u; vg_energy_set(a); rg_energy_own = own;

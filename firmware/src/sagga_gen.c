@@ -286,7 +286,7 @@ static void harm_follow_genre(uint8_t g)
  * moves the harmony's genre only on a track that LEADS it: of its own, a track of chords (its role: CHORD, STAB, PAD,
  * PIANO; a track with no role yet: a chord part loaded on it); and any track the player says so of - or says no of
  * (ARP 3, SEL + K4: SQ_TF_HLEAD turns the track's own way over). What changes the whole set still brings its harmony:
- * BAND, GENRE LIVE, the MOSSE's genre, a snapshot.
+ * BAND, GENRE LIVE, the MOVES page's genre, a snapshot.
  * While no leading track has a note written, the pattern loaded last leads, as it always did: a project begun from
  * its drums and its bass has their genre's progressions when the HARMONY is turned on. */
 static uint8_t harm_leads(uint32_t t, uint8_t fn)

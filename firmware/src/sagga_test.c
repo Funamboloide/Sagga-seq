@@ -151,7 +151,7 @@ static uint32_t probe_render(char *buf, uint32_t cap)
     pr_ku("play", playing); pr_ku("bpm", project.bpm); pr_ku("sel", selected_track + 1u); pr_ku("ui", ui_mode());
     pr_ku("home", home_page); pr_ku("seqp", seq_page); pr_ku("perf", perf_mode); pr_ku("fx", fx_now()); pr_ku("loop", loop_on);
     pr_k("win"); pr_d(win_cur == 255u ? -1 : (int32_t)win_cur);
-    pr_ku("vg", vg_mosse_shown());   /* (0.17: the MOSSE page; the journey always runs) */ pr_k("vgspeed"); pr_d(vg_speed); pr_ku("grid", grid_attached); pr_ku("gview", g_view);
+    pr_ku("vg", vg_mosse_shown());   /* (0.17: the MOVES page; the journey always runs) */ pr_k("vgspeed"); pr_d(vg_speed); pr_ku("grid", grid_attached); pr_ku("gview", g_view);
     pr_ku("lpn", lp_done_n); pr_ku("lpgo", lp_go_n); pr_ku("lpcode", lp_code);   /* 0.36: the Pi's patterns while it plays */
     pr_ku("gfollow", g_follow); pr_ku("tab", (uint32_t)foc_tab.track + 1u); pr_ku("tabseen", tab_seen);   /* 0.18: the grid FOLLOWs, the tablet's track */
     pr_ku("genre", g->genre); pr_ku("gmode", g->genre_mode); pr_ku("bfunc", g->func); pr_ku("bvar", g->var);

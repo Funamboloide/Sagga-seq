@@ -2,7 +2,7 @@
 
 Quattro cose: **FM-1**, i **due Launchpad**, lo **Zynthian** (suoni, bus, mix, master) e il **mixer**. Lo Zynthian fa anche
 quello che sul tavolo grande fa RaspiMIDIHub: riceve l'FM-1, manda le note alle sue catene, e fa girare il bridge dei
-Launchpad. Niente matrice MIDI, niente tablet: il profilo **PALCO** della 0.9 sull'FM-1 e il grid bastano.
+Launchpad. Niente matrice MIDI, niente tablet: il profilo **STAGE** della 0.9 sull'FM-1 e il grid bastano.
 
 Questo foglio è scritto prima di averlo provato su uno Zynthian vero: i punti segnati **(da verificare)** sono quelli
 in cui la prima prova può chiedere un ritocco.
@@ -72,5 +72,5 @@ nello stesso posto del bridge (`import sagga_grid_bridge`, classe `Regista`). No
 ## 5. Sul palco
 
 Ordine di accensione: Zynthian (da solo, aspetta lo schermo), poi i Launchpad e l'FM-1 (anche già attaccati: il
-bridge li aspetta e riparte da solo), per ultimo il mixer e le casse. Sull'FM-1: SAVE + K4 su **PALCO** una volta
+bridge li aspetta e riparte da solo), per ultimo il mixer e le casse. Sull'FM-1: SAVE + K4 su **STAGE** una volta
 per tutte, resta nelle impostazioni. Da lì: SEL + PLAY per il seme, un tap sul bianco 1, e si parte.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """SAGGA LIVE - a RaspiMIDIHub controller for SAGGA SEQ 0.18 - 0.25: the tablet's own track, while the FM-1 works on another.
 
-The tablet has a track of its own on the FM-1 (TRACK, channel 13 CC 112, the same as SAGGA Motori's and Mod's): what
+The tablet has a track of its own on the FM-1 (TRACK, channel 13 CC 112, the same as SAGGA Engines' and Mod's): what
 this page sends acts there, and the FM-1's screen says so ("TAB T5: ..."); the FM-1's track, page and cursor stay as
 they are. Channel 12 (firmware/src/sagga_tablet.c): MUTE, SOLO, PATTERN, LENGTH, OCTAVE, RETRIG; SWING, GROOVE and its
 amount, FOLLOW; the ARP (mode, octaves, rate, run) and the CHORD; the MIDI FX (one of the four - 0.20: of the nine -, its
@@ -26,7 +26,7 @@ from raspimidihub.controller_base import ControllerBase
 from raspimidihub.plugin_api import Button, Knob, LayoutCell, LayoutGrid, Radio
 
 # ---- TALL or WIDE (0.34.2): one page, drawn two ways. These lines are the same in every SAGGA page ----------------
-# TALL is the page until 0.34.1: four cells a row (Motori: five) and many rows - a phone held upright. WIDE is for a
+# TALL is the page until 0.34.1: four cells a row (Engines: five) and many rows - a phone held upright. WIDE is for a
 # tablet held sideways: RaspiMIDIHub keeps a page 900 points wide at the most there, twelve cells a row fill it and
 # the whole page stays in sight. Which one, the Pi's sagga folder says: pagine.txt holds "larghe" (wide: so it is
 # with no file too) or "strette" (tall). The Pi's own page writes it (LE PAGINE DEL TABLET) and starts RaspiMIDIHub
@@ -165,7 +165,7 @@ CELLS = [
     knob("mutate", "MUTATE", 58, 3, 10, 0, 100, 0),                     # parts leave room and answer; they drift; the
     knob("tension", "TENSION", 59, 4, 10, 0, 100, 50, SIGNED_LABELS),   # notes go to the chord or leave it
 
-    tap("shorter", "SHORTER", 60, 1, 11, "blue"),                   # 0.25: every track half / twice as long (the MOSSE's
+    tap("shorter", "SHORTER", 60, 1, 11, "blue"),                   # 0.25: every track half / twice as long (the MOVES page's
     tap("longer", "LONGER", 61, 2, 11, "blue"),                     # SHORTER / LONGER): at the bar while it plays
 
     *[switch("m%d" % t, "MUTE %d" % (t + 1), 40 + t, 1 + t % 4, 12 + t // 4) for t in range(TRACKS)],
@@ -198,7 +198,7 @@ class SaggaLive(ControllerBase):
     NAME = "SAGGA Live"
     DESCRIPTION = "SAGGA SEQ (M-VAVE FM-1): a track of the tablet's own - pattern, length, ARP, chord, MIDI FX, algorithm, euclid, cook, beat -, THEORY's four knobs and the 12 mutes"
     AUTHOR = "SAGGA SEQ"
-    VERSION = "0.35.0"
+    VERSION = "0.47.0"
     HELP = """\
 WIDE (0.34.2): the page is drawn for a tablet held sideways - twelve cells a row, the MUTES in a line at the bottom. For
 a phone held upright the Pi's own page (LE PAGINE DEL TABLET) puts the SAGGA pages back to four cells a row.
@@ -219,7 +219,7 @@ eighth after (0.39; the hat and the bass the kick, the percussion the clap, a tu
 drift a bar at a time and, back at 0, come home; TENSION 0 is as written - down, the notes go to the chord, up, they
 leave it (a chord takes its seventh and its ninth, a bass keeps its root where the bar begins). Nothing is written:
 WRITE LIVE (SEQ + white 7) writes what DENSITY and MUTATE play. With FM-1 0.25, SHORTER and LONGER: EVERY track
-half / twice as long (the MOSSE's moves; at the next bar while it plays - the other one pressed before that takes it
+half / twice as long (the MOVES page's moves; at the next bar while it plays - the other one pressed before that takes it
 back; a track that cannot - past 64 steps, an odd number - stays). MUTE 1-12: every track (0.28: twelve).
 The FM-1 sends its values back: wire OUT to the FM-1's port 2 and the FM-1's port 2 to IN (USB PORTS 2); SAVE K2 on
 the FM-1 = REMOTE 13 + 14. Channel 12: CC 1-32, 40-51, 56-61 (56-59: THEORY, 0-100); channel 13: 112, 113; channel 14: 85, 86."""

@@ -31,7 +31,7 @@
  * Package identity FM-1_95N (N = the minor version, tools/build.py): SAGGA SEQ's own, apart from Dinghy's 99N.
  */
 #define APP_NAME "SAGGA SEQ"
-#define SQ_VERSION "0.46.3"
+#define SQ_VERSION "0.47.0"
 #define APP_SILENT 1                           /* 0.22: no sound comes out of this app (platform.c: the audio interrupt only acknowledges) -
                                                 * 0.26: but the metronome's click, when it is the FM-1's own sound (app_audio_wants) */
 #include "platform.c"
@@ -352,7 +352,7 @@ static uint16_t panic_snd;                 /* ... and All Sound Off too (the PAN
 static uint32_t panic_ms;                  /* when PANIC was last pressed (0: never) */
 static uint32_t glo_down_ms;               /* 0.10: PERF toggles when the button is let go (held + OCT-/+ is the octave) */
 static uint8_t glo_used;
-static uint8_t selglo_pend;                                /* 0.12: SEL + GLO pressed, waiting for the release (0.17: the MOSSE) */
+static uint8_t selglo_pend;                                /* 0.12: SEL + GLO pressed, waiting for the release (0.17: the MOVES) */
 static void vg_panel_toggle(void);                         /* sagga_viaggio.c */
 static uint8_t tie_pend[SQ_TRACKS];        /* 0.10 TIE: the step playing holds into the next one */
 static uint8_t lane_rec[SQ_TRACKS];        /* 0.10: lanes being recorded (bit per lane) with REC: the knob writes the step playing */
@@ -479,10 +479,10 @@ static uint8_t vg_lfo_pct(void);
 static void vg_transport_start(void);
 static void vg_transport_stop(void);
 static void vg_reset(void);
-static void vg_move_black(int bi, uint8_t sel_held);       /* 0.17: the MOSSE (PERF page 3) */
+static void vg_move_black(int bi, uint8_t sel_held);       /* 0.17: the MOVES (PERF page 3) */
 static uint8_t vg_mosse_shown(void);
 static uint8_t vg_move_lit(int bi, uint8_t blink);
-static uint8_t perf_page;                                  /* (GLO's page: 0.17 the MOSSE on the third) */
+static uint8_t perf_page;                                  /* (GLO's page: 0.17 the MOVES on the third) */
 static void vg_pattern_in(uint32_t t);                     /* 0.17: a pattern entered by the hands: a proposal's settings */
 static void pat_enter(uint32_t t);                         /* 0.41 (sagga_gen.c): ... and the settings of one that waited to be heard */
 static uint8_t vg_prop_queue(uint8_t t);                   /* 0.17 PRESETS: a proposal waiting is queued first */
@@ -507,7 +507,7 @@ static void vg_state_sync(uint32_t t);                     /* 0.12: a track's VI
 static void vg_states_sync_all(void);
 static void remote13_note(uint8_t d1, uint8_t d2, uint8_t on);   /* sagga_remote2.c: 0.12 the pads on channel 13 */
 static void vg_profile_note(void);
-static uint8_t vg_seq_shown(uint8_t page);                /* 0.27: SEMPLICE hides SEQ 2 and 3 (sagga_viaggio.c) */
+static uint8_t vg_seq_shown(uint8_t page);                /* 0.27: SIMPLE hides SEQ 2 and 3 (sagga_viaggio.c) */
 static void vg_profile_boot(void);
 /* 0.9 the regista (sagga_viaggio.c) */
 static void regia_sysex_in(uint8_t cmd, const uint8_t *p, uint32_t n);
@@ -532,7 +532,7 @@ static uint16_t rg_sez_out;                                /* 0.44: the tracks a
                                                             * SEZIONE brings back (a track the hands took out stays out through the pilot's sections) */
 static uint16_t rg_sez_pend;                               /* ... its OUTs that still wait in the queue */
 static uint16_t rg_sez_in;                                 /* 0.46.1: ... and the tracks whose IN in the queue is a SEZIONE's: each comes in with the
-                                                            * pattern it has at the boundary (an INDIETRO, a scene before it in the queue: not the one
+                                                            * pattern it has at the boundary (a BACK, a scene before it in the queue: not the one
                                                             * it had when the section was asked for) */
 static uint8_t rg_energy_own = 255u;                       /* 0.46.1: THE ENERGY IS LENT - the energy the player had when the regista first set it,
                                                             * and what the hands have set since (255: the regista has not set it, or gave it back) */
@@ -3301,7 +3301,7 @@ static void set_length(uint8_t t, uint8_t len)
     }
     ui_dirty = grid_dirty = 1u;
 }
-/* 0.25: LONGER / SHORTER asked from the tablet (channel 12 CC 61 / 60): every track twice / half as long, as the MOSSE's
+/* 0.25: LONGER / SHORTER asked from the tablet (channel 12 CC 61 / 60): every track twice / half as long, as the MOVES page's
  * moves do (vg_lengths) - but at the next BAR, as a length turned on the tablet is, not at the phrase's end; stopped: at
  * once. The opposite asked while one waits takes it back. */
 static void vg_lengths(int32_t dir);              /* sagga_viaggio.c */
@@ -3821,7 +3821,7 @@ static void mfx_knob34(sq_track_cfg_t *c, uint8_t knob, int32_t d, int32_t f)
 static void vg_energy_say(void);                         /* sagga_viaggio.c */
 /* ---- the MASTER knob: TEMPO (the default), MORPH, FILTER or (0.32) ENERGY (SAVE + K1; the grid's PROJ view). It takes over only
  * after you move it, so a loaded project, a changed function or a new scene never jumps. */
-static const char *const MK_NAME[SQ_MKS] = {"TEMPO", "MORPH", "FILTER", "ENERGY"};   /* (0.32: ENERGY, the MOSSE's target) */
+static const char *const MK_NAME[SQ_MKS] = {"TEMPO", "MORPH", "FILTER", "ENERGY"};   /* (0.32: ENERGY, the MOVES page's target) */
 static void morph_set(uint8_t pos);
 static void master_fn_set(uint8_t fn)
 {
@@ -3846,7 +3846,7 @@ static void knob_service(void)
     knob_ref = (uint32_t)k;
     k = clamp_i32(k, 0, 1023);
     if (fn == SQ_MK_MORPH) morph_set((uint8_t)((k * 127 + 511) / 1023));
-    else if (fn == SQ_MK_ENERGY) {                       /* 0.32: the MOSSE's energy, 0-100 (it glides there as K1 on GLO 3) */
+    else if (fn == SQ_MK_ENERGY) {                       /* 0.32: the MOVES page's energy, 0-100 (it glides there as K1 on GLO 3) */
         uint8_t e = (uint8_t)((k * 100 + 511) / 1023);
         if (e != project.viaggio.energy) { vg_energy_set(e); vg_energy_say(); }
     }
@@ -4464,7 +4464,7 @@ static void step_key_down(uint32_t k, int wi)
     ui_dirty = grid_dirty = 1u;
 }
 
-/* PERF's white keys (GLO held, the PERF mode, the MOSSE's page): 1-12 the mutes (solo: SEL, or the whites set to solo);
+/* PERF's white keys (GLO held, the PERF mode, the MOVES page): 1-12 the mutes (solo: SEL, or the whites set to solo);
  * 0.31: 13-16 the groups - the drums, the bass, the melodic ones (all of it goes quiet, or comes back), ALL every track
  * audible; with solo: the group's solo, ALL no solo (0.28-0.30: 13-16 nothing) */
 static void perf_white(uint8_t wi, uint8_t solo)
@@ -4488,7 +4488,7 @@ static void step_page_go(uint8_t pg)
 
 /* PERF: black 1-8 the scenes (SEL: store), 9 all on, 10 only the selected track, 11 invert the mutes.
  * With HOME: the song. 1-8 add that scene (the same one again: four bars more), 9 loop on / off, 10 take the last one
- * away, 11 clear it. 0.17: on the third page (the MOSSE) the black keys are the moves (sagga_viaggio.c). */
+ * away, 11 clear it. 0.17: on the third page (the MOVES) the black keys are the moves (sagga_viaggio.c). */
 static void perf_black(int bi, uint8_t sel_held, uint8_t home_held)
 {
     if (!home_held && perf_page == 2u) { vg_move_black(bi, sel_held); ui_dirty = grid_dirty = 1u; return; }
@@ -4704,7 +4704,7 @@ static void handle_keys(uint32_t keys)
         if (held & (1u << BTN_SAVE)) {                         /* SAVE + a key: a slot, a SNAPSHOT */
             save_knob = 1u;                                    /* (letting SAVE go is not a save then) */
             if (wi >= 0 && wi < (int)8) { slot_pick((uint8_t)wi); status_num("SLOT ", (uint32_t)wi + 1u); }
-            else if (wi == 15) vg_save_journey();                 /* 0.9: SAVE + white 16 = SALVA VIAGGIO */
+            else if (wi == 15) vg_save_journey();                 /* 0.9: SAVE + white 16 = SAVE THE SET */
             else if (wi == 8 || wi == 9) snap_bank_set((uint8_t)(wi == 9 ? 8u : 0u));   /* 0.30: the snapshots 1-8 or 9-16 */
             else if (wi == 10) { if (!sx_export(-1)) status_msg("EXPORT: THE PROJECT TO THE PI"); }   /* 0.32: white 11-15 (0.10-0.31: nothing) */
             else if (wi == 11) pipat_save();                  /* (as SEQ + SAVE: the track's pattern, kept by the Pi) */
@@ -4716,7 +4716,7 @@ static void handle_keys(uint32_t keys)
             else if (bi == 10) snap_patches();
             continue;
         }
-        if (!vg_edit_keys() && (held & ((1u << BTN_SEQ) | (1u << BTN_EDIT) | (1u << BTN_ENV)))) {   /* 0.9: PALCO */
+        if (!vg_edit_keys() && (held & ((1u << BTN_SEQ) | (1u << BTN_EDIT) | (1u << BTN_ENV)))) {   /* 0.9: STAGE */
             status_msg("NOT IN THIS PROFILE (SAVE + K4: FULL)"); ui_dirty = 1u;
             continue;
         }
@@ -4776,7 +4776,7 @@ static void handle_keys(uint32_t keys)
         }
         if (held & (1u << BTN_GLO)) {                          /* 0.12: GLO held: the PERF keys, in any mode (mutes, scenes) */
             if (wi >= 0) perf_white((uint8_t)wi, perf_solo_mode);
-            else if (bi >= 0) perf_black(bi, 0u, 0u);   /* (GLO + SEL + a key is PICK: on the MOSSE the long BREAK is PERF + SEL + black 2) */
+            else if (bi >= 0) perf_black(bi, 0u, 0u);   /* (GLO + SEL + a key is PICK: on the MOVES the long BREAK is PERF + SEL + black 2) */
             continue;
         }
         if (perf_mode) {
@@ -4840,7 +4840,7 @@ static const uint8_t ARP_RATE_ORDER[SQ_ARP_RATE_MAX + 1u] = {SQ_ARP_R_QUARTER, S
 static uint8_t arp_rate_at(uint8_t pos) { return ARP_RATE_ORDER[pos <= SQ_ARP_RATE_MAX ? pos : 0u]; }
 static uint8_t arp_rate_pos(uint8_t r) { uint8_t i; for (i = 0; i <= SQ_ARP_RATE_MAX; i++) if (ARP_RATE_ORDER[i] == r) return i; return 2u; }
 static const char *arp_rate_name(uint8_t r) { static const char *const N[SQ_ARP_RATE_MAX + 1u] = {"ROLL", "1", "2", "3", "4", "1/2", "1/4"}; return N[r <= SQ_ARP_RATE_MAX ? r : 0u]; }
-static uint8_t perf_page;                         /* 0.12: GLO (PERF) has three: LIVE, TRACK LIVE, VIAGGIO (0.17: the MOSSE) */
+static uint8_t perf_page;                         /* 0.12: GLO (PERF) has three: LIVE, TRACK LIVE, VIAGGIO (0.17: the MOVES) */
 
 /* 0.12: the knobs of GLO's three pages (GLO held, or PERF mode without holding it). 0.39: five - the fifth THEORY's
  * four knobs (sel: SEL held with GLO - the tracks they act on, the drift) */
@@ -4861,7 +4861,7 @@ static void glo_page_knobs(uint8_t page, int32_t d1, int32_t d2, int32_t d3, int
             else metre_ask(st, sq_metre_option(st, change_u8(i < n ? i : 0u, d2, 0u, (uint8_t)(n - 1u))));
         }
         if (d3 && ((d3 > 0) != (project.ext.scene_metre_on != 0u))) scene_metre_toggle((uint8_t)(d3 > 0));   /* 0.26: the scenes bring their metre */
-    } else if (page == 2u) {                       /* 3 the MOSSE (0.17; VIAGGIO until 0.16): energy, phrase, genre, key */
+    } else if (page == 2u) {                       /* 3 the MOVES (0.17; VIAGGIO until 0.16): energy, phrase, genre, key */
         if (d1) vg_energy_turn(d1 * f1);
         while (d2) { vg_bars_turn(d2 > 0 ? 1 : -1); d2 += d2 > 0 ? -1 : 1; }   /* (one step a detent: PICK turns it by several) */
         if (d3) vg_genre_turn(d3);
@@ -5011,7 +5011,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
     sq_track_cfg_t *cfg;
     sq_step_t *s;
     if (!vg_edit_keys() && (held & ((1u << BTN_SEQ) | (1u << BTN_EDIT) | (1u << BTN_ENV))) && (d1 || d2 || d3 || d4 || dp || dalg)) {
-        status_msg("NOT IN THIS PROFILE (SAVE + K4: FULL)"); ui_dirty = 1u;   /* 0.9 PALCO: no editing by the knobs either */
+        status_msg("NOT IN THIS PROFILE (SAVE + K4: FULL)"); ui_dirty = 1u;   /* 0.9 STAGE: no editing by the knobs either */
         return;
     }
     if (held & (1u << BTN_SAVE)) {                     /* SAVE: the slot, the MASTER knob, the remote, snapshot tempo; page 2: lead, song tempo, device */
@@ -5067,7 +5067,7 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
             ui_dirty = 1u;
         }
         if (d4) {                                      /* 0.9: the profile */
-            static const uint8_t ORD[SQ_PROFILES] = {SQ_PROF_FULL, SQ_PROF_SEMPLICE, SQ_PROF_PALCO};   /* 0.27: the knob goes FULL, SEMPLICE, PALCO */
+            static const uint8_t ORD[SQ_PROFILES] = {SQ_PROF_FULL, SQ_PROF_SEMPLICE, SQ_PROF_PALCO};   /* 0.27: the knob goes FULL, SIMPLE, STAGE */
             uint8_t k = 0u;
             while (k + 1u < SQ_PROFILES && ORD[k] != vg_profile) k++;
             vg_profile = ORD[change_u8(k, d4, 0u, SQ_PROFILES - 1u)];
@@ -5093,10 +5093,10 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
 
     if ((held & (1u << BTN_GLO)) && !(held & (GROUPS & ~(1u << BTN_SEL)))) {   /* 0.12: GLO held: its three pages (in VIAGGIO mode too) */
         if (d1 || d2 || d3 || d4 || dalg || dp) { glo_used = 1u; selglo_pend = 0u; }
-        if (dp && perf_page == 2u && !(held & (1u << BTN_SEL))) vg_prog_turn(dp);   /* 0.17 the MOSSE: PRESETS the progression, in the queue */
+        if (dp && perf_page == 2u && !(held & (1u << BTN_SEL))) vg_prog_turn(dp);   /* 0.17 the MOVES: PRESETS the progression, in the queue */
         else if (dp) { scene_cursor = change_u8(scene_cursor, dp, 0u, SQ_SCENES - 1u); ui_dirty = 1u; }
         if (dalg && (held & (1u << BTN_SEL))) set_bpm_to(kstep(project.bpm, dalg, fa, 30, 300));   /* SEL + ALG: the tempo */
-        else if (dalg && perf_page == 2u) vg_quant_turn(dalg);           /* 0.17 the MOSSE: ALG, when the moves happen */
+        else if (dalg && perf_page == 2u) vg_quant_turn(dalg);           /* 0.17 the MOVES: ALG, when the moves happen */
         else if (dalg && perf_page == 4u) tl_scope_turn(dalg);           /* 0.39 THEORY: ALG, the tracks it acts on */
         glo_page_knobs(perf_page, d1, d2, d3, d4, f1, f2, f3, f4, (held & (1u << BTN_SEL)) ? 1u : 0u);
         return;
@@ -5106,10 +5106,10 @@ static void encoders_apply(int32_t dsel, int32_t dalg, int32_t dp, int32_t d1, i
     if (perf_mode && !(held & (GROUPS & ~(1u << BTN_SEL)))) {   /* PERF mode: GLO's pages without holding it; SEL + knobs: TRACK LIVE, as in 0.11 */
         uint8_t mosse = perf_page == 2u && !(held & (1u << BTN_SEL)) ? 1u : 0u;
         if (d1 || d2 || d3 || d4 || dalg || dp) glo_used = 1u;
-        if (dp && mosse) vg_prog_turn(dp);                                 /* 0.17 the MOSSE: PRESETS the progression, in the queue */
+        if (dp && mosse) vg_prog_turn(dp);                                 /* 0.17 the MOVES: PRESETS the progression, in the queue */
         else if (dp) { scene_cursor = change_u8(scene_cursor, dp, 0u, SQ_SCENES - 1u); ui_dirty = 1u; }
         if (dalg && (held & (1u << BTN_SEL))) set_bpm_to(kstep(project.bpm, dalg, fa, 30, 300));   /* SEL + ALG: the tempo */
-        else if (dalg && mosse) vg_quant_turn(dalg);                      /* 0.17 the MOSSE: ALG, when the moves happen */
+        else if (dalg && mosse) vg_quant_turn(dalg);                      /* 0.17 the MOVES: ALG, when the moves happen */
         else if (dalg && perf_page == 4u) tl_scope_turn(dalg);            /* 0.39 THEORY: ALG, the tracks it acts on */
         glo_page_knobs((held & (1u << BTN_SEL)) ? 1u : perf_page, d1, d2, d3, d4, f1, f2, f3, f4, 0u);
         return;
@@ -5580,7 +5580,7 @@ static void handle_buttons(void)
             project.clock_mode ^= 1u;
             knob_live = 0u; knob_ref = fm1_knob;
             status_msg(project.clock_mode == SQ_CLOCK_MASTER ? "CLOCK MASTER" : "CLOCK SLAVE (EXT)");
-        } else if (held & (1u << BTN_SEL)) {                   /* SEL + PLAY: carry on from where it stopped (0.17: on the MOSSE, the seed) */
+        } else if (held & (1u << BTN_SEL)) {                   /* SEL + PLAY: carry on from where it stopped (0.17: on the MOVES, the seed) */
             if (vg_mosse_shown() && !playing) vg_seed();
             else if (!playing) transport_continue();
         } else if (playing) transport_stop();
@@ -5602,7 +5602,7 @@ static void handle_buttons(void)
     if (b & (1u << BTN_GLO)) {                                  /* PERF: a tap = the mode on / off (held: its pages, the PERF keys) */
         glo_down_ms = fm1_ms; glo_used = 0u;
         if (held & (1u << BTN_HOME)) { song_toggle(); glo_used = 1u; }                        /* HOME + GLO: the song on / off */
-        else if (held & (1u << BTN_SEL)) { selglo_pend = 1u; glo_used = 1u; }                 /* 0.17 SEL + GLO: the MOSSE (PERF page 3) on / off */
+        else if (held & (1u << BTN_SEL)) { selglo_pend = 1u; glo_used = 1u; }                 /* 0.17 SEL + GLO: the MOVES (PERF page 3) on / off */
         ui_dirty = grid_dirty = 1u;
     }
     if (rel & (1u << BTN_GLO)) {
@@ -5612,14 +5612,14 @@ static void handle_buttons(void)
             if (perf_mode) {
                 win_close();                                    /* 0.12: PERF is GLO's window: the one open goes */
                 if (perf_page == 2u) perf_page = 0u;            /* 0.33: GLO alone is PERF with the SCENES on the black keys, always
-                                                                 * (after the MOSSE it came back on their page: the blacks were
-                                                                 * still the moves, the scenes an OCT- away). SEL + GLO: the MOSSE */
+                                                                 * (after the MOVES it came back on their page: the blacks were
+                                                                 * still the moves, the scenes an OCT- away). SEL + GLO: the MOVES */
             }
         }
         glo_used = 1u;
         ui_dirty = grid_dirty = 1u;
     }
-    if ((b & (1u << BTN_SEQ)) && vg_edit_keys()) { perf_mode = 0u; ui_dirty = grid_dirty = 1u; }   /* (0.17: PALCO has no SEQ: its MOSSE stay) */
+    if ((b & (1u << BTN_SEQ)) && vg_edit_keys()) { perf_mode = 0u; ui_dirty = grid_dirty = 1u; }   /* (0.17: STAGE has no SEQ: its MOVES stay) */
     if (b & (1u << BTN_ARP)) {                                  /* ARP: a tap = its window (0.12; SEL + ARP: the arpeggio on / off) */
         if (held & (1u << BTN_HOME)) key_bake();                /* HOME + ARP: bake the key (asks twice) */
         else if (held & (1u << BTN_FX)) macros_bake();          /* 0.10 FX + ARP: bake the macros (asks twice) */
@@ -5650,7 +5650,7 @@ static void handle_buttons(void)
             else if (eh & (1u << BTN_SAVE)) { save_page = save_page ? (uint8_t)(save_page - 1u) : 0u; save_knob = 1u; }
             else if ((eh & (1u << BTN_FX)) && fx_page) fx_page = 0u;         /* 0.33: FX 2 (the MIDI FX) + OCT-: back to FX 1 */
             else if (eh & (1u << BTN_FX)) macros_zero();                     /* FX + OCT-: the macros back to 0 */
-            else if (eh & (1u << BTN_SEQ)) { uint8_t q = seq_page; do { q = q ? (uint8_t)(q - 1u) : 0u; } while (q && !vg_seq_shown(q)); seq_page = q; }   /* (0.27: SEMPLICE skips SEQ 2, 3) */
+            else if (eh & (1u << BTN_SEQ)) { uint8_t q = seq_page; do { q = q ? (uint8_t)(q - 1u) : 0u; } while (q && !vg_seq_shown(q)); seq_page = q; }   /* (0.27: SIMPLE skips SEQ 2, 3) */
             else if (eh & (1u << BTN_ENV)) env_lane = env_lane ? (uint8_t)(env_lane - 1u) : 0u;
             else if (eh & (1u << BTN_HOME)) { uint8_t h = home_page; do { h = h ? (uint8_t)(h - 1u) : 0u; } while (h && !vg_allows_home(h)); if (vg_allows_home(h)) home_page = h; }
             else if (eh & (1u << BTN_LFO)) lfo_page = lfo_page ? (uint8_t)(lfo_page - 1u) : 0u;
@@ -5819,7 +5819,7 @@ static void update_leds(void)
                         perf_solo_mode ? (i == SQ_TG_ALL ? solo_mask != 0u : (m && (solo_mask & m) == m))
                                        : (pending_mute & m) ? blink : (i == SQ_TG_ALL ? aud == (uint16_t)SQ_TRACK_BITS : (aud & m) != 0u));
         }
-        if (perf_page == 2u) for (i = 0; i < 11u; i++) fm1_led_key(KEY_LED(black_key[i]), vg_move_lit((int)i, blink));   /* 0.17 the MOSSE: what waits */
+        if (perf_page == 2u) for (i = 0; i < 11u; i++) fm1_led_key(KEY_LED(black_key[i]), vg_move_lit((int)i, blink));   /* 0.17 the MOVES: what waits */
         else for (i = 0; i < 8u; i++) { uint32_t sc = SCENE_BANK + i; fm1_led_key(KEY_LED(black_key[i]), pending_scene == sc ? blink : scene_cursor == sc); }
     } else if (record_arm) {
         if (track_drum(selected_track))                        /* the drum keys */
@@ -6169,9 +6169,9 @@ static void app_main(void)
     mute_mask = (uint16_t)(project.live.mute_lo | ((uint16_t)project.live.mute_hi << 8));   /* 0.30: the mutes and the scene cursor as saved, */
     scene_cursor = project.live.scene_cursor < SQ_SCENES ? project.live.scene_cursor : 0u;  /* as a LOAD brings them (0.9-0.29: a power-on left
                                                                                              * them out - every track audible, scene 1); before
-                                                                                             * the reset: the MOSSE's states come from them */
+                                                                                             * the reset: the MOVES page's states come from them */
     project_runtime_reset(1u);
-    vg_profile_boot();                                 /* 0.9: PALCO starts in VIAGGIO */
+    vg_profile_boot();                                 /* 0.9: STAGE starts in VIAGGIO */
     pipat_init();                                      /* 0.11: the Pi's patterns: none known yet */
     grid_init();
     knob_ref = fm1_knob;

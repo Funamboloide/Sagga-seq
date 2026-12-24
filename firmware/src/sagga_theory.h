@@ -107,7 +107,7 @@ typedef struct {
     uint8_t bar16;               /* the metre's bar in 16ths (0: 16) */
     uint32_t beats;              /* ... its beats, a bit a 16th that begins one (0: 4/4) */
     int8_t density;              /* -50 .. +50: fewer hits .. more. DENSITY, the ENERGY and a FILL together */
-    uint8_t fill;                /* the MOSSE's FILL bar: 1 its first half, 2 its second (0: none). The hits are added in
+    uint8_t fill;                /* the MOVES page's FILL bar: 1 its first half, 2 its second (0: none). The hits are added in
                                   * the bar the step is in (2: in that half) - not where the loop would add them first -,
                                   * and every part but a crash and a pad takes more of them */
 } sq_tl_t;

@@ -1,9 +1,9 @@
-// SAGGA GRID: what every button and pad does (from docs/SAGGA-GRID.md, section 3, SAGGA SEQ 0.32.1).
+// SAGGA GRID: what every button and pad does (from docs/SAGGA-GRID.md, section 3, SAGGA SEQ 0.47).
 // Rows and columns count from 1 (row 1 on top, column 1 on the left). segs: [first column, last column, text].
 
 const TITLE = "SAGGA GRID · cosa fa ogni tasto";
 const SUBTITLE = "Due Launchpad Mini affiancati nella formazione da grid (--frame): il sinistro girato di un quarto, " +
-  "i 32 tasti tondi intorno ai 16 × 8 pad. SAGGA SEQ 0.32.1.";
+  "i 32 tasti tondi intorno ai 16 × 8 pad. SAGGA SEQ 0.47.";
 
 const TOP_BUTTONS = [
   {id: 0, title: "PLAY / STOP", shift: "CONTINUE: riparte da dove si era fermato"},
@@ -11,7 +11,7 @@ const TOP_BUTTONS = [
   {id: 2, title: "FILL, finché lo tieni", shift: "l'altro banco di tracce: 1–8 / 9–12"},
   {id: 3, title: "UNDO / REDO dell'ultimo strumento", sub: "con un dado in attesa: BACK", shift: "vista FX"},
   {id: 4, title: "vista STEP → DRUM", shift: "vista CC → FOLLOW"},
-  {id: 5, title: "vista PERF → SONG → MOSSE → REGIA", shift: "vista LFO"},
+  {id: 5, title: "vista PERF → SONG → MOVES → AUTO", shift: "vista LFO"},
   {id: 6, title: "vista TRACK → TRACK 2 → TRACK 3", shift: "vista BEAT → EUCLID"},
   {id: 7, title: "SHIFT: tienilo premuto", sub: "due tocchi veloci: resta premuto (giallo)"},
 ];
@@ -33,7 +33,7 @@ const GROUP_BUTTONS = {
 
 const NAV = [
   [["4"], "STEP → DRUM", ["SHIFT", "4"], "CC → FOLLOW"],
-  [["5"], "PERF → SONG → MOSSE → REGIA*", ["SHIFT", "5"], "LFO"],
+  [["5"], "PERF → SONG → MOVES → AUTO*", ["SHIFT", "5"], "LFO"],
   [["6"], "TRACK → TRACK 2 → TRACK 3", ["SHIFT", "6"], "BEAT → EUCLID"],
   [["SHIFT", "3"], "FX", ["SHIFT", "1"], "PROJ → LIB"],
 ];
@@ -45,7 +45,7 @@ const NOTES = [
                   "resta premuto, per usare il grid con una mano; un altro tocco lo lascia."},
   {h: "In coda", t: "Pattern e scene partono al loro momento e lampeggiano finché aspettano. Da fermo " +
                     "cambiano subito."},
-  {h: "La vista", t: "L'FM-1 scrive la vista aperta in fondo allo schermo: G:STEP, G:PERF, G:MOSSE…"},
+  {h: "La vista", t: "L'FM-1 scrive la vista aperta in fondo allo schermo: G:STEP, G:PERF, G:MOVES…"},
 ];
 
 const SECTIONS = [
@@ -60,7 +60,7 @@ const SECTIONS = [
       {r: [7, 7], segs: [[1, 8, "ratchet 1–8"], [9, 16, "gate 12–100 %"]], note: "SHIFT: 15 PLAIN, 16 TIE (legato)"},
       {r: [8, 8], segs: [[1, 16, "le note: cromatiche da C3, o la scala della traccia (le toniche bianche). " +
         "SHIFT + tocco: aggiungi o togli una nota, accordi fino a 4"]]},
-    ], foot: "Su una traccia BREAK i passi sono le fette, e la riga 8 sono le 16 fette."},
+    ]},
     {key: "DRUM", open: "tasto 4, di nuovo", what: "le otto tracce del banco, una per riga", groups: [
       {r: [1, 4], segs: [[1, 16, "una traccia per riga (banco 1: le tracce 1–4; banco 2: 9–12). Tocco: il passo " +
         "acceso / spento, e suona la sua nota. Tieni mezzo secondo: selezioni traccia e passo"]]},
@@ -111,14 +111,14 @@ const SECTIONS = [
       {r: [5, 8], segs: [[1, 16, "la canzone battuta per battuta (64 dalla prima voce della pagina), un colore per " +
         "voce, rosso la battuta che suona. Tocco: la canzone salta lì"]]},
     ]},
-    {key: "MOSSE", open: "tasto 5, una terza volta", what: "il viaggio: le mosse a fine frase", groups: [
+    {key: "MOVES", open: "tasto 5, una terza volta", what: "le mosse che partono a fine frase", groups: [
       {r: [1, 1], segs: [[1, 16, "le battute della frase, rossa quella che suona. Un pad qualsiasi: NOW"]]},
       {r: [2, 2], segs: [[1, 12, "le 12 tracce e il loro stato (vuota, proposta, dentro, fuori). Tocco: una " +
         "proposta; tieni: il dado; SHIFT + tocco: il ruolo"], [13, 16, "il dado per un gruppo"]]},
       {r: [3, 3], segs: [[1, 12, "la coda: tocco, la traccia entra o esce al confine"],
         [13, 16, "un gruppo dentro / fuori"]]},
       {r: [4, 4], segs: [[1, 11, "le mosse: FILL, BREAK, RISER, DROP, HALF, DOUBLE, THIN, SWELL, SWAP, LOOP, NOW"],
-        [12, 14, "la frase di 4, 8, 16 battute"], [15, 15, "INDIETRO"], [16, 16, "annulla l'ultima"]],
+        [12, 14, "la frase di 4, 8, 16 battute"], [15, 15, "BACK"], [16, 16, "annulla l'ultima"]],
        note: "SHIFT: BREAK di tutto, LOOP di 4 battute; SHIFT + HALF / DOUBLE: SHORTER / LONGER, ogni traccia lunga la metà / il doppio"},
       {r: [5, 5], segs: [[1, 16, "l'energia, da 0 a 100"]]},
       {r: [6, 6], segs: [[1, 8, "i pattern della traccia: tocco, SWAP o dentro al confine"],
@@ -126,17 +126,17 @@ const SECTIONS = [
         [16, 16, "il dado"]]},
       {r: [7, 7], segs: [[1, 8, "le progressioni del genere"], [9, 12, "le tue"], [13, 13, "DICE / PI"],
         [14, 16, "HARMONY, LOCK, battute per accordo (suonando: l'accordo)"]]},
-      {r: [8, 8], segs: [[1, 16, "le frasi passate: il 16 è questa, il 15 una indietro… Tocco: INDIETRO fin lì"]]},
+      {r: [8, 8], segs: [[1, 16, "le frasi passate: il 16 è questa, il 15 una indietro… Tocco: BACK fin lì"]]},
     ]},
-    {key: "REGIA", open: "tasto 5, una quarta volta", what: "solo quando il regista del Pi ha parlato: il pilota (riga 1) e il giardino (riga 2). Dalla 0.44 tutti e due passano dalla coda del viaggio", groups: [
+    {key: "AUTO", open: "tasto 5, una quarta volta", what: "solo con il pilota o il giardino acceso sul Pi: riga 1 il pilota, riga 2 il giardino. Le loro mosse passano dalla coda di MOVES", groups: [
       {r: [1, 1], segs: [[1, 1, "il pilota acceso / spento (rosso: aspetta)"], [2, 7, "quanto dura: 5, 10, 15, 20, 30, 60 minuti"],
-        [9, 13, "ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE: accesa quella che suona, rossa quella che arriva; " +
+        [9, 13, "GROOVE, DROP, BREAK, BUILD, OUTRO: accesa quella che suona, rossa quella che arriva; " +
         "tocco: alla frase dopo"], [14, 16, "l'arco: l'inizio, il corpo, la fine"]]},
-      {r: [2, 2], segs: [[1, 12, "il giardino (0.44: l'humus del set): le tracce che gli dai. Accesa: la sua voce suona; rossa: arriva un " +
-        "pattern nuovo o uno che torna, o la voce riposa (0.45); tocco: gliela dai / la lascia"],
-        [13, 13, "AUTOSEMINA"], [14, 14, "VENTO"], [15, 15, "GELA"], [16, 16, "FINE"]]},
-      {r: [3, 8], segs: [[1, 16, "come le righe 3–8 di MOSSE: coda, mosse, energia, pattern, progressioni, " +
-        "frasi passate"]], note: "con una riga sola di regole (il Pi ne accende 16, come fino alla 0.42) anche la riga 2 è di MOSSE: le tracce"},
+      {r: [2, 2], segs: [[1, 12, "il giardino: le tracce che gli dai. Accesa: suona un suo pattern; rossa: ne arriva uno nuovo " +
+        "o uno che torna, o la traccia riposa; tocco: gliela dai / la riprendi"],
+        [13, 13, "AUTO: cambia i pattern da solo"], [14, 14, "MUTATE: i nuovi sono variati"], [15, 15, "FREEZE: resta tutto com'è"], [16, 16, "OUTRO: le sue tracce escono"]]},
+      {r: [3, 8], segs: [[1, 16, "come le righe 3–8 di MOVES: coda, mosse, energia, pattern, progressioni, " +
+        "frasi passate"]]},
     ]},
     {key: "LFO", open: "SHIFT + tasto 5", what: "i 16 LFO", groups: [
       {r: [1, 1], segs: [[1, 16, "i 16 LFO: tocco, lo selezioni; di nuovo, acceso / spento"]]},
@@ -274,7 +274,7 @@ const FOOT = "Dal manuale docs/SAGGA-GRID.md. Il disegno è uno schema: qui i co
 
 // how a view opens: [button, with SHIFT, how many presses]
 const KEYS = {"STEP": [4, 0, 1], "DRUM": [4, 0, 2], "CC": [4, 1, 1], "FOLLOW": [4, 1, 2], "PERF": [5, 0, 1],
-  "SONG": [5, 0, 2], "MOSSE": [5, 0, 3], "REGIA": [5, 0, 4], "LFO": [5, 1, 1], "TRACK": [6, 0, 1], "TRACK 2": [6, 0, 2],
+  "SONG": [5, 0, 2], "MOVES": [5, 0, 3], "AUTO": [5, 0, 4], "LFO": [5, 1, 1], "TRACK": [6, 0, 1], "TRACK 2": [6, 0, 2],
   "TRACK 3": [6, 0, 3], "BEAT": [6, 1, 1], "EUCLID": [6, 1, 2], "FX": [3, 1, 1], "PROJ": [1, 1, 1], "LIB": [1, 1, 2]};
 
 // the PDF's page of the buttons: [ids, name, alone, with SHIFT]
@@ -284,7 +284,7 @@ const BUTTON_TABLE = [
   [[2], "2 · FILL", "FILL, finché lo tieni", "l'altro banco di tracce: 1–8 / 9–12"],
   [[3], "3 · UNDO", "UNDO / REDO dell'ultimo strumento (con un dado in attesa: BACK)", "vista FX"],
   [[4], "4 · STEP", "vista STEP; di nuovo: DRUM", "vista CC; di nuovo: FOLLOW"],
-  [[5], "5 · PERF", "vista PERF; di nuovo: SONG, poi MOSSE, poi REGIA", "vista LFO"],
+  [[5], "5 · PERF", "vista PERF; di nuovo: SONG, poi MOVES, poi AUTO", "vista LFO"],
   [[6], "6 · TRACK", "vista TRACK; di nuovo: TRACK 2, poi TRACK 3", "vista BEAT; di nuovo: EUCLID"],
   [[7], "7 · SHIFT", "tienilo, e ogni tasto fa il suo secondo lavoro: quelli che ne hanno uno diventano arancio. " +
     "Due tocchi veloci: resta premuto (giallo), per il grid con una mano", ""],

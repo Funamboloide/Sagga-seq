@@ -168,9 +168,9 @@ static void lp_done(uint8_t t, uint8_t p, uint8_t s0, uint8_t l0)
     lp_last_ms = fm1_ms;
     if (lp.garden) {                                      /* 0.44: the garden's: the track's proposal, its own */
         rg_garden_in(t, p);
-        q = put_s(q, "GARDEN: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u); q = put_s(q, " SOWN");
+        q = put_s(q, "GARDEN: T"); q = put_u(q, (uint32_t)t + 1u); q = put_s(q, " P"); q = put_u(q, (uint32_t)p + 1u); q = put_s(q, " WRITTEN");      /* (0.47: "SOWN" until 0.46) */
         if (lp.forgot) {                                  /* 0.46: in the place of an old one of its own - what the trail still has */
-            q = put_s(q, ", THE TRAIL KEEPS "); q = put_u(q, rg_trail_len());
+            q = put_s(q, ", HISTORY KEEPS "); q = put_u(q, rg_trail_len());
         }
         finish(q);
     } else {
@@ -230,7 +230,7 @@ static void lp_piece(const uint8_t *p, uint32_t n)
         } else {
             /* its own from now, and no proposal until it is whole. 0.46: the place of an old one of its own that the
              * trail had heard - what played there is going: the trail forgets the phrases up to the last one that
-             * heard it (INDIETRO, SALVA VIAGGIO: only what was heard) */
+             * heard it (BACK, SAVE THE SET: only what was heard) */
             if (!(lp.on && lp.garden && lp.t == t && lp.p == pt)) lp.forgot = 0u;   /* (the same sending sent anew: as it was) */
             if (rg_garden_begin(t, pt, cut)) lp.forgot = 1u;
         }

@@ -21,7 +21,7 @@
 
 #define C_LABEL RGB(135, 135, 150)
 
-enum { UM_STEP = 0, UM_EDIT, UM_ENV, UM_LFO, UM_SEQ, UM_SEL, UM_HOME, UM_FX, UM_PERF, UM_SAVE, UM_ARP, UM_COUNT };   /* (0.17: UM_VIAGGIO gone: the MOSSE are PERF page 3) */
+enum { UM_STEP = 0, UM_EDIT, UM_ENV, UM_LFO, UM_SEQ, UM_SEL, UM_HOME, UM_FX, UM_PERF, UM_SAVE, UM_ARP, UM_COUNT };   /* (0.17: UM_VIAGGIO gone: the MOVES are PERF page 3) */
 
 #define UI_LINES 6u
 #define UI_COLS  29u                          /* characters on a line (FONT_S is 8 px wide, 232 px) */
@@ -179,7 +179,7 @@ static uint8_t ui_mode(void)
     if (h & (1u << BTN_SEQ)) return UM_SEQ;
     if (h & (1u << BTN_FX)) return UM_FX;
     if (h & (1u << BTN_ARP)) return UM_ARP;
-    if (h & (1u << BTN_GLO)) return UM_PERF;                       /* 0.12: GLO held: its pages (LIVE, TRACK LIVE, the MOSSE) */
+    if (h & (1u << BTN_GLO)) return UM_PERF;                       /* 0.12: GLO held: its pages (LIVE, TRACK LIVE, the MOVES) */
     if (perf_mode && (h & (1u << BTN_SEL))) return UM_PERF;       /* PERF + SEL: TRACK LIVE's knobs, the solos (0.12) */
     if (h & (1u << BTN_SEL)) return UM_SEL;
     if (perf_mode) return UM_PERF;
@@ -389,7 +389,7 @@ static void ui_build(void)
             ui_cell(1, "ROLE", sq_role_name(cfg->role), cfg->role ? C_ACCENT : SQ_C_DIM);
             ui_cell(2, "CHORD", sq_chord_shape_name(cfg->chord), cfg->chord ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "KEY SLOT", cfg->key_slot == SQ_KEY_FOLLOW ? "FOLLOWS" : f_u((uint32_t)cfg->key_slot + 1u), cfg->key_slot == SQ_KEY_FOLLOW ? SQ_C_DIM : C_ACCENT);
-            ui_line(2, track_break(t) ? "HOME 4/8 BREAK: SLICES FROM THE PEN NOTE" : "HOME 4/8 TRACK  ROLE: LIBRARY, COOK, MOSSE", C_WARN);
+            ui_line(2, track_break(t) ? "HOME 4/8 BREAK: SLICES FROM THE PEN NOTE" : "HOME 4/8 TRACK  ROLE: LIBRARY, COOK, MOVES", C_WARN);
         } else if (home_page == 6u) {                                /* 0.10 TIMING */
             int8_t dl = cfg->delay_ms;
             uint8_t chain = chain_mode(t), pp = tr[t].pattern;
@@ -637,7 +637,11 @@ static void ui_build(void)
             ui_cell(2, "MUTATE", f_u(l->mutate), l->mutate ? C_ACCENT : C_WHITE);
             ui_cell(3, "TENSION", f_i((int32_t)l->tension - 50), l->tension != 50u ? C_ACCENT : C_WHITE);
         }
-        p = b; p = put_s(p, "SEQ "); p = put_u(p, (uint32_t)seq_page + 1u); p = put_s(p, "/8 ");
+        {   /* 0.47: the pages are counted as they are shown - a track that is no BREAK has seven, and THEORY is "SEQ 7/7" (until 0.46
+             * "SEQ 8/8", with a 7 nobody saw); a BREAK track of a project made before 0.37 has its eight */
+            uint8_t eight = vg_seq_shown(6u);
+            p = b; p = put_s(p, "SEQ "); p = put_u(p, (uint32_t)seq_page + ((!eight && seq_page > 6u) ? 0u : 1u)); p = put_s(p, eight ? "/8 " : "/7 ");
+        }
         if (seq_page == 3u || seq_page == 4u) {
             p = put_s(p, cfg->expo.shape ? "EXPO ON: THE CURVE IS THE RHYTHM" : "EXPO OFF: TURN A KNOB");
         } else if (seq_page == 1u) {                        /* 0.11: the four slots, the one shown marked */
@@ -801,7 +805,7 @@ static void ui_build(void)
             ui_cell(1, len_pend[selected_track] ? "LENGTH>BAR" : "LENGTH", f_u(len_shown(selected_track)), len_pend[selected_track] ? C_WARN : C_WHITE);
             ui_cell(2, "SCALE", sq_scale_name(project.key_scale), project.key_scale ? C_ACCENT : SQ_C_DIM);
             ui_cell(3, "MUTE QUEUE", f_onoff(project.live.mute_q), project.live.mute_q ? C_ACCENT : SQ_C_DIM);
-            p = b; p = put_s(p, pp != perf_page ? "PERF+SEL TRACK LIVE  T" : "GLO 2/5 TRACK LIVE  T"); p = put_u(p, t + 1u); finish(p);
+            p = b; p = put_s(p, pp != perf_page ? "PERF+SEL TRACK LIVE  T" : perf_mode ? "PERF 2/5 TRACK LIVE  T" : "GLO 2/5 TRACK LIVE  T"); p = put_u(p, t + 1u); finish(p);
             ui_line(2, b, C_WARN);
         } else if (pp == 3u) {                       /* 0.25 THE METRE: the bar in steps, its beats; what it is called; where it is */
             char sig[8], spl[SQ_SPLIT_TEXT];
@@ -826,7 +830,7 @@ static void ui_build(void)
                                                                              * columns, "GLO 5/5 THEORY: DRUMS+MELODIC" fills it (0.39 cut it) */
             finish(p);
             ui_line(2, b, C_WARN);
-        } else if (pp == 2u) {                       /* 0.17 the MOSSE: the energy, the phrase, the genre and key (queued) */
+        } else if (pp == 2u) {                       /* 0.17 the MOVES: the energy, the phrase, the genre and key (queued) */
             static const char *const VQ2[SQ_VQS] = {"PHRASE", "BAR", "BEAT"};
             int32_t gq = vg_genre_shown(), kq = vg_key_shown();
             ui_cell(0, project.viaggio.energy != vg_energy_cur ? "ENERGY >" : "ENERGY", project.viaggio.energy != vg_energy_cur ? f_u(project.viaggio.energy) : f_u(vg_energy_cur),
@@ -835,7 +839,7 @@ static void ui_build(void)
             ui_cell(1, "PHRASE BAR", b, vg_bar + 1u == vg_bars() ? C_WARN : C_WHITE);
             ui_cell(2, gq != (int32_t)vg_set_genre_cur() ? "GENRE >" : "GENRE", sq_set_genre((uint8_t)gq)->name, gq != (int32_t)vg_set_genre_cur() ? C_WARN : C_ACCENT);
             ui_cell(3, kq != (int32_t)project.key_root ? "KEY >" : "KEY", sq_root_name((uint8_t)kq), kq != (int32_t)project.key_root ? C_WARN : project.key_scale ? C_ACCENT : SQ_C_DIM);
-            p = b; p = put_s(p, perf_mode ? "PERF 3/5 MOSSE  AT " : "GLO 3/5 MOSSE  AT "); p = put_s(p, VQ2[project.viaggio.quant < SQ_VQS ? project.viaggio.quant : 0u]);
+            p = b; p = put_s(p, perf_mode ? "PERF 3/5 MOVES  AT " : "GLO 3/5 MOVES  AT "); p = put_s(p, VQ2[project.viaggio.quant < SQ_VQS ? project.viaggio.quant : 0u]);
             if (vg_rec_t < SQ_TRACKS) p = put_s(p, " LOOP REC");
             finish(p);
             ui_line(2, b, C_WARN);
@@ -915,7 +919,7 @@ static void ui_build(void)
         msg_text = 0;
         ui_line(3, b, C_CYAN);
         ui_line(4, b + 32, C_CYAN);
-    } else if (mode == UM_PERF && ui_perf_pp() == 2u) {   /* 0.17 the MOSSE: the queue (0.9-0.16: VIAGGIO mode's) */
+    } else if (mode == UM_PERF && ui_perf_pp() == 2u) {   /* 0.17 the MOVES: the queue (0.9-0.16: VIAGGIO mode's) */
         uint32_t k;
         msg_text = 0;
         p = b;

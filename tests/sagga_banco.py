@@ -34,9 +34,9 @@ S, T = E.S, H.T
 sys.path.insert(0, os.path.join(E.ROOT, "tools"))
 import sagga_grid_bridge as B    # noqa: E402
 
-PAGES = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_break", "sagga_mod", "sagga_live")
-R_NAMES = {"sagga_remote": "SAGGA Remote", "sagga_mutes": "SAGGA Mutes", "sagga_motori": "SAGGA Motori",
-           "sagga_break": "SAGGA Break", "sagga_mod": "SAGGA Mod", "sagga_live": "SAGGA Live"}
+PAGES = ("sagga_remote", "sagga_mutes", "sagga_motori", "sagga_mod", "sagga_live")          # (0.47: SAGGA Break is gone)
+R_NAMES = {"sagga_remote": "SAGGA Remote", "sagga_mutes": "SAGGA Mutes", "sagga_motori": "SAGGA Engines",
+           "sagga_mod": "SAGGA Mod", "sagga_live": "SAGGA Live"}
 SNAP = 250                        # the grid's lights read after a probe (sagga_banco.SNAP_MS)
 HB = 1000                         # the bridge's keep-alive (B.HEARTBEAT_S)
 SKIP_CELLS = set()                # (none: the test keeps the slots and the settings shut, RELOAD and the rest are safe)
@@ -423,7 +423,7 @@ def compare(session):
     v = hw.get("valori") or {}
     if v.get("sbagliati") and hw.get("midi") and len(hw["midi"][0]) < 5:
         # a raccolta of 0.20.3: the Pi took the values from both ports; on port 1 the STOP sends CC 64 = 0 (sustain off)
-        # with CC 123 at the same ms on every channel - not a value for a page (SAGGA Motori l15, SAGGA Mutes k0)
+        # with CC 123 at the same ms on every channel - not a value for a page (SAGGA Engines l15, SAGGA Mutes k0)
         panic = {(m[1] & 15, m[0]) for m in hw["midi"] if (m[1] & 0xF0) == 0xB0 and m[2] == 123}
         keep = []
         for w in v["sbagliati"]:
@@ -796,7 +796,7 @@ def prova_tempo(seed):
     #     (its pass ran past the tick; the dice takes its numbers from the ms). The replay puts a message between the
     #     ticks the FM-1 took it between - a ms early when the next tick is due - so moved with its tick it can never
     #     land after that tick: only without it. Rolled 40 ms after the tick, no pass explains it: an error
-    gs = [by["grid BEAT pad 1,2"], pg["pagina break dice"], by["grid BEAT pad 2,2"], by["grid BEAT pad 3,2"]]
+    gs = [by["grid BEAT pad 1,2"], pg["pagina motori dice"], by["grid BEAT pad 2,2"], by["grid BEAT pad 3,2"]]
     rd = run_like_banco(session_plan(sit, gs, "t005"), random.Random(seed))
     fd, _ = compare(rd)
     hw = rd["fm1"]

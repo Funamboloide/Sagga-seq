@@ -8,12 +8,12 @@ fatto quattro proposte; le hai volute tutte e quattro e sono nella 0.27 (sotto, 
 Non è stato tolto niente: i progetti salvati e i gesti che usi restano.
 
 I numeri: 44 pagine di manopole (HOME 8, SEQ 8, ENV 6, LFO 6, ARP 6, SAVE 5, GLO 5) e circa 3.000 gesti diversi sul
-pannello. Nel profilo SEMPLICE le pagine sono 42: SEQ 2 e SEQ 3 restano nascoste finché non suonano.
+pannello. Nel profilo SIMPLE le pagine sono 42: SEQ 2 e SEQ 3 restano nascoste finché non suonano.
 
 > **0.35: i motori THEORY non sono più sul pannello.** SEQ 8 è **THEORY**: DENSITY, LISTEN, MUTATE, TENSION, per tutte
 > le tracce insieme. Rispondono alla domanda 3 (*muovilo mentre suona*): piegano le parti con le regole del genere e
 > non scrivono niente (WRITE LIVE scrive quello che fanno DENSITY e MUTATE). Nelle tabelle qui sotto le righe dei
-> motori (SEME, VARIAZIONE, BEAT con i motori) sono la storia fino alla 0.34; l'ENERGIA e il FILL delle MOSSE usano
+> motori (SEME, VARIAZIONE, BEAT con i motori) sono la storia fino alla 0.34; l'ENERGIA e il FILL di MOVES usano
 > l'ordine di DENSITY.
 >
 > **0.39: THEORY rifatto.** Le quattro manopole sono anche in **GLO pagina 5** (lì ALG sceglie su quali tracce). Fanno
@@ -41,7 +41,7 @@ Tutti i generatori rispondono a una di **tre domande**:
 | --- | --- |
 | **1. Fammi un pattern** (da zero) | BEAT, KIT, BAND, i DADI (RANDOM compreso); fino alla 0.34 i motori THEORY |
 | **2. Cambia il pattern che c'è** (lo riscrive) | COOK, EVOLVE (DRIFT è EVOLVE senza ritorno); fino alla 0.34 la VARIAZIONE dei motori |
-| **3. Muovilo mentre suona** (non lo riscrive) | EUCLID LIVE, i quattro algoritmi, i MIDI FX, l'ENERGIA, le MOSSE, **THEORY (0.35)** |
+| **3. Muovilo mentre suona** (non lo riscrive) | EUCLID LIVE, i quattro algoritmi, i MIDI FX, l'ENERGIA, la pagina MOVES, **THEORY (0.35)** |
 
 La confusione nasceva perché ogni domanda ha più risposte, messe in posti diversi. Dalla 0.27 due coppie sono unite
 (RANDOM con i dadi, DRIFT con EVOLVE) e lo schermo dice su cosa lavora chi rende la musica più piena o più vuota.
@@ -68,7 +68,7 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 | **DENSITY** | pagina SEQ 2 | toglie o lascia colpi: più pieno, più vuoto. Lo schermo: `THIS TRACK ONLY` | no | lo spegni |
 | **MIDI FX** (CHANCE, RANDOM NOTE, GLITCH...) | pagina HOME 6 | cambiano le note mentre escono. CHANCE, sullo schermo: `THIS TRACK ONLY` | no | li spegni |
 | **ENERGIA** | GLO 3 K1, le mosse | muove tutto il set: velocità, filtro, e (0.35) i colpi nell'ordine di DENSITY. 0.37: sopra 50 solo charleston e percussioni più fitti (cassa, basso, accordi come sono scritti); sotto 50 tutte le parti più vuote. Fino alla 0.34 riempiva e svuotava a caso, e riscriveva i pattern dei motori | no (0.35) | riabbassi l'energia |
-| **MOSSE** (FILL, BREAK, RISER, DROP, THIN, SWELL...) | PERF pagina 3 | muovono tutto il set a fine frase. THIN e SWELL, sullo schermo: `THE WHOLE SET` | alcune sì | INDIETRO |
+| **MOVES** (FILL, BREAK, RISER, DROP, THIN, SWELL...) | PERF pagina 3 | muovono tutto il set a fine frase. THIN e SWELL, sullo schermo: `THE WHOLE SET` | alcune sì | BACK |
 | **gli attrezzi delle lane** (0.32: RAMPA SU e GIÙ, SU E GIÙ, A CASO, A TESTA IN GIÙ, UN PASSO PRIMA / DOPO, AMMORBIDITA, A METÀ VERSO LA BASE, SVUOTA) | ENV + neri 9-11; il grid, vista CC, riga 8 | riscrivono in un colpo i lock di una lane lungo il loop del pattern | sì, quella lane | UNDO |
 
 ## Dove due strade fanno la stessa cosa
@@ -89,15 +89,15 @@ La confusione nasceva perché ogni domanda ha più risposte, messe in posti dive
 
 Le quattro proposte della 0.26, fatte. Per ognuna: cosa fa, e cosa resta.
 
-### 1. Il profilo SEMPLICE
+### 1. Il profilo SIMPLE
 
-SAVE + K4 ora va **FULL, SEMPLICE, PALCO**. SEMPLICE è FULL, ma nasconde le pagine dei generatori "da laboratorio":
+SAVE + K4 ora va **FULL, SIMPLE, STAGE**. SIMPLE è FULL, ma nasconde le pagine dei generatori "da laboratorio":
 SEQ 2 (i quattro algoritmi) e SEQ 3 (EVOLVE). Con SEQ + OCT- / OCT+ le salti.
 
 **Non spegne niente**: un algoritmo sulla traccia scelta fa tornare SEQ 2, EVOLVE acceso fa tornare SEQ 3. Lo schermo,
-quando lo scegli: `PROFILE SEMPLICE: SEQ 2 AND 3 HIDDEN WHILE OFF`. In FULL ritrovi tutto, com'era.
+quando lo scegli: `PROFILE SIMPLE: SEQ 2 AND 3 HIDDEN WHILE OFF`. In FULL ritrovi tutto, com'era.
 
-Cosa resta: tutto. I progetti non cambiano, i gesti nemmeno. PALCO ora è a due scatti di K4 invece di uno.
+Cosa resta: tutto. I progetti non cambiano, i gesti nemmeno. STAGE ora è a due scatti di K4 invece di uno.
 
 ### 2. RANDOM è un tiro di dado
 
@@ -131,7 +131,7 @@ Non ho unito le quattro mani del "più pieno, più vuoto": lavorano su cose dive
 | DENSITY | SEQ 2 | `T3 DENSITY 60%: THIS TRACK ONLY` |
 | CHANCE | HOME 6 | `T3 CHANCE 40%: THIS TRACK ONLY` |
 | ENERGIA | GLO 3 K1 | `ENERGY 70: THE WHOLE SET + 4 ENGINE PARTS` (tutto il set, e quante parti dei motori riempie e svuota) |
-| THIN, SWELL | le MOSSE | `QUEUED: THIN - THE WHOLE SET, 2 TRACKS OUT`, `QUEUED: SWELL - THE WHOLE SET, 2 TRACKS IN` |
+| THIN, SWELL | la pagina MOVES | `QUEUED: THIN - THE WHOLE SET, 2 TRACKS OUT`, `QUEUED: SWELL - THE WHOLE SET, 2 TRACKS IN` |
 
 ### E una correzione: l'arpeggio senza tonalità
 
@@ -160,11 +160,11 @@ scritto resta com'è.
 | un ritmo "matematico" sopra il mio | **EUCLID LIVE** (SEQ 1, poi SEQ + bianco 6) | non tocca il pattern finché non lo scrivi |
 | più pieno o più vuoto, dal vivo | **ENERGIA** (GLO 3 K1) con i motori; altrimenti **THIN / SWELL** | lavorano su tutto il set, a tempo |
 | un filtro che si apre lungo il pattern | **ENV + nero 9** (RAMPA SU; 0.32), o la riga 8 della vista CC del grid | una rampa intera in un tocco, sulla lane della pagina ENV |
-| una chiusura a fine frase | **FILL** (le MOSSE) | arriva a fine frase da sola |
+| una chiusura a fine frase | **FILL** (la pagina MOVES) | arriva a fine frase da sola |
 | tornare a com'era | **UNDO** (SEQ + bianco 8), o **REVERT** dopo EVOLVE | |
-| meno pagine sul pannello | il profilo **SEMPLICE** (SAVE + K4) | le pagine da laboratorio spariscono finché non le usi |
+| meno pagine sul pannello | il profilo **SIMPLE** (SAVE + K4) | le pagine da laboratorio spariscono finché non le usi |
 
 ## Se qualcosa non torna
 
 Le proposte sono fatte, ma provate solo nel simulatore, non su un FM-1 vero. Se suonandole qualcosa non va (le pagine
-che SEMPLICE nasconde, il passo di RETURN, una riga dello schermo) dimmelo: si cambia nella versione dopo.
+che SIMPLE nasconde, il passo di RETURN, una riga dello schermo) dimmelo: si cambia nella versione dopo.

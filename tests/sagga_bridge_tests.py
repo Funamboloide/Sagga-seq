@@ -1671,7 +1671,7 @@ def t_regista():
 def t_regista_firmware():
     """the real firmware: silent until the Pi speaks; a FRASE while stopped is written at once (RISPOSTA 0), one while
     it plays waits for the bar line; STATO comes at every bar; a hand on a track sends TOCCATA; a rule tapped on the
-    grid's REGIA view sends REGIA TASTO; a FRASE on the track LOOP records on is refused (2)"""
+    grid's AUTO view sends REGIA TASTO; a FRASE on the track LOOP records on is refused (2)"""
     sys.path.insert(0, os.path.join(ROOT, "tests"))
     import sagga_sim_tests as S
     S.build()
@@ -1715,13 +1715,13 @@ def t_regista_firmware():
         g.at(200, "ctl", S.GC_VPERF, 127); g.at(240, "ctl", S.GC_VPERF, 0)      # PERF
         g.at(300, "ctl", S.GC_VPERF, 127); g.at(340, "ctl", S.GC_VPERF, 0)      # SONG
         g.at(400, "ctl", S.GC_VPERF, 127); g.at(440, "ctl", S.GC_VPERF, 0)      # VIAGGIO
-        g.at(500, "ctl", S.GC_VPERF, 127); g.at(540, "ctl", S.GC_VPERF, 0)      # REGIA (the regista has spoken)
+        g.at(500, "ctl", S.GC_VPERF, 127); g.at(540, "ctl", S.GC_VPERF, 0)      # AUTO (the regista has spoken)
         g.pad(700, 3, 0)                                                          # rule 4 tapped
         log = S.run(g, 1200)
         check(log.sysex and any(m[4] == 0x50 for _, m in log.sysex), "a REGIA LED wakes the regista: a STATO goes out (%s)" % [m[4] for _, m in log.sysex][:4])
         pads, _ = log.leds(until=690)
         check(pads.get(0) == S.GL_ON and pads.get(1) == S.GL_PLAY and pads.get(2) == S.GL_DIM and pads.get(8) == S.GL_ON,
-              "the REGIA view shows the LEDs the Pi sent: on, passing, off (%s)" % [pads.get(i) for i in range(16)])
+              "the AUTO view shows the LEDs the Pi sent: on, passing, off (%s)" % [pads.get(i) for i in range(16)])
         keys = [m[5] for _, m in log.sysex if m[4] == 0x55]
         check(keys == [3], "rule 4 tapped on the grid: REGIA TASTO 3 (%s)" % keys)
         pads, _ = log.leds()
@@ -1733,7 +1733,7 @@ def t_regista_firmware():
         g2.at(400, "ctl", S.GC_VPERF, 127); g2.at(440, "ctl", S.GC_VPERF, 0)
         g2.pad(700, 3, 0)
         log = S.run(g2, 1200)
-        check(not log.sysex, "no regista on the Pi: no REGIA view in the cycle, and the FM-1 sends nothing (%s)" % [m[4] for _, m in log.sysex][:4])
+        check(not log.sysex, "no regista on the Pi: no AUTO view in the cycle, and the FM-1 sends nothing (%s)" % [m[4] for _, m in log.sysex][:4])
     finally:
         os.remove(S.BIN)
 
@@ -2322,7 +2322,7 @@ def t042_pilota():
 
     stopped = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 3, 0xF7]   # (0.44: the protocol, 3)
     stopped_old = B.SX_HEAD + [0x50] + B.put7(0, 2) + [0, 127, 0, 0, 64, 0, 0, 0, 16, 50, 0, 0, 0, 2, 0xF7]   # an FM-1 of 0.43
-    tap1 = B.SX_HEAD + [0x55, 0, 0xF7]                               # pad 1 of the REGIA view's row 1
+    tap1 = B.SX_HEAD + [0x55, 0, 0xF7]                               # pad 1 of the AUTO view's row 1
     mossa = lambda fm1: [m[5:8] for m in fm1 if m[:5] == B.SX_HEAD + [B.SX_MOSSA] and m[5] != B.MV_DIMMI]   # the pilot's moves (SysEx 59)
     dimmi = lambda fm1: [k for k, m in enumerate(fm1) if m[:6] == B.SX_HEAD + [B.SX_MOSSA, B.MV_DIMMI]]   # 0.46.1: the bridge asks
     midi = lambda fm1: [m for m in fm1 if m[0] in (0xBB, 0xBC, 0xBD)]              # (the remote's CCs of 0.42-0.43: none any more)
@@ -2397,11 +2397,11 @@ def t042_pilota():
           "0.46.1: after its hello the bridge asks the FM-1 to say its STATO and its TRACCE again - an FM-1 of 0.44 cannot: asked "
           "a few times, no more (%s)" % dimmi(fm1))
     check(cmds == [[B.MV_ENERGIA, 35, 0], [B.MV_SEZIONE, 3, 0], [B.MV_ADESSO, 0, 0]] and not midi(fm1),
-          "the FM-1 stopped, pad 1 tapped: ESSENZIALE at once - 0.44, the journey's moves: energy 35, the drums and the bass play, "
+          "the FM-1 stopped, pad 1 tapped: GROOVE at once - 0.44, the journey's moves: energy 35, the drums and the bass play, "
           "the queue now; nothing on the remote's channels (%s %s)" % (cmds, midi(fm1)))
     pl = states[-1].get("pilota") or {}
-    check(pl.get("on") and pl.get("section") == "ESSENZIALE" and pl.get("minutes") == 20 and not pl.get("playing"),
-          "the hub's state: on, ESSENZIALE, 20 minutes, waiting for PLAY (%s)" % pl)
+    check(pl.get("on") and pl.get("section") == "GROOVE" and pl.get("minutes") == 20 and not pl.get("playing"),
+          "the hub's state: on, GROOVE, 20 minutes, waiting for PLAY (%s)" % pl)
     check(os.path.exists(os.path.join(d, "pilota-state.json")), "the pilot keeps its state (for a restart of the bridge)")
     os.remove(os.path.join(d, "pilota-state.json"))
     # --pilota: the same with no file
@@ -2429,15 +2429,15 @@ def t042_pilota():
     # the hub's page turns the pilot off while its section had tracks out: the bridge starts without it and brings them back, once
     check(B.PILOT_STATE == P.STATE_FILE, "the bridge looks for the pilot's state where the pilot keeps it (%s)" % B.PILOT_STATE)
     with open(os.path.join(d, "pilota-state.json"), "w") as f:
-        json.dump(dict(t=1.0, on=True, groups=3, section="ESSENZIALE"), f)
+        json.dump(dict(t=1.0, on=True, groups=3, section="GROOVE"), f)
     rc, fm1, states, out, err = run(d, first=[stopped])
     check(rc == 0 and mossa(fm1) == [[B.MV_SEZIONE, 7, 0], [B.MV_ADESSO, 0, 0]] and not midi(fm1)
           and [m for m in fm1 if regia_led(m)] == [B.SX_HEAD + [0x54] + [0] * 16 + [0xF7]]
           and "come back" in out and not os.path.exists(os.path.join(d, "pilota-state.json")),
-          "no pilot, its state left in ESSENZIALE: every group plays again, once, the REGIA view's row 1 dark, the file gone (%s)" % mossa(fm1))
+          "no pilot, its state left in GROOVE: every group plays again, once, the AUTO view's row 1 dark, the file gone (%s)" % mossa(fm1))
     check(not dimmi(fm1), "... and with no pilot and no garden the bridge asks the FM-1 nothing (%s)" % dimmi(fm1))
     with open(os.path.join(d, "pilota-state.json"), "w") as f:   # 0.46.1: ... and it had set the energy: the player's is asked back
-        json.dump(dict(t=1.0, on=True, groups=3, section="ESSENZIALE", lent=True), f)
+        json.dump(dict(t=1.0, on=True, groups=3, section="GROOVE", lent=True), f)
     rc, fm1, states, out, err = run(d, first=[stopped])
     check(rc == 0 and mossa(fm1) == [[B.MV_SEZIONE, 7, 0], [B.MV_ADESSO, 0, 0], [B.MV_ENERGIA, 127, 0]],
           "0.46.1: ... the pilot had set the energy: the tracks back, and the energy the player had asked back (ENERGIA 127) (%s)" % mossa(fm1))
@@ -2623,7 +2623,7 @@ def t0461_regista_dimmi():
     d = tempfile.mkdtemp()
     path = os.path.join(d, "p.json")
     check(B.pilot_leftover(path) == (False, False, False), "no file: the pilot did not run")
-    for body, want in (('{"on": true, "section": "RESPIRO", "groups": 4, "lent": true}', (True, True, True)),
+    for body, want in (('{"on": true, "section": "BREAK", "groups": 4, "lent": true}', (True, True, True)),
                        ('{"on": false, "section": null, "groups": 7, "lent": true}', (True, False, True)),
                        ('{"on": false, "section": null, "groups": 7}', (True, False, False)),
                        ('[1, 2]', (True, False, False))):
@@ -2696,7 +2696,7 @@ def t0464_one_at_a_time():
     stato = lambda v: H + [0x50] + B.put7(8, 2) + [0, 127, 9, 1, 64, 0, 0, 0, 16, 50, 3, 0, 1, v] + [0, 30, 15, 50, 25, 40, 70] + [0xF7]
     esito = lambda kind, a=0, code=0: H + [B.SX_ESITO, kind, a, code, 0xF7]
     kinds = lambda sent: [(f[4], f[5]) for f in sent]
-    # the pilot's last bar of a PIENO: FILL, SEZIONE, ENERGIA, and its lights
+    # the pilot's last bar of a DROP: FILL, SEZIONE, ENERGIA, and its lights
     sent, logs, got = [], [], []
     r = B.Regista(sent.append, log=logs.append)
 

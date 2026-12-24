@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """SAGGA's tablet pages on a Zynthian (docs/SAGGA-ZYNTHIAN.md): the RaspiMIDIHub plugins of SAGGA SEQ - Remote, Live,
-Motori, Mod, Mutes, Break, BeatStep (tools/raspimidihub) - run as they are, without RaspiMIDIHub.
+Engines, Mod, Mutes, BeatStep (tools/raspimidihub) - run as they are, without RaspiMIDIHub. (0.47: Engines was Motori -
+its folder still is sagga_motori -, and the Break page is gone.)
 
 This file stands in for the part of the hub's plugin API that they use (raspimidihub.plugin_api and
 raspimidihub.controller_base: the cells, their CCs both ways, set_param, the displays), draws their pages in a web page
@@ -30,8 +31,8 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the pages, in the order of the tabs: (the plugin's folder, the tab's name)
-PAGES = (("sagga_remote", "REMOTE"), ("sagga_live", "LIVE"), ("sagga_motori", "MOTORI"), ("sagga_mod", "MOD"),
-         ("sagga_mutes", "MUTES"), ("sagga_break", "BREAK"), ("sagga_bsp", "BEATSTEP"))
+PAGES = (("sagga_remote", "REMOTE"), ("sagga_live", "LIVE"), ("sagga_motori", "ENGINES"), ("sagga_mod", "MOD"),
+         ("sagga_mutes", "MUTES"), ("sagga_bsp", "BEATSTEP"))
 
 
 # ---- the hub's plugin API, the part the SAGGA plugins use (RaspiMIDIHub 6.0: plugin_api.py, controller_base.py) -----

@@ -169,6 +169,22 @@ def t_converter():
     check(r.returncode == 0 and jn['steps'] == [] and jn['project']['bpm'] == 128 and jn['song']['len'] == 0, 'new: a blank project')
     r = apply('new', ['project - bpm - 100'], os.path.join(d, 'n2.sgq'))
     check(r.returncode == 0 and read(os.path.join(d, 'n2.sgq'))['project']['bpm'] == 100, 'apply over "new"')
+    # 0.47: "set", a new project as the FM-1 makes it (the page's Nuovo): 32 steps, each instrument on its channel, the
+    # drums DRUM tracks and the others IN KEY + FOLLOW; "apply" takes it as a base. (That it IS the FM-1's own new project
+    # is held by tests/sagga_sim_tests.py, against the simulator's export)
+    r = tool('set', os.path.join(d, 's.sgq'))
+    js = read(os.path.join(d, 's.sgq'))
+    tr = js.get('track', [])
+    rn = js.get('names', {}).get('role', [])
+    check(r.returncode == 0 and js['steps'] == [] and [x['length'] for x in tr] == [32] * 12
+          and [x['channel'] + 1 for x in tr] == [1, 4, 5, 6, 7, 2, 3, 8, 9, 10, 11, 12]
+          and [rn[x['role']] for x in tr] == ['KICK', 'CLAP', 'HAT', 'PERC', 'OPEN HAT', 'BASS', 'RUMBLE', 'LEAD', 'STAB', 'PAD', 'ARP', 'NONE']
+          and [x['flags'] & 7 for x in tr] == [2] * 5 + [5] * 6 + [2],
+          '0.47 set: the FM-1\'s new project - 32 steps, the instruments (techno\'s names), their channels, DRUM / IN KEY + FOLLOW (%s %s)'
+          % ([x['channel'] + 1 for x in tr], [rn[x['role']] for x in tr] if rn else None))
+    r = apply('set', ['project - bpm - 100'], os.path.join(d, 's2.sgq'))
+    j2 = read(os.path.join(d, 's2.sgq'))
+    check(r.returncode == 0 and j2['project']['bpm'] == 100 and [x['length'] for x in j2['track']] == [32] * 12, 'apply over "set"')
     check(tool('read', os.path.join(ROOT, 'README.md')).returncode == 2, 'not a project: 2')
 
 
@@ -237,7 +253,11 @@ def t_editor_backend():
         if n.startswith('2100'):
             os.unlink(os.path.join(vdir, n))
     n = ed.new('Nuovo pezzo')
-    check(n['name'] == 'Nuovo pezzo.sgq' and n['steps'] == [] and os.path.isfile(os.path.join(d, 'Nuovo pezzo.sgq')), 'new: a blank project with that name')
+    check(n['name'] == 'Nuovo pezzo.sgq' and n['steps'] == [] and os.path.isfile(os.path.join(d, 'Nuovo pezzo.sgq')), 'new: a new project with that name')
+    check([x['length'] for x in n['track']] == [32] * 12 and [x['channel'] + 1 for x in n['track']] == [1, 4, 5, 6, 7, 2, 3, 8, 9, 10, 11, 12]
+          and n['track'][0]['role'] == n['names']['role'].index('KICK') and n['track'][5]['role'] == n['names']['role'].index('BASS') and n['track'][11]['role'] == 0,
+          '0.47: Nuovo is the set, the FM-1\'s own new project - 32 steps, the kick on 1 (channel 1), the bass on 6 (channel 2), a spare 12 '
+          '(0.14-0.46: the blank image, 16 steps, track N on channel N) (%s)' % [x['channel'] + 1 for x in n['track']])
     ed.new('../fuori')
     check(os.path.isfile(os.path.join(d, 'fuori.sgq')) and not os.path.exists(os.path.join(os.path.dirname(d), 'fuori.sgq')), 'a path in the name: only its last part, inside the library')
     for bad in ('', '.hidden', 'x' * 50, 'a*b', 'a;b'):
@@ -720,11 +740,23 @@ def t015_page():
             pg.evaluate("V.t=5;render()")
             opts = pg.eval_on_selector_all('select[data-g="track"][data-i="5"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
             check(opts == ['FREE', 'IN KEY', 'DRUM'], '0.37: the modes offered are FREE, IN KEY, DRUM (%s)' % opts)
+            # 0.47: the Tape tab is there only for a project that has a TAPE track; a view kept on it falls back to the tracks
+            tabs = lambda: pg.eval_on_selector_all('#tabs .tab', 'os => os.map(o => o.textContent)')
+            kept = pg.evaluate("P.track.map(c => c.flags)")                 # (this project has TAPE tracks: put away for a look)
+            with_tape = tabs()
+            pg.evaluate("P.track.forEach(c => { c.flags &= ~0x20; }); render()")
+            t0 = tabs()
+            pg.evaluate("V.tab='tape';render()")
+            t1, v1 = tabs(), pg.evaluate('V.tab')
+            pg.evaluate("k => { P.track.forEach((c, i) => { c.flags = k[i]; }); V.tab='traccia'; render(); }", kept)
+            check(any(f & 0x20 for f in kept) and 'Tape' in with_tape and 'Tape' not in t0 + t1 and len(t0) == 8 and v1 == 'tracce',
+                  '0.47: no TAPE track, no Tape tab - and a view kept on it opens the tracks (%s, %s)' % (t0, v1))
             pg.evaluate("set('track', 5, 'flags', '-', (get('track', 5, 'flags', '-') & ~MODE_BITS) | 0x20); commit(); render()")   # (a TAPE, as a MIDI file makes it)
             opts = pg.eval_on_selector_all('select[data-g="track"][data-i="5"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
             sel = pg.eval_on_selector('select[data-g="track"][data-i="5"][data-f="mode"]', 'e => e.value')
             check(opts == ['FREE', 'IN KEY', 'DRUM', 'TAPE'] and sel == '3' and pg.evaluate("P.track[5].flags & 0x63") == 0x20,
                   'a TAPE track: its own mode shown with the three (%s, chosen %s, %#x)' % (opts, sel, pg.evaluate("P.track[5].flags")))
+            check('Tape' in tabs() and len(tabs()) == 9, '0.47: a project with a TAPE track has the Tape tab (%s)' % tabs())
             pg.evaluate("set('track', 7, 'flags', '-', (get('track', 7, 'flags', '-') & ~MODE_BITS) | 0x40); commit(); V.t=7; render()")
             opts = pg.eval_on_selector_all('select[data-g="track"][data-i="7"][data-f="mode"] option', 'os => os.map(o => o.textContent)')
             pg.select_option('select[data-g="track"][data-i="7"][data-f="mode"]', '2')

@@ -195,6 +195,8 @@ class Editor:
         return self.read(name)
 
     def new(self, name):
+        # 0.47: the set, the project the FM-1's own NEW PROJECT makes (sagga_sgqjson "set": twelve tracks of 32 steps,
+        # each with its instrument, on its channel). Until 0.46 the converter's blank "new": 16 steps, track N on channel N
         p = self.path(name)
         if os.path.exists(p):
             raise EditorError('c\'è già un progetto %s' % os.path.basename(p), 409)
@@ -202,7 +204,7 @@ class Editor:
             out, pf = os.path.join(td, 'new.sgq'), os.path.join(td, 'name.txt')
             with open(pf, 'w') as f:                                  # 0.15: named after its file
                 f.write(patch_lines(name_changes(os.path.basename(p))))
-            _tool(['apply', 'new', pf, out])
+            _tool(['apply', 'set', pf, out])
             with open(out, 'rb') as f:
                 self.writer.write(p, f.read())
         return self.read(name)
