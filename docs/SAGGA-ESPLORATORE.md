@@ -355,6 +355,18 @@ Quattrocento sessioni da 60 gesti girano in circa 30 secondi.
     buttato a 300 o a 30, un clock passato a EXT, un PANIC fanno dei tempi di una sessione un'altra faccenda), e sono
     byte per byte quelli di prima più la situazione nuova. Il piano del banco: 33 sessioni; l'FM-1 completo: 38.
 
+* **La 0.46.4 sull'FM-1 vero** (24 dicembre 2026; l'FM-1 è sempre alla 0.46.3): il banco con le sole righe del
+  foglio, 18 sessioni, **48 righe a posto su 48** (il giorno prima, con il Pi alla 0.46.3, 37 su 46). I conti di ogni
+  sessione: nessun messaggio non preso (`sx_missed` 0), nessuna mossa rimandata o lasciata perdere su 1.469 messaggi
+  del Pi, la risposta dell'FM-1 al più tardi dopo 12 ms, nessun messaggio della prova rimandato, il programma
+  della prova mai fermo 20 ms (`fermate` vuoto in tutte le sessioni), il giro più lungo dell'FM-1 15 ms, l'USB mai in
+  attesa. Davanti al simulatore: lo stato dell'FM-1 uguale in tutte le 458 sonde (la g44d al passo vero, come
+  sempre), le 53.364 note uguali in altezza e forza, le 586 righe che il pilota e il giardino dicono di sé uguali e
+  nello stesso ordine. Il clock: il tick più lontano 6,4 ms dopo il suo momento, con sette tracce al giardino (la
+  riga ne tollera 8: da tenere d'occhio). Con l'FM-1 completo del 23 dicembre, le 111 righe della macchina sono
+  passate tutte sull'FM-1 vero. Restano i riavvii lenti: 8 su 19, da 3 a 17 secondi - in tutti il primo reset del
+  bus arriva puntuale (711 ms dall'avvio) e la configurazione dopo, e il kernel del Pi mostra una sola enumerazione.
+
 * **La 0.46.3 sull'FM-1 vero** (23 dicembre 2026; i file portano la data del 26 ottobre, l'orologio del Pi): l'FM-1
   completo due volte (43 sessioni delle righe, poi tutte e 82) e il banco due volte (18, poi 52). Era la prima volta
   dalla 0.41.1 che il pilota e il giardino giravano davanti a un FM-1 vero. 195 sessioni, 44.490 eventi della prova,

@@ -13,9 +13,12 @@ I progetti non cambiano. Il giardino e il pilota arrivano **spenti**, come sempr
 Il difetto l'hanno trovato le tue quattro prove sull'FM-1 vero: era la prima volta dalla 0.41.1 che il pilota e il
 giardino giravano davanti a un FM-1 vero e non al simulatore.
 
-**Non l'ho provata sull'FM-1, sul Pi e sul grid veri.** L'ho provata nel simulatore, che adesso tiene un messaggio alla
-volta come l'FM-1 vero. Con il Pi di prima adesso anche il simulatore perde dei messaggi; con il Pi nuovo non ne perde
-nessuno, in tutte le 18 sessioni del banco.
+**Sull'FM-1 vero l'ha provata la prova del banco, il 24 dicembre: 48 righe a posto su 48, nessun messaggio perso.** È
+scritto più sotto, in «La prova sull'FM-1 vero». A mano, con le orecchie, sull'FM-1 vero non l'ho provata.
+
+Prima di dartela l'avevo provata nel simulatore, che adesso tiene un messaggio alla volta come l'FM-1 vero. Con il Pi
+di prima adesso anche il simulatore perde dei messaggi; con il Pi nuovo non ne perde nessuno, in tutte le 18 sessioni
+del banco.
 
 ## Cosa non andava
 
@@ -125,29 +128,42 @@ NO: G en = 85`.
 | **l'FM-1 completo** | 63 righe, come prima | un'ora scarsa (82 sessioni); le righe da sole 20 minuti (43 sessioni) |
 | **il banco** | 48 righe (erano 46) | un'ora (52 sessioni); le righe da sole 36 minuti (18 sessioni) |
 
-### Cosa mi aspetto dalla tua prossima prova
+## La prova sull'FM-1 vero (24 dicembre)
 
-Le righe che nelle tue prove erano NON a posto:
+Il banco con «solo le righe del foglio», sul tuo FM-1 (0.46.3) con il Pi alla 0.46.4: 18 sessioni, **48 righe a posto
+su 48**. Il 23 dicembre, con le stesse sessioni e il Pi alla 0.46.3, erano 37 su 46.
 
-| le righe | perché | adesso |
+* **Nessun messaggio perso.** Il Pi ha mandato all'FM-1 1.469 messaggi, fra pilota, giardino, luci e pattern, e
+  l'FM-1 li ha presi tutti. Il Pi non ha dovuto rimandare nessuna mossa: la risposta dell'FM-1 è arrivata al più
+  tardi dopo 12 millesimi di secondo.
+* **Le nove righe che erano NON a posto sono a posto**, e anche le due nuove:
+
+| le righe | perché non andavano | il 24 dicembre |
 | --- | --- | --- |
-| 0.42/4, 0.42/8, 0.42/9, 0.46.1/3, 0.46.3/1 | un messaggio del pilota perso | a posto nel simulatore che tiene un messaggio alla volta |
-| 0.44/4 e 0.44/12 | il pad rosso del giardino mai arrivato | a posto nel simulatore che tiene un messaggio alla volta |
-| 0.45/12 | la prova contava le sue pause | a posto sulle tue raccolte, con la regola nuova |
-| 0.42/11 | la riga leggeva la scritta sbagliata | a posto sulle tue raccolte, con la riga nuova |
+| 0.42/4, 0.42/8, 0.42/9, 0.46.1/3, 0.46.3/1 | un messaggio del pilota perso | a posto: nel RESPIRO l'energia scende a 40, nel FINE va a zero, la canzone salvata ha 6 scene |
+| 0.44/4 e 0.44/12 | il pad rosso del giardino mai arrivato | a posto: il pad diventa rosso |
+| 0.45/12 | la prova contava le sue pause | a posto: il programma della prova non si è mai fermato |
+| 0.42/11 | la riga leggeva la scritta sbagliata | a posto: l'FM-1 riaccende 158 luci |
+| 0.46.4/1 e 0.46.4/2 | sono nuove | a posto |
 
-Sul tuo FM-1 lo dirà la prova: **il banco**, **solo le righe del foglio** (36 minuti). Mandami il rapporto, la raccolta
-e il log come l'altra volta. L'FM-1 completo non serve rifarlo: era 63 su 63 tutte e due le volte, e lì non c'è niente
-di nuovo.
+* **Uguale al simulatore.** Ho rifatto le 18 sessioni nel simulatore. Lo stato dell'FM-1 è lo stesso in tutte le 458
+  sonde. Le note sono le stesse, 53.364, altezza e forza. Il pilota e il giardino hanno preso le stesse decisioni,
+  nello stesso ordine.
+* **Il clock.** Il tick più in ritardo è arrivato 6 millesimi di secondo dopo il suo momento (la riga ne tollera 8).
+  Il giro più lungo dell'FM-1 è stato di 15 millesimi; il Pi, dopo un messaggio senza risposta, ne aspetta 25.
+
+Con questa prova e le due dell'FM-1 completo del 23 dicembre (63 righe su 63), **tutte le 111 righe che fa la macchina
+sono passate sull'FM-1 vero**. Restano le 37 righe a mano e il set intero.
 
 ## Due cose che ho visto e non ho risolto
 
 * **Sei note in meno in una sessione a caso.** In una delle 82 sessioni dell'FM-1 completo (la s014) l'FM-1 vero ha
   suonato sei note in meno del simulatore, tutte sul canale 1, dopo un tasto toccato per 40 millesimi di secondo. Non
-  ho capito perché. È una volta su 195 sessioni. Se torna nella prossima prova la guardo di nuovo.
-* **L'FM-1 che riparte lento.** Durante la prova l'FM-1 si riavvia a ogni sessione. Circa una volta su cinque il Pi ci
-  mette da 5 a 17 secondi a ritrovarlo sull'USB, invece di un paio. La prova aspetta e va avanti. Succede almeno dalla
-  0.27 e non so ancora da cosa dipende.
+  ho capito perché. È una volta su 195 sessioni. La prova del 24 dicembre era il banco, e quella sessione non c'è: se
+  torna in una prova dell'FM-1 completo la guardo di nuovo.
+* **L'FM-1 che riparte lento.** Durante la prova l'FM-1 si riavvia a ogni sessione. Ogni tanto il Pi ci mette da 3 a
+  17 secondi a ritrovarlo sull'USB, invece di uno: circa una volta su cinque il 23 dicembre, 8 volte su 19 il 24. La
+  prova aspetta e va avanti. Succede almeno dalla 0.27 e non so ancora da cosa dipende.
 
 ## Per tornare indietro
 

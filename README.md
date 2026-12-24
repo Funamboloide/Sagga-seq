@@ -17,8 +17,12 @@ its own frames in the regista's turn, collects no garbage while a session plays 
 still itself - the two rows on the clock (0.44/12, 0.45/12) called the clock stumbling where it was the test's own
 probes and the test program's own pauses. Two rows more in the sheet of the hand tests, both done by the machine (111
 of 148): the pilot's frames all arrive (the RESPIRO's energy 40, the FINE's 0), the garden's too. The plans still want
-the FM-1 at 0.46.3. Tried in the simulator with the real firmware and the Pi's real programs, not on the real FM-1, Pi
-and grid: `sagga-hub-0.46.4.zip` (the FM-1's package is still `sagga-0.46.3.fwsc`).
+the FM-1 at 0.46.3. Tried in the simulator with the real firmware and the Pi's real programs; then, on 24 December,
+by the banco on the real FM-1 with the Pi at 0.46.4: 48 rows of 48 a posto (37 of 46 the day before, with the Pi at
+0.46.3), every one of the Pi's 1469 frames taken (the pilot's, the garden's, the lights, the Pi's patterns), no move
+sent again, the FM-1's state the simulator's at all 458 probes and its 53364 notes the simulator's in pitch and
+velocity. By hand and ear it is still to try:
+`sagga-hub-0.46.4.zip` (the FM-1's package is still `sagga-0.46.3.fwsc`).
 0.46.3, the FM-1 and the Pi: **the phrase that ends at the stop is in the journey**. STOP AT THE END OF THE BAR - the
 hand's (FX + black 10, the grid, the tablet) and the pilot's at the end of its FINE - stops the FM-1 on the bar line,
 before the line's own work. When that line was a phrase's boundary, the phrase that had just been heard whole was
