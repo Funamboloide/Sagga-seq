@@ -844,14 +844,17 @@ static void vg_lengths(int32_t dir)
     ui_dirty = grid_dirty = 1u;
 }
 
+static uint8_t vg_drop_ran;                             /* 0.47.1: a DROP has run in the phrase that plays: STATO says it */
 static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or stopped: the phrase playing is not in the trail yet */
 {
     uint32_t i, t;
     uint16_t was_in = 0u;
     uint8_t had_break = vg_break_left ? 1u : 0u, had_moves = vg_q.n ? 1u : 0u;
     uint8_t went_back = 0u;                                  /* 0.46.1: a BACK of this queue has brought a phrase back */
+    uint8_t hand_drop = 0u;                                  /* 0.47.1: the player's own DROP is in this queue (the regista's has B 1) */
     vg_states_from_project();                                /* 0.17: the states as the hands left them (PERF, scenes, patterns) */
     for (t = 0; t < SQ_TRACKS; t++) if (vg_track_in(t)) was_in |= (uint16_t)(1u << t);
+    for (i = 0; i < vg_q.n; i++) if (vg_q.m[i].kind == SQ_MV_DROP && !vg_q.m[i].b) hand_drop = 1u;
     for (i = 0; i < vg_q.n; i++) {
         const sq_move_t *m = &vg_q.m[i];
         switch (m->kind) {
@@ -882,8 +885,9 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
             vg_enter(m->a, m->b);
             break;
         case SQ_MV_OUT:
-            if (went_back && m->a < SQ_TRACKS && (rg_rest_pend & (1u << m->a))) {   /* 0.46.1: (... nor the rest the Pi asked for
-                                                                                   * that track: the voice lives on - the Pi sees it) */
+            if ((went_back || hand_drop) && m->a < SQ_TRACKS && (rg_rest_pend & (1u << m->a))) {   /* 0.46.1: (... nor the rest the Pi
+                                                                                   * asked for that track: the voice lives on - the Pi sees it.
+                                                                                   * 0.47.1: nor into the player's own DROP) */
                 rg_rest_pend &= (uint16_t)~(1u << m->a);
                 break;
             }
@@ -909,6 +913,8 @@ static void vg_run_queue(uint8_t boundary)              /* boundary 0: NOW, or s
                 vg_enter((uint8_t)t, 255u); back++;
             }
             rg_dropped();
+            vg_drop_ran = 1u;
+            if (!m->b) for (t = 0; t < SQ_TRACKS; t++) vg_vig_hand(t);   /* 0.47.1: into the player's DROP everybody whole */
             if (m->b && rg_energy_own == 255u) rg_energy_own = project.viaggio.energy;   /* 0.46.1: (the regista's DROP sets the energy:
                                                                                             * the player's is kept - rg_mossa_in, ENERGIA) */
             if (project.viaggio.energy < 85u) project.viaggio.energy = 85u;
@@ -1040,6 +1046,7 @@ static void vg_bar_tick(void)
             if (vg_speed) vg_speed_set(0);                 /* HALF / DOUBLE last one phrase */
             vg_energy_from = vg_riser ? project.viaggio.energy : vg_energy_cur;   /* (a riser's peak is not where the next phrase starts) */
         }
+        if (boundary) vg_drop_ran = 0u;                    /* (0.47.1: of the phrase that ended) */
         vg_run_queue(boundary);
         if (boundary) {
             rg_rest_boundary();                            /* 0.45: (a rest nobody kept is over) */
@@ -1127,6 +1134,7 @@ static void vg_transport_stop(void)
     vg_break_end();
     vg_speed = 0;
     vg_exit = 0u; vg_fill = 0u; vg_riser = 0u;
+    vg_drop_ran = 0u;                                      /* (0.47.1: a DROP made while it is stopped is of the phrase PLAY begins) */
 }
 
 /* 0.17 the MOVES: PERF's third page (SEL + GLO; the profile STAGE starts there). The journey itself always runs. */
@@ -1562,7 +1570,7 @@ static uint8_t rg_stato_due;                /* a STATO waits to go */
 static uint8_t rg_last_scene = 255u, rg_last_snap = 255u, rg_last_chord = 255u;
 static uint16_t rg_touched;                 /* TOCCATA to send, bit per track */
 static uint16_t rg_bar;                     /* bars since PLAY */
-#define RG_VERSION   6u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6) */
+#define RG_VERSION   7u                     /* the regista's protocol, said in STATO (0.9-0.42: 1, no byte; 0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6; 0.47.1: 7) */
 #define RG_MV_SEZIONE 0x40u                 /* 0.44: MOSSA's own kinds */
 #define RG_MV_STOP    0x41u
 #define RG_MV_TIENI   0x42u
@@ -1640,6 +1648,12 @@ static void rg_stato_send(void)
         for (r = 0; r < SQ_ROLES; r++) *q++ = (uint8_t)(sq_role_energy(vg_set_genre_cur(), r) & 127u);
     }
     *q++ = (uint8_t)(vg_trail.n > 127u ? 127u : vg_trail.n);   /* 0.46: the phrases the trail holds (a bridge of 0.45 reads 23 bytes) */
+    {   /* 0.47.1: a DROP: bit 0 one waits in the queue, bit 1 one has run in the phrase that plays (a bridge of 0.47.0 reads 24 bytes) */
+        uint32_t i;
+        uint8_t d = vg_drop_ran ? 2u : 0u;
+        for (i = 0; i < vg_q.n; i++) if (vg_q.m[i].kind == SQ_MV_DROP) d |= 1u;
+        *q++ = d;
+    }
     *q++ = 0xF7u;
     if (sysex_try_send(sx_out, (uint32_t)(q - sx_out)) == 0) rg_stato_due = 0u;
 }
@@ -2027,11 +2041,14 @@ static uint8_t rg_group_of(uint32_t t)
     return track_drum(t) ? (uint8_t)SQ_TG_DRUMS : sq_role_family(project.track[t].role) == SQ_ROLE_BASS ? (uint8_t)SQ_TG_BASS : (uint8_t)SQ_TG_MELODIC;
 }
 /* ... a SEZIONE keeps the group of track t out: a track of that group is out by its doing, or about to be, and nothing
- * in the queue brings it back (the section that ends at the boundary holds nobody any more) */
+ * in the queue brings it back (the section that ends at the boundary holds nobody any more). 0.47.1: a DROP that waits in
+ * the queue brings every one back: the section that is on ends with it, and only one asked for after it - its OUTs wait -
+ * holds its group at that boundary. (Until 0.47.0 the garden's voices that rested since before a GROOVE were refused
+ * there: the pilot's first DROP landed without them) */
 static uint8_t rg_section_rests(uint32_t t)
 {
     uint8_t g = rg_group_of(t), k;
-    uint16_t held = (uint16_t)(rg_sez_out | rg_sez_pend);
+    uint16_t held = (uint16_t)(sq_queue_find(&vg_q, SQ_MV_DROP, 0u) >= 0 ? rg_sez_pend : (rg_sez_out | rg_sez_pend));
     for (k = 0; held && k < SQ_TRACKS; k++) if ((held & (1u << k)) && rg_group_of(k) == g && !rg_will_play(k)) return 1u;
     return 0u;
 }

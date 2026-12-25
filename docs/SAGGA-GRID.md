@@ -322,7 +322,8 @@ percussion.
 **small** - the FM-1 gives the track less of the journey's energy: its backbone, soft, dark (the track's *vigour*,
 [SAGGA-SEQ.md](SAGGA-SEQ.md), the journey) - and **grows** to its full voice; it **blooms**; in its last phrase it
 **withers** (only when its end is booked for the boundary that phrase ends at - below); it goes out and **rests** for some
-phrases - a RIPOSO: an OUT that the pilot's DROP and sections do not undo -, and its next one, made while it sleeps,
+phrases - a RIPOSO: an OUT that the FM-1 does not undo at the pilot's DROP and sections (the garden does, at a DROP:
+0.47.1, below) -, and its next one, made while it sleeps,
 comes in small in its turn. How, by what the track is in the band - its *habit*:
 
 | | | rests | grows |
@@ -366,6 +367,23 @@ voice whose booked end went by **while it was not heard** (your hands took the t
 out) and that plays again blooms again: it is not sent to rest at the first boundary after it is back. A booked end
 is never turned away at its boundary (if the FM-1 refused a move at the boundary before, three tracks move for once);
 and a kick or a bass from which nothing new can be born is promised to no boundary.
+
+**The DROP calls everybody: the pilot's and yours (0.47.1, with the FM-1 of 0.47.1).** DROP means "everything plays". To
+the garden its boundary was one like the others: a voice could go out or come in small right there, and at the pilot's who
+rested rested on. Measured in front of the real firmware (72 evenings of ten minutes for each, 5, 7 and 11 tracks in the
+garden): of 100 of the pilot's DROPs 15 had every voice, whole - 61 had somebody at rest (49 a lead or an arpeggio), at 46
+a voice went out -, and of 100 made by hand 16 (nobody at rest: the FM-1 wakes them; at 51 a voice went out). Now the
+garden knows that a DROP lands - the pilot says in how many phrases, STATO says that yours waits in the queue - and in the
+last bar before it brings in **everybody who rests**, whatever is left of the rest - all of them, `insieme` apart -; who
+was to go out stays; nobody comes in small, and a voice that had withered or was still growing is whole at once. No
+voice's end is booked for that boundary nor for the one after it: **the DROP's first phrase is whole from its first bar to
+its last**, and from the next one on the garden's life goes on. One you make **in the phrase's last bar**, when the
+garden's moves have gone already: the FM-1 leaves its rests out and plays everybody at full voice. And **a DROP ends the
+section that is on**: the garden's voices that rested since before the pilot's GROOVE (the pilot started in the middle of
+an evening) come in with its first DROP - the FM-1 refused them until then. The rests between a DROP and the next are what
+they were (103 an hour, now 95); without a DROP nothing changes, frame by frame. With a solo of yours on, or FREEZE, the
+garden brings nothing in, at the pilot's DROP neither. With an FM-1 before 0.47.1: the pilot's DROPs alone, and not the
+one after a GROOVE begun over voices at rest. HUMUS's author found the pilot's, measured it and wrote it.
 
 **Nothing is left hanging.** What the garden does to a track holds only as long as the garden goes on saying so, a
 phrase at a time. A small voice: the FM-1 brings it back to its full voice within a phrase. A rest: in the last bar
@@ -424,8 +442,11 @@ of those that has been silent for longer than the memory and still is not given 
 see (a scene of a saved set, your hand): from then it comes back as yours do, so after SAVE THE SET the track's
 patterns all go round again. **`memoria` at its top**
 (1): nothing that played is ever written over, and the whole evening stays in the project - the garden of 0.45. And
-a child that would be the same as a pattern the track holds is that pattern coming back. With MUTATE off nothing is
-invented at all: what ended comes back as it was.
+a child that would be the same as a pattern the track holds is that pattern coming back. With MUTATE off (or the wind
+at 0) nothing is invented at all: what ended comes back as it was. **0.47.1: on a new set too** - with an empty humus
+and no wind nothing could be born of what plays, so nothing ended, and the humus never got its first seed: every pad
+stayed red for ever. Now what a track plays is the garden's voice as it is: it lives, rests and comes back, and from
+its first rest on the humus has something to give (HUMUS's author's again).
 
 **Your hands.** A pattern you launch on a track of the garden's is the garden's voice for a life (a child that waited
 in the queue gives way: the last word is yours). A hand that changes a track of the garden's (a step, BEAT, the dice,

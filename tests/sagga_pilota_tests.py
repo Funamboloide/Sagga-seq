@@ -483,6 +483,71 @@ def t_mid_bar():
     check(r2.p.bar_s is not None and abs(r2.p.bar_s - 1.875) < 1e-6, "PLAY's own STATO is at the bar's line: the first bar is measured (%s)" % r2.p.bar_s)
 
 
+def t_drop_in():
+    """0.47.1: in how many phrases a DROP lands, as the garden asks it at every bar (status: drop) - 2 in the phrase before
+    the last, 1 in the last, 0 while it is on and when it goes on; the pads; the pilot off"""
+    r = Rig(minutes=5, bars=4)
+    r.stato(playing=False)
+    r.p.on_key(0, r.t)
+    said, plan = {}, []
+    for _ in range(4 * 60):
+        if not r.p.on:
+            break
+        r.stato()
+        if r.p.pos >= 0 and r.p.on:
+            plan = list(r.p.plan)
+            said.setdefault(r.p.pos, set()).add(r.p.status()["drop"])
+        r.run_to(r.t + r.bar_s)
+        r.bar += 1
+    lands = [i for i in range(1, len(plan)) if plan[i] == "DROP" and plan[i - 1] != "DROP"]
+    want = {i: {1 if i + 1 in lands else 2 if i + 2 in lands else 0} for i in said}
+    check(len(lands) >= 4 and len(said) == len(plan) and said == want,
+          "a piece of %d phrases, %d DROPs land in it: said at every bar of the two phrases before each, and at no other (%s)" % (len(plan), len(lands), said if said != want else "all"))
+    # the pads, the pilot on
+    r = Rig(minutes=20)
+    r.play_bars(1)
+    r.p.on_key(0, r.t)
+    check(r.p.drop_in() == 0, "armed, GROOVE twice first: no DROP in the next two phrases (%s)" % r.p.plan[:3])
+    r.cross(); r.cross()
+    check(r.p.pos == 1 and r.p.drop_in() == 1, "GROOVE's second phrase: a DROP at the boundary to come")
+    r.p.on_key(10, r.t)
+    check(r.p.drop_in() == 2, "BREAK tapped instead, then the plan's DROP: at the one after (%s)" % r.p.plan[1:5])
+    r.p.on_key(8, r.t)
+    r.p.on_key(11, r.t)
+    check(r.p.drop_in() == 2, "BUILD tapped: DROP after it")
+    r.p.on_key(9, r.t)
+    check(r.p.drop_in() == 1, "DROP tapped: at the boundary to come")
+    r.cross()
+    check(r.p.section == "DROP" and r.p.drop_in() == 0, "DROP on, and DROP again: none lands (%s)" % r.p.plan[r.p.pos:r.p.pos + 3])
+    # the pilot off: a section stays, a BUILD goes into DROP, one tapped in the last bar comes at the boundary after
+    r = Rig(bars=4)
+    r.play_bars(1)
+    check(r.p.drop_in() == 0, "the pilot off, nothing asked for: none")
+    r.p.on_key(11, r.t)
+    check(r.p.drop_in() == 2, "BUILD tapped with the pilot off: a DROP at the boundary after")
+    r.play_bars(3)
+    r.stato()
+    check(r.p.section == "BUILD" and r.p.drop_in() == 1, "in BUILD: at the boundary to come")
+    r.run_to(r.t + r.bar_s); r.bar += 1
+    r.p.on_key(10, r.t)
+    r.play_bars(3)
+    r.stato()
+    check(r.p.section == "BREAK" and r.p.drop_in() == 0, "BREAK tapped instead: it stays, no DROP")
+    r.run_to(r.t + r.bar_s); r.bar += 1
+    r.play_bars(2)
+    r.stato()                                             # the phrase's last bar: prepared, nothing changes
+    r.p.on_key(9, r.t)
+    check(r.p.prepared and r.p.drop_in() == 2, "DROP tapped in the phrase's last bar: at the boundary after")
+    r.run_to(r.t + r.bar_s); r.bar += 1
+    r.stato()
+    check(r.p.section == "BREAK" and r.p.drop_in() == 1, "... then at the one to come")
+    r.p.on_key(9, r.t)
+    r.run_to(r.t + r.bar_s); r.bar += 1
+    r.play_bars(3)
+    r.stato()
+    check(r.p.section == "DROP" and r.p.drop_in() == 0, "it landed: none")
+
+
 def t_simulator():
     """the real firmware: STATO from the FM-1 in the simulator, the pilot's commands back to it at their milliseconds"""
     sys.path.insert(0, os.path.join(ROOT, "tests"))
@@ -606,6 +671,7 @@ def main():
     t_stop_and_restart()
     t_energy_back()
     t_mid_bar()
+    t_drop_in()
     if os.environ.get("SIM", "1") != "0":
         t_simulator()
     print("pilota: %d checks, %s" % (N[0], "all pass" if not FAILS else "%d FAIL" % len(FAILS)))

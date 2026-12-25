@@ -1,6 +1,20 @@
-# SAGGA SEQ 0.47.0
+# SAGGA SEQ 0.47.1
 
-(0.47.0, the FM-1 and the Pi: **things are called by the names everybody uses**. No function changes, the names do.
+(0.47.1, the FM-1 and the Pi: **with the garden on, the DROP is whole**. A voice of the garden's lives a few phrases, fades
+out, rests, comes back; its ends and its rests fell where they fell, on a DROP too. In front of the real firmware, on 72
+evenings of ten minutes for each: of 100 of the pilot's DROPs 15 landed with every track in, at full voice, and of 100
+made by hand 16 - at every second one a track of the garden's went out right there. Now the garden knows that a DROP lands:
+the pilot tells it of its own, and the FM-1 of yours (STATO says a DROP that waits in the queue, or has run: a byte more,
+the regista's protocol 7). Who rests comes in, who was to go out stays, nobody comes in small, and the DROP's first phrase
+is whole to its end: 100 of 100, both. The FM-1's part: into the DROP you make no rest of the garden's runs and every track
+is at full voice, also when you ask for it in the phrase's last bar; and a DROP ends the pilot's section that is on, so
+the voices that rested since before its GROOVE come in with it. **On a new set with MUTATE off, or Mutazione at 0, the
+garden begins**: its pads stayed red for ever, waiting for a seed that nothing could give. Without the garden nothing
+changes; a project opens as it is in both directions. HUMUS's author found the pilot's DROP and the garden that did not
+begin, and wrote both corrections. Three rows more in the sheet of the hand tests, all done by the machine (114 of 156).
+Tried in the simulator with the real firmware and the Pi's real programs, not on the real FM-1, Pi and grid:
+`sagga-hub-0.47.1.zip`, then `sagga-0.47.1.fwsc`.
+0.47.0, the FM-1 and the Pi: **things are called by the names everybody uses**. No function changes, the names do.
 On the FM-1's screen and on the grid: the MOSSE are the **MOVES** (PERF 3, the grid's view), the grid's REGIA view is
 **AUTO**, the profiles PALCO and SEMPLICE are **STAGE** and **SIMPLE**. The pilot's sections are **GROOVE, DROP, BREAK,
 BUILD, OUTRO** (ESSENZIALE, PIENO, RESPIRO, TENSIONE, FINE); the garden's rules **AUTO, MUTATE, FREEZE, OUTRO**
@@ -208,7 +222,7 @@ over USB MIDI (and listens on the TRS input). It cannot read the projects or sam
 * To leave SAGGA SEQ, install another firmware the same way. If anything goes wrong, hold **OCT-** while switching
   the FM-1 on: the USB rescue always takes a new firmware.
 
-The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 0.10 is `FM-1_960`, 0.11 is `FM-1_961`, 0.12 is `FM-1_962` ... 0.18 and 0.18.1 are `FM-1_968`, 0.19 is `FM-1_969`, 0.20 is `FM-1_970`, 0.21 is `FM-1_971`, 0.22 is `FM-1_972`, 0.23, 0.23.1 and 0.23.2 are `FM-1_973`, 0.24 is `FM-1_974`, 0.25 is `FM-1_975`, 0.26 is `FM-1_976`, 0.27 is `FM-1_977`, 0.28 and 0.28.1 are `FM-1_978`, 0.29 is `FM-1_979`, 0.30 is `FM-1_980`, 0.31 is `FM-1_981`, 0.32, 0.32.1 and 0.32.6 are `FM-1_982`, 0.33 is `FM-1_983`, 0.34 and 0.34.1 are `FM-1_984`, 0.35 is `FM-1_985`, 0.36 is `FM-1_986`, 0.37 is `FM-1_987`, 0.38 is `FM-1_988`, 0.39 is `FM-1_989`, 0.40 is `FM-1_990`, 0.41 and 0.41.1 are `FM-1_991`, 0.43 is `FM-1_993` (0.42 was the Pi's alone), 0.44 is `FM-1_994`, 0.45 is `FM-1_995` (0.45.1 was the Pi's alone), 0.46, 0.46.1 and 0.46.3 are `FM-1_996` (0.46.2 and 0.46.4 were the Pi's alone), 0.47 is `FM-1_997`.
+The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 0.10 is `FM-1_960`, 0.11 is `FM-1_961`, 0.12 is `FM-1_962` ... 0.18 and 0.18.1 are `FM-1_968`, 0.19 is `FM-1_969`, 0.20 is `FM-1_970`, 0.21 is `FM-1_971`, 0.22 is `FM-1_972`, 0.23, 0.23.1 and 0.23.2 are `FM-1_973`, 0.24 is `FM-1_974`, 0.25 is `FM-1_975`, 0.26 is `FM-1_976`, 0.27 is `FM-1_977`, 0.28 and 0.28.1 are `FM-1_978`, 0.29 is `FM-1_979`, 0.30 is `FM-1_980`, 0.31 is `FM-1_981`, 0.32, 0.32.1 and 0.32.6 are `FM-1_982`, 0.33 is `FM-1_983`, 0.34 and 0.34.1 are `FM-1_984`, 0.35 is `FM-1_985`, 0.36 is `FM-1_986`, 0.37 is `FM-1_987`, 0.38 is `FM-1_988`, 0.39 is `FM-1_989`, 0.40 is `FM-1_990`, 0.41 and 0.41.1 are `FM-1_991`, 0.43 is `FM-1_993` (0.42 was the Pi's alone), 0.44 is `FM-1_994`, 0.45 is `FM-1_995` (0.45.1 was the Pi's alone), 0.46, 0.46.1 and 0.46.3 are `FM-1_996` (0.46.2 and 0.46.4 were the Pi's alone), 0.47 and 0.47.1 are `FM-1_997`.
 
 ## Docs
 
@@ -217,7 +231,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.47.0.md](RELEASE-NOTES-0.47.0.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE NAMES EVERYBODY USES (MOVES, AUTO, STAGE, SIMPLE; the pilot's GROOVE, DROP, BREAK, BUILD, OUTRO; the garden's sliders and rules; SAGGA Engines), the break in slices gone from the Pi's page, the tablet and SEQ's pages, Nuovo that makes the FM-1's own new project, `PERF 2/5`.
+* [RELEASE-NOTES-0.47.1.md](RELEASE-NOTES-0.47.1.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE DROP IS WHOLE with the garden on, the pilot's and yours - who rests comes in, nobody goes out, everybody at full voice for its whole first phrase (it was so 15 times in 100); a DROP ends the section that is on; the garden begins on a new set with MUTATE off. The regista's protocol 7. Three rows more of the sheet, done by the machine (114 of 156).
+* [docs/storia/RELEASE-NOTES-0.47.0.md](docs/storia/RELEASE-NOTES-0.47.0.md): 0.47.0 (Italian) - **the FM-1 and the Pi**: THE NAMES EVERYBODY USES (MOVES, AUTO, STAGE, SIMPLE; the pilot's GROOVE, DROP, BREAK, BUILD, OUTRO; the garden's sliders and rules; SAGGA Engines), the break in slices gone from the Pi's page, the tablet and SEQ's pages, Nuovo that makes the FM-1's own new project, `PERF 2/5`.
 * [docs/storia/RELEASE-NOTES-0.46.4.md](docs/storia/RELEASE-NOTES-0.46.4.md): 0.46.4 (Italian) - **the Pi alone** (the FM-1 stays at 0.46.3): EVERY FRAME OF THE PI'S REACHES THE FM-1. The FM-1 holds one SysEx frame at a time and drops one that comes while it waits; the regista, the pilot and the garden sent theirs back to back (on the real FM-1: the pilot's energy lost in the BREAK and the OUTRO, the garden's red pad, a voice that did not wither). Now they go out one at a time, the next at the FM-1's answer; the simulator holds one frame as the FM-1 does; the banco counts the frames the FM-1 did not take and no longer takes its own pauses for the clock's. Two rows more of the sheet, done by the machine (111 of 148).
 * [docs/storia/RELEASE-NOTES-0.46.3.md](docs/storia/RELEASE-NOTES-0.46.3.md): 0.46.3 (Italian) - **the FM-1 and the Pi**: THE PHRASE THAT ENDS AT THE STOP IS IN THE JOURNEY. STOP AT THE END OF THE BAR on a phrase's boundary (the hand's, the pilot's at the end of OUTRO) used to leave the phrase just heard out of the trail: SAVE + white 16 saved a piloted piece without its OUTRO. Now the phrase is in the trail, in the saved song and in the journey's memory; a stop inside a phrase, BACK while stopped, the queue and CONTINUE are as they were. Four rows more of the sheet, done by the machine (109 of 146).
 * [docs/storia/RELEASE-NOTES-0.46.2.md](docs/storia/RELEASE-NOTES-0.46.2.md): 0.46.2 (Italian) - **the Pi alone** (the FM-1 stayed at 0.46.1): THE HAND TESTS DONE BY THE MACHINE. 105 of the sheet's 142 rows as written sessions in the two plans of the Pi's page, each said a posto, NON a posto or non fatta; the pilot, the garden and the Pi's patterns run inside the banco; a correction to the garden (a pattern sent back was sometimes taken for the garden's own return).

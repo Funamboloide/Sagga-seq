@@ -16528,9 +16528,9 @@ def t043_frames():
     risp = [(tr, c) for _, tr, c in t043_risp(log)]
     check(risp == [(1, 3), (2, 3), (3, 3), (4, 0)], "broken, broken, broken, written (%s)" % risp)
     st = [m for _, m in log.sysex if m[4] == 0x50]
-    check(st and len(st[0]) == 5 + 16 + 7 + 1 + 1 and st[0][20] == 6,
-          "STATO has 16 bytes, the last the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6), since 0.45 the seven of the genre's ladder and "
-          "since 0.46 the trail's length (%s)" % (st[0] if st else None))
+    check(st and len(st[0]) == 5 + 16 + 7 + 1 + 1 + 1 and st[0][20] == 7 and st[0][29] == 0,
+          "STATO has 16 bytes, the last the protocol (0.43: 2; 0.44: 3; 0.45: 4; 0.46: 5; 0.46.1: 6; 0.47.1: 7), since 0.45 the seven of the genre's ladder, "
+          "since 0.46 the trail's length and since 0.47.1 a DROP - none (%s)" % (st[0] if st else None))
 
 
 def t043_regia_rows():
@@ -16644,7 +16644,7 @@ def t044_tracks_read():
     s.at(t_play + BAR_MS + 100, "sx", "7D 53 47 35 01 20 00")              # P2 on T6 at the QUANTISE (an empty pattern)
     log = run(s, t_play + 4 * BAR_MS, std=True)
     st = [m for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 30 and m[20] == 6 for m in st), "STATO says the protocol: 6 (0.46.1; a bridge of 0.44 reads it as 3 or more) (%s)" % (st[0][20] if st else None))
+    check(st and all(len(m) == 31 and m[20] == 7 for m in st), "STATO says the protocol: 7 (0.47.1; a bridge of 0.44 reads it as 3 or more) (%s)" % (st[0][20] if st else None))
     tr = t044_tracce(log)
     check(tr and tr[0][0] < 400, "the regista spoke: a TRACCE came (%s)" % ([x[0] for x in tr][:3],))
     last_stopped = [x for x in tr if x[0] < t_play][-1][2]                    # (stopped: the tracks are looked at twice a second)
@@ -17088,7 +17088,7 @@ def t045_ladder_vigour():
     s.at(t_stop + 300, "dump", 0)                                           # [8]
     log = run(s, t_stop + 600, std=True)
     st = [m for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 30 and m[20] >= 4 for m in st), "STATO says protocol 4 or more (0.46: 5, and a byte more; 0.46.1: 6) (%s)" % (st[0][20] if st else None))
+    check(st and all(len(m) == 31 and m[20] >= 4 for m in st), "STATO says protocol 4 or more (0.46: 5, and a byte more; 0.46.1: 6; 0.47.1: 7, and a byte more) (%s)" % (st[0][20] if st else None))
     lad = st[0][21:28] if st else None
     check(lad is not None and all(0 <= x <= 100 for x in lad) and lad[0] <= 15 and max(lad) >= 50 and len(set(lad)) >= 5,
           "... and the ladder of the set's genre: the energy at which KICK SNARE HAT PERC BASS CHORD ARP come in (%s)" % lad)
@@ -17475,7 +17475,7 @@ def t046_memoria():
     ans = t036_answers(log)
     v, pr = log.viaggio, probes(log)
     st = [(tm, m) for tm, m in log.sysex if m[4] == 0x50]
-    check(st and all(len(m) == 30 and m[20] >= 5 for _, m in st), "STATO says protocol 5 or more (0.46.1: 6) and ends with the trail's length (%s)" % (st[0][1][20:] if st else None))
+    check(st and all(len(m) == 31 and m[20] >= 5 for _, m in st), "STATO says protocol 5 or more (0.46.1: 6, 0.47.1: 7), then the trail's length (%s)" % (st[0][1][20:] if st else None))
     T1 = lambda tm: [x["patterns"][0] for x in log.vtrail if x["t"] == tm]
     first = [a for tm, a in ans if tm < at(7, 0)]
     check(len(first) == 42 and [a[2] for a in first[5::6]] == [65, 66, 67, 68, 69, 70, 71] and v[0]["trail"] == 7 and T1(v[0]["t"]) == [1, 2, 3, 4, 5, 6, 7],
@@ -17493,7 +17493,7 @@ def t046_memoria():
     check(v[1]["trail"] == 5 and T1(v[1]["t"]) == [3, 4, 5, 6, 7],
           "... and the trail forgot the phrases up to the one that heard it: P3 .. P7 are left - no phrase of the trail has a pattern "
           "that is no more (%s)" % T1(v[1]["t"]))
-    after = [m[-2] for tm, m in st if at(7, 1, 300) <= tm < at(8, 0, -400)]
+    after = [m[28] for tm, m in st if at(7, 1, 300) <= tm < at(8, 0, -400)]
     check(after and set(after) == {5}, "STATO says the trail's five phrases (%s)" % sorted(set(after)))
     check(v[2]["trail"] == 7 and T1(v[2]["t"]) == [3, 4, 5, 6, 7, 8, 2], "phrase 9, P4 plays again: the trail is P3 P4 P5 P6 P7 P8 and the new P2 (%s)" % T1(v[2]["t"]))
     lru = [a for tm, a in ans if at(9, 1, 100) <= tm < at(9, 1, 290)]
@@ -17624,7 +17624,7 @@ def t0461_energy_lent():
     es = [e for e in t044_esiti(log) if e[0] == 0x44]
     st = [m for tm, m in log.sysex if m[4] == 0x50]
     e0 = v[0]["target"] if v else None
-    check(len(v) == 11 and st and all(m[20] == 6 for m in st), "STATO says protocol 6 (%s)" % (st[0][20] if st else None))
+    check(len(v) == 11 and st and all(m[20] >= 6 for m in st), "STATO says protocol 6 or more (0.47.1: 7) (%s)" % (st[0][20] if st else None))
     check(len(es) == 10 and all(e[2] == 0 for e in es), "every ENERGIA is taken, the ones that give back too (%s)" % es)
     check(v[1]["target"] == e0, "ENERGIA 127 before the regista ever set the energy: nothing is done (%d -> %d)" % (e0, v[1]["target"]))
     check(v[2]["target"] == 0 and v[3]["target"] == e0 and v[3]["energy"] == e0,
@@ -18037,6 +18037,129 @@ def t0464_one_frame_slot():
 
 
 
+def t0471_band(s, t):
+    """the kick, the hat, the chords and a pad, phrases of four bars, PLAY -> (t_play, at)"""
+    s.at(t, "sx", t044_frase(0, range(0, 32, 4))); t += 40                  # T1 the kick
+    s.at(t, "sx", t044_frase(2, range(2, 32, 4))); t += 40                  # T3 the hat
+    s.at(t, "sx", t044_frase(8, (0, 8, 16, 24), note=72)); t += 40          # T9 the chords
+    s.at(t, "sx", t044_frase(9, (4, 20), note=76)); t += 40                 # T10 the pad
+    t = vg_bars4(s, t + 100)
+    t = vg_on(s, t + 100)
+    t_play = t + 200
+    s.tap_btn(t_play, PLAY)
+    P = 4 * BAR_MS
+    return t_play, lambda ph, bar, ms=300: int(t_play + ph * P + bar * BAR_MS + ms)
+
+
+def t0471_states(log, t_play):
+    """STATO at every bar line: [(phrase, bar, the byte that says a DROP)]"""
+    return [((m[5] | (m[6] << 7)) // 4, (m[5] | (m[6] << 7)) % 4, m[29]) for tm, m in log.sysex if m[4] == 0x50 and tm >= t_play and m[19]]
+
+
+def t0471_drop_said():
+    group("0.47.1 A DROP IS SAID TO THE PI: STATO's last byte - 1 a DROP waits in the queue (the hands', the regista's), 2 one "
+          "has run in the phrase that plays (at its line, or inside it with MOVES AT on the bar); taken back: 0 again")
+    s = Script()
+    t = t043_hello(s, 100)
+    t_play, at = t0471_band(s, t)
+    vg_cc(s, at(0, 1), 20)                                                  # the hands' DROP: in the queue from bar 2 of phrase 1
+    s.at(at(2, 2), "sx", t044_mossa(7))                                     # the regista's
+    vg_cc(s, at(4, 0), 20)                                                  # the hands' ...
+    s.tap_key(at(4, 1), bk(9))                                              # ... taken back (black 10: the last move cancelled)
+    s.enc(at(5, 3), E_ALG, 1)                                               # MOVES AT EVERY BAR (ALG on the MOVES)
+    s.at(at(6, 0), "dump", 0)                                               # [0]
+    vg_cc(s, at(6, 0, 600), 20)                                             # the hands' DROP: it runs at the next bar line
+    log = run(s, at(7, 1), std=True)
+    st = dict(((a, b), d) for a, b, d in t0471_states(log, t_play))
+    row = lambda ph: [st.get((ph, b)) for b in range(4)]
+    check(row(0) == [0, 0, 1, 1] and row(1) == [2, 2, 2, 2] and row(2)[:3] == [0, 0, 0],
+          "the hands' DROP: it waits from the bar after the press, has run for the whole phrase it begins, then nothing (%s %s %s)" % (row(0), row(1), row(2)))
+    check(row(2)[3] == 1 and row(3) == [2, 2, 2, 2] and row(4)[0] == 0, "the regista's: the same (%s %s)" % (row(2), row(3)))
+    check(row(4)[1:] == [1, 0, 0] and row(5) == [0, 0, 0, 0], "one taken back: it does not wait any more, and none runs (%s %s)" % (row(4), row(5)))
+    check(row(6) == [0, 2, 2, 2] and st.get((7, 0)) == 0, "MOVES AT the bar: it ran inside the phrase - said until the phrase ends (%s, then %s)" % (row(6), st.get((7, 0))))
+    # stopped: one that ran in the phrase that was stopped is not of the phrase PLAY begins
+    s = Script()
+    t = t043_hello(s, 100)
+    t_play, at = t0471_band(s, t)
+    vg_cc(s, at(0, 1), 20)
+    s.tap_btn(at(1, 1), PLAY)                                               # stop, in the phrase the DROP began
+    t_again = at(2, 0)
+    s.tap_btn(t_again, PLAY)
+    log = run(s, int(t_again + 1.5 * BAR_MS), std=True)
+    seen = [d for _, _, d in t0471_states(log, t_again)]
+    check(seen and not any(seen), "stopped in the DROP's phrase, PLAY again: the phrase that begins has none (%s)" % seen)
+
+
+def t0471_hand_drop():
+    group("0.47.1 INTO THE PLAYER'S DROP NOBODY RESTS AND NOBODY IS SMALL: a rest the Pi asked for at that boundary does not run "
+          "- queued before the DROP or after it -, a voice that withers, one that comes in small and one with an order for the "
+          "phrase to come are at full voice; the regista's own DROP leaves the rests as they were")
+    s = Script()
+    t = t043_hello(s, 100)
+    t_play, at = t0471_band(s, t)
+    s.at(at(0, 3), "sx", t045_vigore({8: t045_vig(None, -40)}))             # the chords wither along phrase 2
+    s.at(at(1, 3), "sx", t044_mossa(0x45, 2))                               # phrase 2's last bar: RIPOSO, the hat ...
+    s.at(at(1, 3, 340), "sx", t045_vigore({8: t045_vig(None, -40), 9: t045_vig(-40, -20)}))   # ... the chords small on, the pad small
+    s.at(at(1, 3, 380), "dump", 0)                                          # [0]
+    vg_cc(s, at(1, 3, 700), 20)                                             # and then the hands' DROP, late in that bar
+    s.at(at(2, 0), "dump", 0)                                               # [1] all in, whole
+    s.at(at(2, 3), "dump", 0)                                               # [2] ... to the phrase's end
+    vg_cc(s, at(3, 1), 20)                                                  # the DROP first ...
+    s.at(at(3, 3), "sx", t044_mossa(0x45, 2))                               # ... then the RIPOSO
+    s.at(at(4, 0), "dump", 0)                                               # [3]
+    s.at(at(4, 1), "sx", t044_mossa(0x45, 2))                               # the hat rests ...
+    s.at(at(5, 3), "sx", t045_vigore({2: T045_REST}))                       # ... on
+    s.at(at(5, 3, 340), "sx", t044_mossa(0x45, 8))                          # RIPOSO, the chords ...
+    s.at(at(5, 3, 380), "sx", t044_mossa(7))                                # ... and the regista's DROP
+    s.at(at(6, 0), "dump", 0)                                               # [4] both rest
+    log = run(s, at(6, 2), std=True)
+    v, g = log.viaggio, log.vvig
+    st = lambda d: d["states"][0] + d["states"][2] + d["states"][8] + d["states"][9]       # T1 T3 T9 T10
+    check(all(e[2] == 0 for e in t044_esiti(log)), "every move taken (%s)" % t044_esiti(log))
+    check(v[0]["queue"] == ["OUT/2/0"] and g[0]["pend"] == 0x004 and g[0]["cur"][8] < 0, "the hat about to rest, the chords going down (%s, %s)" % (v[0]["queue"], g[0]["cur"][8]))
+    check(st(v[1]) == "IIII" and g[1]["rest"] == 0 and g[1]["pend"] == 0 and not any(g[1]["cur"]) and not any(g[1]["to"]),
+          "the hands' DROP: the hat stays, the chords and the pad are at full voice, and stay so (%s, rests %03X, %s / %s)" % (st(v[1]), g[1]["rest"], g[1]["cur"], g[1]["to"]))
+    check(st(v[2]) == "IIII" and not any(g[2]["cur"]), "... to the end of its first phrase (%s, %s)" % (st(v[2]), g[2]["cur"]))
+    hat = lambda a, b: len(log.notes(ch=4, after=at(a, 0, -100), before=at(b, 0, -100)))
+    check(hat(2, 3) >= 16, "heard: the hat's sixteen hits, and what the DROP's energy adds (%d)" % hat(2, 3))
+    check(st(v[3]) == "IIII" and g[3]["rest"] == 0 and g[3]["pend"] == 0, "the DROP queued before the rest: the same (%s, %03X)" % (st(v[3]), g[3]["rest"]))
+    check(st(v[4]) == "IOOI" and g[4]["rest"] == 0x104, "the regista's DROP: who rests sleeps on, a rest of that boundary runs (%s, %03X)" % (st(v[4]), g[4]["rest"]))
+
+
+def t0471_drop_ends_section():
+    group("0.47.1 A DROP ENDS THE SECTION THAT IS ON: while a SEZIONE keeps the drums out the Pi's IN for a hat that rests is "
+          "refused; with a DROP in the queue it is taken - they come in together at its boundary; a SEZIONE asked for after "
+          "the DROP holds its group again")
+    s = Script()
+    t = t043_hello(s, 100)
+    t_play, at = t0471_band(s, t)
+    s.at(at(0, 1), "sx", t044_mossa(0x45, 2))                               # RIPOSO: the hat
+    s.at(at(1, 1), "sx", t044_mossa(0x40, 4))                               # the pilot: the melodic alone (the kick out)
+    for ph in (1, 2):
+        s.at(at(ph, 3), "sx", t045_vigore({2: T045_REST}))
+    s.at(at(2, 1), "sx", t044_mossa(1, 2, 0))                               # the Pi: the hat in - refused, the section holds the drums
+    s.at(at(3, 3), "sx", t044_mossa(7))                                     # the pilot's DROP ...
+    s.at(at(3, 3, 340), "sx", t044_mossa(1, 2, 0))                          # ... the Pi again: taken
+    s.at(at(3, 3, 380), "sx", t045_vigore({2: t045_vig(0, 0)}))
+    s.at(at(4, 0), "dump", 0)                                               # [0] the kick and the hat, whole
+    s.at(at(4, 1), "sx", t044_mossa(0x45, 2))                               # the hat rests again ...
+    s.at(at(5, 3), "sx", t045_vigore({2: T045_REST}))
+    s.at(at(6, 2), "sx", t044_mossa(7))                                     # a DROP ...
+    s.at(at(6, 2, 340), "sx", t044_mossa(0x40, 4))                          # ... and the melodic alone after it
+    s.at(at(6, 3), "sx", t044_mossa(1, 2, 0))                               # the Pi: refused
+    s.at(at(6, 3, 340), "sx", t045_vigore({2: T045_REST}))
+    s.at(at(7, 0), "dump", 0)                                               # [1]
+    log = run(s, at(7, 2), std=True)
+    v, g = log.viaggio, log.vvig
+    st = lambda d: d["states"][0] + d["states"][2] + d["states"][8] + d["states"][9]       # T1 T3 T9 T10
+    ins = [e for e in t044_esiti(log) if e[0] == 1]
+    check(ins == [(1, 2, 1), (1, 2, 0), (1, 2, 1)], "the hat's IN: refused under the section, taken with a DROP in the queue, refused when a section comes after it (%s)" % ins)
+    check(st(v[0]) == "IIII" and g[0]["rest"] == 0 and g[0]["sez"] == 0 and g[0]["cur"][2] == 0, "at the DROP the kick and the hat are back together, whole (%s, %03X, %s)" % (st(v[0]), g[0]["rest"], g[0]["cur"][2]))
+    hat = lambda a, b: len(log.notes(ch=4, after=at(a, 0, -100), before=at(b, 0, -100)))
+    check(hat(4, 5) >= 16 and hat(3, 4) == 0, "heard: nothing before it, all its hits in its phrase (%d, %d)" % (hat(3, 4), hat(4, 5)))
+    check(st(v[1])[:2] == "OO" and g[1]["rest"] & 0x004, "the DROP, then the section after it: the drums out, the hat rests on (%s, %03X)" % (st(v[1]), g[1]["rest"]))
+
+
 TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t_tracks16, t_loop_between_steps, t_dj_loop, t_fx,
          t_key, t_lfo, t_lanes, t_rec, t_slots, t_perf, t_beat_cook, t_scope_dice, t_evolve, t_song_tap_rec, t_grid_drum, t_usb_page,
          t_rec_fresh_step, t_ui_stalls,
@@ -18073,7 +18196,8 @@ TESTS = [t_basic, t_swing_nudge, t_arp, t_direction_pen, t_tools, t_slave_spp, t
     t044_pi_pattern_ends_wait,
     t045_ladder_vigour, t045_vigour_trail, t045_riposo, t045_riposo_section, t045_riposo_kept, t045_solo_stays, t045_proponi,
     t046_memoria, t0461_back_wins, t0461_section_as_it_is, t0461_energy_lent, t0461_dimmi, t0461_stop_said, t0461_save_own,
-    t0463_stop_line, t0464_one_frame_slot]
+    t0463_stop_line, t0464_one_frame_slot,
+    t0471_drop_said, t0471_hand_drop, t0471_drop_ends_section]
 if os.environ.get("SAGGA_ONLY"):                           # SAGGA_ONLY=t05 runs the tests whose name starts so
     TESTS = [t for t in TESTS if t.__name__.startswith(os.environ["SAGGA_ONLY"])]
 

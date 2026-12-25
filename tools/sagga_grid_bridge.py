@@ -1416,9 +1416,11 @@ PILOT_FINE_KEY = 12                               # 0.46.1: the pilot's row, pad
 def pilot_ending(st):
     """0.46.1, ONE OUTRO WHEN THE PILOT LEADS (sagga_giardino.py, giardino.py: on_pilota): what the garden is told of
     the pilot, from its status (PilotGuard.status) -> (it leads, its OUTRO: 0 no, 1 it comes with the next phrase, 2 it
-    plays). A pilot that failed leads nothing. (0.47: the section and both pads are called OUTRO - FINE until 0.46)"""
+    plays; 0.47.1: in how many phrases a DROP of its lands - 1, 2, or 0: giardino.py, THE DROP CALLS EVERYBODY). A pilot
+    that failed leads nothing. (0.47: the section and both pads are called OUTRO - FINE until 0.46)"""
     st = st if isinstance(st, dict) else {}
-    return (bool(st.get("on")), 2 if st.get("section") == "OUTRO" else 1 if st.get("coming") == "OUTRO" else 0)
+    return (bool(st.get("on")), 2 if st.get("section") == "OUTRO" else 1 if st.get("coming") == "OUTRO" else 0,
+            st.get("drop") if st.get("drop") in (1, 2) else 0)
 
 
 def _patterns_module():
@@ -2361,6 +2363,7 @@ def parse_stato(msg):
     d["version"] = body[15] if len(body) >= 16 else 1    # 0.43: the regista's protocol the FM-1 speaks (0.9-0.42: 1, no byte)
     d["ladder"] = list(body[16:23]) if len(body) >= 23 else None   # 0.45: the energy at which each role comes in (FAMILIES)
     d["trail"] = body[23] if len(body) >= 24 else None    # 0.46: the phrases the FM-1's trail holds (BACK, SAVE THE SET)
+    d["drop"] = body[24] if len(body) >= 25 else 0        # 0.47.1: a DROP: 1 one waits in the queue, 2 one has run in this phrase
     return d
 
 

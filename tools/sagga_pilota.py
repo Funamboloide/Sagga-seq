@@ -218,7 +218,23 @@ class Pilota:
         """what the hub's page shows (the bridge writes it into /run/sagga-grid.json)"""
         return dict(on=self.on, armed=self.armed, minutes=self.minutes, section=self.section, coming=self.next_section(),
                     phrase=self.pos + 1 if self.on else 0, phrases=len(self.plan) if self.on else 0, playing=self.playing,
-                    old_fm1=self.old_fm1)
+                    old_fm1=self.old_fm1, drop=self.drop_in())
+
+    def drop_in(self):
+        """0.47.1: in how many phrases a DROP LANDS (a DROP that goes on lands nowhere) - 1: at the boundary to come, 2: at
+        the one after it, 0: at none of the two, as far as can be told now. The garden asks (giardino.py: THE DROP CALLS
+        EVERYBODY - HUMUS's author's)"""
+        s0, s1 = (None if self.armed else self.section), self.next_section()
+        if self.on:
+            i = (0 if self.armed else self.pos + 1) + 1
+            s2 = self.plan[i] if 0 <= i < len(self.plan) else None
+        else:                                             # (the pilot off, the sections asked for with their pads: one stays until
+            if s1 is None:                                # another is tapped, one tapped in the phrase's last bar comes after the
+                s1 = s0                                   # boundary prepared, and a BUILD goes into DROP)
+            s2 = self.request if self.prepared and self.request else DROP if s1 == BUILD else None
+        if s1 == DROP:
+            return 0 if s0 == DROP else 1
+        return 2 if s2 == DROP else 0
 
     def wait(self, now):
         """seconds until tick() has something to send (None: nothing waits)"""

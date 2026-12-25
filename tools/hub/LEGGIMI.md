@@ -269,9 +269,11 @@ la sezione e la frase (per esempio `frase 4 di 40 · DROP → BREAK`). Se il bri
 questa pagina) il pilota riprende dove è l'FM-1. Se dice **fermo per un errore**: Riavvia il grid (il pilota si è
 spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti).
 
-**Provato nel simulatore con il firmware vero, non ancora sull'FM-1, sul Pi e sul grid veri.**
+**Provato nel simulatore con il firmware vero, e sul Pi e sull'FM-1 veri con la prova del banco** (24 dicembre, il Pi
+alla 0.46.4: le sezioni, l'energia, l'OUTRO, il grid che riparte). I pad li premeva la prova: con le mani, sui
+Launchpad veri, non ancora.
 
-## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: un fade out arriva sempre in fondo; 0.46: la Memoria; 0.46.1: correzioni; 0.46.4: i messaggi uno alla volta, vedi IL PILOTA)
+## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: un fade out arriva sempre in fondo; 0.46: la Memoria; 0.46.1: correzioni; 0.46.4: i messaggi uno alla volta, vedi IL PILOTA; 0.47.1: il DROP pieno)
 
 **Quello che finisce nel tuo set nutre quello che ci nasce.** Il giardino tiene un **humus**: ogni pattern che ha
 suonato qualche battuta (quattro) e poi è **finito** diventa un **seme**, così com'era. Finito vuol dire: ne hai messo
@@ -316,8 +318,8 @@ del pilota, trovano sempre qualcuno. Con l'**energia bassa** le tracce che entra
 pause più lunghe (mai per sempre); a 50, dove sta di solito, aspetta solo la cima della scala. Una voce che riposa la
 sveglia il giardino, oppure **tu**: falla entrare (un tocco sulla traccia in MOVES, il tuo DROP, togli il mute) e
 quello che suona torna la voce del giardino, a voce piena; se tocchi il suo tasto sulla seconda riga il giardino
-lascia la traccia e te la ridà che suona. Il **DROP** e le sezioni del pilota non svegliano una voce che riposa; e
-finché una sezione tiene fuori un gruppo, le voci del giardino di quel gruppo aspettano. Finché c'è un tuo **solo**
+lascia la traccia e te la ridà che suona. Con il pilota la sveglia il suo **DROP** (0.47.1, più sotto), le altre
+sezioni no; e finché una sezione tiene fuori un gruppo, le voci del giardino di quel gruppo aspettano. Finché c'è un tuo **solo**
 (o un BREAK) il giardino non fa entrare niente da sé, perché sull'FM-1 una traccia che entra toglie il solo: chi
 riposa continua a riposare e il riquadro dice che aspetta il solo.
 
@@ -334,6 +336,32 @@ richiesta a ogni confine **senza occupare un posto** (il riquadro dice che aspet
 si prenotano lo stesso. Con **Fade a zero** chi esce a riposare viene prenotato allo stesso modo, anche se non si
 sente scendere. E una voce la cui fine è passata **mentre non si sentiva** (l'avevi tolta tu, o una sezione teneva
 fuori il suo gruppo) e che torna a suonare riparte a voce piena: non esce al primo confine dopo il ritorno.
+
+**Al DROP ci sono tutte: quello del pilota e il tuo (0.47.1, con l'FM-1 0.47.1).** Il DROP vuol dire «suona tutto».
+Per il giardino il suo confine era uno come gli altri: una voce poteva uscire o entrare piccola proprio lì, e al DROP
+del pilota chi era in pausa restava in pausa. Misurato nel simulatore con il firmware vero, su più di mille DROP in
+serate di dieci minuti:
+
+| su 100 DROP, prima della 0.47.1 | tutte dentro, a volume pieno | una voce esce proprio lì |
+|---|---|---|
+| del pilota | 15 (in 49 mancava il lead o l'arpeggio) | 46 |
+| fatto da te | 16 | 51 |
+
+Con la 0.47.1 sono 100 su 100, e non esce nessuno. Il giardino sa quando arriva un DROP (il suo glielo dice il pilota,
+il tuo glielo dice l'FM-1), e a quel confine:
+
+* chi è **in pausa rientra**, anche se la pausa non è finita: tutti insieme, non due alla volta;
+* chi doveva uscire **resta**, nessuno entra in fade in, e chi era in fade torna a volume pieno;
+* **la prima frase del DROP è intera fino alla fine**: nessuno fa fade out e nessuno esce. Dalla seconda le voci
+  tornano a uscire e a riposare come sempre.
+
+Vale anche se il DROP lo fai **nell'ultima battuta della frase**, quando il giardino ha già mandato le sue mosse: ci
+pensa l'FM-1. E vale se accendi il pilota **a serata iniziata**: le voci che erano in pausa da prima del suo GROOVE
+rientrano al primo DROP (prima l'FM-1 le rifiutava, perché la sezione teneva ancora fuori il loro gruppo). Fra un DROP e
+l'altro le pause sono quasi quelle di prima (95 all'ora invece di 103). Con un tuo **solo** o con **FREEZE** il giardino
+non fa entrare niente, neanche al DROP del pilota. Senza un DROP non cambia niente: le stesse serate danno le stesse
+note. Con un FM-1 più vecchio vale solo per il DROP del pilota, e non a serata iniziata. Il DROP del pilota l'ha trovato
+e misurato chi ha scritto HUMUS, e la correzione è sua.
 
 **Niente resta appeso.** Quello che il giardino fa a una traccia vale solo finché il Pi lo ripete all'FM-1, frase per
 frase. Una voce piccola torna a voce piena entro una frase; una traccia che riposa rientra da sola al confine dopo,
@@ -375,8 +403,11 @@ la Durata bassa o la Memoria lunga nessuno invecchiava abbastanza e non arrivava
 sopra il pattern nuovo. Se non c'è niente da far tornare, la voce che suona resta finché si libera un posto (il
 riquadro lo dice). Dopo un SAVE THE SET le scene tengono i pattern del giardino: lui se ne accorge e li fa girare
 tutti, come prima. **Memoria al massimo**: il giardino non scrive mai sopra un pattern che ha suonato, e
-tutta la serata resta nel progetto, come nella 0.45. Con MUTATE spento non inventa niente: quello che è finito
-torna com'era.
+tutta la serata resta nel progetto, come nella 0.45. Con MUTATE spento, o la Mutazione a zero, non inventa niente:
+quello che è finito torna com'era. **Anche in un set nuovo (0.47.1)**: con l'humus ancora vuoto quello che una traccia
+suona è la sua voce, che vive, riposa e torna. Fino alla 0.47.0 i pad restavano rossi per sempre: senza mutazione, dal
+pattern che suona non nasce niente, quindi non finiva niente, e l'humus non aveva mai il suo primo seme. Anche questo
+l'ha trovato chi ha scritto HUMUS.
 
 **Le tue mani.** Se lanci tu un pattern su una traccia del giardino, quello è la sua voce per una vita (un figlio
 che aspettava in coda si fa da parte: l'ultima parola è tua). Se cambi a mano una traccia del giardino (uno step,
@@ -494,7 +525,8 @@ avanti.
 
 **Provato nel simulatore con il firmware vero (una serata di 72 battute fino a SAVE THE SET; dalla 0.45 anche sedici
 frasi di voci che crescono, riposano e tornano, un brano nato da un progetto vuoto, e il pilota con le voci che
-riposano), non ancora sull'FM-1, sul Pi e sul grid veri. Le soglie (quanto piccola nasce una voce, quanto riposa) sono
+riposano), e sul Pi e sull'FM-1 veri con la prova del banco (24 dicembre, il Pi alla 0.46.4). Con le mani, sui
+Launchpad veri, non ancora; la 0.47.1 solo nel simulatore. Le soglie (quanto piccola nasce una voce, quanto riposa) sono
 scelte senza averle ascoltate: i cursori sono lì per questo.**
 
 **HUMUS REGISTA 1.0** installato sul Pi mette il suo regista dentro il bridge: allora il giardino e il pilota restano

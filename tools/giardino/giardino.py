@@ -193,6 +193,7 @@ class Giardino:
         self.fine_left = 0                # 0.45p: the phrases OUTRO has left
         self.guida = False                # 0.46.1: the pilot leads (ONE OUTRO WHEN THE PILOT LEADS, below)
         self.chiusura = 0                 # ... the pilot's OUTRO: 0 no, 1 it comes with the next phrase, 2 it plays - the garden holds still
+        self.drop = 0                     # 0.47.1: ... in how many phrases a DROP of its lands: 1 at the boundary to come, 2 at the one after, 0 no
         self.rifiutati = set()            # 0.45p: the firma of the children the player sent back (BACK): never again
         self.non_tornano = set()          # 0.45: ... and of the patterns of the track's own it sent back when the garden returned them
         self.tracce = None                # the last TRACCE
@@ -283,6 +284,8 @@ class Giardino:
                     d["rest_after"] = v["riposa"]
             if g["riposo"] is not None:
                 d["rests"] = max(0, g["riposo"]["per"] - g["riposo"]["frasi"])
+                if self._drop_waits() or self.drop:        # (0.47.1: a DROP ends it sooner)
+                    d["rests"] = min(d["rests"], 0 if self._drop_waits() else self.drop - 1)
             if c is not None:
                 d["next"] = {"semino": "nasce", "pronto": "pronta", "coda": "in coda", "propongo": "chiesta a SAGGA"}.get(c["fase"], c["fase"])
                 if c.get("ritorno"):
@@ -451,6 +454,7 @@ class Giardino:
             self.say("the pilot's OUTRO %s: the garden holds still until the piece is over" % ("comes" if fine == 1 else "plays") if fine
                      else "the pilot's OUTRO is over: the garden goes on")
         self.guida, self.chiusura = guida, fine
+        self.drop = x.get("drop") if x.get("drop") in (1, 2) else 0            # 0.47.1: THE DROP CALLS EVERYBODY (_last_bar)
 
     def _new_garden(self, why):
         """OUTRO off: every track of the garden's begins again (the pad's second tap; 0.46.1: the pilot begins to lead)"""
@@ -679,6 +683,8 @@ class Giardino:
             self._phrase()
         if pbar == min(1, bars - 1):
             self._came_in()                               # (the TRACCE of the boundary comes after its STATO: looked at a bar later)
+        if (self.st.get("drop") or 0) & 2:
+            self._dropped()                               # 0.47.1: (a DROP has run in this phrase, at its line or inside it)
         if pbar == bars - 1:
             self._last_bar()
 
@@ -803,6 +809,40 @@ class Giardino:
         in by itself meanwhile (on the FM-1 a track that comes in ends a solo): who rests rests on, what sprouts waits"""
         return any(x["state"] == TS_IN and x["notes"] and x["silent"] and not x["nopat"] for x in self.tracce["tracks"])
 
+    # 0.47.1, THE DROP CALLS EVERYBODY (HUMUS's author found it, measured it and wrote it; measured again here in front of
+    # the real firmware, 72 pieces of the pilot's with 5, 7 and 11 tracks of the garden's). The pilot's section DROP means
+    # "everything plays"; to the garden its boundary was one like the others, and a voice may rest, go out or come in
+    # small at any boundary. So of 100 DROPs that landed after another section 15 had every voice, whole: 61 had somebody
+    # at rest (49 a lead or an arpeggio), and at 46 a voice went out right there. The player's own DROP was no better: it
+    # wakes who rests (the FM-1 does it; the pilot's does not - the rests are the garden's to end), but the garden did not
+    # know that it was in the queue: at 51 of 100 a voice went out right there, 16 landed whole.
+    # So the garden is told that a DROP lands at the boundary to come - by the pilot (sagga_pilota.py: drop_in), and by the
+    # FM-1 of the player's own (STATO: a DROP waits in the queue; the FM-1 of 0.47.1, protocol 7) -, and then
+    #   * who rests comes in, whatever is left of its rest: its next pattern, or as it was - all of them, "insieme" apart;
+    #   * who was to go out stays; nobody comes in small, and who had withered or was still growing is whole at once;
+    #   * nobody's end is booked for that boundary (told a phrase before: 2) nor for the one after it: the DROP's first
+    #     phrase is whole from its first bar to its last. From the next one on the garden's life goes on as it is.
+    # A DROP asked for in the phrase's last bar, when the garden's moves have gone already: the FM-1 does its part by itself
+    # (the garden's rests do not run into the player's DROP, everybody is whole), and the garden hears of it with the next
+    # bar line (_dropped). With a solo on nothing comes in by itself, as ever; FREEZE holds everything, the pilot's DROP
+    # too; a track the player took out is not the garden's to bring in (the FM-1's own DROP does). With an FM-1 before
+    # 0.47.1: the pilot's DROPs alone - and at one that ends a GROOVE who rested since before it is still refused.
+    def _drop_waits(self):
+        """a DROP lands at the boundary to come: the pilot said so, or one waits in the FM-1's queue (the player's)"""
+        return self.drop == 1 or bool(((self.st or {}).get("drop") or 0) & 1)
+
+    def _dropped(self):
+        """a DROP has run in the phrase that plays (STATO says it) - one the garden did not know of in time, maybe: the
+        player asked for it in the phrase's last bar, or MOVES AT is on the bar. The FM-1 has everybody in, whole: the voices
+        whose end was booked for this phrase's end live on, and who was growing has grown"""
+        for t in sorted(self.orto):
+            v = self.orto[t]["voice"]
+            if v is None:
+                continue
+            v["piccola"] = False
+            if v.get("fine") is not None and v["fine"] <= self.phrase_no:
+                self._live_on(v)
+
     def _last_bar(self):
         """the phrase's last bar: what is ready goes into the journey's queue (it runs at the boundary, with MOVES AT
         the phrase or the bar) - who comes in, who goes out to rest (0.45), and how much of the energy each voice of the
@@ -843,6 +883,7 @@ class Giardino:
         nxt = self.phrase_no + 1                           # the phrase to come
         auto = self.rules[R_AUTOSEMINA]
         hushed = self._hushed()
+        lands = self._drop_waits() and not hushed          # 0.47.1: a DROP lands at this boundary: the pilot's, or the player's own
         # ---- who comes in: (its turn, the track, the move)
         ready, leaving = [], []
         for t in sorted(self.orto):
@@ -853,7 +894,7 @@ class Giardino:
                 # 0.45: a voice that rests - its rest over, the canopy lets it sprout: its next one comes in (none could be
                 # made, or AUTO is off: it wakes as it was). The pilot's section may still say no (ESITO 1): it waits
                 waited = rp["frasi"] + 1 - rp["per"]
-                if waited < 0 or x["state"] != TS_OUT or not self._canopy(t, waited):
+                if x["state"] != TS_OUT or (not lands and (waited < 0 or not self._canopy(t, waited))):
                     continue
                 if hushed:                                 # (a solo, a BREAK: it sleeps on until the player is done)
                     g["wait"] = "solo"
@@ -863,8 +904,9 @@ class Giardino:
                 if c is None or (not auto and not c.get("stessa")):
                     c = self._wake_same(t)
                 if c is not None and c["fase"] == "pronto":
-                    ready.append(((5, 0) if self._held(t) else (2, -waited), t, MV_IN))
-                    if self._held(t):
+                    # (0.47.1: the DROP calls it - always, as one asked for with a tap; a section that kept its group out ends with it)
+                    ready.append(((0, 1) if lands else (5, 0) if self._held(t) else (2, -waited), t, MV_IN))
+                    if self._held(t) and not lands:
                         g["wait"] = "sezione"              # (0.45.1: what the page says of it meanwhile)
                     elif g["wait"] == "sezione":
                         g["wait"] = None
@@ -923,7 +965,9 @@ class Giardino:
                 heard[x["group"]] += 1                     # (one that wakes, a sprout: its group has one voice more)
             if depth:                                      # 0.45: it comes in small, and grows (one that wakes as it was, too)
                 grow = HABITS[self._habit(t, self._child_loop(t, c))][1]
-                if grow:
+                if lands:                                  # 0.47.1: into a DROP whole
+                    vig[t] = self._vig(0, start=0)
+                elif grow:
                     c["piccola"] = True
                     vig[t] = self._vig(-depth * (grow - 1) / float(grow), start=-depth)
 
@@ -938,6 +982,10 @@ class Giardino:
                         or t in leaving:
                     continue
                 if not (v.get("fine") is not None and self.phrase_no >= v["fine"]):
+                    continue
+                if lands:                                  # 0.47.1: not into a DROP (told of it after the end was booked)
+                    self._live_on(v)
+                    vig[t] = self._vig(0, start=0)
                     continue
                 # (0.45.1: "insieme" does not turn a booked end away - it was booked with room, and if an end of the
                 # boundary before is still here, refused by the FM-1, three move rather than one die and not go. Only
@@ -1020,9 +1068,15 @@ class Giardino:
             if v is None or t in entering or t in leaving or not self._heard(t):
                 continue
             age = v["age"] + 1                             # (its age in the phrase to come)
+            if lands and v.get("piccola"):                 # 0.47.1: a voice still growing is whole at the DROP
+                v["piccola"] = False
+                vig.setdefault(t, self._vig(0, start=0))
             if depth and v.get("piccola") and v["cresce"] and age < v["cresce"]:
                 vig[t] = self._vig(-depth * (v["cresce"] - 1 - age) / float(v["cresce"]))
             if not auto or g["asked"] or not self._books(t, v) or v.get("fine") is not None or v["age"] < v["vita"] - 2:
+                continue
+            if lands or self.drop == 2:                    # 0.47.1: no end at a DROP's boundary, none at the end of its first phrase
+                v["vita"] += 1
                 continue
             asking.append(t)
         # (0.45c: the one that has waited longest for its end first - not always the same tracks)
@@ -1207,7 +1261,22 @@ class Giardino:
                 g["wait"] = None
                 self.out.append(("mossa", MV_PROPONI, t, 0))
                 return
+            if living is not None and g["voice"] is None and g["riposo"] is None:
+                # 0.47.1, THE GARDEN BEGINS WITHOUT THE WIND (HUMUS's author found it). With the wind at 0 (Mutazione, or MUTATE
+                # off) and a humus with nothing for the track - every new set - a track given to the garden waited for
+                # ever: without the wind nothing is born of what plays (a copy of itself is no birth), nothing ends while
+                # nothing is born, and the humus never got its first seed (an hour of eleven tracks: ten pads red, not a
+                # pattern, not a rest). As when nothing the ear would tell can be born (below): what plays is the garden's
+                # voice as it is - it lives, withers, rests and comes back as its habit is; what rests for a phrase is a
+                # seed, and from then on the humus has something to give
+                g["voice"] = self._adopt(t, x["pattern"])
+                g["asked"], g["wait"] = False, None
+                self.say("T%d: nothing to be born from yet: what plays is the garden's voice as it is" % (t + 1))
+                return
             g["wait"] = "humus"                            # nothing to be born from yet: it waits for something to end
+            v = g["voice"]
+            if v is not None and self.v4 and not v["riposa"]:
+                v["riposa"] = self._shape(t)[1]            # (0.47.1: ... and a voice with no child to come may rest instead, as below)
             return
         # where the track plays: what a parent from another track is moved to (a drum: the track's own note)
         median = None

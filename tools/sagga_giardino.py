@@ -309,7 +309,7 @@ class GardenSeat:
         self.outbox = queue.Queue(maxsize=OUTBOX_MAX)
         self.cmd_at = 0.0
         self.pilot = None                        # 0.46.1: the pilot is in the bridge too (link_pilot): (what it is at, ask its OUTRO)
-        self.pilot_said = None                   # ... what the worker was told of it last: (it leads, its OUTRO)
+        self.pilot_said = None                   # ... what the worker was told of it last: (it leads, its OUTRO, a DROP to come)
         popen = popen or subprocess.Popen
         self.proc = popen([sys.executable, "-u", os.path.abspath(__file__), "--worker", "--folder", folder]
                           + (["--state", state_path] if state_path else [])    # 0.46.1: (what it is doing, kept for a restart)
@@ -347,7 +347,8 @@ class GardenSeat:
             self._dead("the garden does not answer (a worker that hangs)")
 
     # 0.46.1, ONE OUTRO WHEN THE PILOT LEADS (giardino.py: on_pilota has the why). The bridge links the two when both
-    # are there: state() -> (the pilot leads, its OUTRO: 0 no, 1 it comes with the next phrase, 2 it plays), fine() asks
+    # are there: state() -> (the pilot leads, its OUTRO: 0 no, 1 it comes with the next phrase, 2 it plays; 0.47.1: in how
+    # many phrases a DROP of its lands, 0 no - THE DROP CALLS EVERYBODY), fine() asks
     # the pilot for its OUTRO as its own pad does. The worker is told what the pilot is at whenever it changes - before
     # the STATO that may be the phrase's last bar, so that the mind holds still for the boundary it is about to fill
     def link_pilot(self, state, fine):
@@ -355,19 +356,20 @@ class GardenSeat:
         self._pilot_sync()
 
     def _pilot_sync(self):
-        """the worker told what the pilot is at, if it changed -> (it leads, its OUTRO)"""
+        """the worker told what the pilot is at, if it changed -> (it leads, its OUTRO, 0.47.1: in how many phrases a DROP
+        of its lands - giardino.py, THE DROP CALLS EVERYBODY)"""
         if self.pilot is None:
-            return (False, 0)
+            return (False, 0, 0)
         try:
-            leads, fine = self.pilot[0]()
-            cur = (bool(leads), fine if fine in (1, 2) else 0)
+            leads, fine, drop = (tuple(self.pilot[0]()) + (0,))[:3]
+            cur = (bool(leads), fine if fine in (1, 2) else 0, drop if drop in (1, 2) else 0)
         except OSError:
             raise
         except Exception:                        # (a mistake there is the pilot's guard's to say: the garden's own OUTRO again)
-            cur = (False, 0)
+            cur = (False, 0, 0)
         if cur != self.pilot_said:
             self.pilot_said = cur
-            self._send({"k": "pilota", "guida": 1 if cur[0] else 0, "fine": cur[1]})
+            self._send({"k": "pilota", "guida": 1 if cur[0] else 0, "fine": cur[1], "drop": cur[2]})
         return cur
 
     # what the regista hands its players
