@@ -92,7 +92,16 @@ ne fa 51, e in tutto la macchina ne fa 114 su 156. Con «solo le righe del fogli
 
 ## Il firmware
 
-La build di GitHub è quella che fa il pacchetto: i suoi numeri arrivano qui appena è finita.
+Sono i numeri della build di GitHub, che è andata a buon fine senza avvisi del compilatore.
+
+| | 0.47.0 | 0.47.1 | il limite |
+| --- | --- | --- | --- |
+| il firmware | 526.884 byte | **527.124 byte** | 581.564 |
+| la RAM fissa | 92.496 byte | **92.512 byte** | 98.304 |
+| la memoria dei progetti (pool) | 342.884 byte | **342.884 byte** | 344.064 |
+
+Il pacchetto è `sagga-0.47.1.fwsc`, 610.272 byte, identità `FM-1_997`, la stessa della 0.47.0. L'ho aperto: dentro c'è la
+scritta `SAGGA SEQ 0.47.1`. Il controllo dell'installatore non trova danni.
 
 ## Per chi guarda il codice
 
