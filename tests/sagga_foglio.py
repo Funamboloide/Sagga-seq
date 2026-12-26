@@ -2634,6 +2634,62 @@ def p_p47a(pr):
     _fine(pr, at(48, 2), playing=True)
 
 
+@prova("p47b", "0.47.3: il pilota e i ripensamenti: un DROP tolto dalla coda, un DROP e subito un altro pad, un BUILD verso la fine", dove="banco")
+def p_p47b(pr):
+    s = pr.s
+    pr.regia = {"pilota": True}
+    t = _band4(pr, 300)
+    t0, at = _pilota_acceso(pr, t)                   # GROOVE 0-1, DROP 2-3, BREAK 4, BUILD 5, DROP 6-8 ...
+    s.pad(at(13, 0), 3, 3)                           # the DROP's second phrase: a DROP of the player's (the AUTO view, row 4, pad 4) ...
+    if pr.fa("0.47.3/2"):
+        s.pad(at(15, 6), 15, 3)                      # ... taken back in the last bar (row 4, pad 16): the plan's BREAK
+    pr.sonda(at(15, 10), "tolto")
+    s.pad(at(25, 0), 3, 3)                           # the next DROP's first phrase: another ...
+    if pr.fa("0.47.3/1"):
+        s.pad(at(25, 6), 11, 0)                      # ... and in the same bar pad 12 (BUILD): BUILD 7, DROP 8
+    pr.sonda(at(25, 10), "cambio")
+    s.pad(at(29, 0), 12, 0)                          # a short end: pad 13 (OUTRO), then pad 10 (DROP) - DROP 8, GROOVE 9, OUTRO 10
+    s.pad(at(29, 8), 9, 0)
+    if pr.fa("0.47.3/3"):
+        s.pad(at(33, 0), 11, 0)                      # in that DROP pad 12 (BUILD): BUILD 9, DROP 10, GROOVE 11, OUTRO 12
+    s.pad(at(49, 0), 3, 3)                           # the OUTRO: a DROP of the player's ...
+    if pr.fa("0.47.3/2"):
+        s.pad(at(51, 6), 15, 3)                      # ... taken back in the last bar: the end
+    for ph in range(3, 13):
+        pr.sonda(at(4 * ph), "f%da" % ph)
+        pr.sonda(at(4 * ph + 3), "f%dd" % ph)
+    pr.sonda(at(54), "fermato")
+    tutti = DRUMS_T + BASS_T + MEL_T
+    sezione = lambda sonda, v, dico: ["regia", {"sonda": sonda, "chi": "pilota", "campo": "section", "op": "==", "v": v, "dico": dico}]
+    pr.riga("0.47.3/1", "Pilota acceso, in un DROP. Fai un DROP tu (grid, vista AUTO, quarta riga, pad 4) e cambi idea subito, nella stessa battuta: "
+            "prima riga, pad 12 (BUILD). Il pad 12 diventa rosso, e alla frase dopo arriva il BUILD, non il DROP", [
+        sezione("f6a", "DROP", "siamo in un DROP"),
+        ["luci", {"sonda": "cambio", "pad": [11, 0], "v": ROSSO, "dico": "un DROP tuo e subito il pad 12: il pad 12 e' rosso"}],
+        ["luci", {"sonda": "cambio", "pad": [9, 0], "v": VERDE, "dico": "il pad 10 (DROP) e' acceso, non rosso"}],
+        sezione("f7a", "BUILD", "alla frase dopo e' il BUILD"),
+        _chi(F4("via", 7), DRUMS_T + MEL_T, BASS_T, "senza basso"),
+        sezione("f8a", "DROP", "poi il DROP"),
+        _chi(F4("via", 8), tutti, [], "con tutti")])
+    pr.riga("0.47.3/2", "Un DROP tuo tolto dalla coda all'ultimo (grid, vista AUTO, quarta riga, pad 16, nell'ultima battuta della frase): e' come se non "
+            "l'avessi chiesto. In fondo a un DROP arriva il BREAK, una battuta dopo. Nell'OUTRO il brano finisce lo stesso, una battuta dopo", [
+        ["msg", {"sonda": "tolto", "ha": "CANCELLED DROP", "dico": "il DROP e' tolto dalla coda"}],
+        sezione("f4a", "BREAK", "alla frase dopo e' il BREAK del pilota"),
+        _chi(W("via", 17, 3, dopo=True), MEL_T, DRUMS_T + BASS_T, "dalla seconda battuta suonano solo le melodiche"),
+        sezione("f5a", "BUILD", "poi il pilota va avanti: il BUILD"),
+        sezione("f12a", "OUTRO", "piu' avanti l'OUTRO, con un altro DROP chiesto e tolto"),
+        ["campo", {"sonda": "fermato", "campo": "play", "op": "==", "v": 0, "dico": "la musica si ferma"}],
+        ["regia", {"sonda": "fermato", "chi": "pilota", "campo": "on", "op": "==", "v": False, "dico": "e il pilota e' spento"}]])
+    pr.riga("0.47.3/3", "Verso la fine: premi il pad 12 (BUILD) nel DROP prima del GROOVE finale. Vengono il BUILD, il suo DROP, e poi ancora il GROOVE e "
+            "l'OUTRO: il brano ha sempre la sua fine", [
+        sezione("f8a", "DROP", "siamo nell'ultimo DROP"),
+        sezione("f9a", "BUILD", "il BUILD"),
+        sezione("f10a", "DROP", "il suo DROP"),
+        sezione("f11a", "GROOVE", "il GROOVE finale"),
+        sezione("f12a", "OUTRO", "e l'OUTRO"),
+        _chi(F4("via", 12), MEL_T, DRUMS_T + BASS_T, "dove suonano solo le melodiche")])
+    _fine(pr, at(56, 2), playing=False)
+
+
 @prova("g45a", "0.45 e 0.45.1: sette tracce al giardino con la Durata a zero: la vita delle voci, l'altalena, il tempo", dove="banco")
 def p_g45a(pr):
     s = pr.s

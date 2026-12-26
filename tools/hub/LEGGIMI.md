@@ -192,7 +192,7 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
-## IL PILOTA (0.42; dalla 0.44 con le mosse dell'FM-1; 0.46.1: ti restituisce l'energia; 0.46.3: l'OUTRO è nella canzone; 0.46.4: i messaggi uno alla volta; 0.47.2: i pad delle sezioni fanno sempre quello che dicono, e il tuo DROP vale come il suo)
+## IL PILOTA (0.42; dalla 0.44 con le mosse dell'FM-1; 0.46.1: ti restituisce l'energia; 0.46.3: l'OUTRO è nella canzone; 0.46.4: i messaggi uno alla volta; 0.47.2: i pad delle sezioni fanno sempre quello che dicono, e il tuo DROP vale come il suo; 0.47.3: i ripensamenti)
 
 Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli.
 
@@ -245,6 +245,14 @@ avanti da lì. Vale anche se lo chiedi nell'ultima battuta della frase, o con NO
 arriva il DROP. Se il DROP lo togli dalla coda (MOVES, nero 10; sul grid la quarta riga, pad 16) resta tutto com'era.
 Con un FM-1 prima della 0.47.1 i pad fanno lo stesso quello che dicono, ma il tuo DROP il pilota non lo vede.
 
+**I ripensamenti (0.47.3).** L'ultima parola è la tua anche nella stessa battuta: un DROP e subito il pad di un'altra
+sezione, arriva la sezione. Se il DROP lo togli dalla coda nell'ultima battuta della frase, la sezione del piano arriva
+una battuta dopo, e nell'OUTRO il brano si ferma una battuta dopo; se in quella battuta tocchi un'altra sezione, va
+avanti con quella. Se dopo il DROP avevi toccato il pad di una sezione, arriva intera anche se togli il DROP. Il pad 12
+(BUILD) verso la fine non fa più sparire l'OUTRO: dopo il suo DROP vengono GROOVE e OUTRO. Se chiedi un DROP, poi una
+sezione, poi ancora il DROP prima che arrivi, vale la sezione (per l'FM-1 quel DROP era già in coda): tocca il pad 10,
+che il pilota sente sempre.
+
 **L'energia torna tua (0.46.1).** Le sezioni spostano l'energia: 35, 85, 40, 60, e 0 nell'OUTRO. Fino alla 0.46.0, finito
 il brano, l'energia restava a 0 e la prima cosa che suonavi era vuota e piano. Adesso l'FM-1 ricorda l'energia che avevi
 prima del pilota (e, se la cambi tu mentre il pilota guida, quella che hai messo tu) e il pilota la chiede indietro
@@ -283,7 +291,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, e sul Pi e sull'FM-1 veri con la prova del banco** (24 dicembre, il Pi
 alla 0.46.4: le sezioni, l'energia, l'OUTRO, il grid che riparte). I pad li premeva la prova: con le mani, sui
-Launchpad veri, non ancora. La 0.47.1 e la 0.47.2 solo nel simulatore.
+Launchpad veri, non ancora. La 0.47.1, la 0.47.2 e la 0.47.3 solo nel simulatore.
 
 ## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: un fade out arriva sempre in fondo; 0.46: la Memoria; 0.46.1: correzioni; 0.46.4: i messaggi uno alla volta, vedi IL PILOTA; 0.47.1: il DROP pieno)
 
@@ -517,7 +525,7 @@ c'è una pausa, da quali semi viene, se è **in pausa** e per quante frasi ancor
 torna, o la proposta chiesta a SAGGA). **Raccogli** tiene il pattern che
 la traccia suona: diventa un seme conservato, e se era del giardino diventa tuo (il giardino non ci scrive più).
 Sotto, l'**humus del set**: quanti semi, quanti conservati, come sono finiti (sostituito, uscito, riscritto, voce del
-giardino, raccolto) e i più nuovi, ognuno con **conserva** (resta anche nei set dopo), **lascia** e **togli**. Se dice
+giardino, raccolto). L'elenco dei più nuovi si apre con un tocco (0.47.3): ognuno ha **conserva** (resta anche nei set dopo), **lascia** e **togli**. Se dice
 **fermo**: Riavvia il grid (il giardino si è fermato da solo; il grid e l'FM-1 vanno avanti).
 
 **Le impostazioni** stanno in `giardino.json` nella cartella `sagga`. Le scrivono i cursori, e nel file hanno ancora

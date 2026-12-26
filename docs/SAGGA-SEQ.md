@@ -20,8 +20,13 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.47
 
-**0.47.2** ([RELEASE-NOTES-0.47.2.md](../RELEASE-NOTES-0.47.2.md), Italian) is the Pi alone - the firmware is 0.47.1's,
-unchanged, and the screen goes on saying 0.47.1: **the pads of the pilot's sections always do what they say, and your DROP
+**0.47.3** ([RELEASE-NOTES-0.47.3.md](../RELEASE-NOTES-0.47.3.md), Italian) is the Pi alone - the firmware is 0.47.1's,
+unchanged, and the screen goes on saying 0.47.1: **the Pi's page is shorter, and the pilot follows second thoughts**. A
+section's pad tapped in the same bar as a DROP of yours, right after it, wins (the Pi asks this firmware for its STATO with
+MOSSA 71, DIMMI); a DROP taken back out of the queue in a phrase's last bar leaves the plan as it was, also at the end of a
+DROP and in the OUTRO; BUILD's pad near the end no longer takes the OUTRO away.
+
+**0.47.2** ([RELEASE-NOTES-0.47.2.md](storia/RELEASE-NOTES-0.47.2.md), Italian) is the Pi alone - the firmware is 0.47.1's: **the pads of the pilot's sections always do what they say, and your DROP
 is the pilot's**. Until 0.47.1 the pad of a section the pilot thought was on did nothing (a second DROP, a BREAK after a DROP
 of yours or after the drums brought back by hand), and a DROP you made yourself was no DROP to the pilot: its BREAK came on
 top of it, or its BUILD's RISER. The Pi reads what this firmware's STATO already says of a DROP (below, 50; SAGGA-GRID.md,

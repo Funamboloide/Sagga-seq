@@ -8,6 +8,7 @@ pseudo-terminal with fake cards, the firmware library web page with a fake insta
 import json
 import os
 import pty
+import re
 import subprocess
 import sys
 import tempfile
@@ -656,10 +657,19 @@ sys.exit(0 if "sagga" in sys.argv[-1] else 4)
     del os.environ['SAGGA_CONTROL'], os.environ['SAGGA_GRID_STATE']
     page = get('/').read().decode()
     check('IL GIARDINO' in page and "giardino('acceso')" in page and "set_nuovo" in page and 'terra_nuova' not in page and 'id="gdh"' in page
-          and 'seconda riga' in page and 'finisce nel tuo set' in page and 'id="gdr"' not in page and "cmd:'ricicla'" not in page
-          and "['memoria','Memoria'," in page and 'otto pattern' in page and 'FM-1 <b>0.46</b>' in page,
-          'the page has the garden: what it does (0.44: the humus of the set), its voices, the humus, the buttons, where it is steered; '
-          '0.46: the RICICLA button is gone - the Memoria slider, and what it means, in its place')
+          and 'seconda riga' in page and 'id="gdr"' not in page and "cmd:'ricicla'" not in page and "['memoria','Memoria'," in page,
+          'the page has the garden: its voices, the humus, the buttons, where it is steered; '
+          '0.46: the RICICLA button is gone - the Memoria slider in its place')
+    # 0.47.3: THE TWO BOXES SAY HOW THEY ARE USED, AND NOTHING ELSE (the player: why take up room on the Pi's page). They were 241 and
+    # 820 words, with the names of before 0.47 and the version every thing had come with: what the pilot and the garden do, and why,
+    # is the manual's
+    for box, after, words, said_too in (('IL PILOTA', 'IL GIARDINO', 60, ('prima riga', 'pad 1 ', 'pad 2-7', 'pad 9-13', 'GROOVE, DROP, BREAK, BUILD, OUTRO')),
+                                        ('IL GIARDINO', 'LE PAGINE DEL TABLET', 95, ('seconda riga', 'pad 1-12', 'pad 13 AUTO', 'pad 14 MUTATE', 'pad 15 FREEZE', 'pad 16 OUTRO'))):
+        b = page.split('<h2>%s</h2>' % box)[1].split('<h2>%s</h2>' % after)[0]
+        said = ' '.join(re.sub(r'<[^>]+>', ' ', re.sub(r'<button.*?</button>', '', b)).split()) + ' '
+        check(len(said.split()) <= words and all(x in said for x in said_too)
+              and not re.search(r'\b0\.\d\d|[Ff]ino alla|ESSENZIALE|PIENO|RESPIRO|AUTOSEMINA|VENTO|GELA\b|Innesto|Riposo|MOSSE|REGIA', said),
+              "%s: what it is in a line and the grid's pads, no version and no old name (%d words: %s)" % (box, len(said.split()), said))
     check('REMOTE' not in page.split('<h2>IL PILOTA</h2>')[1].split('<h2>')[0].replace('REMOTE da impostare', ''),
           "0.44: the pilot's words do not ask for the FM-1's REMOTE any more")
     srv.shutdown()
@@ -1558,6 +1568,9 @@ console.log(JSON.stringify(out));})().catch(e=>{console.log('ERROR '+e.stack);pr
           and '>lascia<' in g['h'] and '>conserva<' in g['h'] and 'data-s="71b9\'6b&quot;0e81"' in g['h'] and '8 colpi su 32 step' in g['h']
           and 'di un set passato' in g['h'] and 'generazione 1' in g['h'],
           'the humus of the set: how many, kept, of older sets, how they ended; a kept seed can be left, another kept; the seed in a data attribute (%s)' % g['h'])
+    check(g['h'].startswith('<details ontoggle="GH=this.open?1:0"><summary class="dev"><b>humus del set</b>') and g['h'].endswith('</details>')
+          and g['h'].index('</summary>') < g['h'].index('>conserva<') and '<details' not in g['v'] and '<b>raccogli</b>: quel pattern diventa tuo' in g['v'],
+          "0.47.3: the seeds are in a list closed until it is tapped (how many they are stays in sight); what RACCOGLI does is said once, under the voices")
     check(g['n'] == 8 and not g['bad'], 'every button of the garden (four RACCOGLI, two a seed) is JavaScript that parses (%d, %s)' % (g['n'], g['bad']))
     lf = out['life']
     check(lf['cd'] == '' and lf['sl'] == {'acqua': [50, '50%'], 'vento': [30, '30%'], 'incrocio': [35, '35%'], 'innesto': [25, '25%'], 'riposo': [50, '50%'],

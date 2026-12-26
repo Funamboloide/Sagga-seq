@@ -8,8 +8,8 @@ SAGGA SEQ è fatto di tre pezzi, e si installa con **due file**:
 | **il Pi** (la pagina, l'editor, la libreria, le pagine SAGGA di RaspiMIDIHub, il custode delle celle) | `sagga-hub-X.zip` | nel Pi |
 | **il grid** (i due Launchpad) | lo stesso `sagga-hub-X.zip`: il bridge dei Launchpad è lì dentro | nel Pi |
 
-Oggi l'FM-1 è alla **0.47.1** (`sagga-0.47.1.fwsc`) e il Pi alla **0.47.2** (`sagga-hub-0.47.2.zip`): la 0.47.2 cambia
-solo il Pi. Di solito i due file hanno lo stesso numero, non sempre: anche la 0.46.4 e la 0.46.2 cambiavano solo il Pi, e
+Oggi l'FM-1 è alla **0.47.1** (`sagga-0.47.1.fwsc`) e il Pi alla **0.47.3** (`sagga-hub-0.47.3.zip`): la 0.47.3 e la 0.47.2
+cambiano solo il Pi. Di solito i due file hanno lo stesso numero, non sempre: anche la 0.46.4 e la 0.46.2 cambiavano solo il Pi, e
 così la 0.45.1, la 0.42.0, la 0.37.2, la 0.34.2 e quelle dalla 0.32.2 alla 0.32.5. Il manuale d'uso è il documento «SAGGA SEQ — Il manuale»; il
 riferimento completo di ogni comando è [SAGGA-SEQ.md](SAGGA-SEQ.md); il grid è in [SAGGA-GRID.md](SAGGA-GRID.md); la pagina del Pi
 in `tools/hub/LEGGIMI.md` (nello zip: `LEGGIMI.md`).
@@ -75,12 +75,18 @@ sinistro e destro**, una volta). SAGGA Mutes ha i **solo**. L'FM-1: un parametro
 progetto nuovo ha già gli strumenti al loro posto (cassa 1, basso 2 ... arpeggio 11), 32 passi; KIT e BAND li mettono
 sempre lì; le batterie suonano C4; i MIDI FX sono la seconda pagina di FX; HOME tenuto è traccia e pattern in ogni
 finestra. I progetti salvati si aprono come sono, anche tornando alla 0.32.
-**La 0.47.2 è solo del Pi** (`sagga-hub-0.47.2.zip`, AGGIORNA IL PI; l'FM-1 resta alla 0.47.1 e non va reinstallato).
+**La 0.47.3 è solo del Pi** (`sagga-hub-0.47.3.zip`, AGGIORNA IL PI; l'FM-1 resta alla 0.47.1 e non va reinstallato).
+**La pagina del Pi è più corta**: i riquadri del pilota e del giardino dicono in una riga che cosa fanno, e l'elenco dei semi si
+apre con un tocco. **Il pilota segue anche i ripensamenti**: un DROP tuo e subito il pad di un'altra sezione, nella stessa
+battuta; un DROP tolto dalla coda all'ultimo; il pad BUILD verso la fine, che faceva sparire l'OUTRO. Se hai già la 0.47.1 o la
+0.47.2 metti solo lo zip. Se sei più indietro metti anche `sagga-0.47.1.fwsc`, dopo il Pi. I progetti non cambiano. Le prove del
+banco hanno tre righe in più: 57, e in tutto 120 su 162. Per tornare indietro: `sagga-hub-0.47.2.zip`.
+**La 0.47.2 era solo del Pi** (`sagga-hub-0.47.2.zip`, AGGIORNA IL PI; l'FM-1 restava alla 0.47.1).
 **I pad delle sezioni del pilota fanno sempre quello che dicono**: il pad 10 (DROP) toccato una seconda volta fa un altro
 DROP, il pad 11 (BREAK) toglie batteria e basso anche dopo un DROP tuo o dopo che li hai rimessi a mano. E **un DROP fatto da
 te vale come il suo**: il pilota non ci mette più sopra il BREAK o la rullata del BUILD, e va avanti da lì. Se hai già la
 0.47.1 metti solo lo zip. Se sei più indietro metti anche `sagga-0.47.1.fwsc`, dopo il Pi: con un FM-1 più vecchio i pad
-vanno, ma il tuo DROP il pilota non lo vede. I progetti non cambiano. Le prove del banco vogliono l'FM-1 alla 0.47.1 e hanno
+vanno, ma il tuo DROP il pilota non lo vede. I progetti non cambiano. Le prove del banco vogliono l'FM-1 alla 0.47.1 e avevano
 tre righe in più: 54, e in tutto 117 su 159. Per tornare indietro: `sagga-hub-0.47.1.zip`.
 **La 0.47.1 era dell'FM-1 e del Pi**: prima lo zip del Pi (AGGIORNA IL PI), poi `sagga-0.47.1.fwsc` (FIRMWARE).
 **Con il giardino acceso il DROP arriva pieno**, quello del pilota e il tuo: rientrano tutte le tracce in pausa, a volume
@@ -96,7 +102,7 @@ Pausa, Fade, Memoria (i valori che avevi restano). Sul tablet la pagina Motori s
 cambia il nome alla pagina che hai (se il nome gliel'hai dato tu, resta il tuo). **Il break tagliato a fette non c'è
 più**: via il riquadro BREAK IN SLICE dalla pagina del Pi e la pagina SAGGA Break dal tablet, che l'aggiornamento toglie
 da RaspiMIDIHub con le sue celle. **Nuovo**, sulla pagina del Pi, fa un progetto come lo fa l'FM-1. I progetti non
-cambiano. Chi viene dalla 0.46 trova nella 0.47.2 e nella 0.47.1 anche tutto questo.
+cambiano. Chi viene dalla 0.46 trova nella 0.47.3 anche tutto questo.
 **La 0.46.4 era solo del Pi** (`sagga-hub-0.46.4.zip`, AGGIORNA IL PI; l'FM-1 restava alla 0.46.3):
 **i messaggi del Pi arrivano tutti all'FM-1**. L'FM-1 tiene un messaggio del Pi alla volta, e uno che arriva mentre
 quello di prima aspetta lo lascia cadere. Il pilota e il giardino li mandavano uno dietro l'altro: sull'FM-1 vero il
