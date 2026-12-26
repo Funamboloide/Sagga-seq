@@ -1,6 +1,17 @@
-# SAGGA SEQ 0.47.1
+# SAGGA SEQ 0.47.2
 
-(0.47.1, the FM-1 and the Pi: **with the garden on, the DROP is whole**. A voice of the garden's lives a few phrases, fades
+(0.47.2, the Pi only - the FM-1's firmware stays 0.47.1: **the pads of the pilot's sections always do what they say, and a
+DROP you make yourself is the pilot's**. The pilot sent a section's moves only when the section changed, as it thought: so
+pad 10 (DROP) made one DROP and no other until another section's pad was tapped, and pad 11 (BREAK) did nothing after a DROP
+of yours, or after you had brought the drums back in by hand. Now the pad of a section says it whole, every time. And the
+pilot did not know of a DROP made by hand: in the last phrase of a DROP its plan put the BREAK on top of it, and only the
+melodic tracks landed; in a BREAK it took it for the BUILD, with the RISER under it. The FM-1 of 0.47.1 says of its DROPs,
+and now the pilot reads it: your DROP is the section DROP, as if pad 10 had been tapped, and the plan goes on after it - the
+last word is yours, a pad after the DROP, a DROP after a pad, a DROP taken back. HUMUS's author measured 0.47.1 and found
+both, with a correction; what the real firmware showed of it is in this one. Three rows more in the sheet of the hand tests,
+all done by the machine (117 of 159). Tried in the simulator with the real firmware and the Pi's real programs, not on the
+real FM-1, Pi and grid: `sagga-hub-0.47.2.zip` (the FM-1's package is still `sagga-0.47.1.fwsc`).
+0.47.1, the FM-1 and the Pi: **with the garden on, the DROP is whole**. A voice of the garden's lives a few phrases, fades
 out, rests, comes back; its ends and its rests fell where they fell, on a DROP too. In front of the real firmware, on 72
 evenings of ten minutes for each: of 100 of the pilot's DROPs 15 landed with every track in, at full voice, and of 100
 made by hand 16 - at every second one a track of the garden's went out right there. Now the garden knows that a DROP lands:
@@ -231,7 +242,8 @@ The package identity is `FM-1_9` + (50 + the minor version): 0.9 is `FM-1_959`, 
   leaf through or print: [docs/SAGGA-GRID-LEGENDA.pdf](docs/SAGGA-GRID-LEGENDA.pdf) - the 32 buttons and every view on
   a page of its own (Italian).
 * [docs/INSTALLA.md](docs/INSTALLA.md): install and update the three parts, the FM-1, the Pi and the grid (Italian).
-* [RELEASE-NOTES-0.47.1.md](RELEASE-NOTES-0.47.1.md): what changed in this version (Italian) - **the FM-1 and the Pi**: THE DROP IS WHOLE with the garden on, the pilot's and yours - who rests comes in, nobody goes out, everybody at full voice for its whole first phrase (it was so 15 times in 100); a DROP ends the section that is on; the garden begins on a new set with MUTATE off. The regista's protocol 7. Three rows more of the sheet, done by the machine (114 of 156).
+* [RELEASE-NOTES-0.47.2.md](RELEASE-NOTES-0.47.2.md): what changed in this version (Italian) - **the Pi alone** (the FM-1 stays at 0.47.1): THE PADS OF THE PILOT'S SECTIONS ALWAYS DO WHAT THEY SAY - DROP twice is two DROPs, BREAK takes the drums and the bass out also after a DROP of yours or after your hands brought them back - and YOUR DROP IS THE PILOT'S: no BREAK on top of it, no RISER under it, the plan goes on after it. Three rows more of the sheet, done by the machine (117 of 159).
+* [docs/storia/RELEASE-NOTES-0.47.1.md](docs/storia/RELEASE-NOTES-0.47.1.md): 0.47.1 (Italian) - **the FM-1 and the Pi**: THE DROP IS WHOLE with the garden on, the pilot's and yours - who rests comes in, nobody goes out, everybody at full voice for its whole first phrase (it was so 15 times in 100); a DROP ends the section that is on; the garden begins on a new set with MUTATE off. The regista's protocol 7. Three rows more of the sheet, done by the machine (114 of 156).
 * [docs/storia/RELEASE-NOTES-0.47.0.md](docs/storia/RELEASE-NOTES-0.47.0.md): 0.47.0 (Italian) - **the FM-1 and the Pi**: THE NAMES EVERYBODY USES (MOVES, AUTO, STAGE, SIMPLE; the pilot's GROOVE, DROP, BREAK, BUILD, OUTRO; the garden's sliders and rules; SAGGA Engines), the break in slices gone from the Pi's page, the tablet and SEQ's pages, Nuovo that makes the FM-1's own new project, `PERF 2/5`.
 * [docs/storia/RELEASE-NOTES-0.46.4.md](docs/storia/RELEASE-NOTES-0.46.4.md): 0.46.4 (Italian) - **the Pi alone** (the FM-1 stays at 0.46.3): EVERY FRAME OF THE PI'S REACHES THE FM-1. The FM-1 holds one SysEx frame at a time and drops one that comes while it waits; the regista, the pilot and the garden sent theirs back to back (on the real FM-1: the pilot's energy lost in the BREAK and the OUTRO, the garden's red pad, a voice that did not wither). Now they go out one at a time, the next at the FM-1's answer; the simulator holds one frame as the FM-1 does; the banco counts the frames the FM-1 did not take and no longer takes its own pauses for the clock's. Two rows more of the sheet, done by the machine (111 of 148).
 * [docs/storia/RELEASE-NOTES-0.46.3.md](docs/storia/RELEASE-NOTES-0.46.3.md): 0.46.3 (Italian) - **the FM-1 and the Pi**: THE PHRASE THAT ENDS AT THE STOP IS IN THE JOURNEY. STOP AT THE END OF THE BAR on a phrase's boundary (the hand's, the pilot's at the end of OUTRO) used to leave the phrase just heard out of the trail: SAVE + white 16 saved a piloted piece without its OUTRO. Now the phrase is in the trail, in the saved song and in the journey's memory; a stop inside a phrase, BACK while stopped, the queue and CONTINUE are as they were. Four rows more of the sheet, done by the machine (109 of 146).

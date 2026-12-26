@@ -192,7 +192,7 @@ grid poteva restare spento finché non spegnevi l'FM-1: il bridge guardava le po
 momento il Launchpad non aveva ancora il suo nome non guardava più. Ora guarda di nuovo finché il Pi vede due
 Launchpad, e due secondi dopo la partenza ridice tutto ai Launchpad e all'FM-1.
 
-## IL PILOTA (0.42; dalla 0.44 con le mosse dell'FM-1; 0.46.1: ti restituisce l'energia; 0.46.3: l'OUTRO è nella canzone; 0.46.4: i messaggi uno alla volta)
+## IL PILOTA (0.42; dalla 0.44 con le mosse dell'FM-1; 0.46.1: ti restituisce l'energia; 0.46.3: l'OUTRO è nella canzone; 0.46.4: i messaggi uno alla volta; 0.47.2: i pad delle sezioni fanno sempre quello che dicono, e il tuo DROP vale come il suo)
 
 Il pilota guida **da solo la forma del brano**, frase dopo frase, per i minuti che scegli.
 
@@ -215,7 +215,9 @@ del pilota, la seconda del giardino, le altre sono quelle di MOVES:
   sua sezione aveva tolto rientrano alla battuta dopo.
 * **2-7** quanto dura: 5, 10, 15, 20 (di partenza), 30, 60 minuti. Toccato mentre guida: da adesso.
 * **9-13** GROOVE, DROP, BREAK, BUILD, OUTRO: acceso quello che suona, rosso quello che arriva. Un tocco: quella
-  sezione alla frase dopo, poi il piano va avanti (BUILD porta sempre a DROP, OUTRO chiude il brano). Dalla 0.46.1,
+  sezione alla frase dopo, poi il piano va avanti (BUILD porta sempre a DROP, OUTRO chiude il brano). Dalla 0.47.2 il pad
+  della sezione che suona **la rifà**: il 10 è un altro DROP, l'11 toglie di nuovo batteria e basso. Il 10 è rosso ogni
+  volta che un DROP sta arrivando, anche se l'hai chiesto tu dall'FM-1. Dalla 0.46.1,
   con il pilota acceso, anche il **pad 16 della seconda riga** (l'OUTRO del giardino) chiede questo OUTRO, e il giardino
   resta fermo finché il brano è finito.
 * **14-16** dove è l'arco: l'inizio, il corpo, la fine.
@@ -231,7 +233,17 @@ mosse arrivano fino a una battuta prima.
 aveva tolto. Una traccia che hai tolto **tu** resta fuori anche quando cambia la sezione (solo la mossa DROP con cui comincia la sezione DROP fa
 rientrare tutte le tracce, come fa sempre il DROP di MOVES). Una traccia che fai rientrare tu suona finché una
 sezione non manda a riposo il suo gruppo. Una mossa tua, la manopola dell'energia, un pattern che lanci: restano fino
-al prossimo cambio di sezione.
+al prossimo cambio di sezione, o finché tocchi il pad di una sezione.
+
+**Il tuo DROP vale come il suo (0.47.2, con l'FM-1 0.47.1).** Un DROP fatto da te - sull'FM-1 MOVES, nero 4; sul grid la
+quarta riga di MOVES e di AUTO, pad 4 - il pilota non lo vedeva. Nell'ultima frase di un DROP il suo piano ci metteva
+sopra il BREAK, e restavano solo le melodiche. Nel BREAK il tuo DROP arrivava pieno, ma il pilota credeva che fosse il
+BUILD: la rullata, e l'energia che sale. Adesso è come se avessi toccato il pad 10: la sezione è DROP, e il piano va
+avanti da lì. Vale anche se lo chiedi nell'ultima battuta della frase, o con NOW.
+
+**L'ultima parola è la tua**: se dopo il DROP tocchi il pad di un'altra sezione arriva quella, se dopo un pad fai un DROP
+arriva il DROP. Se il DROP lo togli dalla coda (MOVES, nero 10; sul grid la quarta riga, pad 16) resta tutto com'era.
+Con un FM-1 prima della 0.47.1 i pad fanno lo stesso quello che dicono, ma il tuo DROP il pilota non lo vede.
 
 **L'energia torna tua (0.46.1).** Le sezioni spostano l'energia: 35, 85, 40, 60, e 0 nell'OUTRO. Fino alla 0.46.0, finito
 il brano, l'energia restava a 0 e la prima cosa che suonavi era vuota e piano. Adesso l'FM-1 ricorda l'energia che avevi
@@ -271,7 +283,7 @@ spento da solo e ha fatto rientrare le sue tracce; il grid e l'FM-1 vanno avanti
 
 **Provato nel simulatore con il firmware vero, e sul Pi e sull'FM-1 veri con la prova del banco** (24 dicembre, il Pi
 alla 0.46.4: le sezioni, l'energia, l'OUTRO, il grid che riparte). I pad li premeva la prova: con le mani, sui
-Launchpad veri, non ancora.
+Launchpad veri, non ancora. La 0.47.1 e la 0.47.2 solo nel simulatore.
 
 ## IL GIARDINO (0.43; dalla 0.44 l'humus del set; dalla 0.45 le buone maniere e la vita delle voci; 0.45.1: un fade out arriva sempre in fondo; 0.46: la Memoria; 0.46.1: correzioni; 0.46.4: i messaggi uno alla volta, vedi IL PILOTA; 0.47.1: il DROP pieno)
 

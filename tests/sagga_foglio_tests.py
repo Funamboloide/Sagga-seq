@@ -294,7 +294,7 @@ def t_piano():
               for s in regie if s["regia"].get("giardino")) and
           all(r[0] in ("grid", "grid_start", "pagina", "diretto", "regia") for s in banco for r in s["reali"]), "the banco's sessions with the regia; the real roads' kinds")
     minutes = sum(s["eventi"][-1][0] for s in fm1) / 60000.0, sum(s["eventi"][-1][0] for s in banco) / 60000.0
-    check(minutes[0] < 20 and minutes[1] < 40, "how long on the FM-1: %.0f minutes of music for the FM-1's rows, %.0f for the banco's" % minutes)
+    check(minutes[0] < 20 and minutes[1] < 45, "how long on the FM-1: %.0f minutes of music for the FM-1's rows, %.0f for the banco's" % minutes)
     return minutes
 
 

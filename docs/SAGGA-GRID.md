@@ -219,7 +219,7 @@ vigour). A move nobody answers within 0.3 s is sent again, three times in all; t
 did not answer move ...`. It costs a few ms a frame; the moves are sent a bar before they run. `tick(now)` must be
 called as the time goes, as the bridge's loop does. Nothing changes on the FM-1 (SAGGA-SEQ.md, "One frame at a time").
 
-### 1.1f The pilot (0.42; 0.44: with the journey's moves; 0.46.1: the energy given back; 0.46.3: the OUTRO in the song)
+### 1.1f The pilot (0.42; 0.44: with the journey's moves; 0.46.1: the energy given back; 0.46.3: the OUTRO in the song; 0.47.2: a section's pad always does what it says, your DROP is the pilot's)
 
 The first regista that comes with SAGGA: **the pilot** (`tools/sagga_pilota.py`, installed next to the bridge) leads
 the form of a piece by itself, phrase after phrase, for the minutes chosen. It is off unless the hub's page says so
@@ -255,7 +255,21 @@ bar early.
 **Your hands and the pilot.** A section takes out the tracks of the groups that rest and brings back the ones **it**
 had taken out: a track you took out yourself stays out through the sections (only the DROP move the section DROP begins with brings every track
 back, as the DROP of the MOVES page always does); a track you bring in plays until a section rests its group. A move of
-yours, the energy's knob, a pattern you launch: they stay until the pilot's next change of section.
+yours, the energy's knob, a pattern you launch: they stay until the pilot's next change of section (0.47.2: or until you
+tap a section's pad).
+
+**0.47.2: a section's pad always does what it says, and your DROP is the pilot's.** The pilot sent a section's moves only
+when the section changed, as it thought, so the pad of the section it thought was on did nothing: with the pilot off pad 10
+made one DROP and no other (a FILL alone) until another section's pad was tapped, and pad 11 did nothing after a DROP of
+yours, or after you had brought the drums back in by hand. Now a section asked for with its pad is said whole - its groups,
+its energy - and DROP's is a DROP, every time. And **a DROP you make yourself** (the MOVES page's black 4, row 4 pad 4 of the
+MOVES and AUTO views, the remote's CC 20) was no DROP to the pilot: in the last phrase of a DROP the plan's BREAK came at
+the same boundary, and only the melodic tracks landed; in a BREAK it took the DROP for the BUILD it had planned, with the
+RISER and the energy that climbs. Now it is the section DROP, as if pad 10 had been tapped, and the plan goes on after it -
+also when you ask for it in the phrase's last bar, or with NOW. **The last word is yours**: a section's pad tapped after your
+DROP comes in its place, and a DROP after a pad in the pad's; a DROP you take back out of the queue (black 10, row 4 pad 16)
+leaves everything as it was. It takes the FM-1 of 0.47.1, whose STATO says of its DROPs (SysEx 50); with an older one the
+pads do what they say, and your DROP is only yours.
 
 **0.46.1: the energy is given back.** The sections set the journey's energy (35, 85, 40, 60, and 0 in OUTRO), and until
 0.46.0 it stayed where the last one had put it: at 0 after an OUTRO, and the next thing you played sounded thin and soft.
@@ -854,7 +868,7 @@ the garden (1.1g).
 | 1 | the pilot on / off. Red (passing): on and waiting - for PLAY, or for the phrase it starts at. Off: the tracks its section had taken out come back at the next bar |
 | 2-7 | how long: 5, 10, 15, 20 (the default), 30, 60 minutes - lit, the one chosen. Tapped while the pilot runs: from now |
 | 8 | nothing |
-| 9-13 | GROOVE, DROP, BREAK, BUILD, OUTRO: lit, the section playing; red, the one coming. A tap: that section at the next phrase (in the phrase's last bar it is prepared already: at the one after), then the plan goes on (a BUILD goes into DROP, an OUTRO ends the piece). With the pilot off a section stays until another is tapped. 0.46.1: with the pilot on, pad 16 of row 2 (the garden's OUTRO) asks for this OUTRO too |
+| 9-13 | GROOVE, DROP, BREAK, BUILD, OUTRO: lit, the section playing; red, the one coming. A tap: that section at the next phrase (in the phrase's last bar it is prepared already: at the one after), then the plan goes on (a BUILD goes into DROP, an OUTRO ends the piece). With the pilot off a section stays until another is tapped. 0.47.2: the pad of the section that plays says it again, whole, and is red until then; pad 10 is red whenever a DROP waits in the queue, yours too. 0.46.1: with the pilot on, pad 16 of row 2 (the garden's OUTRO) asks for this OUTRO too |
 | 14-16 | where the arc is: the intro, the body, the end |
 
 Started with the FM-1 stopped, the first section is set at once and the piece starts at PLAY; started while it plays,

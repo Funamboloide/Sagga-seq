@@ -42,15 +42,24 @@ it back (ENERGIA 127) when it has done leading: at once when it is turned off; a
 (the last notes ring out as OUTRO left them) - or at the next PLAY, if that comes first. Until 0.46.0 the energy stayed where the last section had put it - at 0
 after an OUTRO, and the next thing played sounded thin. (An FM-1 before 0.46.1: as it was.)
 
+0.47.2: A SECTION'S PAD ALWAYS DOES WHAT IT SAYS, AND THE PLAYER'S DROP IS THE PILOT'S (HUMUS's author's, who measured
+0.47.1). The pad of the section that is on already says it again, whole: DROP's is a new DROP, BREAK's takes the drums
+and the bass out even when the hands, or a DROP, have brought them back in. And a DROP of the player's own - the MOVES
+page's, the grid's fourth row, the remote's - is the section DROP, as if its pad had been tapped: the plan goes on after
+it, with no BREAK at the same boundary and no RISER under it. The last word is the player's: a section's pad tapped
+after the DROP, or a DROP after the pad; a DROP taken back out of the queue leaves everything as it was. (The FM-1 of
+0.47.1 says of its DROPs; with one before it the pads are heard, and the player's DROP is only the player's.)
+
 When: everything goes at the start of the phrase's last bar, into the queue: it runs at the boundary whatever MOVES AT
 says (the phrase, or every bar), and a DROP or a FILL still fills that bar. The energy moves from then (ENERGIA).
-What the hands do stays until the next change of section: a track brought in or taken out is the journey's, as the
-pilot's are. A DROP brings back every track that is out - the player's too.
+What the hands do stays until the next change of section, or until a section is asked for with its pad: a track brought
+in or taken out is the journey's, as the pilot's are. A DROP brings back every track that is out - the player's too.
 
 The AUTO view, row 1 (LEDs: 0 off, 1 lit, 2 passing):
    1        the pilot on / off (passing: on, and waiting - for the phrase it starts at, or for PLAY)
    2-7      how long: 5, 10, 15, 20, 30, 60 minutes (counted from now when it is already running)
-   9-13     GROOVE, DROP, BREAK, BUILD, OUTRO: lit the one playing, passing the one coming. A tap: that
+   9-13     GROOVE, DROP, BREAK, BUILD, OUTRO: lit the one playing, passing the one coming (the one playing too, when it
+            is asked for again; DROP whenever a DROP waits in the queue, whoever asked for it). A tap: that
             section at the next phrase (in the phrase's last bar, once the boundary is prepared: at the one after),
             then the plan goes on; with the pilot off a section stays until another is tapped (a BUILD goes into
             DROP, an OUTRO stops)
@@ -89,6 +98,7 @@ MV_FILL, MV_RISER, MV_DROP = 4, 6, 7
 MV_SEZIONE, MV_STOP, MV_ADESSO, MV_ENERGIA = 0x40, 0x41, 0x43, 0x44
 MIN_PROTOCOL = 3                                      # the FM-1 of 0.44 (STATO's version): MOSSA came with it
 V_ENERGIA = 6                                         # 0.46.1: the FM-1 keeps the player's energy and gives it back (ENERGIA 127)
+V_DROP = 7                                            # 0.47.1: STATO says a DROP that waits in the queue (1) and one that has run in the phrase (2)
 ENERGY_BACK = 127                                     # ... ENERGIA's A for it
 ENERGY_BACK_BARS = 4.0                                # ... after OUTRO's end it comes back this many bars later (or at PLAY)
 
@@ -188,6 +198,10 @@ class Pilota:
         self.due = []                   # [(when, kind, what)]: "finish" the piece
         self.stop_sent = False          # OUTRO: the stop at the end of the bar is asked
         self.lent = False               # 0.46.1: the pilot has set the energy: the player's is to be given back
+        self.asked = 0                  # 0.47.2: a section's pad was tapped for the boundary to come (1), for the one after it (2)
+        self.last_word = False          # 0.47.2: ... after a DROP of the player's that waits in the queue: the pad's section comes, not DROP
+        self.drop_under = False         # 0.47.2: ... and that DROP has run in the phrase that plays: it is not the section
+        self.undrop = None              # 0.47.2: a DROP is on its way: (the groups before it, the section that was to come): if it does not come
         self.shown = None               # the LEDs sent last
         self.part = 0                   # for the LEDs: 0 the intro, 1 the body, 2 the end
         self._load()
@@ -201,8 +215,9 @@ class Pilota:
             v[1 + MINUTES.index(self.minutes)] = 1
         if self.section in SECTIONS:
             v[8 + SECTIONS.index(self.section)] = 1
-        nxt = self.next_section()
-        if nxt in SECTIONS and nxt != self.section:
+        nxt = self._next_said()                           # (0.47.2: the one that plays passes too, when it is asked for again
+        again = self.asked == 1 or (nxt == DROP and int((self.st or {}).get("drop") or 0) & 1)      # ... or a DROP waits)
+        if nxt in SECTIONS and (nxt != self.section or again):
             v[8 + SECTIONS.index(nxt)] = 2
         if self.on and not self.armed:
             v[13 + self.part] = 1
@@ -216,7 +231,7 @@ class Pilota:
 
     def status(self):
         """what the hub's page shows (the bridge writes it into /run/sagga-grid.json)"""
-        return dict(on=self.on, armed=self.armed, minutes=self.minutes, section=self.section, coming=self.next_section(),
+        return dict(on=self.on, armed=self.armed, minutes=self.minutes, section=self.section, coming=self._next_said(),
                     phrase=self.pos + 1 if self.on else 0, phrases=len(self.plan) if self.on else 0, playing=self.playing,
                     old_fm1=self.old_fm1, drop=self.drop_in())
 
@@ -232,9 +247,9 @@ class Pilota:
             if s1 is None:                                # another is tapped, one tapped in the phrase's last bar comes after the
                 s1 = s0                                   # boundary prepared, and a BUILD goes into DROP)
             s2 = self.request if self.prepared and self.request else DROP if s1 == BUILD else None
-        if s1 == DROP:
-            return 0 if s0 == DROP else 1
-        return 2 if s2 == DROP else 0
+        if s1 == DROP and (s0 != DROP or self.asked == 1):   # (0.47.2: ... or one asked for while DROP is on)
+            return 1
+        return 2 if s2 == DROP and (s1 != DROP or self.asked == 2) else 0
 
     def wait(self, now):
         """seconds until tick() has something to send (None: nothing waits)"""
@@ -272,6 +287,52 @@ class Pilota:
         if self.section == BUILD:
             return DROP
         return None
+
+    # 0.47.2, WHAT IS ASKED FOR IS DONE, AND THE PLAYER'S DROP IS THE PILOT'S (HUMUS's author's proposal, after measuring 0.47.1,
+    # and what the real firmware showed of it). Since 0.44 the pilot sent what a section needs only when the section
+    # CHANGED, as it thought. So the pad of the section it thought was on did nothing: with the pilot off, DROP's pad made one
+    # DROP and no other (a FILL) until another section's pad had been tapped; and BREAK's pad did nothing once the player had
+    # brought the drums back in, or had made a DROP of his own. A section asked for with its pad is now said whole (`asked`):
+    # its groups, its energy; DROP's is a DROP.
+    # The other half: a DROP of the player's own - the MOVES page's, the grid's fourth row, the remote's - was no DROP to the
+    # pilot. In the last phrase of a DROP the plan's BREAK came at the same boundary, after it in the queue: only the melodic
+    # tracks landed. In a BREAK the DROP landed whole, and the pilot, sure it was a BUILD, put its RISER under it. The FM-1 of
+    # 0.47.1 says that a DROP waits in the queue, and that one has run in the phrase that plays (STATO's last byte): one that
+    # waits when the phrase's last bar begins is the section DROP, as if its pad had been tapped (it is in the queue already:
+    # no second one is sent); one that has run without the pilot knowing - asked for in the last bar, or with NOW, or with
+    # MOVES AT on the bar - is what plays: the section is DROP from there. The plan goes on after it. The last word is the
+    # player's: a section's pad tapped after the DROP
+    def _drop_waits(self, nxt):
+        """a DROP of the player's waits in the queue, and the boundary to come was to bring something else (nxt)"""
+        return bool(int((self.st or {}).get("drop") or 0) & 1 and not self.prepared and not self.last_word
+                    and nxt != DROP and (nxt or self.section))
+
+    def _next_said(self):
+        """next_section() for the LEDs and the page: with a DROP of the player's that waits, DROP"""
+        nxt = self.next_section()
+        return DROP if self._drop_waits(nxt) else nxt
+
+    def _dropped(self, boundary):
+        """a DROP of the player's has run in the phrase that plays (boundary: at the line of the one that begins now) ->
+        True when the pilot had something else in mind: from here the section is DROP"""
+        nxt = self.next_section() if boundary else None   # (what this line brings - prepared, or not: the last bar's STATO lost)
+        if self.stop_sent or (nxt or self.section) in (None, DROP):
+            return False
+        i = self.pos + (1 if boundary else 0)
+        if self.on and 0 <= i < len(self.plan):
+            self.plan = self.plan[:i] + [DROP] + self.plan[i + 1:]
+            if i + 1 >= len(self.plan):
+                self.plan += expand(ENDING)
+            self.replan = False
+        self.groups = ALL                                 # (it has brought every track in)
+        if nxt is None:
+            self.section = DROP
+        elif self.prepared:
+            self.coming = DROP
+        elif not self.on:
+            self.request = DROP
+        self.log("pilot: your DROP - the section is DROP")
+        return True
 
     def _set_groups(self, sec, now=False):
         """the groups of section sec play: an OUT for every track in of the others, an IN for every track out of these,
@@ -315,6 +376,12 @@ class Pilota:
 
     def _prepare(self, prev, nxt, t_b, now):
         """the phrase's last bar began: what the boundary at t_b brings, from section prev to nxt"""
+        was, waits = nxt, int((self.st or {}).get("drop") or 0) & 1
+        if self._drop_waits(nxt):                         # (0.47.2: THE PLAYER'S DROP IS THE PILOT'S)
+            self.log("pilot: your DROP - the section DROP comes with it")
+            self.ask(DROP)
+            nxt = DROP
+        asked = self.asked == 1                           # (0.47.2: WHAT IS ASKED FOR IS DONE)
         self.prepared, self.coming = True, nxt
         if not self.on and nxt is not None and nxt == self.request:
             self.request = None                           # (taken: a pad tapped from now on is for the phrase after)
@@ -325,16 +392,18 @@ class Pilota:
                 self.due.append((t_b + 0.3, "finish", None))
                 self.log("pilot: OUTRO - the transport stops at the end of the phrase")
             return
-        if nxt == DROP and prev != DROP:
+        if nxt == DROP and (prev != DROP or asked):
             self._energy_mine()                           # (0.46.1: the DROP's 85)
-            self.mossa(MV_DROP, 0, 0)                     # (the DROP brings every track that is out back in: no SEZIONE)
+            if not waits:                                 # (0.47.2: the player's own is in the queue: it stays the player's)
+                self.mossa(MV_DROP, 0, 0)                 # (the DROP brings every track that is out back in: no SEZIONE)
+            self.undrop = (self.groups, was)
             self.groups = ALL
         else:
             if prev == DROP:
                 self.mossa(MV_FILL, 0, 0)
-            if GROUPS[nxt] != self.groups or nxt != prev:
+            if GROUPS[nxt] != self.groups or nxt != prev or asked:
                 self._set_groups(nxt)                     # (in the queue: at the boundary, by the FM-1)
-        if nxt != prev or nxt == OUTRO:
+        if nxt != prev or nxt == OUTRO or asked:
             self._energy(nxt)
 
     def _enter(self, sec, late=False):
@@ -391,17 +460,45 @@ class Pilota:
         bar0 = bar - pbar
         if started and not (self.on or self.section) and any(d[1] == "energy" for d in self.due):
             self._energy_back()                           # (0.46.1: PLAY before the energy came back after an OUTRO: now)
+        ran = int(st.get("drop") or 0) & 2                # (0.47.2: a DROP has run in the phrase that plays, whoever asked for it)
         if started:
             gone = (bar0 - self.phrase_bar0) // bars if (self.phrase_bar0 is not None and bar > 0) else 0
             self.phrase_bar0 = bar0
+            self.drop_under = bool(ran) and int(st.get("energy", 100)) < 85     # (one made with NOW while it was stopped is what
+            self.last_word, self.undrop = False, None     # plays - unless a section came after it: its energy tells)
             if gone > 0 and self.on and not self.armed:
                 self._skipped(gone)                       # (the bridge was away and the music went on)
             elif self.section is not None and self.again:
                 self.again = False
                 self._set_groups(self.section, now=True)  # (taken up again: what the section asks, said once more)
+            if ran and not self.drop_under:
+                self._dropped(False)
         elif bar0 != self.phrase_bar0:
             self.phrase_bar0 = bar0
+            self.drop_under = bool(ran and self.last_word)
+            yours = ran and not self.drop_under and self._dropped(True)
+            if self.undrop and not ran and int(st.get("version", 1)) >= V_DROP and int(st.get("energy", 100)) < 85:
+                # (0.47.2: no DROP came - taken back out of the queue in the last bar, or refused: the boundary was not
+                # prepared, and what the phrase needs is said now. The energy tells one that ran a bar earlier, MOVES AT the beat)
+                self.log("pilot: the DROP did not come")
+                self.groups, was = self.undrop
+                i = 0 if self.armed else self.pos + 1
+                if self.on and was is not None and i < len(self.plan):
+                    self.plan = self.plan[:i] + [was] + ([] if was == OUTRO else self.plan[i + 1:])
+                elif not self.on:
+                    self.request = self.request or was
+                self.prepared, self.coming = False, None
+            self.undrop = None
             self._boundary()
+            if yours:
+                self._set_groups(DROP, now=True)          # (an OUT of the section's that came after it in the queue: back at the next bar)
+            elif self.drop_under and self.section is not None:
+                self._energy(self.section)                # (the DROP under it has set 85, and has brought back the tracks that were
+                self._set_groups(self.section, now=True)  # out already: the FM-1 queues no OUT for those)
+        elif ran and not self.drop_under:
+            self._dropped(False)
+        if not int(st.get("drop") or 0) & 1:
+            self.last_word = False
         if pbar == bars - 1 and not self.prepared and not self.stop_sent:
             self._prepare(self.section, self.next_section(), now + (self.bar_s or DEFAULT_BAR_S), now)
         self.show()
@@ -409,6 +506,7 @@ class Pilota:
 
     def _boundary(self):
         """a new phrase began"""
+        self.asked = max(0, self.asked - 1)
         prepared = self.prepared
         if self.on:
             if self.armed:
@@ -455,6 +553,8 @@ class Pilota:
             return
         if self.prepared and not self.on and self.coming is not None and self.request is None:
             self.request = self.coming                    # (a pad's section still to come)
+        if not self.on:
+            self.asked = min(self.asked, 1)
         self.prepared, self.coming = False, None
         self.show()
 
@@ -465,6 +565,7 @@ class Pilota:
         ended = self.stop_sent                            # (OUTRO's stop was asked: the transport stops, the last notes ring out)
         self.on = self.armed = False
         self.section = self.coming = self.request = None
+        self.asked, self.undrop = 0, None
         self.prepared = self.stop_sent = False
         self.pos = -1
         self.plan = []
@@ -510,6 +611,7 @@ class Pilota:
         elif 1 <= r <= len(MINUTES):
             self.set_minutes(MINUTES[r - 1])
         elif 8 <= r < 8 + len(SECTIONS):
+            self.last_word = bool(int((self.st or {}).get("drop") or 0) & 1)      # (0.47.2: a DROP of the player's waits: this comes after it)
             self.ask(SECTIONS[r - 8])
         self.show(force=True)                             # (the FM-1 lit the pad at once: what it really is)
         self._save()
@@ -519,6 +621,7 @@ class Pilota:
         bars = self.st["phrase_bars"] if self.st else 16
         self.plan = plan(phrases_for(self.minutes, self.bar_s or DEFAULT_BAR_S, bars))
         self.on, self.replan, self.stop_sent, self.request = True, True, False, None
+        self.asked, self.undrop = 0, None
         self.prepared, self.coming = False, None
         self.due = []
         self.log("pilot: on, %d minutes - %d phrases: %s" % (self.minutes, len(self.plan), summary(self.plan)))
@@ -547,6 +650,7 @@ class Pilota:
         self.plan = []
         self.due = []
         self.prepared, self.coming, self.request = False, None, None
+        self.asked, self.undrop = 0, None
         self.stop_sent = False
         self.section = None
         self._set_groups(DROP, now=True)                 # the tracks its section took out come back, at the next bar
@@ -572,6 +676,7 @@ class Pilota:
     def ask(self, sec):
         """a section pad: that section at the next phrase (in the phrase's last bar, once the boundary is prepared: at
         the phrase after)"""
+        self.asked = (2 if self.prepared else 1) if self.playing else 0      # (0.47.2: it is said whole, even if it is on already)
         if self.on:
             i = (0 if self.armed else self.pos + 1) + (1 if self.prepared else 0)
             if sec == OUTRO:

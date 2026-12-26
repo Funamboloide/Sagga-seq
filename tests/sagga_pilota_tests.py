@@ -548,6 +548,256 @@ def t_drop_in():
     check(r.p.section == "DROP" and r.p.drop_in() == 0, "it landed: none")
 
 
+class RigDrop(Rig):
+    """the FM-1 of 0.47.1: its STATO says a DROP that waits in the queue (1) and one that has run in the phrase that plays (2)
+    - whoever asked for it; the queue runs at the phrase's line, a DROP sets the energy to 85"""
+
+    def __init__(self, minutes=5, bars=4, bar_s=1.875):
+        self.waits = self.ran = False
+        self.energy, self.lined = 50, None
+        super().__init__(minutes=minutes, bars=bars, bar_s=bar_s)
+        self.version = 7
+
+    def send(self, kind, a=0, b=0):
+        super().send(kind, a, b)
+        self.waits = self.waits or kind == P.MV_DROP
+        if kind == P.MV_ENERGIA and a <= 100:
+            self.energy = a
+
+    def stato(self, playing=True, bar=None, pbar=None):
+        if self.bar != self.lined and playing:
+            self.lined = self.bar
+            if self.bar % self.bars == 0:                 # the phrase's line: the queue runs, then the STATO goes out
+                self.ran, self.waits = self.waits, False
+                self.energy = max(self.energy, 85) if self.ran else self.energy
+        st = dict(bar=self.bar, scene=0, snap=None, root=0, scale=0, deg=0, col=0, harm=0, phrase_bar=self.bar % self.bars,
+                  phrase_bars=self.bars, energy=self.energy, set_genre=0, queue=0, playing=1 if playing else 0, version=self.version)
+        if self.version >= 7:
+            st["drop"] = (1 if self.waits else 0) | (2 if self.ran else 0)
+        self.p.on_stato(st, self.t)
+
+    def yours(self):
+        """the player's DROP: into the queue"""
+        self.waits = True
+
+    def to_bar(self, k):
+        """on into bar k of the phrase (its STATO said, the bar not over)"""
+        while self.bar % self.bars != k:
+            self.play_bars(1)
+        self.stato()
+
+    def boundary(self):
+        """from the bar that plays to the next phrase's first STATO -> what went out meanwhile, as words"""
+        n0 = len(self.sent)
+        self.run_to(self.t + self.bar_s); self.bar += 1
+        while self.bar % self.bars:
+            self.play_bars(1)
+        self.stato()
+        return names(self.sent[n0:])
+
+
+def t_asked():
+    """0.47.2: WHAT IS ASKED FOR IS DONE - the pad of the section that is on already, as the pilot thinks; AND THE PLAYER'S
+    DROP IS THE PILOT'S - one that waits when the phrase's last bar begins, one that has run without the pilot knowing"""
+    # ---- the pads, the pilot off
+    r = RigDrop()
+    r.play_bars(1); r.to_bar(1)
+    r.p.on_key(9, r.t)
+    got = r.boundary()
+    check(got == ["DROP"] and r.p.section == "DROP", "the pilot off, DROP from its pad: a DROP (%s)" % got)
+    r.to_bar(1)
+    check(r.p.drop_in() == 0 and r.leds[-1][9] == 1, "DROP is on: none lands, its pad lit")
+    r.p.on_key(9, r.t)
+    check(r.p.drop_in() == 1 and r.leds[-1][9] == 2, "the same pad again: the garden is told of a DROP, the pad passes (%d, %s)" % (r.p.drop_in(), r.leds[-1][9]))
+    got = r.boundary()
+    check(got == ["DROP"] and r.ran and r.leds[-1][9] == 1, "... and a DROP it is, not a FILL alone (%s, %s)" % (got, r.leds[-1]))
+    got = r.boundary()
+    check(got == [], "nothing asked for: nothing sent (%s)" % got)
+    r.to_bar(3)
+    r.p.on_key(9, r.t)                                    # in the phrase's last bar: at the boundary after
+    check(r.p.drop_in() == 2, "tapped in the phrase's last bar: a DROP at the boundary after (%d)" % r.p.drop_in())
+    got = r.boundary()
+    check(got == [] and r.p.drop_in() == 1, "... not at this one (%s, %d)" % (got, r.p.drop_in()))
+    got = r.boundary()
+    check(got == ["DROP"], "... at that one (%s)" % got)
+    r.p.on_key(10, r.t)
+    got = r.boundary()
+    check(got == ["FILL", "G-M", "E40"], "BREAK (%s)" % got)
+    r.p.on_key(10, r.t)                                   # (the drums brought back in by hand meanwhile: the pilot does not know)
+    got = r.boundary()
+    check(got == ["G-M", "E40"], "BREAK's pad again: said whole - the groups, the energy (%s)" % got)
+    # ---- BREAK, the player's DROP, BREAK again
+    r.to_bar(1); r.yours()
+    r.play_bars(1); r.stato()
+    check(r.leds[-1][9] == 2 and r.p.status()["coming"] == "DROP", "the player's DROP waits in the queue: DROP's pad passes, the page says it comes (%s)" % r.leds[-1])
+    got = r.boundary()
+    check(got == [] and r.ran and r.p.section == "DROP" and r.leds[-1][9] == 1 and r.leds[-1][10] == 0,
+          "... it lands, the section is DROP, and the pilot sent no second one (%s, %s)" % (got, r.p.section))
+    r.p.on_key(10, r.t)
+    got = r.boundary()
+    check(got == ["FILL", "G-M", "E40"] and r.p.section == "BREAK", "BREAK's pad after it: BREAK (%s)" % got)
+    # a DROP of the player's while DROP is on: the pad passes, whoever asked for it
+    r.p.on_key(9, r.t); r.boundary()
+    r.to_bar(1); r.yours(); r.play_bars(1); r.stato()
+    check(r.p.section == "DROP" and r.leds[-1][9] == 2, "a DROP of the player's waits while DROP is on: its pad passes (%s)" % r.leds[-1])
+    got = r.boundary()
+    check(got == [] and r.ran and r.leds[-1][9] == 1, "... and is lit once it plays (%s, %s)" % (got, r.leds[-1]))
+    r.p.on_key(10, r.t); r.boundary()
+    # ---- the last word: a section's pad tapped after the player's DROP
+    r.to_bar(1); r.yours(); r.play_bars(1); r.stato()
+    r.p.on_key(8, r.t)
+    got = r.boundary()
+    check(r.ran and r.p.section == "GROOVE" and got == ["G-DB", "E35", "E35", "G-DB", "NOW"],
+          "the player's DROP, then GROOVE's pad: GROOVE - and said once more after the DROP that ran under it (%s, %s)" % (r.p.section, got))
+    got = r.boundary()
+    check(r.p.section == "GROOVE" and got == [], "... and GROOVE stays (%s)" % got)
+    # a pad first, then the player's DROP: the DROP
+    r.p.on_key(10, r.t); r.play_bars(1); r.yours()
+    got = r.boundary()
+    check(got == [] and r.p.section == "DROP", "a pad, then the player's DROP: the DROP (%s, %s)" % (got, r.p.section))
+    # no section on, and the player's DROP: nothing of the pilot's
+    r = RigDrop()
+    r.play_bars(1); r.yours()
+    got = r.boundary() + r.boundary()
+    check(got == [] and r.p.section is None, "the pilot off and no section on: a DROP of the player's is only the player's (%s)" % got)
+    r.p.on_key(10, r.t); r.play_bars(1); r.yours()
+    got = r.boundary()
+    check(got == [] and r.p.section == "DROP", "... but after a pad of a first section it is the last word (%s, %s)" % (got, r.p.section))
+    # ---- the pilot on: the plan goes on after the player's DROP
+    r = RigDrop(minutes=20)
+    r.stato(playing=False); r.p.on_key(0, r.t)
+    for _ in range(4):
+        got = r.boundary()
+    check(r.p.section == "BREAK", "the pilot on: BREAK (%s)" % r.p.plan[:9])
+    r.to_bar(1); r.yours()
+    n = len(r.p.plan)
+    got = r.boundary()
+    check(got == [] and r.p.section == "DROP" and r.p.plan[4:7] == ["BREAK", "DROP", "DROP"] and len(r.p.plan) == n,
+          "the player's DROP in the BREAK: the section DROP comes in the place of the BUILD, no RISER under it (%s, %s)" % (got, r.p.plan[4:9]))
+    r.boundary(); r.boundary(); r.boundary()
+    check(r.p.section == "DROP" and r.p.next_section() == "BREAK", "the plan goes on: DROP's last phrase (%s)" % r.p.plan[4:10])
+    r.to_bar(3)                                           # its last bar: the BREAK is on its way
+    check(r.p.coming == "BREAK", "... the BREAK prepared")
+    r.yours()
+    got = r.boundary()
+    check(got == ["G-ALL", "NOW"] and r.p.section == "DROP" and r.p.plan[r.p.pos] == "DROP",
+          "a DROP of the player's asked for then: the section is DROP, its groups said once more (%s, %s)" % (got, r.p.section))
+    # with NOW, or MOVES AT the bar: in the middle of a phrase
+    r.p.on_key(10, r.t); r.boundary()
+    check(r.p.section == "BREAK", "BREAK")
+    r.play_bars(1); r.ran, r.energy = True, 85
+    r.stato()
+    check(r.p.section == "DROP" and r.p.plan[r.p.pos] == "DROP" and r.leds[-1][9] == 1, "a DROP run in the middle of the BREAK: DROP from there (%s)" % r.p.section)
+    # ---- armed: the player's DROP before the first section
+    r = RigDrop(minutes=20)
+    r.play_bars(1); r.p.on_key(0, r.t); r.play_bars(1); r.yours()
+    got = r.boundary()
+    check(got == [] and r.p.section == "DROP" and r.p.plan[:3] == ["DROP", "GROOVE", "DROP"],
+          "the pilot turned on, then the player's DROP: the piece begins with it (%s, %s)" % (got, r.p.plan[:4]))
+    # ---- stopped: a DROP made with NOW, then PLAY - the piece begins with it; the pilot turned on after it: GROOVE
+    r = RigDrop(minutes=20)
+    r.stato(playing=False); r.p.on_key(0, r.t)
+    r.waits, r.energy = True, 85                          # (it runs at once: the first STATO of PLAY says it has run)
+    r.stato()
+    check(r.p.section == "DROP" and r.p.plan[:3] == ["DROP", "GROOVE", "DROP"] and r.leds[-1][9] == 1,
+          "stopped, the pilot on, a DROP with NOW, PLAY: the section is DROP (%s, %s)" % (r.p.section, r.p.plan[:4]))
+    r = RigDrop(minutes=20)
+    r.waits = True
+    r.stato(playing=False); r.p.on_key(0, r.t)
+    r.lined, r.waits, r.ran = 0, False, True              # (... the DROP first, then the pilot's GROOVE: its 35)
+    r.stato()
+    check(r.energy == 35 and r.p.section == "GROOVE", "... a DROP with NOW, then the pilot on: GROOVE (%s, %d)" % (r.p.section, r.energy))
+    r.play_bars(1); r.stato()
+    check(r.p.section == "GROOVE" and r.p.plan[0] == "GROOVE", "... and GROOVE stays (%s)" % r.p.section)
+    # ---- the last bar's STATO lost (the FM-1's USB had no room): the player's DROP is the section all the same
+    for on in (True, False):
+        r = RigDrop(minutes=20)
+        if on:
+            r.stato(playing=False); r.p.on_key(0, r.t)
+            for _ in range(3):
+                r.boundary()
+        else:
+            r.play_bars(1); r.p.on_key(9, r.t); r.boundary()
+        r.to_bar(1); r.yours()
+        if not on:
+            r.p.on_key(10, r.t); r.p.last_word = False    # (BREAK's pad, then the DROP)
+        r.play_bars(1)                                    # (its bar 3 heard)
+        r.stato()
+        r.t += 2 * r.bar_s; r.bar += 2                    # (its bar 4 not)
+        n0 = len(r.sent)
+        r.stato()
+        got = names(r.sent[n0:])
+        check(r.p.section == "DROP" and "G-M" not in got, "the last bar's STATO lost, the player's DROP lands: DROP, not BREAK (%s, %s)" % (r.p.section, got))
+    # ---- the end: a DROP in OUTRO's phrase, and one asked for once the stop is
+    for late in (False, True):
+        r = RigDrop(minutes=5)
+        r.stato(playing=False); r.p.on_key(0, r.t)
+        r.play_bars(1); r.p.on_key(12, r.t)
+        r.boundary()
+        check(r.p.section == "OUTRO" and r.p.next_section() is None, "OUTRO")
+        r.to_bar(3 if late else 1); r.yours()
+        if late:
+            r.run_to(r.t + r.bar_s + 0.5)                 # (the transport stops at the line: no STATO comes)
+            check("STOP" in names(r.sent) and not r.p.on, "a DROP asked for once the stop is: the piece ends (%s)" % names(r.sent)[-6:])
+        else:
+            got = r.boundary()
+            check("STOP" not in got and r.p.on and r.p.section == "DROP" and r.p.plan[r.p.pos + 1:] == ["GROOVE", "OUTRO"],
+                  "a DROP in OUTRO's phrase: the piece goes on, then GROOVE and OUTRO (%s, %s)" % (got, r.p.plan[r.p.pos:]))
+
+
+def t_not_come():
+    """0.47.2: a DROP that does not come - taken back out of the queue in the last bar, or refused: the boundary was not
+    prepared, and what the phrase needs is said at its first bar"""
+    # the player's, in the BREAK, taken back: the plan's BUILD
+    r = RigDrop(minutes=20)
+    r.stato(playing=False); r.p.on_key(0, r.t)
+    for _ in range(4):
+        r.boundary()
+    plan = list(r.p.plan)
+    r.to_bar(1); r.yours(); r.to_bar(3)
+    check(r.p.coming == "DROP" and r.p.plan[5] == "DROP", "the player's DROP is the section to come")
+    r.waits = False                                       # (MOVES, black 10: the last move cancelled)
+    got = r.boundary()
+    check(r.p.section == "BUILD" and r.p.plan == plan and got == ["E60", "G-DM", "NOW", "RISER"],
+          "taken back in the last bar: the plan is what it was, the BUILD from the next bar (%s, %s)" % (r.p.section, got))
+    got = r.boundary()
+    check(got == ["DROP"] and r.p.section == "DROP", "... then the plan's DROP (%s)" % got)
+    # ... and before the OUTRO: the piece ends where it was to end
+    e = RigDrop(minutes=5)
+    e.stato(playing=False); e.p.on_key(0, e.t); e.play_bars(1); e.p.on_key(12, e.t)
+    e.play_bars(1); e.yours(); e.to_bar(3)
+    check(e.p.coming == "DROP" and e.p.plan[1:] == ["DROP", "GROOVE", "OUTRO"], "OUTRO asked for, then the player's DROP (%s)" % e.p.plan)
+    e.waits = False
+    got = e.boundary()
+    check(e.p.section == "OUTRO" and e.p.next_section() is None and e.p.plan[-1] == "OUTRO" and got == ["E0", "G-M", "NOW"],
+          "taken back: OUTRO, the last phrase (%s, %s)" % (got, e.p.plan))
+    # the pilot's own, refused or taken back: the section comes in without it
+    r.p.on_key(10, r.t); r.boundary(); r.p.on_key(9, r.t); r.to_bar(3)
+    r.waits = False
+    got = r.boundary()
+    check(r.p.section == "DROP" and got == ["E85", "G-ALL", "NOW"], "the pilot's DROP did not come: everybody in at the next bar, energy 85 (%s)" % got)
+    # the pilot off: the section stays
+    r = RigDrop()
+    r.play_bars(1); r.p.on_key(10, r.t); r.boundary()
+    r.play_bars(1); r.yours(); r.to_bar(3); r.waits = False
+    got = r.boundary()
+    check(r.p.section == "BREAK" and got == [], "the pilot off, the player's DROP taken back: BREAK stays (%s, %s)" % (r.p.section, got))
+    # MOVES AT the beat: a DROP of the pilot's runs before the line, and its bit is gone at it - the energy tells
+    r.p.on_key(9, r.t); r.to_bar(3)
+    r.waits, r.energy = False, 85
+    got = r.boundary()
+    check(r.p.section == "DROP" and got == [], "a DROP that ran a beat after it was asked for has come (%s)" % got)
+    # an FM-1 before 0.47.1 says nothing of a DROP: nothing is concluded, and the player's own is only the player's
+    r = RigDrop(minutes=20)
+    r.version = 6
+    r.stato(playing=False); r.p.on_key(0, r.t)
+    seen = [r.boundary() for _ in range(6)]
+    check(seen[1] == ["DROP"] and seen[5] == ["DROP"] and r.p.section == "DROP", "an FM-1 before 0.47.1: as it was (%s)" % seen)
+    r.p.on_key(9, r.t)
+    got = r.boundary()
+    check(got == ["DROP"], "... and the pads are heard there too (%s)" % got)
+
+
 def t_simulator():
     """the real firmware: STATO from the FM-1 in the simulator, the pilot's commands back to it at their milliseconds"""
     sys.path.insert(0, os.path.join(ROOT, "tests"))
@@ -571,37 +821,42 @@ def t_simulator():
         stato = [(tm, m) for tm, m in log.sysex if m[4] == 0x50]
         check(len(stato) >= 20, "the FM-1 sends STATO at every bar (%d)" % len(stato))
         # the pilot on that stream (a plan of six: GROOVE, DROP, BREAK, BUILD, DROP, OUTRO), its sends at their ms
-        sent = []
-        clock = [0.0]
-        pil = P.Pilota(lambda kind, a=0, b=0: sent.append((clock[0], [kind, a, b])), lambda v: None, log=lambda x: None, minutes=5,
-                       clock=lambda: clock[0])
-
         def parse(m):
             b = m[5:-1]
             return dict(bar=b[0] | b[1] << 7, scene=b[2], snap=b[3], root=b[4], scale=b[5], deg=b[6] - 64, col=b[7], harm=b[8],
                         phrase_bar=b[9], phrase_bars=b[10], energy=b[11], set_genre=b[12], queue=b[13], playing=b[14],
-                        version=b[15] if len(b) > 15 else 1)
-        events = [(tm / 1000.0, "stato", parse(m)) for tm, m in stato]
-        events.append((t0 / 1000.0 - 0.05, "key0", None))
-        events.sort(key=lambda e: e[0])
-        for tsec, kind, st in events:
-            # the bridge's loop: ticks until this moment
-            while True:
-                w = pil.wait(clock[0])
-                if w is None or clock[0] + w > tsec:
-                    break
-                clock[0] += w
+                        version=b[15] if len(b) > 15 else 1, drop=b[24] if len(b) > 24 else 0)
+
+        def lead(stream):
+            """the pilot in front of these STATO [(ms, the STATO's values)], started 50 ms before PLAY -> [(seconds, [KIND, A, B])]"""
+            sent, clock = [], [0.0]
+            pil = P.Pilota(lambda kind, a=0, b=0: sent.append((clock[0], [kind, a, b])), lambda v: None, log=lambda x: None, minutes=5,
+                           clock=lambda: clock[0])
+            events = [(tm / 1000.0, "stato", st) for tm, st in stream]
+            events.append((t0 / 1000.0 - 0.05, "key0", None))
+            events.sort(key=lambda e: e[0])
+            for tsec, kind, st in events:
+                # the bridge's loop: ticks until this moment
+                while True:
+                    w = pil.wait(clock[0])
+                    if w is None or clock[0] + w > tsec:
+                        break
+                    clock[0] += w
+                    pil.tick(clock[0])
+                clock[0] = tsec
+                if kind == "key0":
+                    pil.start(clock[0])
+                    pil.plan = ["GROOVE", "DROP", "BREAK", "BUILD", "DROP", "OUTRO"]
+                else:
+                    pil.on_stato(st, clock[0])
                 pil.tick(clock[0])
-            clock[0] = tsec
-            if kind == "key0":
-                pil.start(clock[0])
-                pil.plan = ["GROOVE", "DROP", "BREAK", "BUILD", "DROP", "OUTRO"]
-            else:
-                pil.on_stato(st, clock[0])
-            pil.tick(clock[0])
-        while pil.wait(clock[0]) is not None:
-            clock[0] += pil.wait(clock[0])
-            pil.tick(clock[0])
+            while pil.wait(clock[0]) is not None:
+                clock[0] += pil.wait(clock[0])
+                pil.tick(clock[0])
+            return sent
+        # (0.47.2: this FM-1 hears no pilot - the STATO of a run without one - and one of 0.47.1 would say, rightly, that the
+        # pilot's DROP did not come: it is taken as an FM-1 of before; what the real one says of it is asked below)
+        sent = lead([(tm, dict(parse(m), version=6)) for tm, m in stato])
         check(len(sent) >= 15, "the pilot sent %d commands" % len(sent))
         # pass 2: the same run with the pilot's commands into the FM-1's port 2
         s, t0b = setup()
@@ -616,6 +871,13 @@ def t_simulator():
         s.at(t0b + 6 * 4 * BAR + 5 * BAR, "dump", 0)
         log2 = S.run(s, end)
         stato2 = [tm for tm, m in log2.sysex if m[4] == 0x50]
+        said2 = [(tm, parse(m)) for tm, m in log2.sysex if m[4] == 0x50]
+        again = lead(said2)                                # (0.47.2: in front of what this FM-1 said while it did the pilot's moves)
+        check([m for _, m in again] == [m for _, m in sent] and all(abs(x[0] - y[0]) < 0.005 for x, y in zip(again, sent)),
+              "... and on the STATO of the FM-1 that did them - its DROPs said, the energy moved - the pilot sends the same (%s)"
+              % names(again))
+        check([st["bar"] for _, st in said2 if st["drop"] & 2 and st["phrase_bar"] == 0] == [4, 16],
+              "the FM-1 says the pilot's two DROPs, at their phrases' first bar (%s)" % [st["bar"] for _, st in said2 if st["drop"] & 2])
         drift = [abs(a - b) for a, (b, _) in zip(stato2, stato)]
         check(len(stato2) >= 20 and max(drift) <= 3,       # (the pilot stops the piece at OUTRO's end: fewer bars than without it)
               "the bar lines are the same with the pilot's moves (a STATO comes after the TRACCE of its bar: %d ms at the most)" % max(drift))
@@ -672,6 +934,8 @@ def main():
     t_energy_back()
     t_mid_bar()
     t_drop_in()
+    t_asked()
+    t_not_come()
     if os.environ.get("SIM", "1") != "0":
         t_simulator()
     print("pilota: %d checks, %s" % (N[0], "all pass" if not FAILS else "%d FAIL" % len(FAILS)))

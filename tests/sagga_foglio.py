@@ -165,7 +165,7 @@ def sessione(pr):
 # here (the worker's --seed, 0.46.2): the same garden every time, on the Pi as in the tests. Chosen by playing each
 # session (tests/sagga_foglio_tests.py plays them all; a change to the garden's mind may ask for another number here).
 DADI = {"g44a": 2, "g44b": 2, "g44c": 1, "g44d": 1, "g45a": 1, "g45b": 2, "g45c": 1, "g45d": 1, "g45e": 1, "g45f": 1, "g45g": 1,
-        "g45h": 1, "g46a": 1, "g46b": 1, "g47a": 1, "g47b": 1, "g47c": 1}
+        "g45h": 1, "g46a": 1, "g46b": 1, "g47a": 1, "g47b": 1, "g47c": 1, "g47d": 1}
 # ... and the PRINT of the garden each session finds with those dice (R.impronta: what the garden said, line after
 # line). The plan carries it: on the Pi a garden that went another way is said beside its rows, so a row that is not a
 # posto for the dice alone is not taken for a defect. `python3 tests/sagga_foglio_tests.py impronte` plays the sessions
@@ -174,7 +174,7 @@ DADI = {"g44a": 2, "g44b": 2, "g44c": 1, "g44d": 1, "g45a": 1, "g45b": 2, "g45c"
 ATTESI = {"g44a": "6c878c0274", "g44b": "ab4aeb9c58", "g44c": "2ad3a92848", "g44d": "11f3b3c4fe", "g45a": "7148eb62c3",
           "g45b": "5947902ecb", "g45c": "482b9c6ce2", "g45d": "24e891c3af", "g45e": "c6bf95a45c", "g45f": "ee40538808",
           "g45g": "deba74cf70", "g45h": "4e700afda9", "g46a": "1eb8582da4", "g46b": "a5dee29801", "g47a": "e95912b829",
-          "g47b": "fd2dae02f4", "g47c": "fba5923963"}
+          "g47b": "fd2dae02f4", "g47c": "fba5923963", "g47d": "895b457f16"}
 
 
 def sessione_banco(pr):
@@ -2542,6 +2542,96 @@ def p_g47b(pr):
         ["cambia", {"prima": "f1a", "dopo": "f15a", "chi": chi, "campo": "pat", "come": "uguale", "dico": "ogni traccia ha ancora il suo pattern"}],
         ["cambia", {"prima": "f1a", "dopo": "f15a", "chi": chi, "campo": "steps#", "come": "uguale", "dico": "com'era"}]])
     _fine(pr, at(62, 2), playing=True)
+
+
+@prova("g47d", "0.47.2: il pad di una sezione fa sempre quello che dice: DROP due volte; BREAK dopo un DROP tuo e dopo la batteria rimessa a mano", dove="banco")
+def p_g47d(pr):
+    s = pr.s
+    t0, at = _giardino(pr, 300, clima={"acqua": 0.0, "riposo": 1.0}, pilota=True)      # (the pilot is there, and stays off)
+    quattro = [D_HAT, D_LEAD, D_CHORD, D_PAD]
+    _dai(pr, at, 1, quattro)
+    s.pad(at(9, 0), 9, 0)                            # the third phrase: row 1, pad 10 (DROP)
+    if pr.fa("0.47.2/1"):
+        s.pad(at(25, 0), 9, 0)                       # the seventh: the same pad again
+    pr.sonda(at(25, 6), "ancora")
+    s.pad(at(33, 0), 10, 0)                          # the ninth: pad 11 (BREAK)
+    s.pad(at(37, 0), 3, 3)                           # the tenth: a DROP of the player's (row 4, pad 4)
+    if pr.fa("0.47.2/2"):
+        s.pad(at(41, 0), 10, 0)                      # the eleventh: BREAK's pad again
+    tm = E._mosse(s, at(45, 0))                      # the twelfth: the kick and the clap in by hand (the MOVES, white 1 and 2)
+    s.tap_key(tm, S.wk(0)); s.tap_key(tm + 150, S.wk(1)); tm += 300
+    E._mosse(s, tm)
+    pr.sonda(at(46, 9), "a_mano")
+    if pr.fa("0.47.2/2"):
+        s.pad(at(49, 0), 10, 0)                      # the thirteenth: BREAK's pad once more
+    _frasi(pr, at, 0, 13, "ad")
+    bit = lambda chi: "%04X" % sum(1 << (x - 1) for x in chi)
+    fuori = lambda sonda, op, n, dico, chi=quattro: ["campo", {"sonda": sonda, "campo": "mute", "maschera": bit(chi), "bit": True, "op": op, "v": n, "dico": dico}]
+    partito = lambda sonda, dico: ["regia", {"sonda": sonda, "chi": "stato", "campo": "drop", "op": "==", "v": 2, "dico": dico}]     # (STATO's last byte)
+    ritmo = [D_KICK, 2, D_BASS]
+    pr.riga("0.47.2/1", "Quattro tracce al giardino con la Pausa al massimo, il pilota spento. Grid, vista AUTO, prima riga, pad 10 (DROP): alla "
+            "frase dopo arriva un DROP. Qualche frase dopo premilo di nuovo, con qualche voce in pausa: il pad diventa rosso, e alla frase dopo "
+            "arriva un altro DROP, con tutte le voci", [
+        partito("f3a", "il pad 10: alla frase dopo l'FM-1 fa il DROP"),
+        fuori("f3a", "==", 0, "con le quattro tracce del giardino dentro"),
+        fuori("f6a", ">=", 1, "tre frasi dopo almeno una voce del giardino e' in pausa"),
+        ["luci", {"sonda": "ancora", "pad": [9, 0], "v": ROSSO, "dico": "lo stesso pad un'altra volta: e' rosso"}],
+        partito("f7a", "e alla frase dopo l'FM-1 fa un altro DROP"),
+        fuori("f7a", "==", 0, "le quattro tracce del giardino sono tutte dentro"),
+        _chi(F4("via", 7), quattro, [], "e si sentono")],
+            orecchio="se il secondo DROP arriva pieno come il primo")
+    pr.riga("0.47.2/2", "Il pad 11 (BREAK) fa sempre un BREAK. Premilo: batteria e basso escono. Fai un DROP tu (stessa vista, quarta riga, pad 4): "
+            "rientrano. Premi di nuovo il pad 11: escono un'altra volta. Rimetti a mano la cassa e il rullante (MOVES, bianchi 1 e 2), "
+            "poi ancora il pad 11: escono", [
+        _chi(F4("via", 9), [], ritmo, "il pad 11: batteria e basso escono"),
+        fuori("f10a", "==", 0, "il tuo DROP li riporta dentro", ritmo),
+        _chi(F4("via", 10), ritmo, [], "e si sentono"),
+        ["regia", {"sonda": "f10a", "chi": "pilota", "campo": "section", "op": "==", "v": "DROP", "dico": "il pilota sa che adesso e' un DROP"}],
+        _chi(W("via", 44, 1, dopo=True), [], ritmo, "il pad 11 dopo il tuo DROP: escono un'altra volta"),
+        fuori("a_mano", "==", 0, "la cassa e il rullante rientrano a mano", ritmo[:2]),
+        _chi(F4("via", 13), [], ritmo, "e il pad 11 ancora: escono")])
+    _fine(pr, at(56, 2), playing=True)
+
+
+@prova("p47a", "0.47.2: il pilota guida e il DROP lo fai tu: in fondo a un DROP e nel BREAK", dove="banco")
+def p_p47a(pr):
+    s = pr.s
+    pr.regia = {"pilota": True}
+    t = _band4(pr, 300)
+    t0, at = _pilota_acceso(pr, t)                   # GROOVE 0-1, DROP 2-3, BREAK 4, BUILD 5, DROP 6-8, BREAK 9, BUILD 10, DROP 11 ...
+    if pr.fa("0.47.2/3"):
+        s.pad(at(13, 0), 3, 3)                       # the DROP's second phrase: the AUTO view, row 4, pad 4
+    pr.sonda(at(14), "aspetta")
+    if pr.fa("0.47.2/3"):
+        s.pad(at(37, 0), 3, 3)                       # the second BREAK: again
+    for ph in range(3, 12):
+        pr.sonda(at(4 * ph), "f%da" % ph)
+        pr.sonda(at(4 * ph + 3), "f%dd" % ph)
+    pr.sonda(at(42), "f10c")
+    tutti = DRUMS_T + BASS_T + MEL_T
+    sezione = lambda sonda, v, dico: ["regia", {"sonda": sonda, "chi": "pilota", "campo": "section", "op": "==", "v": v, "dico": dico}]
+    pr.riga("0.47.2/3", "Pilota acceso. Nell'ultima frase di un DROP fai un DROP tu (grid, vista AUTO, quarta riga, pad 4): il pad 10 della prima "
+            "riga diventa rosso, e alla frase dopo suonano tutti. Poi il pilota va avanti: BUILD, DROP. Nel BREAK fai un altro DROP: alla frase dopo "
+            "suonano tutti, senza rullata e senza energia che sale", [
+        sezione("f3a", "DROP", "siamo nella seconda frase di un DROP"),
+        ["luci", {"sonda": "aspetta", "pad": [9, 0], "v": ROSSO, "dico": "il tuo DROP aspetta: il pad 10 e' rosso"}],
+        ["regia", {"sonda": "aspetta", "chi": "pilota", "campo": "coming", "op": "==", "v": "DROP", "dico": "e per il pilota arriva un DROP, non il BREAK"}],
+        sezione("f4a", "DROP", "alla frase dopo e' ancora un DROP"),
+        ["msg", {"sonda": "f4a", "ha": "DROP: ", "dico": "con la scritta del DROP"}],
+        _chi(F4("via", 4), tutti, [], "e suonano tutti"),
+        sezione("f5a", "BUILD", "poi il pilota va avanti: il BUILD"),
+        _chi(F4("via", 5), DRUMS_T + MEL_T, BASS_T, "senza basso"),
+        _chi(F4("via", 6), tutti, [], "e il DROP"),
+        sezione("f9a", "BREAK", "il BREAK dopo"),
+        _chi(F4("via", 9), MEL_T, DRUMS_T + BASS_T, "senza batteria e senza basso"),
+        sezione("f10a", "DROP", "il tuo DROP nel BREAK: alla frase dopo e' un DROP anche per il pilota"),
+        _chi(F4("via", 10), tutti, [], "suonano tutti"),
+        ["msg", {"sonda": "f10c", "non": "RISER", "dico": "nessun RISER"}],
+        ["per_battuta", {"traccia": CLAP, "win": F4("via", 10), "conti": [["<", 8]] * 4, "dico": "il rullante non rulla"}],
+        ["campo", {"sonda": "f10d", "campo": "en", "op": "==", "v": 85, "dico": "e l'energia resta quella del DROP"}],
+        sezione("f11a", "DROP", "poi il pilota va avanti da dov'era")],
+            orecchio="come suona un DROP tuo in mezzo al brano del pilota")
+    _fine(pr, at(48, 2), playing=True)
 
 
 @prova("g45a", "0.45 e 0.45.1: sette tracce al giardino con la Durata a zero: la vita delle voci, l'altalena, il tempo", dove="banco")

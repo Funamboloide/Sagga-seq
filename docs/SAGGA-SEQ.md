@@ -20,7 +20,14 @@ a song step by step; [INSTALLA.md](INSTALLA.md) installs and updates the three p
 
 ## What is new in 0.47
 
-**0.47.1** ([RELEASE-NOTES-0.47.1.md](../RELEASE-NOTES-0.47.1.md), Italian), the FM-1 and the Pi: **the DROP is whole**.
+**0.47.2** ([RELEASE-NOTES-0.47.2.md](../RELEASE-NOTES-0.47.2.md), Italian) is the Pi alone - the firmware is 0.47.1's,
+unchanged, and the screen goes on saying 0.47.1: **the pads of the pilot's sections always do what they say, and your DROP
+is the pilot's**. Until 0.47.1 the pad of a section the pilot thought was on did nothing (a second DROP, a BREAK after a DROP
+of yours or after the drums brought back by hand), and a DROP you made yourself was no DROP to the pilot: its BREAK came on
+top of it, or its BUILD's RISER. The Pi reads what this firmware's STATO already says of a DROP (below, 50; SAGGA-GRID.md,
+1.1f).
+
+**0.47.1** ([RELEASE-NOTES-0.47.1.md](storia/RELEASE-NOTES-0.47.1.md), Italian), the FM-1 and the Pi: **the DROP is whole**.
 With the Pi's garden on, a voice of its could rest, go out or come in small right at a DROP. The garden now knows that a
 DROP lands (the pilot tells it of its own; **STATO says one byte more**: a DROP waits in the queue, or has run in the
 phrase that plays) and brings everybody in, at full voice, for the DROP's whole first phrase. This firmware's part:
